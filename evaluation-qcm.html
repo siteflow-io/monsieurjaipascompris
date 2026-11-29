@@ -2841,9 +2841,14 @@ div[style*="justify-content: space-between"][style*="flex-wrap: wrap"] > :last-c
 .nf-champ{display:block;width:100%;box-sizing:border-box;border:3px solid #C4B5FD;border-radius:14px;padding:.5rem .8rem;font:600 1.15rem system-ui;background:#fff;color:#111;outline:none;caret-color:#6A4CE0}
 .nf-champ.actif{border-color:#6A4CE0}
 .nf-aide{font:600 .8rem system-ui;color:#6B7280;margin:.3rem .3rem 0}
+/* (8.2.6) la consigne fixe, sous la petite question : une ligne de 16 px, pas un pixel de plus. Liste ouverte, la phrase d'aide rend cette ligne (elle n'en garde
+   plus qu'une, voir plus bas) : la liste reste où elle était, la garde de longueur mesure la même hauteur qu'en 8.2.4, une question qui tenait tient toujours */
+.nf-consigne-fixe{font:700 .8rem/1.25 system-ui;color:#4C1D95;margin:-.2rem 0 .2rem}
+/* (8.2.6, lot 2) la garde de longueur (resteMesureNF) mesure la liste réelle de l'élève : toute l'évaluation, les réponses sur plusieurs lignes */
 .nf-aide:not([data-ouverte]){background:#F3F4F6;border-radius:12px;padding:.55rem .8rem;margin:.5rem 0 0;font-size:.9rem;text-align:center}
-.nf-liste{border:2px solid #E5E7EB;border-radius:12px;margin:.2rem .3rem 0;background:#fff;display:grid;grid-template-columns:1fr 1fr;grid-auto-flow:column}
-.nf-terme{all:unset;box-sizing:border-box;height:24px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;padding:.2rem .6rem;border-bottom:1px solid #F3F4F6;font:600 .86rem system-ui;color:#111;cursor:pointer;text-align:left}
+/* (8.2.6, QCM-S8) une réponse longue ne finit jamais par « … » : elle passe sur plusieurs lignes, sa rangée grandit (24 px au moins) ; la moitié de l'élève défile seule */
+.nf-liste{border:2px solid #E5E7EB;border-radius:12px;margin:.2rem .3rem 0;background:#fff;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);grid-auto-flow:column}
+.nf-terme{all:unset;box-sizing:border-box;min-height:24px;white-space:normal;overflow-wrap:anywhere;line-height:17px;padding:.2rem .6rem;border-bottom:1px solid #F3F4F6;font:600 .86rem system-ui;color:#111;cursor:pointer;text-align:left}
 .nf-terme b{font-weight:900}
 .nf-terme.selected{background:linear-gradient(135deg,#6A4CE0,#EC4899);color:#fff;border-radius:8px}
 .nf-choisi{display:flex;justify-content:space-between;align-items:center;gap:.5rem;margin:.45rem .3rem 0;font:600 .95rem system-ui;color:#111}
@@ -2862,10 +2867,11 @@ div[style*="justify-content: space-between"][style*="flex-wrap: wrap"] > :last-c
 .clavier-nf-boite{background:#1F2937;padding:10px 14px;display:flex;flex-direction:column;gap:8px;border-top:3px solid #6A4CE0;margin-top:.6rem;border-radius:10px}
 .clavier-nf-boite.fixe{position:fixed;left:0;right:0;bottom:0;height:286px;box-sizing:border-box;z-index:70;margin:0;border-radius:0}
 .nf-rg{display:flex;gap:8px;justify-content:center}
-.nf-tc{touch-action:none;user-select:none;flex:1;max-width:110px;height:44px;border-radius:9px;background:#F9FAFB;color:#111;font:700 1.25rem system-ui;display:flex;align-items:center;justify-content:center;border:none;cursor:pointer;min-width:0;padding:0}
+/* (8.2.6) six rangées dans la même hauteur de clavier (286 px) : une touche fait 38 px de haut (44 avant), la barre d'espace 33 (40 avant) */
+.nf-tc{touch-action:none;user-select:none;flex:1;max-width:110px;height:38px;border-radius:9px;background:#F9FAFB;color:#111;font:700 1.25rem system-ui;display:flex;align-items:center;justify-content:center;border:none;cursor:pointer;min-width:0;padding:0}
 .nf-tc.nf-efface{background:#4B5563;color:#fff}
-.nf-tc.nf-espace{flex:0 0 540px;max-width:540px;height:40px;font:600 .9rem system-ui;color:#6B7280}
-.clavier-nf-boite:not(.fixe) .nf-tc{height:30px;font-size:.95rem}
+.nf-tc.nf-espace{flex:0 0 540px;max-width:540px;height:33px;font:600 .9rem system-ui;color:#6B7280}
+.clavier-nf-boite:not(.fixe) .nf-tc{height:24px;font-size:.9rem}
 .clavier-nf-boite:not(.fixe) .nf-tc.nf-espace{flex-basis:60%}
 /* le clavier ouvert : la moitié de l'élève défile au-dessus de lui ; l'ordre au voisin reste au-dessus du clavier (B7) */
 body[data-clavier-nf] .tablette>.moitie{overflow-y:auto}
@@ -2885,9 +2891,11 @@ body[data-clavier-nf]{animation:none}
 body[data-clavier-nf] .deco{animation:none}
 /* (K-vitesse) ce qu'une touche change (le champ, l'aide, la liste) est dessiné à part : la touche ne fait redessiner que ces trois morceaux */
 body[data-clavier-nf] .nf-champ,body[data-clavier-nf] .nf-aide{will-change:transform;contain:layout paint}
-body[data-clavier-nf] .nf-liste{will-change:transform;contain:strict;box-sizing:border-box;align-content:start}
-/* (K-vitesse) la phrase d'aide de la liste ouverte garde sa hauteur (deux lignes) : une touche ne fait pas bouger la page sous elle */
-.nf-aide[data-ouverte]{height:2.5em;overflow:hidden;line-height:1.25}
+body[data-clavier-nf] .nf-liste{will-change:transform;contain:layout paint;box-sizing:border-box;align-content:start}
+/* (K-vitesse) la phrase d'aide de la liste ouverte garde sa hauteur : une touche ne fait pas bouger la page sous elle. (8.2.6) une ligne, plus deux : la phrase
+   nouvelle (« 3 réponses commencent par « pron » : clique la tienne. ») tient sur une ligne ; la ligne rendue est celle de la consigne fixe. Si le début écrit
+   est très long (plus de 35 caractères environ), la phrase passe sur deux lignes, entière, et la liste descend d'une ligne. */
+.nf-aide[data-ouverte]{min-height:1.25em;line-height:1.25}
 /* (8.1.0, G1 ; règle de Paul : toute la hauteur et toute la largeur, tout le temps) sur la tablette, la carte d'une question au nouveau déroulé (la réflexion, les
    étapes, la correction) descend jusqu'en bas de la moitié de l'élève (jusqu'au clavier quand il est ouvert). Ce qui grandit pour remplir : l'énoncé et le
    chrono de la réflexion, les boutons des choix et de la certitude, le texte de la correction. Rien ne bouge sous le doigt : la place de la certitude est gardée
@@ -2992,6 +3000,33 @@ span.nf-ht .nf-ht-b{text-align:center;padding:.2rem .3rem;white-space:normal}
 .nf-ht.compte .nf-ht-b{border-color:#166534;color:#166534}
 .nf-ht.compte .nf-ht-b.on{background:#166534;color:#fff}
 
+/* (8.2.6, lot 3) la preuve : la fenêtre de Paul par-dessus le pilotage et la fiche, les mêmes lignes dans la correction de l'élève */
+.nf-pes-clic{cursor:pointer;border-radius:6px;outline-offset:2px}
+.nf-pes-clic:hover,.nf-pes-clic:focus-visible{outline:2px solid var(--violet)}
+.fiche-nf-pes{margin-left:.5rem}
+.pv-fond{z-index:1200}
+.pv-fen{max-width:760px;padding:1rem 1.3rem 1.1rem;overflow:auto}
+.pv-tete{display:flex;justify-content:space-between;align-items:flex-start;gap:.8rem;margin-bottom:.5rem}
+.pv-titre{margin:0;font-size:1.08rem;color:var(--violet);font-weight:800;line-height:1.3}
+.pv-x{flex:0 0 auto;width:2.2rem;height:1.9rem;border:2px solid #CBD5E1;background:#fff;border-radius:8px;font:900 1rem system-ui;color:#334155;cursor:pointer}
+.pv-x:hover{border-color:var(--violet);color:var(--violet)}
+.pv-l{padding:.2rem .6rem;border-left:5px solid #94A3B8;margin:.3rem 0;line-height:1.5;font-size:.98rem;color:#1E293B;text-align:left}
+.pv-l.pv-juste{border-left-color:#16A34A}
+.pv-l.pv-faux{border-left-color:#DC2626}
+.pv-total,.pv-reussi{padding:.15rem .6rem .15rem calc(.6rem + 5px);font-size:.98rem;color:#1E293B;text-align:left}
+.pv-regle,.pv-comp{margin:.5rem 0;padding:.55rem .75rem;border-radius:10px;background:#F5F3FF;color:#1E293B;line-height:1.5;font-size:.96rem;text-align:left}
+.pv-compter{margin-top:.6rem;display:flex;flex-wrap:wrap;align-items:center;gap:.5rem;text-align:left}
+.pv-compter-b{font:800 .95rem system-ui;border:2px solid #16A34A;background:#F0FDF4;color:#166534;border-radius:999px;padding:.35rem .85rem;cursor:pointer}
+.pv-compter-b.on{background:#16A34A;color:#fff}
+.pv-compter-s{font-size:.82rem;color:#64748B}
+/* dans la correction de l'élève : sous la ligne de la question, sous la ligne de la compétence */
+.pv-eleve{margin:.25rem 0 .6rem;padding:.45rem .6rem;border-left:5px solid var(--violet);background:#F5F3FF;border-radius:8px;text-align:left}
+.pv-eleve .pv-l{border-left:none;padding-left:0;margin:.1rem 0}
+.pv-eleve .pv-total,.pv-eleve .pv-reussi{padding-left:0}
+.pv-eleve .pv-regle{background:none;padding:0;margin:.1rem 0}
+.pv-eleve.pv-comp{font-size:.92rem;line-height:1.5}
+.pv-compter-s.pv-refus{color:#B91C1C;font-weight:700}
+
 </style>
 <style>
 /* ═════ c7.css ═════ */
@@ -3013,8 +3048,8 @@ body[data-pap01][data-clavier-nf] .voile{padding-bottom:0}
 .pap01 .nf-etape-tete{font-size:1rem}
 .pap01 .nf-champ{font-size:1.4rem}
 .pap01 .nf-aide{font-size:.9rem}
-.pap01 .nf-liste{grid-template-columns:1fr 1fr 1fr}
-.pap01 .nf-terme{height:27px;font-size:1.05rem;padding:.15rem .6rem}
+.pap01 .nf-liste{grid-template-columns:minmax(0,1fr) minmax(0,1fr) minmax(0,1fr)}
+.pap01 .nf-terme{min-height:27px;line-height:21px;font-size:1.05rem;padding:.15rem .6rem}
 .pap01 .nf-etape-tete{margin:.3rem 0 .25rem}
 .pap01 .nf-aide[data-ouverte]{margin-top:.2rem}
 .pap01 .eleve-choix-btn{font-size:1.15rem}
@@ -3947,7 +3982,7 @@ if(typeof window!=="undefined"&&window.addEventListener){
    etat « en_cours » / « terminee », evalSnapshot) sont lus tels quels, et tenus à jour à chaque passage. */
 
 /* La version de l'app (8.1.0-b) : la carte « ℹ️ Version » des Réglages l'affiche (c3-evals.js, etape2.js) ; la console du navigateur la lit aussi (QCM_VERSION). */
-var QCM_VERSION = "8.2.4";
+var QCM_VERSION = "8.2.6";
 
 /* ── La base : la configuration de la 7.7.1, telle quelle ── */
 var FIREBASE_CONFIG = {apiKey:"AIzaSyD2ZcVITz80UTUZWiWmTg13PGLyPNMV6MY",authDomain:"mjpc-hub.firebaseapp.com",databaseURL:"https://mjpc-hub-default-rtdb.europe-west1.firebasedatabase.app",projectId:"mjpc-hub",storageBucket:"mjpc-hub.firebasestorage.app",messagingSenderId:"1037162673483",appId:"1:1037162673483:web:19b61a10dd7a1c21d9a4ce"};
@@ -4198,7 +4233,9 @@ var ENVOIS = (function(){
           console.warn("QCM : un envoi resté sur la tablette repart (" + cle + ")"); return partir(cle, o); }); })
       .catch(function(e){ console.error("QCM : un envoi gardé n'a pas pu repartir (" + cle + ")", e); }); }); }
   if(db) setTimeout(reprendre, 0);
-  return {envoyer:envoyer, enAttente:enAttente, reprendre:reprendre};
+  // (8.2.6, lot 4) un envoi que la base a REFUSÉ (ses règles : la promesse échoue ; une coupure de réseau, elle, laisse la promesse en attente) n'est pas gardé : il ne repartirait que pour être refusé encore
+  function oublier(cle){ oter(cle); }
+  return {envoyer:envoyer, enAttente:enAttente, reprendre:reprendre, oublier:oublier};
 })();
 
 /* (8.0.10, Paul 10/11 21:14, mot pour mot) la tablette avant « 🔓 Ouvrir aux élèves » : une seule constante, pour qu'elle se change d'un mot */
@@ -4653,8 +4690,25 @@ var SCN = (function(){
   S.etapeNote = function(x, qi, k, sid){ var ev = S.evalDeSeance(sid || S.sid()); if(!ev || !ev.questions[qi]) return null; var X = etapesX(ev, qi, x, sid)[k]; if(!X) return null;
     var r = S.etapesDe(x, qi, sid)[k] || null, ce = certEv(ev, qi), max = maxEtape(ce), aide = !!(r && +r.indices > 0);
     if(!r || !r.valide) return {etat:"sans", cert:null, pts:0, max:max, aide:aide, juste:false, r:r};
-    var j = etapeJuste(X, r), b = ce.active ? (ce.bareme[r.cert] || null) : null;
-    return {etat:j ? "juste" : "faux", cert:ce.active ? (r.cert || null) : null, pts:ce.active ? (b ? +(j ? b.juste : b.faux) || 0 : 0) : (j ? max : 0), max:max, aide:aide, juste:j, r:r}; };
+    /* (8.2.6, lot 3) « ✔ Compter juste » : la réponse cliquée, fausse d'après l'évaluation, que Paul a comptée juste pour la séance (comptees/, S.compteeNF) */
+    var j0 = etapeJuste(X, r), ct = !j0 && X.forme === "menu long" && r.terme != null && !!S.compteeNF(qi, k, r.terme, sid, !!X.decoupe), j = j0 || ct, b = ce.active ? (ce.bareme[r.cert] || null) : null;
+    return {etat:j ? "juste" : "faux", cert:ce.active ? (r.cert || null) : null, pts:ce.active ? (b ? +(j ? b.juste : b.faux) || 0 : 0) : (j ? max : 0), max:max, aide:aide, juste:j, comptee:ct, r:r}; };
+  /* ── (8.2.6, lot 3) « ✔ Compter juste » : la marque dans la séance (comptees/<question>/<étape>/<clé> : {terme, ms, ev}), sur le modèle de « ✓ compter » une
+     réponse hors temps : sa présence compte la réponse pour tous ceux de la séance qui l'ont cliquée à cette étape, son retrait défait. Une seule lecture, ici :
+     la note, les compétences, les carrés, le bilan, la fiche et « 📊 Mes évaluations » passent tous par S.etapeNote. Les étapes d'une découpe (PAP) ont leur
+     propre rang : « d<k> ». ── */
+  S.cleCompteeNF = function(t){ return "c" + String(normT(t)).replace(/[.#$\[\]\/]/g, "_"); };
+  S.compteeNF = function(qi, k, terme, sid, decoupe){ var s = S.sess(sid || S.sid()), o = (((s && s.comptees) || {})[qi] || {})[(decoupe ? "d" : "") + k]; if(!o || terme == null) return null;
+    var n = normT(terme), c = Object.keys(o).filter(function(c){ return o[c] && o[c].terme != null && normT(o[c].terme) === n; })[0]; return c ? Object.assign({cle:c}, o[c]) : null; };
+  /* ── (8.2.6, lot 3) la preuve d'une étape à menu long : ce que l'élève avait écrit, combien de réponses la liste lui montrait, si la bonne y était, à quelle
+     seconde de son temps. Gardée À PART de l'étape (preuves/<q>/<élève>/<k> : saisie, vus, bonneVue, sec, terme, ms ; « sans » quand il n'a rien cliqué),
+     dans une écriture séparée (ELV.preuve) : si la base la refuse, le clic de l'élève est gardé quand même (C17, 26/11). Une seule lecture, ici. null : rien
+     n'a été gardé (une séance jouée avant la 8.2.6, une écriture refusée, une tablette coupée), ou la preuve n'est pas celle de la réponse comptée : l'écran
+     ne dit alors rien de l'écrit ni de la liste. ── */
+  S.preuveNF = function(x, qi, k, sid){ var s = S.sess(sid || S.sid()), r = S.etapesDe(x, qi, sid)[k] || null, pv = ((((s && s.preuves) || {})[qi] || {})[x] || {})[k] || null;
+    if(!pv || pv.vus == null) return null; var clique = !!(r && r.terme != null);
+    if(clique ? (pv.sans || pv.terme == null || normT(pv.terme) !== normT(r.terme)) : !pv.sans) return null;
+    return {saisie:String(pv.saisie || ""), vus:+pv.vus || 0, bonneVue:!!pv.bonneVue, fermee:!!pv.fermee, sec:pv.sec == null ? null : +pv.sec, sans:!!pv.sans}; };
   function noteNF(x, k, sid, s, ev){
     var an = S.annulees(sid), ec = S.ecartees(sid), corr = S.corrigeesAu(k, sid), lanc = S.lancees(sid), st = [], pts = [], maxQ = [], det = [], comp = {}, brut = 0, total = 0, complet = true;
     var terminee = s.etat === "terminee" || s.etat === "finie" || s.phase === "finie" || !!(s.deroule && s.deroule.ph === "fin");
@@ -4669,8 +4723,13 @@ var SCN = (function(){
       st.push(d.every(function(e){ return e.etat === "sans"; }) ? "a" : d.every(function(e){ return e.juste; }) ? "j" : "f"); pts.push(p); maxQ.push(m); det.push(d);
       if(an.indexOf(qi) >= 0) return;
       brut += p; if(!q.bonus) total += m;
+      var incomplet = !!q.enchainement && !d.every(function(e){ return e.juste; });
       d.forEach(function(e, kk){ var cs = liste(E[kk].competences); if(!cs.length) cs = liste(q.competences);
-        cs.forEach(function(c){ var o = comp[c] || (comp[c] = {n:0, max:0, aide:0}); if(!q.bonus) o.max += e.max; if(e.aide && e.juste) o.aide++; else o.n += e.pts; }); });
+        /* (8.2.6, lot 3 ; points 49 à 53, 117) une question « enchaînement » ne compte pour la compétence que si toutes ses étapes sont justes : comme l'étape
+           réussie avec indice, une étape juste d'un enchaînement incomplet garde ses points dans la note et apporte 0 à la compétence (ench) ; une étape fausse
+           garde ses points, le maximum reste compté */
+        cs.forEach(function(c){ var o = comp[c] || (comp[c] = {n:0, max:0, aide:0, ench:0, brut:0}); if(!q.bonus) o.max += e.max;
+          if(e.aide && e.juste) o.aide++; else if(incomplet && e.juste) o.ench++; else { o.n += e.pts; o.brut += e.pts; } }); });
     });
     Object.keys(comp).forEach(function(c){ if(comp[c].n < 0) comp[c].n = 0; });
     var n = Math.max(0, brut), sur20 = total ? Math.min(20, n * 20 / total) : 0;
@@ -5632,6 +5691,47 @@ var ACT = (function(){
     if(d.cle) m[cheminS(id, "essais/" + d.qi + "/" + d.x + "/" + d.cle + "/admis")] = oui ? now : null;
     else m[cheminS(id, "essais/" + d.qi + "/" + d.x + "/a" + d.etape)] = oui ? {etape:+d.etape, arrivee:true, admis:now, ms:now} : null;
     return ecrireQCM(m, oui ? "compter (hors temps)" : "ne pas compter (hors temps)"); };
+  /* (8.2.6, lot 3 ; points 20, 59 ; E12) « ✔ Compter juste » : Paul compte juste la réponse qu'un élève a cliquée à une étape à menu long (d : {sid, qi, k,
+     terme, decoupe}). Deux écritures, en une fois : la marque dans la séance (comptees/, lue par S.etapeNote : tous ceux de la séance qui ont cliqué cette
+     réponse à cette étape), et la réponse ajoutée aux réponses acceptées de l'étape dans l'évaluation (la classe suivante n'a plus le problème ; si elle y
+     était un faux terme, elle en sort). La marque garde ce que le geste a changé dans l'évaluation (ev) : le même bouton défait exactement cela, et rien
+     d'autre (une réponse que l'évaluation acceptait déjà y reste). Les profils suivent (ecrireProfils). */
+  function lst(v){ return v == null ? [] : (Array.isArray(v) ? v : Object.keys(v).sort(function(a, b){ return a - b; }).map(function(c){ return v[c]; })).filter(function(y){ return y != null; }); }
+  A.compterJuste = function(d, oui){ var id = (d && d.sid) || sid(), s = id && SCN.sess(id); if(!s || !d || d.qi == null || d.k == null || d.terme == null) return Promise.resolve({ok:false});
+    var rang = (d.decoupe ? "d" : "") + d.k, cle = SCN.cleCompteeNF(d.terme), deja = SCN.compteeNF(d.qi, d.k, d.terme, id, !!d.decoupe), m = {}, mE = {}, n = normT(d.terme);
+    var E0 = (LIVE.d.evaluations || {})[s.evalId], q0 = E0 && (Array.isArray(E0.questions) ? E0.questions : E0.questions || {})[d.qi], champ = d.decoupe ? "decoupe" : "etapes", e0 = q0 && q0[champ] ? (Array.isArray(q0[champ]) ? q0[champ] : q0[champ] || {})[d.k] : null;
+    var ech = "/evaluations/" + s.evalId + "/questions/" + d.qi + "/" + champ + "/" + d.k, meme = function(t){ return normT(t) === n; };
+    /* la marque de la séance part seule, d'abord : si la base la refuse, rien n'est compté et l'évaluation n'est pas touchée (l'erreur est journalisée,
+       l'écran reste tel quel) ; l'évaluation ne change qu'une fois la marque gardée */
+    var refus = function(quoi){ return function(e){ console.error("QCM : « Compter juste » — " + quoi, e); return {ok:false, refuse:true}; }; };
+    if(oui){ if(deja) return Promise.resolve({ok:true});
+      var ev = null;
+      if(e0 && e0.forme !== "choix" && e0.forme !== "choix multiple"){ var bonnes = lst(e0.bonnes).map(String), faux = lst(e0.faux).map(String), gardes = lst(e0.fauxGardes).map(String); ev = {};
+        if(!bonnes.some(meme)){ mE[ech + "/bonnes"] = bonnes.concat([String(d.terme)]); ev.bonnes = true; }
+        var fi = faux.map(meme).indexOf(true); if(fi >= 0){ ev.faux = fi; ev.fauxTexte = faux[fi]; mE[ech + "/faux"] = faux.filter(function(t, i){ return i !== fi; }); }
+        var gi = gardes.map(meme).indexOf(true); if(gi >= 0){ ev.gardes = gi; ev.gardesTexte = gardes[gi]; mE[ech + "/fauxGardes"] = gardes.filter(function(t, i){ return i !== gi; }); }
+        if(!Object.keys(ev).length) ev = null; }
+      m[cheminS(id, "comptees/" + d.qi + "/" + rang + "/" + cle)] = {terme:String(d.terme), ms:LIVE.maintenant(), ev:ev};
+      /* (8.2.6, lot 4) si la base refuse ensuite l'écriture de l'évaluation, la marque est retirée : rien n'est compté. Sans cela le bouton restait enfoncé
+         et l'écran disait « la réponse est dans l'évaluation » alors qu'elle n'y était pas (banc-826-finale, partie X). */
+      var cheminMarque = cheminS(id, "comptees/" + d.qi + "/" + rang + "/" + cle);
+      return ecrireQCM(m, "compter juste (la séance)").then(function(){
+        return (Object.keys(mE).length ? ecrireQCM(mE, "compter juste (l'évaluation)") : Promise.resolve()).then(function(){ ecrireProfils(id); return {ok:true}; }, function(e){
+          var r = refus("la base refuse d'ajouter la réponse à l'évaluation : rien n'est compté, la marque de la séance est retirée")(e), m0 = {}; m0[cheminMarque] = null;
+          return ecrireQCM(m0, "compter juste (retirer la marque : l'évaluation est refusée)").then(function(){ return r; }, function(e2){ console.error("QCM : « Compter juste » — la marque de la séance n'a pas pu être retirée", e2); return r; }); }); }, refus("la base refuse la marque : rien n'est compté")); }
+    if(!deja) return Promise.resolve({ok:true});
+    m[cheminS(id, "comptees/" + d.qi + "/" + rang + "/" + deja.cle)] = null;
+    var av = deja.ev || null;
+    if(av && e0){ var b2 = lst(e0.bonnes).map(String), f2 = lst(e0.faux).map(String), g2 = lst(e0.fauxGardes).map(String);
+      if(av.bonnes){ var bi = b2.map(meme).lastIndexOf(true); if(bi >= 0) mE[ech + "/bonnes"] = b2.filter(function(t, i){ return i !== bi; }); }
+      if(av.faux != null && !f2.some(meme)){ f2.splice(Math.min(+av.faux, f2.length), 0, String(av.fauxTexte != null ? av.fauxTexte : deja.terme)); mE[ech + "/faux"] = f2; }
+      if(av.gardes != null && !g2.some(meme)){ g2.splice(Math.min(+av.gardes, g2.length), 0, String(av.gardesTexte != null ? av.gardesTexte : deja.terme)); mE[ech + "/fauxGardes"] = g2; } }
+    // (8.2.6, lot 4) de même pour défaire : si l'évaluation ne reprend pas ses réponses d'avant, la marque est remise telle qu'elle était (rien n'est défait)
+    var cheminDeja = cheminS(id, "comptees/" + d.qi + "/" + rang + "/" + deja.cle), marqueDeja = {terme:String(deja.terme), ms:deja.ms == null ? LIVE.maintenant() : deja.ms, ev:av};
+    return ecrireQCM(m, "ne plus compter juste (la séance)").then(function(){
+      return (Object.keys(mE).length ? ecrireQCM(mE, "ne plus compter juste (l'évaluation)") : Promise.resolve()).then(function(){ ecrireProfils(id); return {ok:true}; }, function(e){
+        var r = refus("la base refuse de retirer la réponse de l'évaluation : rien n'est défait, la marque de la séance est remise")(e), m0 = {}; m0[cheminDeja] = marqueDeja;
+        return ecrireQCM(m0, "ne plus compter juste (remettre la marque : l'évaluation est refusée)").then(function(){ return r; }, function(e2){ console.error("QCM : « Compter juste » — la marque de la séance n'a pas pu être remise", e2); return r; }); }); }, refus("la base refuse de retirer la marque")); };
   A.piloter = function(id){ var s = SCN.sess(id); if(s){ LIVE.sid = id; LIVE.classeSlug = s.classeSlug; LIVE.changer(); } };
   /* (8.0.8) le profil de l'élève suit chaque correction : la lecture d'une question en classe (« 💡 Révéler »), une feuille lue le soir, une alerte
      tranchée, la grille du papier, le bilan, « 🛑 Terminer », les copies rendues. Il s'écrit juste après le geste, puis encore 1,5 s plus tard (la séance
@@ -5919,6 +6019,19 @@ var ELV = (function(){
     // (8.2.1, L1) la validation de l'étape (sa réponse entière, sa certitude) est gardée sur la tablette jusqu'à la réponse du hub, et repart à la réouverture (ENVOIS)
     if(v.valide) return ENVOIS.envoyer("etape|" + id + "|" + x + "|" + qi + "|" + k + "|", id, m, "étape " + (k + 1) + " (" + Object.keys(v).join(", ") + ")", {chemin:cheminS(id, base + "/etapes/" + k + "/ms"), ms:msE}, mr);
     return ecrireQCM(m, "étape " + (k + 1) + " (" + Object.keys(v).join(", ") + ")").then(function(r){ ecrireQCM(mr, "étape " + (k + 1) + " (recu)").catch(function(){}); return r; }); };   // (recu : sans attendre)
+  /* (8.2.6, lot 3 ; E10 ; C17, 26/11) la preuve d'une étape à menu long, écrite À PART de l'étape (preuves/<q>/<élève>/<k>), dans sa propre écriture : son
+     refus par la base ne casse rien (le clic de l'élève est déjà parti, par ELV.etape, sans elle) ; l'erreur est journalisée. v : {saisie, vus, bonneVue,
+     sec, terme} au clic d'une réponse de la liste ; {saisie, vus, bonneVue, fermee, sans:true} à la fin du chrono d'une étape où il n'a rien cliqué (une
+     fois par écrit, et jamais si une réponse est cliquée). Rien pour un élève parti, dispensé, ou une tablette décrochée. Elle ne crée jamais de réponse. */
+  E.preuve = function(qi, k, v, x){ x = qui(x); var id = sid(); if(!x || !id || !v) return Promise.resolve({ok:false});
+    if(parti(x) || SCN.dispense(x, qi) || (LIVE.decroche && LIVE.decroche())) return Promise.resolve({ok:false});
+    if(v.sans){ var s = SCN.sess(id) || {}, deja = ((((s.preuves || {})[qi] || {})[x] || {})[k]), r = SCN.etapesDe(x, qi)[k] || null; if((deja && String(deja.saisie || "") === String(v.saisie || "")) || (r && (r.terme != null || r.valide))) return Promise.resolve({ok:false}); }
+    var m = {}; m[cheminS(id, "preuves/" + qi + "/" + x + "/" + k)] = {saisie:String(v.saisie || ""), vus:+v.vus || 0, bonneVue:!!v.bonneVue, fermee:v.fermee ? true : null, sec:v.sec == null ? null : +v.sec, terme:v.terme == null ? null : String(v.terme), sans:v.sans ? true : null, ms:LIVE.maintenant()};
+    /* (8.2.6, lot 4) la preuve part comme le clic validé : gardée sur la tablette (ENVOIS) jusqu'à la réponse de la base. Sans cela, une tablette rechargée
+       pendant une coupure du réseau gardait le clic de l'élève et perdait sa preuve, sans le dire (banc-826-finale, partie R). Elle a sa propre place dans la
+       file (« preuve|… », jamais « etape|… » : ce que l'écran dit du clic n'en dépend pas) ; refusée par les règles de la base, elle est oubliée et journalisée. */
+    var chemin = cheminS(id, "preuves/" + qi + "/" + x + "/" + k), cleE = "preuve|" + id + "|" + x + "|" + qi + "|" + k + "|";
+    return ENVOIS.envoyer(cleE, id, m, "étape " + (k + 1) + " (preuve)", {chemin:chemin + "/ms", ms:m[chemin].ms}).then(function(){ return {ok:true}; }, function(e){ ENVOIS.oublier(cleE); console.error("QCM : la preuve de l'étape " + (k + 1) + " n'est pas gardée (la réponse de l'élève, elle, n'en dépend pas)", e); return {ok:false, refuse:true}; }); };
   E.direB = function(qi, ouiNon, x){ x = qui(x); if(parti(x)) return Promise.resolve(REFUS_PARTI); return x ? w("b/" + qi + "/" + x, ouiNon, "direB") : Promise.resolve(); };
   // la moitié de cet élève doit-elle dire B maintenant ? (la phase b de son tour, ou la suite déjà commencée par un geste de Paul : bPour)
   E.doitDireB = function(x){ return SCN.doitDireB(qui(x)); };
@@ -14241,6 +14354,7 @@ function evalVue(id, b){
       verifie:q.verifie || "", explication:q.explication || "", bonus:!!q.bonus, assumee:!!q.longueurAssumee};
     if(typeof nouveauFormat === "function" && nouveauFormat(q)){
       if(q.type != null) x.type = String(q.type); if(q.socle != null) x.socle = q.socle; if(q.etayage != null) x.etayage = q.etayage;
+      if(q.enchainement) x.enchainement = true;   // (8.2.6, lot 2) la question déclarée « enchaînement » : gardée par l'éditeur et l'enregistrement
       x.etapes = v3Liste(q.etapes).map(function(e){ return copie(e || {}); });
       if(q.decoupe != null) x.decoupe = v3Liste(q.decoupe).map(function(e){ return copie(e || {}); });   // (8.1.0, pap-04) la question découpée
       // le tour de l'élève dure la somme des chronos de ses étapes (240) : calculé, jamais écrit comme un temps de Paul
@@ -14276,7 +14390,7 @@ function evalBrute(e, ancienne){
     if((q.competences || []).length) x.competences = q.competences; if(q.verifie) x.verifie = q.verifie; if(q.explication) x.explication = q.explication;
     x.bonus = !!q.bonus; x.longueurAssumee = !!q.assumee;
     // (8.1.0-a, A1) le nouveau format, puis les champs inconnus, tels quels
-    if(q.type != null) x.type = q.type; if(q.socle != null) x.socle = q.socle; if(q.etayage != null) x.etayage = q.etayage; if(q.etapes != null) x.etapes = q.etapes; if(q.decoupe != null) x.decoupe = q.decoupe; if(q.avant) x.avant = q.avant;
+    if(q.type != null) x.type = q.type; if(q.socle != null) x.socle = q.socle; if(q.etayage != null) x.etayage = q.etayage; if(q.etapes != null) x.etapes = q.etapes; if(q.decoupe != null) x.decoupe = q.decoupe; if(q.avant) x.avant = q.avant; if(q.enchainement) x.enchainement = true;
     if(q.autres) Object.keys(q.autres).forEach(function(k){ if(x[k] === undefined) x[k] = q.autres[k]; });
     return x; }),
     createdAt:ancienne && ancienne.createdAt ? ancienne.createdAt : Date.now(), updatedAt:Date.now(), version:ancienne && ancienne.version ? ancienne.version : 1,
@@ -14708,7 +14822,9 @@ function CarteEvaluationsV(){
               nv ? "🕵️ " + nv + " faux terme" + (nv > 1 ? "s" : "") + " à valider" : "🕵️ " + nt + " faux terme" + (nt > 1 ? "s" : "") + " gardé" + (nt > 1 ? "s" : ""));
             // (8.2.0, J3) une évaluation sans type : sa marque, et ce qui lui manque d'autre
             return h(F, null, st ? h("div", {className:"eval-etat manque", "data-sans-type":"1"}, SANS_TYPE) : null, pret ? h("div", {className:"eval-etat ok"}, "✅ Prête à lancer") : seul || !autres.length ? null
-               : h("div", {className:"eval-etat manque", "data-publier-raison":publieeV(e) ? null : "1"}, "⚠️ À compléter avant de la lancer : " + listeFr(autres)), faux || null); })()),
+               : h("div", {className:"eval-etat manque", "data-publier-raison":publieeV(e) ? null : "1"}, "⚠️ À compléter avant de la lancer : " + listeFr(autres)), faux || null,
+              // (8.2.6, lot 2) une évaluation que les règles du terme refuseraient au collage : elle se lance et s'enregistre comme avant, et porte sa marque
+              (function(){ var rr = refusDeLEvalV(e), nr = rr.length; return nr ? h("div", {className:"eval-etat manque", "data-a-revoir":nr, title:aRevoirBulleV(rr)}, "⚠️ " + aRevoirTexteV(nr)) : null; })()); })()),
         DERNIER_ENREG.id === e.id && DERNIER_ENREG.ms > 0 && h("div", {className:"eval-meta", "data-enregistree":"1", style:{color:"#276749", fontWeight:600}, title:"« 💾 Enregistrer l'évaluation » : tout ce que tu as écrit dans l'éditeur est dans la base."}, "✔ Enregistrée à " + heureFr(DERNIER_ENREG.ms)),
         sansChapV(e) && h("div", {className:"eval-etat manque", "data-sans-chapitre":"1", title:"Elle se lance sans chapitre ; ouvre l'éditeur pour la rattacher à son chapitre."}, "⚠️ Sans chapitre pour l'instant : pense à la rattacher plus tard."),
         chapEv(e) && chapEv(e).absent && h("div", {className:"eval-etat manque", "data-chapitre-absent":"1", title:"Le chapitre enregistré avec cette évaluation n'est pas (ou plus) dans MJPC. Elle se lance quand même, avec les 28 compétences ; rien n'est changé tant que tu ne choisis pas son chapitre dans l'éditeur."}, "⚠️ Son chapitre n'est pas dans MJPC : elle se lance avec les 28 compétences ; ouvre l'éditeur pour la rattacher."),
@@ -14809,7 +14925,7 @@ function verifierEval(raw){
     if(!q.verifie) err.push(ref + "il manque ce qu'elle vérifie (« verifie »), la courte phrase à l'infinitif du bilan de l'élève.");
     // la garde de longueur mesure les écrans d'aujourd'hui (les choix sur une demi-tablette) : ceux du nouveau format viennent au morceau B
     // (8.1.0-b, B9) au nouveau format, la garde mesure les écrans des étapes (pxDeTropNF, c5-tablette.js)
-    var tropPx = q.longueurAssumee || !q.enonce ? 0 : nf ? pxDeTropNF(q, raw.titre, raw.types && typeof raw.types === "object" ? raw.types : null) : !Array.isArray(q.choix) ? 0 : pxDeTrop(q, raw.titre);
+    var tropPx = q.longueurAssumee || !q.enonce ? 0 : nf ? pxDeTropNF(q, raw.titre, Tev, qs) : !Array.isArray(q.choix) ? 0 : pxDeTrop(q, raw.titre);
     if(tropPx > 0) err.push(ref + tropPx + " px de trop sur une demi-tablette" + (nf ? " (une étape, avec la liste ouverte au-dessus du clavier, ou avec la certitude). Raccourcis l'énoncé, les choix ou les termes qui commencent comme la bonne réponse" : ". Raccourcis l'énoncé ou les choix") + ", sauf si je te dis que j'assume la longueur.");
     if(q.longueurAssumee) assumees.push(i + 1);
     var cs = Array.isArray(q.competences) ? q.competences : [], tous = nf ? compsDeQ(q) : cs;
@@ -14819,6 +14935,8 @@ function verifierEval(raw){
     tous.forEach(function(c){ if(permises.indexOf(c) >= 0 && competenceValide(c)) (parComp[c] = parComp[c] || []).push(i + 1); });
   });
   // (8.1.0-a, A3) une évaluation de lecture sans son texte : l'app le demande (« 📖 Le texte étudié », CollageVC)
+  // (8.2.6, lot 2) les refus du terme (refusTermesNF, c5-format.js) : la même liste que la marque « à revoir » et que l'éditeur
+  var refus = refusTermesNF({questions:qs, types:Tev}); refus.forEach(function(m){ err.push(m); });
   var lect = questionsDeLecture(qs, Tev), texteManque = lect.length > 0 && !String(raw.texte || "").trim();
   if(texteManque) err.push(texteManqueMsg(lect));
   Object.keys(parComp).forEach(function(c){ var l = parComp[c]; if(l.length < 3) err.push("La compétence « " + c + " » n'est évaluée que par " + l.length + " question" + (l.length > 1 ? "s" : "") + " (" + l.map(function(n){ return "Q" + n; }).join(", ") + ") : il en faut au moins 3."); });
@@ -14828,7 +14946,7 @@ function verifierEval(raw){
   // (8.0.15, A2) une seule séance si le total tient en 45 min ; sinon deux, si chaque partie tient ; le refus nomme la partie
   if(ev && qs.every(function(q){ return +q.reflexion > 0 && repQ(q) > 0; })){ duree = dureeEstimeeV(ev); if(!duree.seances) tropLongTexteV(duree, qs.length).forEach(function(m){ err.push(m); }); }
   return {erreurs:err, chap:ch, comps:Object.keys(parComp), assumees:assumees, n:qs.length, mode:raw.mode === "partiel" ? "partiel" : "strict", duree:duree,
-    texteManque:texteManque, inconnus:champsInconnus(raw), nf:qs.filter(nouveauFormat).length};
+    texteManque:texteManque, inconnus:champsInconnus(raw), nf:qs.filter(nouveauFormat).length, refus:refus, longue:tailleLongueNF({questions:qs, types:Tev})};
 }
 // l'évaluation collée, telle que l'éditeur et la base la tiennent
 function evalDuJson(raw, id){ return evalVue(id || "vide", Object.assign({}, raw, {mode:raw.mode === "partiel" ? "partiel" : "strict", createdAt:raw.createdAt || 0})); }
@@ -14879,6 +14997,7 @@ function CollageVC(){
       h("ol", {className:"msg-liste"}, lu.erreurs.map(function(e, i){ return h("li", {key:i}, e); }))),
     lu && lu.erreurs.length > 0 && h(CopierErreursV, {erreurs:lu.erreurs}),
     v && h("div", {className:"preview-ok"}, (lu.erreurs.length ? "✅ Le reste est bon : " : "✅ Tout est bon : ") + (v.chap ? "chapitre « " + v.chap.court + " », " : "") + v.n + " question" + (v.n > 1 ? "s" : "") + ", " + v.comps.length + " compétence" + (v.comps.length > 1 ? "s" : "") + " du chapitre" +
+      (v.longue != null ? " ; longue liste : " + v.longue + " réponse" + (v.longue > 1 ? "s" : "") : "") +   // (8.2.6, lot 2, capture P6) la taille de la liste de l'élève
       (v.assumees.length ? " ; " + (v.assumees.length > 1 ? "les questions " + listeFr(v.assumees.map(String)) + " portent" : "la question " + v.assumees[0] + " porte") + " « longueur assumée » : " + (v.assumees.length > 1 ? "elles passent, et leur moitié défilera seule." : "elle passe, et sa moitié défilera seule.") : "."),
       v.nf ? h("div", {"data-nouveau-format":"1"}, "🧩 " + (v.nf === v.n ? "Toutes au nouveau format" : v.nf + " question" + (v.nf > 1 ? "s" : "") + " au nouveau format ; " + SANS_TYPE) + (lu.raw && nbFauxAValider({questions:lu.raw.questions || [], types:lu.raw.types}) ? " ; " + nbFauxAValider({questions:lu.raw.questions || [], types:lu.raw.types}) + " faux termes à valider avant de la lancer (« 🕵️ » sur sa ligne)." : ".")) : v.n ? h("div", {"data-sans-type":"1"}, SANS_TYPE) : null,
       v.inconnus && v.inconnus.length ? h("div", {"data-champs-inconnus":"1", title:"L'app ne jette rien : ces champs sont enregistrés avec l'évaluation, tels quels, mais elle ne s'en sert pas."}, "📎 Gardés tels quels, l'app ne s'en sert pas : " + v.inconnus.join(", ") + ".") : null,
@@ -14939,7 +15058,7 @@ function jsonDeV(e){ var x = {titre:e.titre, chapitre:e.chapitre || undefined, m
   var o = nouveauFormat(q) ? {type:q.type, socle:q.socle, etayage:q.etayage, enonce:q.enonce, niveau:q.niveau} : {enonce:q.enonce, choix:q.choix, bonnes:q.bonnes, niveau:q.niveau};
   if(q.reflexion != null) o.reflexion = q.reflexion; if(q.reponse != null && !q.reponseDesEtapes) o.reponse = q.reponse; if((q.competences || []).length) o.competences = q.competences;
   if(q.verifie) o.verifie = q.verifie; if(q.explication) o.explication = q.explication; if(q.bonus) o.bonus = true; if(q.assumee) o.longueurAssumee = true;
-  if(q.etapes != null) o.etapes = q.etapes; if(q.decoupe != null) o.decoupe = q.decoupe; if(q.avant) o.avant = q.avant; if(q.autres) Object.keys(q.autres).forEach(function(k){ if(o[k] === undefined) o[k] = q.autres[k]; }); return o; })};
+  if(q.enchainement) o.enchainement = true; if(q.etapes != null) o.etapes = q.etapes; if(q.decoupe != null) o.decoupe = q.decoupe; if(q.avant) o.avant = q.avant; if(q.autres) Object.keys(q.autres).forEach(function(k){ if(o[k] === undefined) o[k] = q.autres[k]; }); return o; })};
   if(e.types) x.types = e.types; if(e.autres) Object.keys(e.autres).forEach(function(k){ if(x[k] === undefined) x[k] = e.autres[k]; });
   return JSON.stringify(v3Sans(x), null, 2); }
 // (8.0.14) la fusion de deux écritures : b la base commune, l ici, r ailleurs ; un champ resté comme b prend la valeur de r
@@ -15009,6 +15128,7 @@ function EditeurVC(p){
   function fermer(){ if(A.attente) sauver().then(function(){ fermer3("c-evals"); }, function(){ setGarde(true); }); else if(echec && modifs > 0) setGarde(true); else fermer3("c-evals"); }
   var ch = chapEv(ev) || (sansChapV(ev) ? chapSansV() : null), manques = manquesV(ev), bonus = ev.questions.filter(function(q){ return q.bonus; }).length, total = ev.questions.length - bonus;
   var comps = competencesDe(ev), gel = useListeGelee(chapitresConnus(ev.chapitre)), lienMjpc = texteLienMjpc(ev.id, chapEv(ev), sansChapV(ev));
+  var refus = React.useMemo(function(){ return refusTermesNF(ev); }, [ev]);
   useEffect(function(){
     function echap(e){ if(e.key === "Escape" && !window.SOMMAIRE_OUVERT){ e.stopImmediatePropagation(); fermer(); } }
     document.addEventListener("keydown", echap, true); return function(){ document.removeEventListener("keydown", echap, true); };
@@ -15028,6 +15148,11 @@ function EditeurVC(p){
       h("textarea", {className:"json", value:json == null ? jsonDeV(ev) : json, placeholder:JSON_INDICATION, title:"Le JSON de l'évaluation ouverte, tel que l'éditeur le tient. « 🔍 Vérifier le format » le relit.", style:{minHeight:"110px"}, onChange:function(e){ setJson(e.target.value); }})),
     h("div", {className:"row"}, h("button", {className:"btn btn-ghost", "data-local":"1", title:"Relit le JSON de l'évaluation et dit ce qu'il reste à compléter.", onClick:verifier}, "🔍 Vérifier le format")),
     verif && h("div", {className:"fen-note"}, verif),
+    // (8.2.6, lot 2) les refus du terme de l'évaluation ouverte, telle que l'éditeur la tient : à copier pour l'instance, comme au collage ; rien n'est bloqué
+    refus.length > 0 && h("div", {className:"preview-error", "data-refus-termes":refus.length, title:aRevoirBulleV(refus)},
+      h("div", {style:{marginBottom:".35rem"}}, "⚠️ " + aRevoirTexteV(refus.length)),
+      h("ol", {className:"msg-liste"}, refus.map(function(m, i){ return h("li", {key:i}, m); }))),
+    refus.length > 0 && h(CopierErreursV, {erreurs:refus}),
     h("div", {className:"preview"},
       h("div", {className:"preview-titre-row"},
         h("textarea", {className:"preview-titre-input", rows:2, value:ev.titre, placeholder:"Titre de l'évaluation", title:"Le titre de l'évaluation.", onChange:function(e){ var v = e.target.value; changer(function(x){ x.titre = v; }); }}),
@@ -18043,7 +18168,7 @@ function FicheV(p){
   return h("div", {className:"student-report", "data-eleve":slug, "data-seance":se.id},
     h("div", {style:{display:"flex", justifyContent:"space-between", alignItems:"center", flexWrap:"wrap"}},
       // (16/10, Paul) la note telle qu'elle est ; la maîtrise attend la note complète, et ce qui reste à lire se dit
-      h("h3", null, "👤 " + nom + " — " + fr1(r.n) + " / " + r.total + " · " + fr1(r.sur20) + " / 20 · " + (r0.complet ? mt.em + " " + mt.lib : "—"), h(NonLuesV, {r:r0, ecartees:se.ecartees}), InfoI(seanceNFV(se) ? "Pour chaque question : ses étapes, sa réponse, sa certitude, la bonne réponse et ses points. La note est l'addition des points, sur 3 par étape posée, jamais sous 0. Un indice pris ne change pas la note ; pour la compétence, l'étape réussie avec indice compte 0." : "Pour chaque question : ce que " + (vPre || "son voisin") + " a lu sur sa feuille à la correction, ce qu'" + il + " a cliqué sur la tablette, ce qu'" + il + " a dit à la fin de son temps de réponse, « Oui, la même chose » ou « Non, autre chose ». « La feuille dit autre chose » corrige une question d'après sa feuille.")),
+      h("h3", null, "👤 " + nom + " — " + fr1(r.n) + " / " + r.total + " · " + fr1(r.sur20) + " / 20 · " + (r0.complet ? mt.em + " " + mt.lib : "—"), h(NonLuesV, {r:r0, ecartees:se.ecartees}), InfoI(seanceNFV(se) ? "Pour chaque question : ses étapes, sa réponse, sa certitude, la bonne réponse et ses points. La note est l'addition des points, sur 3 par étape posée, jamais sous 0. Un indice pris ne change pas la note ; pour la compétence, l'étape réussie avec indice compte 0. Une question « enchaînement » ne compte pour la compétence que si toutes ses étapes sont justes : sinon ses étapes justes gardent leurs points dans la note et comptent 0 pour la compétence. Clique les carrés d'une question pour lire ce que l'élève a écrit et ce que la liste lui montrait." : "Pour chaque question : ce que " + (vPre || "son voisin") + " a lu sur sa feuille à la correction, ce qu'" + il + " a cliqué sur la tablette, ce qu'" + il + " a dit à la fin de son temps de réponse, « Oui, la même chose » ou « Non, autre chose ». « La feuille dit autre chose » corrige une question d'après sa feuille.")),
       h("button", {className:"btn btn-ghost btn-sm", "data-va":"c-resultats" + sq, title:"Ferme la fiche et revient au tableau de la séance."}, "✕ Fermer")),
     // (8.1.0-c) au nouveau format : les étapes, la certitude, la bonne réponse et les points ; plus de feuille à lire
     seanceNFV(se) ? FicheQuestionsNFV(se, slug, r0) : h(F, null,
@@ -18197,7 +18322,7 @@ function pdfSeanceV(se){
     comps.map(function(c){ return "<b>" + c + "</b> — " + escPdf(libOff(c)) + " (questions " + qs(c).map(function(i){ return "Q" + (i + 1); }).join(", ") + ")."; }).join("<br>") + (comps.length ? "<br>\n" : "") +
     auto.map(function(x){ return "<b>" + x[0] + "</b> — " + escPdf(x[1]) + "."; }).join("<br>") + "</div>\n" +
     "<div><b>Comment le niveau se calcule</b><br>\n" +
-    (seanceNFV(se) ? "Pour chaque compétence, les points de l'élève sur les étapes qui la portent (3 points au plus par étape), ramenés sur 20 (« 15/18 » : 15 points sur 18). Une étape réussie avec un indice ne compte pas pour la compétence : « réussi avec aide » :\n"
+    (seanceNFV(se) ? "Pour chaque compétence, les points de l'élève sur les étapes qui la portent (3 points au plus par étape), ramenés sur 20 (« 15/18 » : 15 points sur 18). Une étape réussie avec un indice ne compte pas pour la compétence : « réussi avec aide ». Une étape juste d'une question « enchaînement » ne compte pas non plus quand une autre étape de la question n'est pas juste :\n"
       : "Pour chaque compétence, la part des points de l'élève sur ses questions, ramenée sur 20 (« 8/11 » : 8 points sur 11 questions) :\n") +
     "Très bonne maîtrise de 15 à 20 ; Maîtrise satisfaisante de 10 à moins de 15 ; Maîtrise fragile de 5 à moins de 10 ; Maîtrise insuffisante de 0 à moins de 5.\n" +
     "Point d'autonomie : Très bonne maîtrise, ou Maîtrise insuffisante s'il a été retiré.<br>\n" +
@@ -18688,20 +18813,107 @@ function reponseDesEtapes(q, T){ return etapesDe(q, T).reduce(function(s, e){ re
 // les compétences d'une question : les siennes, puis celles de ses étapes (Paul, 19:44)
 function compsDeQ(q){ var o = listeV(q && q.competences).slice(); listeV(q && q.etapes).forEach(function(e){ listeV(e && e.competences).forEach(function(c){ if(o.indexOf(c) < 0) o.push(c); }); }); return o; }
 function lettres(t){ return (String(t || "").match(/\p{L}/gu) || []).length; }
+// (8.2.6, lot 2) les chiffres s'écrivent au clavier et ne sont plus refusés : la règle des 3 lettres compte les lettres et les chiffres (« 1789 »)
+function lettresNF(t){ return (String(t || "").match(/[\p{L}\p{N}]/gu) || []).length; }
 function normT(t){ return String(t || "").normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase().replace(/\s+/g, " ").trim(); }
 // un menu long : ses vrais termes (la liste cachée et les bonnes réponses), ses faux termes
 function vraisDe(e){ var o = []; listeV(e.bonnes).concat(listeV(e.liste)).map(String).forEach(function(t){ if(!o.some(function(x){ return normT(x) === normT(t); })) o.push(t); }); return o; }
 function fauxAValider(e){ var g = listeV(e.fauxGardes).map(normT); return listeV(e.faux).map(String).filter(function(t){ return g.indexOf(normT(t)) < 0; }); }
 function nbFauxAValider(ev){ var n = 0; (ev.questions || []).forEach(function(q){ if(nouveauFormat(q)) etapesToutes(q, ev.types).forEach(function(e){ if(e.forme === "menu long") n += fauxAValider(e).length; }); }); return n; }
 function nbFaux(ev){ var n = 0; (ev.questions || []).forEach(function(q){ if(nouveauFormat(q)) etapesToutes(q, ev.types).forEach(function(e){ if(e.forme === "menu long") n += e.faux.length; }); }); return n; }
-// ce que l'élève tape avant que la liste s'ouvre : les 4 premières lettres de la bonne réponse (ou elle entière, si elle est plus courte)
-function prefixeDe(e){ var b = String(listeV(e.bonnes)[0] || ""), n = 0, i = 0; for(; i < b.length && n < 4; i++) if(/\p{L}/u.test(b.charAt(i))) n++; return b.slice(0, i); }
-function commencePar(t, p){ return normT(t).indexOf(normT(p)) === 0; }
+/* ══ (8.2.6, lot 1) LA comparaison du menu long : une seule, pour la tablette de l'élève (SaisieNF), la liste (listeMenuNF), la garde de longueur, l'écran des
+   faux termes et le vérificateur du collage (geste 4). normT reste ce qu'il était : la note (live/base.js), les faux termes gardés, l'éditeur le lisent.
+   Seuls les lettres et les chiffres comptent (ni accents, ni majuscules, ni signes, ni espaces) ; les petits mots ne comptent pas, sauf pour une réponse qui
+   n'est faite que d'eux (elle les garde : jamais réduite à vide) ; le pluriel ne compte pas (un « s » ou un « x » à la fin d'un mot de quatre lettres et plus :
+   « COS », « bus » gardent leur « s », sinon « co » serait déjà la réponse « COS » entière). ══ */
+var PETITS_NF = ["le", "la", "les", "l", "un", "une", "des", "du", "de", "d"];
+var CLES_NF = {n:0, v:{}};
+// les mots d'un texte : {c : ses lettres et chiffres, d et f : où chacun est écrit dans le texte}
+function motsBrutsNF(t){ t = String(t == null ? "" : t); var mots = [], m = null;
+  for(var i = 0; i < t.length; i++){ var ch = t.charAt(i);
+    if(/\p{M}/u.test(ch)){ if(m) m.f[m.f.length - 1] = i + 1; continue; }   // un accent écrit à part reste avec sa lettre
+    var c = ch.normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase().replace(/œ/g, "oe").replace(/æ/g, "ae");
+    if(!c || !/^[\p{L}\p{N}]+$/u.test(c)){ m = null; continue; }
+    if(!m){ m = {c:"", d:[], f:[], debut:i}; mots.push(m); }
+    for(var j = 0; j < c.length; j++){ m.c += c.charAt(j); m.d.push(i); m.f.push(i + 1); } }
+  return mots; }
+// ce qui est comparé dans une suite de mots : {cle, brut (la même, pluriels gardés), d, f (la place de chaque caractère de la clé dans le texte), compte (les lettres et chiffres écrits, petits mots retirés), mots (hors petits mots)}
+function cleMotsNF(mots){ var g = mots.filter(function(m){ return PETITS_NF.indexOf(m.c) < 0; }), seuls = !g.length; if(seuls) g = mots;
+  var o = {cle:"", brut:"", d:[], f:[], compte:0, ecrit:mots.reduce(function(n, m){ return n + m.c.length; }, 0), mots:seuls ? 0 : g.length};   // ecrit : toutes les lettres et chiffres écrits, petits mots compris
+  g.forEach(function(m){ var n = m.c.length; o.compte += n; o.brut += m.c; if(!seuls && n > 3 && /[sx]$/.test(m.c)) n--;
+    o.cle += m.c.slice(0, n); for(var j = 0; j < n; j++){ o.d.push(m.d[j]); o.f.push(m.f[j]); } });
+  return o; }
+function cleNF(t){ t = String(t == null ? "" : t); var c = CLES_NF.v[t]; if(c) return c; if(CLES_NF.n > 4000){ CLES_NF.n = 0; CLES_NF.v = {}; } CLES_NF.n++; return (CLES_NF.v[t] = cleMotsNF(motsBrutsNF(t))); }
+// deux réponses que la comparaison confond (la liste sans doublon ; le vérificateur du collage) ; le nombre de mots d'une réponse, petits mots non comptés
+function memeNF(a, b){ return cleNF(a).cle === cleNF(b).cle; }
+function nbMotsNF(t){ return cleNF(t).mots; }
+/* une faute de frappe : a (ce qui est écrit) est, à une lettre près (fausse, en trop, en moins, deux inversées), le début de b. Rend la longueur du début de b
+   reconnu, 0 sinon (le début exact n'est pas une faute : 0). Une lettre fausse ou en trop qui est la DERNIÈRE écrite n'est pardonnée que si l'écrit couvre toute
+   la réponse (« lequek » pour « lequel ») : sinon chaque nouvelle lettre serait pardonnée d'avance et la liste ne se resserrerait plus à chaque lettre
+   (« pronom r » doit montrer « pronom réfléchi » et « pronom relatif », pas tous les « pronom… ») ; l'élève qui continue d'une lettre retrouve le pardon. */
+function unePresNF(a, b){ var n = a.length, i = 0; while(i < n && i < b.length && a.charCodeAt(i) === b.charCodeAt(i)) i++;
+  if(i === n) return 0;
+  var ra = a.slice(i + 1), fin = i === n - 1;
+  if(i < b.length && ra === b.substr(i + 1, n - i - 1) && (!fin || b.length === n)) return n;
+  if(ra === b.substr(i, n - i - 1) && (!fin || b.length === n - 1)) return n - 1;
+  if(a.slice(i) === b.substr(i + 1, n - i)) return n + 1;
+  if(i + 1 < n && a.charCodeAt(i) === b.charCodeAt(i + 1) && a.charCodeAt(i + 1) === b.charCodeAt(i) && a.slice(i + 2) === b.substr(i + 2, n - i - 2)) return n;
+  return 0; }
+var OUVRE_NF = 4, PARDON_NF = 5;
+/* ce que la liste montre pour un écrit. cles : les clés des réponses de la liste (cleNF) ; emblee : la liste affichée d'emblée (PAP).
+   Une réponse sort si l'élève en écrit le début. La liste s'ouvre à la 4e lettre (ou chiffre) écrite, petits mots compris comme aujourd'hui, ou dès que l'écrit est une réponse entière (« COD »).
+   À partir de 5 lettres écrites, une faute de frappe est pardonnée : l'exact et l'à-une-lettre-près sont montrés ensemble. On essaie d'abord tout l'écrit,
+   faute de frappe comprise ; ensuite seulement on saute ses premiers mots (l'élève n'efface jamais), du plus long reste au plus court, et l'on s'arrête au
+   premier début qui montre une réponse. Jamais un mot du milieu d'une réponse.
+   Rend {ouverte, vus:[{i, m}] (la réponse i, reconnue sur les m premiers caractères de sa clé), debut (le début reconnu, tel que l'élève l'a écrit)}. */
+function chercherNF(cles, saisie, emblee){ saisie = String(saisie == null ? "" : saisie);
+  var mots = motsBrutsNF(saisie), ecrit = saisie.trim();
+  if(!mots.length) return {ouverte:!!emblee, vus:emblee ? cles.map(function(c, i){ return {i:i, m:0}; }) : [], debut:ecrit};
+  var ouverte = !!emblee, trouve = null;
+  for(var k = 0; k < mots.length; k++){ var c = cleMotsNF(mots.slice(k)), a = c.cle, n = a.length, entier = false, vus = [];
+    for(var i = 0; i < cles.length; i++){ var b = cles[i].cle, m = 0;
+      if(b.length >= n && b.lastIndexOf(a, 0) === 0){ m = n; if(cles[i].brut === c.brut) entier = true; }   // une réponse entière : écrite lettre pour lettre (« cod » pour « COD »)
+      else if(c.compte >= PARDON_NF) m = Math.min(unePresNF(a, b), b.length);
+      if(m) vus.push({i:i, m:m}); }
+    var assez = c.ecrit >= OUVRE_NF || entier || (k === 0 && !!emblee);   // la 4e lettre écrite, comme aujourd'hui (« une psr » ouvre la liste : banc-821-k)
+    if(k === 0 && assez) ouverte = true;
+    if(entier) ouverte = true;
+    if(assez && vus.length && !trouve) trouve = {vus:vus, debut:k === 0 ? ecrit : saisie.slice(mots[k].debut).trim()};
+    if(trouve && ouverte) break; }
+  return {ouverte:ouverte, vus:ouverte && trouve ? trouve.vus : [], debut:trouve && ouverte ? trouve.debut : ecrit}; }
+// ce que l'élève tape avant que la liste s'ouvre : les 4 premiers caractères comptés de la bonne réponse (ou elle entière, si elle est plus courte), sans ses petits mots de tête
+function prefixeDe(e){ var b = String(listeV(e.bonnes)[0] || ""), c = cleNF(b), N = c.cle.length; if(!N) return b;
+  // (« Un DPP : « Le livre » » : « DPP : « Le l » ne compte que 3 lettres, son « l » seul est un petit mot : une lettre de plus)
+  for(var n = Math.min(OUVRE_NF, N); n < N; n++){ var p = b.slice(c.d[0], c.f[n - 1]); if(cleMotsNF(motsBrutsNF(p)).ecrit >= OUVRE_NF) return p; }
+  return b.slice(c.d[0], c.f[N - 1]); }
+function commencePar(t, p){ return cleNF(t).cle.lastIndexOf(cleNF(p).cle, 0) === 0; }
+/* ── (8.2.6) la longue liste d'une étape à menu long, réunie par l'app seule : ses propres termes (vrais, et faux gardés comme aujourd'hui) ; les termes
+   de toutes les autres étapes à menu long de la même évaluation ; la troisième couche du cadrage (les notions de la taxonomie pour les domaines cochés dans
+   le type de la question, notionsTaxoNF) est écrite mais pas branchée (voir longueListeNF).
+   Une étape « citation » reste à part : sa seule liste propre, et ses morceaux de phrase n'entrent pas dans la liste des autres. Sans doublon au sens de la
+   comparaison (le premier écrit reste : les termes de l'étape passent avant les autres). ── */
+function propresNF(x){ return vraisDe(x).concat(listeV(x.faux).map(String)); }
+function fondsNF(ev){ var o = [];
+  listeV(ev && (ev.fondsQuestions || ev.questions)).forEach(function(q){ if(!nouveauFormat(q)) return; var es = [];
+    try { es = etapesToutes(q, ev.types); } catch(ex){ console.warn("[QCM] la liste du menu long : une question sans étapes lisibles n'apporte aucun terme", ex); }
+    es.forEach(function(e){ if(e.forme === "menu long" && !e.citation) propresNF(e).forEach(function(t){ o.push(t); }); }); });
+  return o; }
+function notionsTaxoNF(t){ var doms = t ? listeV(t.vocabulaire).map(String) : [], o = []; if(!doms.length || typeof TAXO === "undefined" || !TAXO) return o;
+  listeV(TAXO.domaines).forEach(function(d){ if(doms.indexOf(d.id) < 0) return;
+    listeV(d.familles).forEach(function(f){ listeV(f.notions).forEach(function(n){ if(n && n.actif !== false && n.libelleProf) o.push(String(n.libelleProf)); }); }); });
+  return o; }
+function sansDoublonNF(l){ var vu = {}, o = []; l.forEach(function(t){ t = String(t); if(!t.trim()) return; var c = cleNF(t).cle; if(!c || vu[c]) return; vu[c] = 1; o.push(t); }); return o; }
+function longueListeNF(x, ev, q){ var l = propresNF(x);
+  /* (C17-QCM, 26/11, en attendant le mot de Paul) la couche de la taxonomie n'est PAS branchée : ses notions sont des phrases de compétence (« Identifier un
+     verbe »), pas des termes. La liste a deux couches. Pour la rebrancher, cette ligne devient :
+       if(!x.citation && ev) l = l.concat(fondsNF(ev), notionsTaxoNF(typeDeQ(q, ev.types))); */
+  if(!x.citation && ev) l = l.concat(fondsNF(ev));
+  return sansDoublonNF(l); }
 
 /* ── A1 · ce que le collage connaît ; le reste est gardé tel quel, et dit ── */
 var CHAMPS_EVAL = ["titre", "chapitre", "mode", "questions", "texte", "types", "sansChapitre", "createdAt", "updatedAt", "version", "publiee", "demo", "test"];
-var CHAMPS_Q = ["enonce", "choix", "bonnes", "niveau", "reflexion", "reponse", "competences", "verifie", "explication", "bonus", "longueurAssumee", "type", "etapes", "socle", "etayage", "decoupe", "avant"];
-var CHAMPS_ETAPE = ["forme", "question", "choix", "bonnes", "liste", "faux", "fauxGardes", "competences", "chrono", "indices"];
+var CHAMPS_Q = ["enonce", "choix", "bonnes", "niveau", "reflexion", "reponse", "competences", "verifie", "explication", "bonus", "longueurAssumee", "type", "etapes", "socle", "etayage", "decoupe", "avant", "enchainement"];   // (8.2.6, lot 2) « enchainement » : la question déclarée « enchaînement » par l'instance
+var CHAMPS_ETAPE = ["forme", "question", "choix", "bonnes", "liste", "faux", "fauxGardes", "competences", "chrono", "indices", "citation"];   // (8.2.6, lot 2) « citation » : l'étape déclarée « citation » par l'instance
 function champsInconnus(raw){
   var l = [];
   Object.keys(raw || {}).forEach(function(k){ if(CHAMPS_EVAL.indexOf(k) < 0) l.push("« " + k + " »"); });
@@ -18732,7 +18944,7 @@ function controlesEtapeNF(e){ var l = [];
 /* (8.2.2, complément A2) un terme de moins de 3 lettres dans un menu long : la phrase du collage, une seule fois écrite ; le collage (verifierQuestionNF) et
    l'éditeur, sous l'étape (EtapeEditeeV), la lisent. L'éditeur disait seulement « des réponses de 3 lettres au moins », sans dire quel terme ni quelle question. */
 function troisLettresNF(e){ if(e.forme !== "menu long") return [];
-  return vraisDe(e).concat(e.faux).filter(function(x){ return lettres(x) < LETTRES_MIN; }).map(function(x){ var n = lettres(x);
+  return vraisDe(e).concat(e.faux).filter(function(x){ return lettresNF(x) < LETTRES_MIN; }).map(function(x){ var n = lettresNF(x);
     return "« " + x + " » a " + n + " lettre" + (n > 1 ? "s" : "") + " : une réponse en a 3 au moins, sinon la liste s'ouvrirait presque sans rien écrire. Reformule la question, ou ce terme, pour une réponse de 3 lettres au moins."; }); }
 // ce qui manque au contenu des étapes d'une évaluation : « la bonne réponse (question 3, étape 1) » (la découpe pour les élèves à PAP comprise)
 function manquesEtapesNF(ev){ var l = [];
@@ -18773,6 +18985,89 @@ function verifierQuestionNF(q, i, Tev, permises, compValide){
   decoupeDe(q, Tev).forEach(function(e, k){ controle(e, k, listeV(q.decoupe), "découpe pour les élèves à PAP, étape ", null); });
   return err;
 }
+
+/* ══ (8.2.6, lot 2) LE VÉRIFICATEUR DU TERME : les refus du menu long par termes, chacun avec sa phrase à redonner à l'instance (mandat, points 2, 3, 8, 24,
+   50, 55 à 57, 60). Une seule liste (geste 4) : le collage (verifierEval) l'ajoute à ses refus, et une évaluation neuve ne s'enregistre pas ; une évaluation
+   déjà au hub se lance et s'enregistre comme avant : sa ligne porte « à revoir : N refus » (CarteEvaluationsV) et l'éditeur montre ces refus à copier
+   (EditeurVC). Tout passe par LA comparaison (cleNF, memeNF, nbMotsNF, motsBrutsNF, longueListeNF) : ce que le vérificateur refuse est ce que l'élève vivrait.
+   ev : {questions, types} (le JSON collé, ou l'évaluation telle que l'éditeur la tient). ══ */
+var CITATION_VALIDEE_NF = "Pour chaque étape déclarée citation : avant d'écrire le JSON, montre-moi la phrase de l'énoncé, la bonne réponse et les autres morceaux que tu proposes, et attends ma réponse. Ne produis jamais le JSON tant que je n'ai pas répondu sur les morceaux de chaque citation.";
+var RELIRE_AVANT_JSON_NF = "Avant d'écrire le JSON : relis tout ce que tu as préparé et confronte-le, règle par règle, à ce prompt et à mon cours. Puis donne-moi ton avis, en clair et en peu de lignes : ce que tu as produit correspond-il à mon cours et à mes demandes ? Dis ce qui te paraît fragile, et ce que tu proposes. Attends ma réponse. N'écris le JSON qu'ensuite.";
+var TERME_MOTS_NF = 3, CITATION_MOTS_NF = 6, LISTE_PROPRE_NF = 8, LISTE_LONGUE_NF = 60, ENCHAINEMENT_NF = [2, 5];
+// les mots d'un texte tels que la comparaison les lit, un par un, petits mots retirés (pluriel non compté)
+function motsClesNF(t){ return motsBrutsNF(t).filter(function(m){ return PETITS_NF.indexOf(m.c) < 0; }).map(function(m){ return cleNF(m.c).cle; }); }
+// a (une suite de mots) se retrouve, à la suite, dans b
+function suiteDansNF(a, b){ if(!a.length) return false;
+  for(var i = 0; i + a.length <= b.length; i++){ var j = 0; while(j < a.length && a[j] === b[i + j]) j++; if(j === a.length) return true; }
+  return false; }
+// les bonnes réponses d'une étape, en mots (un menu long : ses bonnes ; un choix : le texte de ses bonnes cases)
+function bonnesTextesNF(x){ return x.forme === "menu long" ? listeV(x.bonnes).map(String) : listeV(x.bonnes).map(function(n){ return x.choix[+n]; }).filter(function(c){ return c != null; }).map(String); }
+function citeNF(l, n){ return l.slice(0, n).map(function(t){ return "« " + t + " »"; }).join(", ") + (l.length > n ? ", …" : ""); }
+function refusEtapeNF(q, x, r){ var o = [];
+  if(x.forme !== "menu long") return o;
+  var bonnes = listeV(x.bonnes).map(String).filter(function(b){ return b.trim(); }), propres = propresNF(x).filter(function(b){ return String(b).trim(); });
+  if(x.citation){
+    var en = motsBrutsNF(q.enonce).map(function(m){ return m.c; });
+    bonnes.forEach(function(b){
+      if(!suiteDansNF(motsBrutsNF(b).map(function(m){ return m.c; }), en)) o.push(r + "la citation « " + b + " » n'est pas dans l'énoncé, mot pour mot. Prends les mots de la phrase, tels quels.");
+      var n = nbMotsNF(b); if(n > CITATION_MOTS_NF) o.push(r + "la citation « " + b + " » fait " + n + " mots. Une citation est courte : six mots au plus."); });
+  } else {
+    if(bonnes.some(function(b){ return nbMotsNF(b) > TERME_MOTS_NF; })) o.push(r + "la bonne réponse est une phrase. Découpe-la en étapes d'un terme chacune, ou demande un terme.");
+    var longs = propres.filter(function(t){ return nbMotsNF(t) > TERME_MOTS_NF && !bonnes.some(function(b){ return normT(b) === normT(t); }); });
+    if(longs.length) o.push(r + (longs.length > 1 ? longs.length + " réponses de la liste sont des phrases (" : "1 réponse de la liste est une phrase (") + citeNF(longs, 3) + "). Une réponse de la liste est un terme, comme la bonne réponse : trois mots au plus.");
+  }
+  // le clavier de l'élève : les 26 lettres et les chiffres (les accents ne comptent pas : « é », « ñ » s'écrivent sans eux)
+  propres.forEach(function(t){ var c = cleNF(t).cle.slice(0, OUVRE_NF), mauvais = c.split("").filter(function(ch){ return !/^[a-z0-9]$/.test(ch); });
+    if(mauvais.length) o.push(r + "« " + t + " » ne s'écrit pas au clavier de l'élève (« " + mauvais[0] + " »). Le clavier a les lettres et les chiffres : écris cette réponse autrement."); });
+  var uniques = sansDoublonNF(propres);
+  // (8.2.6, lot 4, complément C, point 6 ; Paul, 26/11) le minimum de 8 réponses ne vaut pas pour une citation : Paul valide lui-même ses morceaux
+  if(!x.citation && uniques.length < LISTE_PROPRE_NF) o.push(r + "la liste n'a que " + uniques.length + " réponse" + (uniques.length > 1 ? "s" : "") + ". Ajoute des faux termes.");
+  // deux réponses que la comparaison confond (celles que normT confond déjà ont leur phrase : « à la fois un vrai terme et un faux terme »)
+  var vus = {};
+  propres.forEach(function(t){ var c = cleNF(t).cle; if(!c) return; var a = vus[c];
+    if(a == null){ vus[c] = t; return; }
+    if(normT(a) !== normT(t)) o.push(r + "« " + a + " » et « " + t + " » sont la même réponse pour l'élève : l'article, le pluriel, les accents et les signes ne comptent pas. Garde l'une des deux."); });
+  return o; }
+function refusQuestionNF(q, i, T){ var o = [], ref = "Question " + (i + 1);
+  function suite(es, nom){
+    es.forEach(function(x, k){ var r = ref + ", " + nom + (k + 1) + " : ";
+      refusEtapeNF(q, x, r).forEach(function(m){ o.push(m); });
+      if(es.length > 1 && !String(x.question || "").trim()) o.push(r + "il manque sa petite question (« question ») : l'élève ne sait pas ce qu'on attend à cette étape.");
+      // l'étape qui souffle : sa petite question contient la bonne réponse d'une étape d'avant
+      var mq = motsClesNF(x.question), dit = false;
+      for(var j = 0; j < k && !dit; j++) bonnesTextesNF(es[j]).forEach(function(b){ if(dit) return; var mb = motsClesNF(b);
+        if(mb.length && suiteDansNF(mb, mq)){ dit = true; o.push(ref + " : " + (nom === "étape " ? "l'étape " : "dans la découpe pour les élèves à PAP, l'étape ") + (k + 1) + " donne la réponse de l'étape " + (j + 1) + " (« " + b + " »). Reformule l'étape " + (k + 1) + "."); } }); }); }
+  var es = etapesDe(q, T); suite(es, "étape "); suite(decoupeDe(q, T), "découpe pour les élèves à PAP, étape ");
+  if(q.enchainement && (es.length < ENCHAINEMENT_NF[0] || es.length > ENCHAINEMENT_NF[1])) o.push(ref + " : un enchaînement a de deux à cinq étapes ; celui-ci en a " + es.length + ".");
+  return o; }
+// la taille de la longue liste d'une évaluation : la même pour toutes ses étapes à menu long (hors citation) ; null si elle n'en a aucune
+function tailleLongueNF(ev){ var qs = listeV(ev && ev.questions), T = ev && ev.types && typeof ev.types === "object" ? ev.types : null, n = null;
+  qs.forEach(function(q, i){ if(n != null || !q || typeof q !== "object" || !nouveauFormat(q)) return;
+    try { etapesToutes(q, T).forEach(function(x){ if(n == null && x.forme === "menu long" && !x.citation) n = longueListeNF(x, {questions:qs, types:T}, q).length; }); } catch(x){ console.warn("[QCM] le vérificateur du terme n'a pas pu compter la liste de la question " + (i + 1), x); } });
+  return n; }
+function refusTermesNF(ev){ var o = [], qs = listeV(ev && ev.questions), T = ev && ev.types && typeof ev.types === "object" ? ev.types : null;
+  qs.forEach(function(q, i){ if(!q || typeof q !== "object" || !nouveauFormat(q)) return;
+    var l = []; try { l = refusQuestionNF(q, i, T); } catch(x){ console.warn("[QCM] le vérificateur du terme n'a pas pu lire la question " + (i + 1), x); }
+    l.forEach(function(m){ o.push(m); }); });
+  var longue = tailleLongueNF({questions:qs, types:T});   // une phrase pour l'évaluation
+  if(longue != null && longue < LISTE_LONGUE_NF) {
+    /* (8.2.6, lot 4 ; Paul, 26/11 11:38) la règle des 60 vaut pour toute évaluation, courte ou longue : la phrase dit à l'instance quoi faire (des réponses
+       en plus à chaque étape, jusqu'à 60 en tout), avec le compte actuel et le nombre d'étapes à menu long */
+    var nE = 0; qs.forEach(function(q){ if(!q || typeof q !== "object" || !nouveauFormat(q)) return; try { etapesDe(q, T).forEach(function(x){ if(x.forme === "menu long" && !x.citation) nE++; }); } catch(x){ console.warn("[QCM] le vérificateur du terme n'a pas pu compter les étapes d'une question", x); } });
+    o.push("Avec les réponses de toutes ses étapes à menu long, la liste de l'élève n'a que " + longue + " réponse" + (longue > 1 ? "s" : "") + " ; il en faut " + LISTE_LONGUE_NF + ". Ajoute des réponses à chaque étape à menu long, jusqu'à " + LISTE_LONGUE_NF + " en tout" + (nE > 0 ? " : l'évaluation a " + nE + " étape" + (nE > 1 ? "s" : "") + " à menu long, soit " + Math.ceil(LISTE_LONGUE_NF / nE) + " réponses au moins par étape." : ".")); }
+  return o; }
+// gardé tant que l'évaluation du hub et les types n'ont pas changé : la liste des évaluations ne recompte rien à chaque redessin
+var REFUS_MEMO = typeof WeakMap === "function" ? new WeakMap() : null;
+function refusDeLEvalV(e){ if(!e) return [];
+  var b = e.brut && typeof e.brut === "object" ? e.brut : null, T = typesV(), m = b && REFUS_MEMO ? REFUS_MEMO.get(b) : null;
+  if(m && m.T === T) return m.r;
+  var r = refusTermesNF(e); if(b && REFUS_MEMO) REFUS_MEMO.set(b, {T:T, r:r}); return r; }
+var A_REVOIR_BULLE = "Les règles du terme (8.2.6) refuseraient cette évaluation au collage. Elle se lance et s'enregistre comme avant. Ses refus sont dans l'éditeur, à copier pour l'instance de création d'éval, qui te rend le JSON corrigé.";
+// (8.2.6, lot 4 ; Paul, 26/11 11:38) la raison de la longue liste de 60 réponses, dite à Paul partout où la règle se voit : le refus au collage, la marque « à revoir », les refus dans l'éditeur
+var RAISON_60_NF = "Pourquoi " + LISTE_LONGUE_NF + " réponses, même pour une courte évaluation : moins il y a de questions, plus chaque liste doit être longue, parce que l'effort de l'élève pour distinguer la bonne réponse doit être plus grand. Une interrogation de trois questions demande donc vingt réponses par étape.";
+function refus60NF(t){ return /la liste de l'élève n'a que \d+ réponses? ; il en faut/.test(String(t || "")); }
+function aRevoirBulleV(refus){ return A_REVOIR_BULLE + (listeV(refus).some(refus60NF) ? " " + RAISON_60_NF : ""); }
+function aRevoirTexteV(n){ return "à revoir : " + n + " refus"; }
 // une évaluation de lecture : ses questions dont le type demande le texte
 function questionsDeLecture(questions, Tev){ var l = []; listeV(questions).forEach(function(q, i){ if(!nouveauFormat(q)) return; var t = typeDeQ(q, Tev); if(t && t.texte) l.push(i + 1); }); return l; }
 function texteManqueMsg(l){ return "C'est une évaluation de lecture (question" + (l.length > 1 ? "s " + listeFr(l.map(String)) : " " + l[0]) + ") : il me faut le texte étudié. Colle-le dans « 📖 Le texte étudié », ci-dessous, ou demande à l'instance de création d'éval de l'ajouter au JSON (« texte ») : sans le texte, pas de liste cachée."; }
@@ -18792,7 +19087,7 @@ function manquesNF(e){
   if(!nf.length) return l;
   if(nf.some(function(q){ return [0, 1, 2, 3].indexOf(q.etayage == null || q.etayage === "" ? -1 : +q.etayage) < 0; })) l.push("l'étayage de chaque question");
   if(nf.some(function(q){ return !listeV(q.etapes).length; })) l.push("les étapes de chaque question");
-  if(nf.some(function(q){ return etapesToutes(q, e.types).some(function(x){ return x.forme === "menu long" && vraisDe(x).concat(x.faux).some(function(t){ return lettres(t) < LETTRES_MIN; }); }); })) l.push("des réponses de 3 lettres au moins");
+  if(nf.some(function(q){ return etapesToutes(q, e.types).some(function(x){ return x.forme === "menu long" && vraisDe(x).concat(x.faux).some(function(t){ return lettresNF(t) < LETTRES_MIN; }); }); })) l.push("des réponses de 3 lettres au moins");
   if(questionsDeLecture(qs, e.types).length && !String(e.texte || "").trim()) l.push("le texte de l'évaluation de lecture");
   if(nbFauxAValider(e)) l.push("la validation des faux termes");
   return l.concat(manquesEtapesNF(e));   // (8.2.1, L6) le contenu des étapes : bonne réponse, liste cachée, choix
@@ -18929,19 +19224,26 @@ function declarationQCM(T){
   var types = {}; idsTypes(T).forEach(function(id){ types[id] = typePourDeclaration(T[id]); });
   var aides = {}; PAP_AIDES.forEach(function(a){ aides[a[0]] = a[1]; }); PAP_JAMAIS.forEach(function(a){ aides[a[0]] = a[1]; });
   return {
-    version:"8.1.0",
+    version:"8.2.6",
     deroule:["Tout se passe sur la tablette, deux élèves par tablette, chacun son tour ; la note est celle des clics.",
       "La réflexion : l'élève voit l'énoncé seul, sans rien écrire.",
       "Les étapes se dévoilent une par une sous l'énoncé, qui reste affiché en entier (le progressif immersif) ; chacune a son chrono, réglé dans le type. Une étape apparaît quand la précédente est validée, ou que son chrono est fini (elle compte alors « pas de réponse ») ; le temps gagné passe à l'étape suivante ; le tour de l'élève dure la somme des chronos de ses étapes. Les étapes faites se replient en une ligne grise ; rien n'annonce les étapes à venir.",
       "Aucun score pendant l'évaluation. La correction, la coévaluation et le bilan suivent dans la foulée."],
     formes:FORMES.reduce(function(o, f){ o[f[0]] = f[2]; return o; }, {}),
-    menuLong:{ouverture:"La liste s'ouvre à la 4e lettre, ou dès que ce que l'élève a écrit est un terme entier de la liste (une réponse de 3 lettres comme « COD »).", liste:"La liste cachée est immense : les vrais termes et les faux termes y sont mêlés ; elle se resserre à chaque lettre, et l'élève y clique sa réponse.", clavier:"L'élève écrit avec le clavier de l'app.", lettresMin:LETTRES_MIN, hasard:"Au hasard, environ 1 chance sur 20."},
+    menuLong:{ouverture:"La liste s'ouvre à la 4e lettre, ou dès que ce que l'élève a écrit est un terme entier de la liste (une réponse de 3 lettres comme « COD »).", liste:"La liste cachée est immense : les vrais termes et les faux termes y sont mêlés ; elle se resserre à chaque lettre, et l'élève y clique sa réponse.", clavier:"L'élève écrit lentement, avec le clavier de l'app, à l'écran : des lettres et des chiffres, pas de signes.", lettresMin:LETTRES_MIN, hasard:"Au hasard, environ 1 chance sur 20.",
+      // (8.2.6, lot 2) le menu long par termes : ce que l'instance doit savoir, et ce que le collage refuse
+      terme:"Une réponse est un terme de la leçon : " + TERME_MOTS_NF + " mots au plus, sans compter les petits mots (le, la, les, l', un, une, des, du, de, d'). Les fausses réponses de la liste suivent la même règle.",
+      citation:"Une citation (la réponse est un groupe de mots de la phrase de l'énoncé) se déclare sur l'étape : « citation » vaut true. Elle est courte, " + CITATION_MOTS_NF + " mots au plus, et se retrouve mot pour mot dans l'énoncé ; ses fausses réponses sont d'autres morceaux de la même phrase.",
+      comparaison:"L'élève n'écrit que le début de sa réponse. Seuls les lettres et les chiffres comptent : ni l'article, ni le pluriel, ni les accents, ni les majuscules, ni les signes. Deux réponses qui ne diffèrent que par eux sont la même réponse : fais des réponses qui se distinguent vite.",
+      listes:"La liste d'une étape (ses bonnes réponses, ses vrais termes, ses faux termes) a " + LISTE_PROPRE_NF + " réponses au moins. L'application y ajoute seule les réponses de toutes les autres étapes à menu long de l'évaluation : l'élève a " + LISTE_LONGUE_NF + " réponses au moins sous son clavier. Une citation garde sa seule liste, sans nombre minimum de réponses.",
+      acceptables:"Toutes les réponses acceptables d'une étape sont écrites dans « bonnes » : une réponse juste que tu n'as pas prévue serait comptée fausse.",
+      enchainement:"Un raisonnement se découpe en une question « enchaînement » : « enchainement » vaut true sur la question, qui a de " + ENCHAINEMENT_NF[0] + " à " + ENCHAINEMENT_NF[1] + " étapes d'un terme chacune, chacune avec sa petite question (« question ») ; elle prend un type qui a ces étapes. La petite question d'une étape ne contient jamais la bonne réponse d'une étape d'avant."},
     raison:"« Pourquoi ? » : l'élève clique la bonne raison parmi quelques-unes (une étape « choix »).",
     certitude:{question:"Es-tu sûr de toi ?", regle:"Une certitude par étape : elle n'apparaît qu'une fois la réponse de l'étape cliquée, et son clic valide l'étape. Ses boutons portent leurs points.",
       bareme:CERTITUDE_NIVEAUX.map(function(n){ return n[1] + " " + n[2] + " : +" + BAREME_DEPART[n[0]].juste + " si juste, " + BAREME_DEPART[n[0]].faux + " si faux"; }), source:"Gardner-Medwin (UCL)"},
     note:{calcul:"Chaque étape rapporte les points de sa certitude ; pas de réponse : 0. La note est leur total sur 3 points par étape posée, jamais sous 0 : par exemple « 21 points sur 30, soit 14 sur 20 ». L'élève peut la recalculer seul : c'est l'addition de ses points.",
       construction:"La note se construit question par question, à chaque révélation de la correction.", indices:"Les indices ne changent pas les points.", moinsDeQuestions:"Pour un élève qui a moins de questions (pap-10), la note se calcule sur les questions qui lui ont été posées.",
-      competences:"Une compétence se calcule comme la note, avec les mêmes points, sur les étapes qui la portent ; jamais sous 0 ; ramenée sur 20 ; son niveau est l'un des quatre niveaux de maîtrise des Réglages. Une étape réussie avec un indice garde ses points dans la note, mais compte 0 pour la compétence : le bilan l'écrit « 💡 réussi avec aide »."},
+      competences:"Une compétence se calcule comme la note, avec les mêmes points, sur les étapes qui la portent ; jamais sous 0 ; ramenée sur 20 ; son niveau est l'un des quatre niveaux de maîtrise des Réglages. Une étape réussie avec un indice garde ses points dans la note, mais compte 0 pour la compétence : le bilan l'écrit « 💡 réussi avec aide ». Dans une question « enchaînement », une étape juste compte 0 pour la compétence quand une autre étape de la question n'est pas juste ; la note garde ses points."},
     etayage:{echelle:ETAYAGES.map(function(x, k){ return k + " : " + x; }), regles:["Pour les élèves sans PAP, l'étayage est fixé question par question, de 0 à 3 ; chaque type a son étayage par défaut.",
       "Les indices sont une aide du PAP, comptée à part comme en évaluation dynamique : la note compte la réponse juste avec indices ; la compétence, non (« réussi avec aide », jamais « atteinte »)."]},
     pap:{aides:aides, ordre:"Le type d'abord, puis les lignes du PAP de l'élève ; le temps de chaque question est le même pour tous.",
@@ -18949,10 +19251,14 @@ function declarationQCM(T){
       placement:"Les élèves à PAP sont placés ensemble, par la même mécanique que les exclusions de MJPC."},
     types:types,
     controles:{avantLancement:["Chaque question a un type et un étayage.", "Aucune réponse de moins de " + LETTRES_MIN + " lettres.", "Une évaluation de lecture a son texte : l'app le demande ; sans le texte, pas de liste cachée.", "Le professeur valide chaque faux terme (« ✓ garder » / « ✕ retirer ») avant le lancement ; un terme retiré n'apparaît plus nulle part."],
+      // (8.2.6, lot 2) les refus du terme, au collage (refusTermesNF) ; une évaluation déjà enregistrée se lance encore, marquée « à revoir : N refus »
+      auCollage:["Une réponse de plus de " + TERME_MOTS_NF + " mots, hors étape citation.", "Une citation absente de l'énoncé, ou de plus de " + CITATION_MOTS_NF + " mots.", "Une réponse dont les quatre premiers caractères ne s'écrivent pas au clavier de l'app (lettres et chiffres).",
+        "Une liste d'étape de moins de " + LISTE_PROPRE_NF + " réponses, hors étape citation ; une liste de l'élève de moins de " + LISTE_LONGUE_NF + " réponses.", "Deux réponses que la comparaison confond.", "Une étape sans petite question, dans une question à plusieurs étapes.",
+        "Une étape dont la petite question donne la bonne réponse d'une étape d'avant.", "Une question « enchaînement » qui n'a pas de " + ENCHAINEMENT_NF[0] + " à " + ENCHAINEMENT_NF[1] + " étapes."],
       apresSeance:"Une question réussie sous le seuil de son type est marquée « question peut-être inatteignable »."},
     fauxTermes:"Les faux termes sont fabriqués à partir des mots de la méthode du professeur et de la taxonomie de MJPC : des termes plausibles, faits des mêmes mots, mais faux (par exemple « pronom subordonnant »), jamais une vraie réponse ; le professeur les valide avant le lancement.",
-    format:{evaluation:"titre, chapitre, mode, texte (le texte étudié, pour une évaluation de lecture), questions", question:"type, socle (true) ou pour aller plus loin (false), etayage (0 à 3), enonce, niveau, reflexion (en secondes), competences, verifie, explication, bonus, etapes, decoupe (facultatif : la même question découpée en étapes plus petites, pour les élèves dont le PAP demande de décomposer les consignes ; écrite comme etapes)",
-      etape:"forme (« menu long », « choix » ou « choix multiple ») ; pour un menu long : bonnes (le terme exact), liste (les vrais termes), faux (les faux termes) ; pour un choix : choix et bonnes (leur place, à partir de 0) ; competences (facultatif) ; indices (facultatif, jusqu'au plafond du type)"},
+    format:{evaluation:"titre, chapitre, mode, texte (le texte étudié, pour une évaluation de lecture), questions", question:"type, socle (true) ou pour aller plus loin (false), etayage (0 à 3), enonce, niveau, reflexion (en secondes), competences, verifie, explication, bonus, etapes, enchainement (facultatif : true pour un raisonnement en plusieurs étapes d'un terme chacune), decoupe (facultatif : la même question découpée en étapes plus petites, pour les élèves dont le PAP demande de décomposer les consignes ; écrite comme etapes)",
+      etape:"forme (« menu long », « choix » ou « choix multiple ») ; pour un menu long : bonnes (le terme exact), liste (les vrais termes), faux (les faux termes), citation (facultatif : true quand la réponse est un groupe de mots de l'énoncé), question (sa petite question, obligatoire dans une question à plusieurs étapes) ; pour un choix : choix et bonnes (leur place, à partir de 0) ; competences (facultatif) ; indices (facultatif, jusqu'au plafond du type)"},
     sources:SOURCES_QCM};
 }
 // MJPC_MANIFESTE se remplit (le bloc de déclaration, live/mjpc-core.js) ; publierManifeste, du socle, ne republie que s'il y a un écart
@@ -18999,15 +19305,23 @@ function motsTaxonomieV(D){
 function texteReglesFormatV(D){
   var mots = motsTaxonomieV(D);
   return ["1. Chaque question a un type, pris dans la liste des types ; ses étapes sont celles de son type, dans le même ordre et avec la même forme.",
-    "2. Une réponse a au moins " + D.menuLong.lettresMin + " lettres : aucune bonne réponse, aucun terme de la liste cachée, aucun faux terme n'en a moins (l'application refuse « où », accepte « COD »).",
+    "2. Une réponse a au moins " + D.menuLong.lettresMin + " lettres ou chiffres : aucune bonne réponse, aucun terme de la liste cachée, aucun faux terme n'en a moins (l'application refuse « où », accepte « COD »).",
     "3. Une évaluation de lecture (un type qui demande le texte) : demande-moi le texte étudié avant toute question, et mets-le en entier dans « texte ». Sans le texte, pas de liste cachée : ne la fabrique jamais de mémoire.",
-    "4. La liste cachée d'un menu long est immense : tous les vrais termes que l'élève pourrait écrire et qui commencent comme la bonne réponse, la bonne réponse comprise, puis les faux termes. L'élève tape le début de sa réponse : à la 4e lettre, il doit voir une dizaine de termes au moins, vrais et faux mêlés.",
-    "5. " + D.fauxTermes + " Fabrique-les à partir des mots de ma méthode (le cours que je te donne) et de ces mots de la taxonomie de MJPC :\n" + (mots || "  (aucun domaine choisi dans les types)"),
-    "6. L'étayage (« etayage ») de chaque question, de 0 à 3 : " + D.etayage.echelle.join(" ; ") + ". Prends celui du type, sauf si je t'en donne un autre.",
-    "7. « socle » vaut true pour une question du socle, false pour une question « pour aller plus loin » : un élève qui a moins de questions (son PAP) n'a que celles du socle.",
-    "8. Les indices (« indices », facultatifs) : du plus léger au plus fort, sans jamais donner la réponse, au plus le nombre que permet le type. Ils ne changent pas la note, mais la compétence d'une étape réussie avec un indice n'est pas atteinte.",
-    "9. Une raison (« Pourquoi ? ») : une seule bonne raison ; les autres sont plausibles, mais clairement fausses pour qui sait son cours.",
-    "10. La découpe (« decoupe », facultative) : la même question en étapes plus petites, écrites comme « etapes », pour les élèves dont le PAP demande de décomposer les consignes. Elle mène à la même réponse, sans la donner ; elle se joue dans le même temps que la question."].join("\n");
+    "4. Le menu long demande un terme. " + D.menuLong.clavier + " " + D.menuLong.terme + " " + D.menuLong.comparaison,
+    "5. " + D.menuLong.acceptables + " " + D.menuLong.listes,
+    /* (8.2.6, lot 4, complément C ; Paul, 26/11 11:54) l'instance ne produit jamais le JSON sans les réponses de Paul sur les morceaux de chaque citation ;
+       la règle se range avec celle de la citation, sans en déplacer aucune */
+    "6. " + D.menuLong.citation + " " + CITATION_VALIDEE_NF,
+    "7. " + D.menuLong.enchainement,
+    "8. " + D.fauxTermes + " Fabrique-les à partir des mots de ma méthode (le cours que je te donne) et de ces mots de la taxonomie de MJPC :\n" + (mots || "  (aucun domaine choisi dans les types)"),
+    "9. L'étayage (« etayage ») de chaque question, de 0 à 3 : " + D.etayage.echelle.join(" ; ") + ". Prends celui du type, sauf si je t'en donne un autre.",
+    "10. « socle » vaut true pour une question du socle, false pour une question « pour aller plus loin » : un élève qui a moins de questions (son PAP) n'a que celles du socle.",
+    "11. Les indices (« indices », facultatifs) : du plus léger au plus fort, sans jamais donner la réponse, au plus le nombre que permet le type. Ils ne changent pas la note, mais la compétence d'une étape réussie avec un indice n'est pas atteinte.",
+    "12. Une raison (« Pourquoi ? ») : une seule bonne raison ; les autres sont plausibles, mais clairement fausses pour qui sait son cours.",
+    "13. La découpe (« decoupe », facultative) : la même question en étapes plus petites, écrites comme « etapes », pour les élèves dont le PAP demande de décomposer les consignes. Elle mène à la même réponse, sans la donner ; elle se joue dans le même temps que la question.",
+    /* (8.2.6, lot 4, complément C, point 5 ; Paul, 26/11 12:06) la dernière règle : l'instance relit, confronte au prompt et au cours, donne son avis et attend la réponse avant le JSON.
+       Elle est la dernière des règles du format : c'est ce que l'application écrit elle-même, donc ce qu'un gabarit personnel reçoit aussi. */
+    "14. " + RELIRE_AVANT_JSON_NF].join("\n");
 }
 function texteFormatV(D){
   return "{\n  \"titre\": \"Titre de l'évaluation\",\n  \"chapitre\": \"identifiant du chapitre, celui donné plus haut\",\n  \"mode\": \"strict\",\n  \"texte\": \"le texte étudié, en entier (seulement pour une évaluation de lecture)\",\n  \"questions\": [\n    {\n" +
@@ -19160,11 +19474,15 @@ function FauxTermesVC(p){
   e.questions.forEach(function(q, qi){ if(!nouveauFormat(q)) return; var es0 = etapesDe(q, e.types), es = etapesToutes(q, e.types), nml = es.filter(function(x){ return x.forme === "menu long"; }).length;
     es.forEach(function(et, k0){ if(et.forme !== "menu long") return; var k = et.decoupe ? "d" + (k0 - es0.length) : k0;
       var pre = prefixeDe(et), vrais = vraisDe(et), bonnes = et.bonnes.map(normT), g = et.fauxGardes.map(normT);
-      var vus = vrais.concat(et.faux).filter(function(t){ return commencePar(t, pre); }), vf = et.faux.filter(function(t){ return commencePar(t, pre); });
+      /* (8.2.6, lot 2 ; audit du lot 1, point 9) ce que l'élève voit vraiment quand il a écrit ce début : la liste de sa tablette (longueListeNF : ses termes et
+         ceux des autres étapes) passée par LA comparaison (chercherNF). L'écran comptait la seule liste de l'étape : il annonçait 5 termes quand l'élève en voit 9. */
+      var longue = longueListeNF(et, e, q), montres = chercherNF(longue.map(cleNF), pre, false).vus.map(function(v){ return longue[v.i]; });
+      var vu = function(t){ return montres.some(function(x){ return memeNF(x, t); }); }, deLEtape = function(t){ return vrais.concat(et.faux).some(function(x){ return memeNF(x, t); }); };
+      var vus = montres.filter(deLEtape), vf = vus.filter(function(t){ return et.faux.some(function(x){ return memeNF(x, t); }) && !vrais.some(function(x){ return memeNF(x, t); }); }), dAilleurs = montres.filter(function(t){ return !deLEtape(t); });
       var cle = qi + ":" + k, saisie = ajout[cle];
       blocs.push(h("div", {key:cle, className:"faux-bloc", "data-faux-q":qi + 1, "data-faux-etape":et.decoupe ? k : k + 1, style:{marginBottom:"1.1rem"}},
         h("div", {style:{fontWeight:800, marginBottom:".15rem"}}, "Q" + (qi + 1) + (et.decoupe ? " · PAP, question découpée, étape " + (k0 - es0.length + 1) : nml > 1 ? " · étape " + (k + 1) : "") + " · « " + q.enonce + " »"),
-        h("div", {className:"faux-compte", style:{fontSize:".85rem", color:"#6B7280", fontWeight:600, marginBottom:".45rem"}}, "Ce que l'élève voit quand il tape « " + pre + " » : " + vus.length + " terme" + (vus.length > 1 ? "s" : "") + ", dont " + vf.length + " faux."),
+        h("div", {className:"faux-compte", style:{fontSize:".85rem", color:"#6B7280", fontWeight:600, marginBottom:".45rem"}}, "Ce que l'élève voit quand il tape « " + pre + " » : " + (dAilleurs.length ? montres.length + " terme" + (montres.length > 1 ? "s" : "") + " : " + vus.length + " de cette étape, dont " + vf.length + " faux, et " + dAilleurs.length + " des autres étapes." : vus.length + " terme" + (vus.length > 1 ? "s" : "") + ", dont " + vf.length + " faux.")),
         h("div", {style:{display:"grid", gridTemplateColumns:"1fr 1fr", gap:"1.2rem"}},
           h("div", null, h("div", {style:{fontWeight:800, fontSize:".9rem", color:"#B91C1C", marginBottom:".2rem"}}, "Faux termes · " + (fauxAValider(et).length ? "à valider" : "tous gardés")),
             h("div", {style:{border:"2px solid #FECACA", borderRadius:"12px"}}, et.faux.length ? et.faux.slice().sort(function(a, b){ return a.localeCompare(b, "fr"); }).map(function(t){ var garde = g.indexOf(normT(t)) >= 0;
@@ -19179,8 +19497,13 @@ function FauxTermesVC(p){
                 h("button", {className:"btn btn-primary btn-sm", "data-local":"1", disabled:!saisie.trim() || envoi, title:!saisie.trim() ? "Écris d'abord le faux terme." : "Ajoute « " + saisie.trim() + " » aux faux termes de cette étape, gardé.", onClick:function(){ ajouter(qi, k, saisie); }}, "Ajouter"),
                 h("button", {className:"btn btn-ghost btn-sm", "data-local":"1", title:"N'ajoute rien.", onClick:function(){ var o = Object.assign({}, ajout); delete o[cle]; setAjout(o); }}, "Annuler"))),
           h("div", null, h("div", {style:{fontWeight:800, fontSize:".9rem", color:"#6B7280", marginBottom:".2rem"}}, "Vrais termes qui commencent aussi par « " + pre + " »"),
-            h("div", {style:{border:"2px solid #E5E7EB", borderRadius:"12px"}}, vrais.filter(function(t){ return commencePar(t, pre); }).sort(function(a, b){ return a.localeCompare(b, "fr"); }).map(function(t){
-              return h("div", {key:t, className:"vrai-l", style:{padding:".35rem .6rem", borderBottom:"1px solid #F3F4F6", fontWeight:600, color:"#6B7280"}}, t, h("span", {style:{fontSize:".75rem"}}, " · " + (bonnes.indexOf(normT(t)) >= 0 ? "la bonne réponse" : "vrai terme"))); }))))));
+            h("div", {style:{border:"2px solid #E5E7EB", borderRadius:"12px"}}, vrais.filter(vu).sort(function(a, b){ return a.localeCompare(b, "fr"); }).map(function(t){
+              return h("div", {key:t, className:"vrai-l", style:{padding:".35rem .6rem", borderBottom:"1px solid #F3F4F6", fontWeight:600, color:"#6B7280"}}, t, h("span", {style:{fontSize:".75rem"}}, " · " + (bonnes.indexOf(normT(t)) >= 0 ? "la bonne réponse" : "vrai terme"))); })),
+            // (8.2.6, lot 2) les réponses des autres étapes que l'élève voit aussi dans sa liste : aucune n'est une bonne réponse de cette étape
+            dAilleurs.length > 0 && h("div", {"data-faux-ailleurs":dAilleurs.length, title:"L'élève a dans sa liste les réponses de toutes les étapes à menu long de l'évaluation : celles-ci viennent des autres étapes. Pour cette étape, ce sont des réponses fausses ; tu les valides sur leur étape à elles."},
+              h("div", {style:{fontWeight:800, fontSize:".9rem", color:"#6B7280", margin:".6rem 0 .2rem"}}, "Réponses des autres étapes qui commencent aussi par « " + pre + " »"),
+              h("div", {style:{border:"2px solid #E5E7EB", borderRadius:"12px"}}, dAilleurs.slice().sort(function(a, b){ return a.localeCompare(b, "fr"); }).map(function(t){
+                return h("div", {key:t, className:"ailleurs-l", style:{padding:".35rem .6rem", borderBottom:"1px solid #F3F4F6", fontWeight:600, color:"#6B7280"}}, t); })))))));
     }); });
   return h("div", {className:"modal faux-termes", style:{maxWidth:"1000px"}},
     h("button", {className:"modal-close", "data-local":"1", title:"Ferme : chaque geste est déjà enregistré.", onClick:function(){ fermer3("c-evals"); }}, "✕"),
@@ -19218,7 +19541,7 @@ function LignesAttestNF(e, v, seul){
   var ETS = ((ev && ev.questions) || []).map(function(q){ return etapesToutes(q, ev.types); }), aMenu = ETS.some(function(E){ return E.some(function(X){ return X.forme === "menu long"; }); }), aRaison = ETS.some(function(E){ return E.length > 1; });
   var l = aMenu ? [
     e.prenom + ", pour chaque question, écris le début de ta réponse : une liste de propositions s'ouvre à la 4e lettre, et tu y choisis ta réponse. Plus tu écris, plus la liste se raccourcit.",
-    "Attention : la liste contient aussi des mots faux.",
+    // (complément A, 2 ; Paul, 26/11 : « Ce attention ne doit pas apparaître ») la ligne « Attention : la liste contient aussi des mots faux. » est retirée, sans remplacement
     "Ensuite, justifie ta réponse en répondant à la question « Pourquoi ? »"]
     : [e.prenom + ", pour chaque question, clique ta réponse."].concat(aRaison ? ["Ensuite, justifie ta réponse en répondant à la question « Pourquoi ? »"] : []);
   if(aCert) l.push("Enfin, dis si tu es sûr de toi. " + baremeTexteNF(b));
@@ -19274,22 +19597,24 @@ function chronologieNF(etapes, rec, depuis, duree, maintenant){
 }
 var CERT_NF = {pasSur:["🤔", "Pas sûr"], assezSur:["🙂", "Assez sûr"], sur:["😎", "Sûr"]};
 function ptsNF(n){ return n > 0 ? "+" + n : n < 0 ? "−" + (-n) : "0"; }
-// les termes d'un menu long que l'élève peut voir : les vrais (la liste cachée et les bonnes réponses) et les faux gardés par Paul, dans l'ordre alphabétique
-var LISTE_NF = {cle:null, v:null};
-function listeMenuNF(x){ var cle = JSON.stringify([x.bonnes, x.liste, x.faux]); if(LISTE_NF.cle === cle) return LISTE_NF.v;
-  var o = []; vraisDe(x).concat(x.faux).forEach(function(t){ t = String(t); if(t.trim() && !o.some(function(y){ return normT(y) === normT(t); })) o.push(t); });
-  o.sort(function(a, b){ return a.localeCompare(b, "fr", {sensitivity:"base"}); }); LISTE_NF.cle = cle; LISTE_NF.v = o; return o; }
-// B4 : la liste s'ouvre à la 4e lettre, ou dès que l'écrit est un terme entier de la liste (« COD ») ; elle garde les termes qui commencent par l'écrit
-function filtreNF(liste, saisie){ var n = normT(saisie); if(!n) return {ouverte:false, termes:[]};
-  var entier = liste.some(function(t){ return normT(t) === n; }), ouverte = lettres(saisie) >= 4 || entier;
-  return {ouverte:ouverte, termes:ouverte ? liste.filter(function(t){ return normT(t).indexOf(n) === 0; }) : []}; }
+/* (8.2.6) les réponses d'un menu long que l'élève peut voir, dans l'ordre alphabétique : la longue liste (longueListeNF, c5-format.js) quand
+   l'évaluation est donnée ; sans elle, les seuls termes de l'étape (la liste affichée d'emblée d'un élève à PAP reste celle de son étape).
+   La même liste (le même objet) est rendue tant que rien n'a changé : la frappe ne redessine pas ses réponses. */
+var LISTE_NF = {ev:null, fonds:"", v:{}};
+function listeMenuNF(x, ev, q){
+  if(LISTE_NF.ev !== (ev || null)){ LISTE_NF.ev = ev || null; var f = ev ? JSON.stringify([fondsNF(ev), ev.types || null]) : ""; if(f !== LISTE_NF.fonds){ LISTE_NF.fonds = f; LISTE_NF.v = {}; } }
+  var cle = JSON.stringify([x.bonnes, x.liste, x.faux, !!x.citation, ev ? 1 : 0, q ? q.type : null]); if(LISTE_NF.v[cle]) return LISTE_NF.v[cle];
+  var o = longueListeNF(x, ev || null, q || null);
+  o.sort(function(a, b){ return a.localeCompare(b, "fr", {sensitivity:"base"}); }); LISTE_NF.v[cle] = o; return o; }
+// (8.2.6, lot 3) une des bonnes réponses de l'étape est-elle parmi les réponses que la liste montre (vus : [{i}], les rangs dans la liste) ?
+function bonneVueNF(x, liste, vus){ var B = listeV(x.bonnes).map(function(b){ return normT(b); }); return vus.some(function(v){ return B.indexOf(normT(liste[v.i])) >= 0; }); }
 function reponseEnMotsNF(x, r){ if(x.forme === "menu long") return r.terme || "";
   var c = (Array.isArray(r.choix) ? r.choix : Object.values(r.choix || {})).map(Number).sort(function(a, b){ return a - b; }).map(function(i){ return x.choix[i]; }).filter(function(y){ return y != null; });
   return c.length > 1 ? c.slice(0, -1).join(", ") + " et " + c[c.length - 1] : (c[0] || ""); }
 
-/* ── Le clavier de l'app (capture 1a) : lettres, accents, apostrophe, guillemets « », ⌫ et espace ── */
-var TOUCHES_NF = ["a z e r t y u i o p", "q s d f g h j k l m", "w x c v b n ' é è à", "ç ê î ô û « » ⌫"];
-var ClavierNF = React.memo(ClavierNFbrut);   // (K-vitesse) le clavier ne se redessine pas à chaque touche : ses 45 touches ne changent jamais
+/* ── Le clavier de l'app (capture 1a) : lettres, accents, apostrophe, guillemets « », ⌫ et espace ; (8.2.6) une rangée de dix chiffres en plus, en haut ── */
+var TOUCHES_NF = ["1 2 3 4 5 6 7 8 9 0", "a z e r t y u i o p", "q s d f g h j k l m", "w x c v b n ' é è à", "ç ê î ô û « » ⌫"];
+var ClavierNF = React.memo(ClavierNFbrut);   // (K-vitesse) le clavier ne se redessine pas à chaque touche : ses 55 touches ne changent jamais
 /* (8.2.1, K3, SFQ1-09) une tablette dessinée en petit dans la console (les tablettes du Mode test, figées ; la vue « 👁 ») garde son clavier dans sa moitié :
    la console dessine ces tablettes en se disant « tablette » (VueTabletteH), et chacune posait son clavier en bas de l'écran de la console, par-dessus elle.
    Seule une tablette à sa vraie taille (la tablette elle-même, la tablette du Mode test « 🔍 Jouer en grand ») a son clavier en bas de l'écran. */
@@ -19346,7 +19671,10 @@ function EtapesNFbrut(p){
   // (pap-11) la liste affichée d'emblée : l'élève n'a rien à écrire, le clavier ne s'ouvre que s'il clique dans le champ
   var clavierOuvert = xk && xk.forme === "menu long" && (loc["k" + k] !== undefined ? loc["k" + k] : !r.terme && !p.emblee);
   var t = typeDeQ(p.q, p.types), cert = t ? t.certitude : {active:true, bareme:BAREME_DEPART};
-  function choisirTerme(term, saisie){ var o = {}; o["t" + k] = term; o["k" + k] = false; setLoc(function(L){ return Object.assign({}, L, o); }); ecrire(k, {saisie:saisie, terme:term}); }
+  /* (8.2.6, lot 3) la preuve, au clic de la réponse (la liste est ouverte à ce moment-là) : ce qu'il avait écrit, combien de réponses la liste montrait, si la
+     bonne y était, la seconde de son temps. Elle part À PART de son clic (ELV.preuve, preuves/) : l'écriture du clic n'a pas changé d'un champ. */
+  function choisirTerme(term, saisie, pv){ var o = {}; o["t" + k] = term; o["k" + k] = false; setLoc(function(L){ return Object.assign({}, L, o); }); ecrire(k, {saisie:saisie, terme:term});
+    if(pv) agirE("preuve", p.qi, k, {saisie:saisie, vus:pv.vus, bonneVue:pv.bonneVue, terme:term, sec:Math.max(0, Math.round((LIVE.maintenant() - p.depuis) / 1000))}, p.x); }
   function basculerChoix(i){ var n = xk.forme === "choix" ? [i] : choixK.indexOf(i) >= 0 ? choixK.filter(function(y){ return y !== i; }) : choixK.concat([i]);
     n.sort(function(a, b){ return a - b; }); var o = {}; o["c" + k] = n; setLoc(function(L){ return Object.assign({}, L, o); }); ecrire(k, {choix:n.length ? n : null}); }
   // (pap-14) un indice de plus : il s'écrit dans la séance (reponses/<q>/<élève>/etapes/<k>/indices), là où la note et les compétences le lisent
@@ -19354,7 +19682,20 @@ function EtapesNFbrut(p){
   function valider(c){ var v = {valide:true, cert:c || null}; if(xk.forme === "menu long"){ v.terme = r.terme; v.saisie = saisieDe(k); } else v.choix = choixK; ecrire(k, v); }
   // (K-vitesse) des rappels stables : la frappe (SaisieNF) et le clavier ne se redessinent pas quand l'étape se redessine
   var R = React.useRef({}); R.current.terme = choisirTerme; R.current.ecrire = ecrire; R.current.rouvrir = function(){ var o = {}; o["k" + k] = true; setLoc(function(L){ return Object.assign({}, L, o); }); };
-  var stables = React.useMemo(function(){ return {terme:function(a, b){ R.current.terme(a, b); }, ecrire:function(a, b){ return R.current.ecrire(a, b); }, rouvrir:function(){ R.current.rouvrir(); }}; }, []);
+  /* (8.2.6, lot 3 ; E10) sans clic : quand le chrono d'une étape à menu long finit sans qu'il ait cliqué une réponse, son dernier écrit (gardé sur la tablette
+     à chaque touche) et ce que la liste lui montrait partent une fois, à part (ELV.preuve). Seulement sur la vraie tablette de l'élève : une tablette dessinée
+     dans la console (« 👁 », le Mode test en petit) n'a pas sa frappe. */
+  var dedansP = React.useContext(DEDANS_NF), envoyees = React.useRef({}), dernier = React.useRef(null); dernier.current = {p:p, saisieDe:saisieDe};
+  var preuveSans = function(fin){ var P = dernier.current.p; if(dedansP || window.APPAREIL_H !== "tablette") return;
+    chronologieNF(P.etapes, P.rec, P.depuis, P.duree, LIVE.maintenant()).forEach(function(c){ var X = P.etapes[c.k], r0 = P.rec[c.k] || {};
+      // l'étape finie sans clic ; et, quand son temps lui est retiré (le tour suivant, la question close : fin), l'étape qu'il était en train d'écrire
+      if(!(c.etat === "sans" || (fin && c.etat === "encours")) || !X || X.forme !== "menu long" || r0.terme != null || r0.valide) return;
+      var ecrit = dernier.current.saisieDe(c.k); if(envoyees.current[c.k] === ecrit) return; envoyees.current[c.k] = ecrit;
+      var L0 = P.emblee ? listeMenuNF(X) : listeMenuNF(X, EV, P.q), C = chercherNF(normesNF(L0), ecrit, !!P.emblee);
+      agirE("preuve", P.qi, c.k, {sans:true, saisie:ecrit, vus:C.ouverte ? C.vus.length : 0, fermee:!C.ouverte, bonneVue:!!C.ouverte && bonneVueNF(X, L0, C.vus)}, P.x); }); };
+  useEffect(function(){ preuveSans(false); });
+  useEffect(function(){ return function(){ preuveSans(true); }; }, []);
+  var stables = React.useMemo(function(){ return {terme:function(a, b, c){ R.current.terme(a, b, c); }, ecrire:function(a, b){ return R.current.ecrire(a, b); }, rouvrir:function(){ R.current.rouvrir(); }}; }, []);
   return vueEtapesNF({envoi:p.envoi, pap:p.pap, suite:p.suite, emblee:p.emblee, aideIndices:p.aideIndices, agrandi:p.agrandi, prendreIndice:prendreIndice, e:p.e, qi:p.qi, q:p.q, etapes:p.etapes, rec:p.rec, chrono:chrono, k:k, r:r, choixK:choixK, repondu:repondu, clavierOuvert:clavierOuvert, cert:cert, maintenant:maintenant,
     saisie0:k != null ? saisieDe(k) : "", cleLocale:k != null ? cleLocaleNF(p, k) : null, ordre:k != null && xk.forme !== "menu long" ? SCN.ordreEtape(p.x, p.qi, k, xk.choix.length) : null,
     choisirTerme:stables.terme, ecrire:stables.ecrire, rouvrirClavier:stables.rouvrir, basculerChoix:basculerChoix, valider:valider});
@@ -19366,28 +19707,37 @@ function EtapesNFbrut(p){
    ne se recalcule à une touche : ni l'écran, ni la séance (rien n'est écrit dans la base), ni les émojis ; la frappe est gardée sur la tablette juste après l'image. */
 function texteNF(el, t){ var n = el.firstChild; if(!n){ n = document.createTextNode(""); el.appendChild(n); } if(n.nodeValue !== t) n.nodeValue = t; }
 var NORM_NF = {liste:null, n:null};
-function normesNF(liste){ if(NORM_NF.liste !== liste){ NORM_NF.liste = liste; NORM_NF.n = liste.map(normT); } return NORM_NF.n; }
-function aideNF(prenom, saisie, ouverte, n, emblee){ var t = saisie.trim();
+function normesNF(liste){ if(NORM_NF.liste !== liste){ NORM_NF.liste = liste; NORM_NF.n = liste.map(cleNF); } return NORM_NF.n; }   // (8.2.6) les clés de la comparaison unique (cleNF)
+/* (8.2.6) la phrase sous le champ. Aucune ne dit « mot », « efface », « pas besoin », « à la suite », « continue d'écrire », ni ce que l'app tolère.
+   debut : le début reconnu, tel que l'élève l'a écrit (tout son écrit, ou ce qu'il a écrit après les premiers mots sautés). */
+/* (complément A, 3 ; Paul, 26/11 06:57, mot pour mot) liste ouverte : « 3 réponses contiennent « pron » : continue à écrire ou clique la tienne. » ; réponses
+   sorties par une faute de frappe pardonnée seulement (pardon) : « 1 réponse ressemble à « prnom relatif » : clique la tienne. » */
+function aideNF(prenom, saisie, ouverte, n, emblee, debut, pardon){ var t = saisie.trim();
   if(emblee && !t) return prenom + ", la liste est affichée : clique ta réponse. Tu peux aussi cliquer dans le champ et écrire pour la raccourcir.";
-  return !ouverte ? "✍️ " + prenom + (saisie ? ", continue d'écrire : la liste s'ouvre à la 4e lettre." : ", écris le début de ta réponse : la liste s'ouvre à la 4e lettre.")
-    : n ? n + " mot" + (n > 1 ? "s commencent" : " commence") + " par « " + t + " » : continue d'écrire pour réduire la liste, ou clique le tien."
-    : prenom + ", aucun mot ne commence par « " + t + " » : efface avec ⌫ et écris autrement."; }
+  return !ouverte ? "✍️ " + prenom + ", écris le début de ta réponse : la liste s'ouvre à la 4e lettre."
+    : n && pardon ? n + " réponse" + (n > 1 ? "s ressemblent" : " ressemble") + " à « " + (debut || t) + " » : clique la tienne."
+    : n ? n + " réponse" + (n > 1 ? "s contiennent" : " contient") + " « " + (debut || t) + " » : continue à écrire ou clique la tienne."
+    : prenom + ", aucune réponse ne commence par « " + t + " » : écris le début de ta réponse."; }
+// (8.2.6) la consigne fixe sous la petite question : c'est l'app qui dit ce qu'on attend
+var CONSIGNE_TERME_NF = "écris un terme : le début suffit, la liste s'ouvre à la 4e lettre", CONSIGNE_CITATION_NF = "recopie les mots de la phrase : le début suffit";
 var SaisieNF = React.memo(function(p){
   var R = React.useRef(null); if(!R.current) R.current = {v:p.saisie0 || "", inp:null, aide:null, liste:null, sig:null, ls:null}; var E = R.current; E.p = p;
   // ce que la touche change à l'écran, et seulement s'il change
-  function appliquer(){ var v = E.v, liste = E.p.liste, nl = normesNF(liste), n0 = normT(v), entier = !!n0 && nl.indexOf(n0) >= 0, ouverte = !!E.p.emblee || (!!n0 && (lettres(v) >= 4 || entier)), cols = E.p.cols || 2;
-    var vis = [], pre = v.trim().length; if(ouverte) nl.forEach(function(x, i){ if(x.indexOf(n0) === 0) vis.push(i); });
-    var sig = ouverte + "|" + pre + "|" + vis.join(",") + "|" + (v ? 1 : 0) + "|" + v.trim(); if(sig === E.sig) return; E.sig = sig;
+  function appliquer(){ var v = E.v, liste = E.p.liste, nl = normesNF(liste), C = chercherNF(nl, v, !!E.p.emblee), ouverte = C.ouverte, vus = C.vus, cols = E.p.cols || 2;
+    var sig = ouverte + "|" + vus.map(function(x){ return x.i + ":" + x.m; }).join(",") + "|" + (v ? 1 : 0) + "|" + v.trim(); if(sig === E.sig) return; E.sig = sig;
     // (un texte changé sur place, jamais un nœud remplacé : un nœud remplacé réveille les veilleurs de la page — les gestes, les émojis — qui mesurent tout l'écran)
-    if(E.aide){ texteNF(E.aide, aideNF(E.p.prenom, v, ouverte, vis.length, E.p.emblee)); E.aide.setAttribute("data-liste-aide", ouverte ? vis.length : "fermee"); if(ouverte) E.aide.setAttribute("data-ouverte", "1"); else E.aide.removeAttribute("data-ouverte"); }
-    /* la liste ouverte garde sa hauteur tant qu'elle reste ouverte (celle de ses termes les plus nombreux, 24 px par rangée) : ses termes se montrent ou se
-       cachent à l'intérieur, sans faire bouger la page autour (K-vitesse) */
-    if(E.liste){ var on = ouverte && vis.length > 0, rg = Math.max(1, Math.ceil(vis.length / cols)); E.rangs = on ? Math.max(E.rangs || 0, rg) : 0;
-      E.liste.style.display = on ? "" : "none"; E.liste.setAttribute("data-liste-nf", on ? vis.length : 0);
-      if(on){ var rh = E.p.rangH || 24, hh = E.rangs * rh + 4 + "px", gt = "repeat(" + rg + ", " + rh + "px)"; if(E.liste.style.height !== hh) E.liste.style.height = hh; if(E.liste.style.gridTemplateRows !== gt) E.liste.style.gridTemplateRows = gt; }
+    // aucune des réponses montrées ne commence par ce que l'élève a écrit : elles ne sortent que par la faute de frappe pardonnée
+    var cd = cleNF(C.debut).cle, pardon = vus.length > 0 && !vus.some(function(x){ return nl[x.i].cle.lastIndexOf(cd, 0) === 0; });
+    if(E.aide){ texteNF(E.aide, aideNF(E.p.prenom, v, ouverte, vus.length, E.p.emblee, C.debut, pardon)); E.aide.setAttribute("data-liste-aide", ouverte ? vus.length : "fermee"); if(ouverte) E.aide.setAttribute("data-ouverte", "1"); else E.aide.removeAttribute("data-ouverte"); }
+    /* la liste ouverte garde au moins sa hauteur tant qu'elle reste ouverte (celle de ses réponses les plus nombreuses, 24 px par rangée) : ses réponses se
+       montrent ou se cachent à l'intérieur (K-vitesse). (8.2.6, QCM-S8) une réponse longue passe sur plusieurs lignes : sa rangée grandit, jamais de « … » */
+    if(E.liste){ var on = ouverte && vus.length > 0, rg = Math.max(1, Math.ceil(vus.length / cols)); E.rangs = on ? Math.max(E.rangs || 0, rg) : 0;
+      E.liste.style.display = on ? "" : "none"; E.liste.setAttribute("data-liste-nf", on ? vus.length : 0);
+      if(on){ var rh = E.p.rangH || 24, hh = E.rangs * rh + 4 + "px", gt = "repeat(" + rg + ", minmax(" + rh + "px, auto))"; if(E.liste.style.minHeight !== hh) E.liste.style.minHeight = hh; if(E.gt !== gt){ E.gt = gt; E.liste.style.gridTemplateRows = gt; } }
       var bs = E.liste.children, j = 0;
-      for(var i = 0; i < bs.length; i++){ var b = bs[i], montre = vis[j] === i; if(montre) j++;
-        if(montre){ if(b.style.display) b.style.display = ""; var t = liste[i]; texteNF(b.firstChild, t.slice(0, pre)); texteNF(b.lastChild, t.slice(pre)); }
+      for(var i = 0; i < bs.length; i++){ var b = bs[i], x = vus[j], montre = !!x && x.i === i; if(montre) j++;
+        if(montre){ if(b.style.display) b.style.display = ""; var t = liste[i], c = nl[i], d0 = x.m ? c.d[0] : 0, f0 = x.m ? c.f[x.m - 1] : 0, n = b.childNodes;   // le gras : le début reconnu, là où il est dans la réponse (« Un pronom »)
+          texteNF(n[0], t.slice(0, d0)); texteNF(n[1], t.slice(d0, f0)); texteNF(n[2], t.slice(f0)); }
         else if(b.style.display !== "none") b.style.display = "none"; } } }
   function garder(){ if(!E.p.cleLocale || E.ls) return; E.ls = 1; requestAnimationFrame(function(){ setTimeout(function(){ E.ls = null; try { localStorage.setItem(E.p.cleLocale, E.v); } catch(ex){} }, 0); }); }
   function poser(v, depuisChamp){ E.v = v; if(E.inp && !depuisChamp && E.inp.value !== v) E.inp.value = v; appliquer(); if(E.p.cleLocale){ LIVE.apresFrappe(); garder(); } }
@@ -19402,8 +19752,8 @@ var SaisieNF = React.memo(function(p){
     // (leurs textes existent dès le dessin, vides : une touche ne fait que les changer sur place)
     h("div", {ref:function(el){ E.aide = el; }, className:"nf-aide"}, "\u200b"),
     h("div", {ref:function(el){ E.liste = el; }, className:"nf-liste", style:{display:"none"}}, p.liste.map(function(term){ var on = p.terme === term;
-      return h("button", Object.assign({key:term, className:"nf-terme" + (on ? " selected" : ""), "data-terme":term, "aria-pressed":on}, clic("NFT:" + p.cle + ":" + term, function(){ p.choisirTerme(term, E.v); })),
-        h("b", null, "\u200b"), h("span", null, "\u200b")); })),
+      return h("button", Object.assign({key:term, className:"nf-terme" + (on ? " selected" : ""), "data-terme":term, "aria-pressed":on}, clic("NFT:" + p.cle + ":" + term, function(){ var C = chercherNF(normesNF(E.p.liste), E.v, !!E.p.emblee); p.choisirTerme(term, E.v, {vus:C.ouverte ? C.vus.length : 0, bonneVue:!!C.ouverte && bonneVueNF(E.p.x, E.p.liste, C.vus)}); })),
+        h("span", null, "\u200b"), h("b", null, "\u200b"), h("span", null, "\u200b")); })),
     p.ouvert && h(ClavierNF, {dedans:p.dedans, surTouche:surTouche}));
 }, function(a, b){ return Object.keys(a).every(function(c){ return c === "saisie0" || a[c] === b[c]; }); });   // la frappe d'origine ne sert qu'à l'ouverture
 /* la vue, sans état : la tablette (EtapesNF) et la mesure de la garde de longueur (resteMesureNF) la dessinent pareil */
@@ -19430,10 +19780,12 @@ function vueEtapesNF(o){
     var indices = nbI ? h("div", {className:"pap-indices", "data-indices":pris, "data-indices-sur":nbI},
       xk.indices.slice(0, pris).map(function(t, i){ return h("div", {key:i, className:"pap-indice", "data-indice":i + 1}, "💡 Indice " + (i + 1) + " : " + t); }),
       pris < nbI ? h("button", Object.assign({className:"btn btn-ghost btn-sm pap-indice-b", "data-indice-b":"1"}, clic("NFI:" + cleE(e) + ":" + o.qi + ":" + k + ":" + pris, o.prendreIndice)), "💡 " + e.prenom + ", clique ici pour " + (pris ? "un autre indice" : "un indice")) : null) : null;
+    // (8.2.6) la consigne fixe, sous la petite question (avant les indices, qui restent juste au-dessus du champ)
+    if(xk.forme === "menu long") tete = h(F, null, tete, h("div", {className:"nf-consigne-fixe", "data-consigne-fixe":xk.citation ? "citation" : "terme"}, xk.citation ? CONSIGNE_CITATION_NF : CONSIGNE_TERME_NF));
     tete = h(F, null, tete, indices);
     if(xk.forme === "menu long"){
       corps = h(F, null, tete,
-        h(SaisieNF, {key:"s" + k, k:k, cle:cleE(e) + ":" + o.qi + ":" + k, prenom:e.prenom, liste:listeMenuNF(xk), terme:o.r.terme || null, ouvert:!!o.clavierOuvert, emblee:!!o.emblee, cols:o.agrandi ? 3 : 2, rangH:o.agrandi ? 27 : 24, saisie0:o.saisie0, cleLocale:o.cleLocale, dedans:o.dedans,
+        h(SaisieNF, {key:"s" + k, k:k, x:xk, cle:cleE(e) + ":" + o.qi + ":" + k, prenom:e.prenom, liste:o.emblee ? listeMenuNF(xk) : listeMenuNF(xk, EV, q), terme:o.r.terme || null, ouvert:!!o.clavierOuvert, emblee:!!o.emblee, cols:o.agrandi ? 3 : 2, rangH:o.agrandi ? 27 : 24, saisie0:o.saisie0, cleLocale:o.cleLocale, dedans:o.dedans,
           ecrire:o.ecrire, choisirTerme:o.choisirTerme, rouvrir:o.rouvrirClavier}),
         o.r.terme && !o.clavierOuvert && h("div", {className:"nf-choisi"}, h("span", null, "Ta réponse : ", h("b", null, o.r.terme)),
           h("button", Object.assign({className:"btn btn-ghost btn-sm nf-rouvrir"}, clic("NFK:" + cleE(e) + ":" + o.qi + ":" + k, o.rouvrirClavier)), "⌨️ Écrire autre chose")),
@@ -19462,18 +19814,19 @@ function vueEtapesNF(o){
   return o.page ? Page(badgeDe(e), EV.titre, zone) : zone;
 }
 
-/* ── B9 · la garde de longueur (464) au nouveau format : chaque étape mesurée sur une vraie demi-tablette (1280 × 800), à son état le plus chargé :
+/* ── B9 · la garde de longueur (464) au nouveau format (8.2.6, lot 2 : elle mesure la liste réelle de l'élève, les termes de toute l'évaluation
+      (toutes), ses réponses sur plusieurs lignes, ouverte au début de la bonne réponse sans ses petits mots, prefixeDe) : chaque étape mesurée sur une vraie demi-tablette (1280 × 800), à son état le plus chargé :
       les étapes d'avant repliées, et pour un menu long la liste ouverte à la 4e lettre de la bonne réponse, au-dessus du clavier de l'app (286 px),
       puis le terme cliqué avec la certitude ; pour une étape à choix, ses choix et la certitude. Rend les px de trop (0 : elle tient). ── */
 var MESURE_NF = {};
-function resteMesureNF(q, T, titre, k, ecran){
+function resteMesureNF(q, T, titre, k, ecran, toutes){
   var f = cadreMesure(), d = f.contentDocument, root = d.getElementById("root"), sv = {EV:EV, sc:window.SCENE_COURANTE};
   var et = etapesDe(q, T), x = et[k], rec = {}, chrono = [], j;
   for(j = 0; j < k; j++){ var ej = et[j]; rec[j] = ej.forme === "menu long" ? {terme:String(ej.bonnes[0] || ""), cert:"assezSur", valide:true} : {choix:ej.bonnes.map(Number), cert:"assezSur", valide:true}; chrono.push({k:j, etat:"faite"}); }
   chrono.push({k:k, etat:"encours", fin:Date.now() + 30000});
   var menu = x.forme === "menu long", r = menu ? (ecran === "choisi" ? {terme:String(x.bonnes[0] || "")} : {}) : {choix:x.bonnes.map(Number)};
   var e = {prenom:"Julien", nom:"ABRIAL Julien", cle:"J", slug:"J"};
-  window.SCENE_COURANTE = "t-annexe"; EV = {titre:titre || "4e- Chapitre 1 - Paris à la barre et analyse logique", mode:"strict", questions:[q, q, q], types:T};
+  window.SCENE_COURANTE = "t-annexe"; EV = {titre:titre || "4e- Chapitre 1 - Paris à la barre et analyse logique", mode:"strict", questions:[q, q, q], types:T, fondsQuestions:toutes || [q]};   // (8.2.6) la liste mesurée est celle de l'élève : les termes de toute l'évaluation (toutes)
   try {
     var el = vueEtapesNF({e:e, qi:0, q:q, etapes:et, rec:rec, chrono:chrono, k:k, r:r, choixK:menu ? [] : r.choix, repondu:menu ? !!r.terme : r.choix.length > 0, clavierOuvert:false, cert:{active:true, bareme:BAREME_DEPART},
       maintenant:Date.now(), saisie0:menu ? prefixeDe(x) : "", cleLocale:null, ordre:null, dedans:true, page:true, ecrire:function(){}, choisirTerme:function(){}, basculerChoix:function(){}, valider:function(){}, rouvrirClavier:function(){}});
@@ -19484,15 +19837,21 @@ function resteMesureNF(q, T, titre, k, ecran){
   c.style.flex = "0 0 auto";   /* (G1) sur la tablette la carte s'étire jusqu'en bas de la moitié : la garde mesure sa hauteur à elle, ce que l'élève doit voir sans défiler */
   // la liste ouverte : son dernier terme se voit au-dessus du clavier (capture 1b) ; sinon, la carte et sa marge du bas (16 px) tiennent dans la moitié
   var li = menu && ecran !== "choisi" ? d.querySelector(".nf-liste") : null;
-  var reste = li ? Math.round(m.getBoundingClientRect().bottom - 286 - li.getBoundingClientRect().bottom) : Math.round(m.getBoundingClientRect().bottom - c.getBoundingClientRect().bottom) - 16;
+  /* (8.2.6, complément B, Paul le 26/11 : « la liste scrollable ») la hauteur de la liste ouverte ne compte plus : elle défile dans la moitié de l'élève, comme
+     les réponses longues (QCM-S8). La garde mesure le reste comme avant (l'énoncé, la petite question, la consigne, le champ, la phrase d'aide) : la liste
+     s'ouvre au-dessus du clavier, avec la place d'une ligne de réponse (24 px, la hauteur d'une réponse d'une ligne), quelle que soit la hauteur réelle de ses réponses. */
+  var basListe = li ? li.getBoundingClientRect().top + 24 : 0;
+  var reste = li ? Math.round(m.getBoundingClientRect().bottom - 286 - basListe) : Math.round(m.getBoundingClientRect().bottom - c.getBoundingClientRect().bottom) - 16;
+  // la réponse cliquée, la liste reste ouverte sous le champ (le clavier replié) : sa hauteur ne compte pas non plus, au-delà d'une ligne (la moitié défile jusqu'à la certitude, mesuré par banc-826-finale, partie L)
+  if(menu && ecran === "choisi"){ var lc = d.querySelector(".nf-liste"), hl = lc ? lc.getBoundingClientRect().height : 0; if(hl > 24) reste += Math.round(hl - 24); }
   ReactDOM.unmountComponentAtNode(root);
   return reste;
 }
-function pxDeTropNF(q, titre, T){
-  var cle = JSON.stringify([q.enonce, q.type, q.etapes, titre, T && q.type != null ? T[q.type] : null]);
+function pxDeTropNF(q, titre, T, toutes){
+  var cle = JSON.stringify([q.enonce, q.type, q.etapes, titre, T && q.type != null ? T[q.type] : null, toutes ? fondsNF({questions:toutes, types:T}) : null]);
   if(MESURE_NF[cle] != null) return MESURE_NF[cle];
   var trop = 0, et = []; try { et = etapesDe(q, T); } catch(x){}
-  et.forEach(function(x, k){ (x.forme === "menu long" ? ["liste", "choisi"] : ["choix"]).forEach(function(ecran){ try { var r = resteMesureNF(q, T, titre, k, ecran); if(r < 0 && -r > trop) trop = -r; } catch(x){} }); });
+  et.forEach(function(x, k){ (x.forme === "menu long" ? ["liste", "choisi"] : ["choix"]).forEach(function(ecran){ try { var r = resteMesureNF(q, T, titre, k, ecran, toutes); if(r < 0 && -r > trop) trop = -r; } catch(x){} }); });
   return (MESURE_NF[cle] = trop);
 }
 
@@ -19514,10 +19873,16 @@ function certMotNF(c){ return c && CERT_NF[c] ? CERT_NF[c][0] + " " + CERT_NF[c]
 function etapesMotNF(qi){ var n = SCN.etapes(qi).length; return n + (n > 1 ? " étapes" : " étape"); }
 function notesEtapesNF(p, qi){ return SCN.etapes(qi, null, p).map(function(X, k){ return SCN.etapeNote(p, qi, k); }); }
 // les pastilles des étapes d'un élève (245) : la couleur de chaque étape, sa certitude, l'indice pris
-function PastillesNF(p, qi, jusqua){
+// la marque « pas de réponse » d'un élève qui n'a validé aucune étape : elle ouvre la fenêtre de la preuve (au pilotage et à la correction), comme les carrés
+function SansReponseNF(p, qi, texte){ if(!(enDirect() && typeof ouvrirPreuveH === "function")) return texte; var pr = prenomH(p);
+  return h("span", Object.assign({className:"nf-pes nf-pes-clic", "data-pastilles":p, "data-sans-reponse":"1", role:"button", tabIndex:0, "data-ouvre-preuve":qi + 1,
+    title:pr + " n'a pas répondu à cette question. Clique : ce que " + pr + " a écrit, ce que la liste montrait, ce qui est cliqué, les points."}, ouvrirPreuveH(p, qi)), texte); }
+function PastillesNF(p, qi, jusqua, ouvrir){
   var E = SCN.etapes(qi, null, p), pr = prenomH(p);
-  return h("span", {className:"nf-pes", "data-pastilles":p}, E.map(function(X, k){ if(jusqua != null && k >= jusqua) return null; var n = SCN.etapeNote(p, qi, k) || {etat:"sans"};
-    var t = "Étape " + (k + 1) + " de " + pr + " : " + (n.etat === "sans" ? "pas de réponse" : (n.etat === "juste" ? "juste" : "fausse") + (n.cert ? ", " + CERT_NF[n.cert][1].toLowerCase() : "") + " (« " + reponseDeNF(X, n) + " »)") + (n.aide ? ", avec un indice" : "") + ".";
+  /* (8.2.6, lot 3) un clic sur les carrés ouvre la fenêtre de la preuve, pour cet élève seul (ouvrir : le geste ; au pilotage et à la correction, ouvrirPreuveH) */
+  if(ouvrir === undefined && enDirect() && typeof ouvrirPreuveH === "function") ouvrir = ouvrirPreuveH(p, qi);
+  return h("span", Object.assign({className:"nf-pes" + (ouvrir ? " nf-pes-clic" : ""), "data-pastilles":p}, ouvrir ? Object.assign({role:"button", tabIndex:0, "data-ouvre-preuve":qi + 1}, ouvrir) : {}), E.map(function(X, k){ if(jusqua != null && k >= jusqua) return null; var n = SCN.etapeNote(p, qi, k) || {etat:"sans"};
+    var t = "Étape " + (k + 1) + " de " + pr + " : " + (n.etat === "sans" ? "pas de réponse" : (n.etat === "juste" ? "juste" : "fausse") + (n.cert ? ", " + CERT_NF[n.cert][1].toLowerCase() : "") + " (« " + reponseDeNF(X, n) + " »)") + (n.aide ? ", avec un indice" : "") + (n.comptee ? ", comptée juste par toi" : "") + "." + (ouvrir ? " Clique : ce que " + pr + " a écrit, ce que la liste montrait, ce qui est cliqué, les points." : "");
     return h("span", {key:k, className:"nf-pe nf-pe-" + n.etat, "data-pe":n.etat, "data-cert":n.cert || null, "data-aide":n.aide ? "1" : null, title:t}, n.etat === "sans" ? "∅" : n.cert ? CERT_NF[n.cert][0] : n.etat === "juste" ? "✓" : "✗", n.aide ? "💡" : ""); }));
 }
 
@@ -19556,7 +19921,11 @@ function etatMoitieNF0(p, cote, s){
     if(cur) return {cls:"m-repond m-nf", st:h(F, null, "✋ étape " + (cur.k + 1) + "… ", PastillesNF(p, qi, cur.k))}; }
   if(!s.fini && !fait){ var premier = cote === coteDuTour(qi, 1); if(s.tour === 1 && !premier && !(typeof SCN.seul === "function" && SCN.seul(p))) return {cls:"m-voile", st:"🙈 attend son tour"};
     if(m.ph === "passage" && SCN.cote(p) === (m.cote || coteDuTour(qi, m.tour || 1))) return {cls:"m-repond m-nf", st:"✋ à " + (sexeH(p) === "F" ? "elle" : "lui")}; }
-  if(!fait) return pasDeReponseH(peutEncoreRepondreNF(p, cote, s));   // (8.2.4, R2) « ⏳ » tant qu'il peut encore répondre, puis « ∅ »
+  if(!fait){ var pr0 = pasDeReponseH(peutEncoreRepondreNF(p, cote, s));   // (8.2.4, R2) « ⏳ » tant qu'il peut encore répondre, puis « ∅ »
+    /* (8.2.6, complément D, 2) « ∅ pas de réponse » : le temps de l'élève est fini sans aucun clic. C'est le cas « mais monsieur j'avais écrit la bonne réponse » :
+       la marque ouvre la fenêtre de la preuve, comme les carrés (aucun bouton nouveau, aucun mot nouveau à l'écran) */
+    if(/^∅/.test(pr0.st)) pr0 = Object.assign({}, pr0, {st:SansReponseNF(p, qi, pr0.st)});
+    return pr0; }
   return {cls:"m-nf", st:PastillesNF(p, qi)};
 }
 /* (8.2.4, R2) cet élève, qui n'a rien répondu à la question en cours, peut-il encore y répondre ? Rouverte pour un seul : lui seul. La question close : non. Seul sur
@@ -19591,7 +19960,8 @@ function LignesReponseNF(p, qi, o){   // les étapes d'un élève : sa réponse 
       h("div", {className:"nf-rep-q"}, h("span", {className:"nf-etape-pill"}, "Étape " + (k + 1)), " ", X.question || (X.forme === "menu long" ? Q_ECRIRE : Q_RAISON)),
       h("div", {className:"nf-rep-r"}, h("span", {className:"nf-rep-lib"}, o.de ? "Sa réponse : " : "Ta réponse : "), h("b", null, reponseDeNF(X, n)), n.cert ? h("span", {className:"nf-rep-c"}, " · " + certMotNF(n.cert)) : null),
       o.revele && h("div", {className:"nf-rep-b"}, (n.juste ? "✅ " : "➡️ ") + (plusieursBonnesNF(X) ? "Les bonnes réponses : " : "La bonne réponse : "), h("b", null, bonneEnMotsNF(X)),
-        h("span", {className:"nf-rep-p", "data-pts":n.pts}, pointsMotNF(n.pts)), n.aide && n.juste ? h("span", {className:"nf-aide-tag", "data-avec-aide":"1"}, "💡 réussi avec aide") : null)); }));
+        h("span", {className:"nf-rep-p", "data-pts":n.pts}, pointsMotNF(n.pts)), n.aide && n.juste ? h("span", {className:"nf-aide-tag", "data-avec-aide":"1"}, "💡 réussi avec aide") : null,
+        n.comptee ? h("span", {className:"nf-aide-tag", "data-comptee-juste":"1"}, "comptée juste par ton professeur") : null)); }));
 }
 function EcrJugerNF(e, qi, v, seul){
   var p = cleE(e), q = EV.questions[qi], pos = ORDRE_CORR.indexOf(qi);
@@ -19694,7 +20064,7 @@ function PilotCorrectionNFH(){
     : h("button", Object.assign({className:"btn btn-or", title:"Montre à chacun sa réponse, sa certitude, la bonne réponse et ses points ; sa note avance d'une question. Commente la question après, jamais avant. Ne se défait pas."}, geste(null, "reveler")), "💡 Révéler");
   var etat = function(p){ var r = {va:"c-autonomie", titre:"Clique sur le nom : « ⛔ Retirer le point d'autonomie », ou « 🚫 Marquer comme parti »."};
     if(SCN.autonomie(p, k).retire) r.flag = FLAG_RETIRE;
-    if(revele){ var ns = notesEtapesNF(p, qi), tot = ns.reduce(function(a, n){ return a + (n ? n.pts : 0); }, 0); r.cls = "m-nf"; r.st = SCN.reponse(p, qi) ? h(F, null, PastillesNF(p, qi), " " + pointsMotNF(tot)) : "⏳ pas de réponse · 0 point";
+    if(revele){ var ns = notesEtapesNF(p, qi), tot = ns.reduce(function(a, n){ return a + (n ? n.pts : 0); }, 0); r.cls = "m-nf"; r.st = SCN.reponse(p, qi) ? h(F, null, PastillesNF(p, qi), " " + pointsMotNF(tot)) : SansReponseNF(p, qi, "⏳ pas de réponse · 0 point");
       /* (8.1.0, G4) « ⏱ hors temps » se lit aussi à la correction, en clair sur la moitié de l'élève (avant : pendant l'évaluation et dans la fiche seulement) */
       var lh = typeof SCN.horsTempsNF === "function" ? SCN.horsTempsNF(p, qi) : []; if(lh.length) r.st = h(F, null, r.st, " ", HorsTempsNF(p, SCN.etapes(qi, null, p), lh));
       return r; }
@@ -19810,13 +20180,17 @@ function mN(se, t){ return seanceNFV(se) ? motsNotesNF(t) : t; }
 function horsTempsFicheNF(se, slug, qi){ return typeof SCN.horsTempsNF === "function" ? SCN.horsTempsNF(slug, qi, se.id) : []; }
 function FicheQuestionsNFV(se, slug, r){
   var ev = se.ev;
-  return h("div", {className:"fiche-nf", "data-fiche-nf":"1"}, ev.questions.map(function(q, qi){ var d = (r.etapes || [])[qi], E = d && d.length !== etapesDe(q, ev.types).length && typeof decoupeDe === "function" && decoupeDe(q, ev.types).length === d.length ? decoupeDe(q, ev.types) : etapesDe(q, ev.types); if(r.st[qi] === "e" || r.st[qi] === "x") return null;
+  /* (8.2.6, lot 3 ; point 71) sur la ligne de chaque question, les carrés du pilotage et le même clic : la fenêtre de la preuve */
+  var carres = function(qi, E, d){ return h("span", {className:"nf-pes nf-pes-clic fiche-nf-pes", role:"button", tabIndex:0, "data-local":"1", "data-pastilles":slug, "data-ouvre-preuve":qi + 1, onClick:function(){ ouvrirPreuveV({sid:se.id, slug:slug, qi:qi}); }},
+    E.map(function(X, k){ var n = d[k] || {etat:"sans"}; return h("span", {key:k, className:"nf-pe nf-pe-" + n.etat, "data-pe":n.etat, "data-cert":n.cert || null, title:"Étape " + (k + 1) + " : " + (n.etat === "sans" ? "pas de réponse" : n.etat === "juste" ? "juste" : "fausse") + (n.comptee ? ", comptée juste par toi" : "") + ". Clique : ce qu'" + ilElle(se, slug) + " a écrit, ce que la liste montrait, ce qui est cliqué, les points."}, n.etat === "sans" ? "∅" : n.cert ? CERT_NF[n.cert][0] : n.etat === "juste" ? "✓" : "✗", n.aide ? "💡" : ""); })); };
+  return h("div", {className:"fiche-nf", "data-fiche-nf":"1"}, h(PreuveFicheNFV, {se:se, slug:slug}), ev.questions.map(function(q, qi){ var d = (r.etapes || [])[qi], E = d && d.length !== etapesDe(q, ev.types).length && typeof decoupeDe === "function" && decoupeDe(q, ev.types).length === d.length ? decoupeDe(q, ev.types) : etapesDe(q, ev.types); if(r.st[qi] === "e" || r.st[qi] === "x") return null;
     /* (8.2.1, N2 ; 442) une annulée : sa marque à la place de ses points, ni dans la question ni dans ses étapes (elle ne compte pas) ; ses réponses restent lisibles */
     var an = se.annulees.indexOf(qi) >= 0;
-    return h("div", {key:qi, className:"fiche-nf-q" + (an ? " annulee" : ""), "data-annulee":an ? "1" : null}, h("div", {className:"fiche-nf-t"}, h("span", {className:"num"}, "Q" + (qi + 1)), " ", q.enonce, h("span", {className:"pts"}, an ? MARQUE_ANNULEE : d ? pointsMotNF(r.pts[qi]) : "pas encore corrigée")),
+    return h("div", {key:qi, className:"fiche-nf-q" + (an ? " annulee" : ""), "data-annulee":an ? "1" : null}, h("div", {className:"fiche-nf-t"}, h("span", {className:"num"}, "Q" + (qi + 1)), " ", q.enonce, d ? carres(qi, E, d) : null, h("span", {className:"pts"}, an ? MARQUE_ANNULEE : d ? pointsMotNF(r.pts[qi]) : "pas encore corrigée")),
       HorsTempsNF(slug, E, horsTempsFicheNF(se, slug, qi), true, prenomEleveV(se, slug), ilElle(se, slug)),
       d && E.map(function(X, k){ var n = d[k]; return h("div", {key:k, className:"fiche-nf-e " + n.etat}, "Étape " + (k + 1) + " · sa réponse : ", h("b", null, reponseDeNF(X, n)), n.cert ? " · " + certMotNF(n.cert) : "", plusieursBonnesNF(X) ? " · les bonnes réponses : " : " · la bonne réponse : ", h("b", null, bonneEnMotsNF(X)), an ? "" : " · " + pointsMotNF(n.pts),
-        n.aide ? h("span", {className:"nf-aide-tag"}, n.juste ? "💡 réussi avec aide" : "💡 un indice pris") : null); })); }));
+        n.aide ? h("span", {className:"nf-aide-tag"}, n.juste ? "💡 réussi avec aide" : "💡 un indice pris") : null,
+        n.comptee ? h("span", {className:"nf-aide-tag", "data-comptee-juste":"1"}, "✔ comptée juste par toi") : null); })); }));
 }
 
 /* ── (8.1.0, E) Le bilan d'une séance rendue, relu par l'élève dans « 📊 Mes évaluations », pour une séance au nouveau déroulé : le même que celui de la fin
@@ -19835,19 +20209,169 @@ function BilanContenuNFV(se, slug, boutonRetour, r){
         if(s === "e" || s === "x") return null;
         if((r.annulees || []).map(Number).indexOf(i) >= 0) return h("div", {key:i, className:"recap-l annulee"}, h("span", null, annuleeEleveQ(i)));
         if(!d) return null;
-        return h("div", {key:i, className:"recap-l " + (s === "j" ? "j" : "f")},
+        /* (8.2.6, lot 3 ; E13) sous la ligne de la question, le même texte que la fenêtre du professeur */
+        var D = SCN.avecSeance(se.id, se.S, function(){ return preuveDonneesNF(slug, i, se.id); });
+        return h(F, {key:i}, h("div", {className:"recap-l " + (s === "j" ? "j" : "f")},
           h("span", null, "Question " + (i + 1) + " · ", d.map(function(n, kk){ return h("span", {key:kk, className:"nf-bil-e " + n.etat}, (kk ? " · " : "") + (d.length > 1 ? "étape " + (kk + 1) + " " : "") + (n.etat === "sans" ? "∅ pas de réponse" : (n.juste ? "✓" : "✗") + (n.cert ? " " + CERT_NF[n.cert][0] : "")) + " " + ptsNF(n.pts), n.aide && n.juste ? " 💡" : ""); })),
-          h("span", {className:"pt"}, "→ " + pointsMotNF(r.pts[i])));
+          h("span", {className:"pt"}, "→ " + pointsMotNF(r.pts[i]))),
+          D ? h("div", {className:"pv-eleve"}, LignesPreuveNF(D, {eleve:true})) : null);
       }))),
     h("div", {className:"bilan-bloc"}, h("h3", null, "Tes compétences"),
       comps.map(function(c){ var x = (r.comp || {})[c], mm = maitriseComp(r, c); if(!mm) return null;   // (8.2.1, O3) la seule maîtrise d'une compétence
-        return h("div", {key:c, className:"comp-l"}, h("span", null, libEleve(c), h("span", {className:"comp-q"}, " → " + fr1(x.n) + " point" + (x.n > 1 ? "s" : "") + " sur " + x.max), x.aide ? h("span", {className:"nf-aide-tag"}, "💡 réussi avec aide") : null),
-          h("span", {className:"mt"}, mm.em + " " + mm.lib)); }),
+        var calcul = seanceTerminee(se.S) ? phraseCompetenceNF(c, r) : null;   // (8.2.6, lot 3 ; E13) le calcul complet, une fois par compétence
+        return h(F, {key:c}, h("div", {className:"comp-l"}, h("span", null, libEleve(c), h("span", {className:"comp-q"}, " → " + fr1(x.n) + " point" + (x.n > 1 ? "s" : "") + " sur " + x.max), x.aide ? h("span", {className:"nf-aide-tag"}, "💡 réussi avec aide") : null),
+          h("span", {className:"mt"}, mm.em + " " + mm.lib)),
+          calcul ? h("div", {className:"pv-eleve pv-comp", "data-preuve-competence":c}, calcul) : null); }),
       [libEleve("tr-personne-03"), libEleve("tr-methodes-02")].map(function(l){ return h("div", {key:l, className:"comp-l"}, h("span", null, l), h("span", {className:"mt"}, au.retire ? "❌ " : "✅ ", au.retire ? "non atteinte" : "atteinte")); })),
     es && h("div", {className:"bilan-calibration bilan-calib-" + es.type}, h("h3", null, "🎯 Ton estimation"),
       h("div", {className:"bilan-calib-msg"}, es.type === "ok" ? "✅ Tu te connais bien !" : es.type === "sur" ? "⚠️ Tu pensais avoir mieux fait" : "🌟 Tu te sous-estimais !"),
       h("div", {className:"bilan-calib-detail"}, es.type === "ok" ? "Ton estimation correspond à ton résultat." : es.type === "sur" ? "Ton estimation était au-dessus de ton résultat." : "Ton résultat est meilleur que ton estimation.")),
     bilan && h("div", {className:"bilan-bloc bilan628-eleve"}, h("h3", null, "📝 Bilan"), h("p", {"data-com":entree && !bilanValideV(se, slug) ? JSON.stringify(entree) : null}, bilan)));
+}
+
+/* ═════ QCM 8.2.6, lot 3 · la preuve (mandat MANDAT-QCM-826-MENU-LONG-PAR-TERMES ; points 43 à 47, 93 à 96, 101, 102, 116, 117, 120 à 124) ═════
+   Un seul texte, écrit pour l'élève (« Tu as écrit… »), lu à trois endroits : la fenêtre de Paul par-dessus le pilotage (un clic sur les carrés d'un élève),
+   la même fenêtre depuis la fiche de l'élève (« Données »), et la correction de l'élève (« 📊 Mes évaluations »). Une seule lecture des données
+   (preuveDonneesNF : SCN.etapeNote, SCN.preuveNF, SCN.horsTempsNF), une seule écriture de chaque phrase. Les nombres viennent du calcul de l'app, jamais
+   d'un texte en dur. On écrit « 1 étape sur 2 · erreur à l'étape 2 » et la règle « Cette question n'est réussie que si… » (points 93 à 96). */
+// ce que l'app sait de la question d'un élève, dans la séance sid (la séance en cours si sid est vide ; une séance du soir se prête par SCN.avecSeance)
+function preuveDonneesNF(x, qi, sid){
+  var id = sid || SCN.sid(), ev = SCN.evalDeSeance(id), q = ev && ev.questions[qi]; if(!q) return null;
+  var E = SCN.etapes(qi, id, x), ht = typeof SCN.horsTempsNF === "function" ? SCN.horsTempsNF(x, qi, id) : [];
+  return {x:x, qi:qi, sid:id, q:q, E:E, ce:SCN.certitudeDe(qi, id), d:E.map(function(X, k){ return SCN.etapeNote(x, qi, k, id) || {etat:"sans", pts:0, juste:false, r:null}; }),
+    pv:E.map(function(X, k){ return X.forme === "menu long" ? SCN.preuveNF(x, qi, k, id) : null; }),
+    ht:E.map(function(X, k){ var l = ht.filter(function(e){ return +e.etape === k && !e.admis; }); return l.length ? l[l.length - 1] : null; })};
+}
+function plurNF(n, un, pl){ return n + " " + (n > 1 ? pl : un); }
+function rangsNF(l){ l = l.map(function(k){ return k + 1; }); return l.length > 1 ? l.slice(0, -1).join(", ") + " et " + l[l.length - 1] : String(l[0]); }
+// « 1 étape sur 2 · erreur à l'étape 2 » : le titre de la fenêtre. jusqua : les étapes déjà faites (une étape en cours ne compte pas encore)
+function resumeEtapesNF(D, jusqua){
+  var d = jusqua == null ? D.d : D.d.slice(0, jusqua), N = D.E.length, j = d.filter(function(n){ return n.juste; }).length;
+  var f = [], s = []; d.forEach(function(n, k){ if(n.juste) return; (n.etat === "sans" ? s : f).push(k); });
+  var o = [plurNF(j, "étape", "étapes") + " sur " + N];
+  if(f.length) o.push((f.length > 1 ? "erreurs aux étapes " : "erreur à l'étape ") + rangsNF(f));
+  if(s.length) o.push("pas de réponse " + (s.length > 1 ? "aux étapes " : "à l'étape ") + rangsNF(s));
+  if(jusqua != null && jusqua < N) o.push("✋ étape " + (jusqua + 1) + "…");
+  return o.join(" · ");
+}
+// « Tu as réussi 1 étape sur 2. » : la première ligne de la correction de l'élève (une question à une seule étape n'a pas cette ligne)
+function reussiesNF(D){ var N = D.E.length, j = D.d.filter(function(n){ return n.juste; }).length; return N < 2 ? null : j === N ? "Tu as réussi les " + N + " étapes." : "Tu as réussi " + plurNF(j, "étape", "étapes") + " sur " + N + "."; }
+function bonneCiteeNF(X){ return h("b", {"data-preuve-bonne":"1"}, bonnesEtapeNF(X).map(function(t){ return "« " + t + " »"; }).join(" ou ")); }
+// la phrase de la certitude et des points : le bouton cliqué s'écrit comme sur l'écran (« 😎 Sûr », « Valider ma réponse »)
+function certPreuveNF(D, n){ return D.ce.active ? (n.cert ? " Tu as cliqué « " + certMotNF(n.cert) + " » : " + pointsMotNF(n.pts) + "." : " " + pointsMotNF(n.pts).replace(/^./, function(c){ return c.toUpperCase(); }) + ".") : " Tu as cliqué « Valider ma réponse » : " + pointsMotNF(n.pts) + "."; }
+// ce que l'élève avait écrit et ce que la liste lui montrait (une étape à menu long dont la preuve est gardée) ; sinon rien : l'écran ne dit rien de l'écrit
+function ecritPreuveNF(X, pv){
+  if(!pv) return null;
+  var ecrit = pv.saisie.trim() ? "Tu as écrit « " + pv.saisie.trim() + " ». " : "Tu n'as rien écrit. ";
+  if(pv.fermee) return h(F, null, pv.saisie.trim() ? ecrit + "La liste ne s'est pas ouverte : elle s'ouvre à la 4e lettre" : "Tu n'as rien écrit", " (c'était ", bonneCiteeNF(X), "). ");
+  if(!pv.vus) return h(F, null, ecrit + "La liste ne t'a montré aucune réponse (c'était ", bonneCiteeNF(X), "). ");
+  return h(F, null, ecrit + "La liste t'a montré " + plurNF(pv.vus, "réponse", "réponses") + ", et la bonne " + (pv.bonneVue ? "y était" : "n'y était pas") + " (c'était ", bonneCiteeNF(X), "). ");
+}
+// une étape, en une phrase suivie (mot pour mot du mandat pour l'étape juste et l'étape fausse ; les autres cas sur le même ton, VERDICT)
+function LigneEtapePreuveNF(D, k){
+  var X = D.E[k], n = D.d[k], pv = D.pv[k], ht = D.ht[k], rep = reponseEnMotsNF(X, n.r || {}), menu = X.forme === "menu long";
+  var question = "La question était : « " + (X.question || (D.E.length === 1 ? D.q.enonce : menu ? Q_ECRIRE : Q_RAISON)) + " » ", corps;
+  var indice = n.aide ? (n.juste ? " 💡 Tu as pris un indice : cette étape garde ses points, mais elle ne compte pas pour la compétence." : " 💡 Tu as pris un indice.") : "";
+  if(n.juste) corps = h(F, null, " Tu as cliqué « " + rep + " » : " + (n.comptee ? "comptée juste par ton professeur." : "c'est juste.") + certPreuveNF(D, n) + indice);
+  else if(n.etat === "faux") corps = h(F, null, " " + question, ecritPreuveNF(X, pv), "Tu as cliqué « " + rep + " », ce qui est faux", pv ? "." : h(F, null, " (c'était ", bonneCiteeNF(X), ")."), certPreuveNF(D, n) + indice);
+  else if(rep) corps = h(F, null, " " + question, ecritPreuveNF(X, pv), "Tu as cliqué « " + rep + " », mais tu n'as pas validé avant la fin du temps : 0 point", pv ? "." : h(F, null, " (c'était ", bonneCiteeNF(X), ")."), indice);
+  else if(ht) corps = h(F, null, " " + question, "Tu as cliqué « " + (reponseEnMotsNF(X, ht) || "") + " » après la fin du temps : cette réponse ne compte pas, 0 point (c'était ", bonneCiteeNF(X), ")." + indice);
+  else corps = h(F, null, " " + question, ecritPreuveNF(X, pv), "Tu n'as cliqué aucune réponse : 0 point", pv ? "." : h(F, null, " (c'était ", bonneCiteeNF(X), ")."), indice);
+  return h("div", {key:k, className:"pv-l pv-" + (n.juste ? "juste" : n.etat === "faux" ? "faux" : "sans"), "data-preuve-etape":k + 1, "data-preuve-etat":n.juste ? (n.comptee ? "comptee" : "juste") : n.etat, "data-preuve-gardee":pv ? "1" : "0"}, h("b", null, "Étape " + (k + 1) + "."), corps);
+}
+// « Pour la question : +3 − 6 = −3 points. »
+function totalQuestionNF(D, jusqua){ var d = jusqua == null ? D.d : D.d.slice(0, jusqua); if(!d.length) return null; var t = d.reduce(function(a, n){ return a + n.pts; }, 0);
+  if(d.length === 1) return "Pour la question : " + pointsMotNF(t) + ".";
+  return "Pour la question : " + d.map(function(n, i){ return i === 0 ? ptsNF(n.pts) : (n.pts < 0 ? "− " + (-n.pts) : "+ " + n.pts); }).join(" ") + " = " + pointsMotNF(t) + "."; }
+// la règle de l'enchaînement (points 93 à 96), pour une question déclarée « enchainement » dont toutes les étapes sont faites
+function regleEnchainementNF(D){ if(!D.q.enchainement || D.E.length < 2) return null; var N = D.E.length, f = [], s = []; D.d.forEach(function(n, k){ if(n.juste) return; (n.etat === "sans" ? s : f).push(k); });
+  var ici = !f.length && !s.length ? "les " + N + " étapes sont justes : la question est réussie."
+    : (f.length + s.length > 1 ? "les étapes " + rangsNF(f.concat(s).sort(function(a, b){ return a - b; })) + " ne sont pas justes" : f.length ? "l'étape " + (f[0] + 1) + " est fausse" : "l'étape " + (s[0] + 1) + " n'a pas de réponse") + " : la question n'est pas réussie.";
+  return "Cette question n'est réussie que si les " + N + " étapes sont justes. Ici, " + ici; }
+/* les lignes de la preuve d'une question. o.jusqua : pendant le tour de l'élève, les seules étapes déjà faites ; o.eleve : la première ligne de sa correction ;
+   o.annulee : la question ne compte pas (sa phrase d'aujourd'hui à la place du total) */
+function LignesPreuveNF(D, o){ o = o || {}; var d = o.jusqua == null ? D.d : D.d.slice(0, o.jusqua), fini = o.jusqua == null || o.jusqua >= D.E.length, r = o.eleve ? reussiesNF(D) : null, regle = fini ? regleEnchainementNF(D) : null, tot = totalQuestionNF(D, o.jusqua);
+  return h("div", {className:"pv-lignes", "data-preuve":D.x, "data-preuve-q":D.qi + 1},
+    r ? h("div", {className:"pv-reussi", "data-preuve-reussi":"1"}, h("b", null, r)) : null,
+    d.map(function(n, k){ return LigneEtapePreuveNF(D, k); }),
+    !d.length ? h("div", {className:"pv-l pv-sans", "data-preuve-vide":"1"}, "Tu n'as pas encore répondu à cette question.") : null,
+    o.annulee ? h("div", {className:"pv-total", "data-preuve-annulee":"1"}, annuleeEleveQ(D.qi)) : tot ? h("div", {className:"pv-total", "data-preuve-total":"1"}, h("b", null, tot)) : null,
+    regle ? h("div", {className:"pv-regle", "data-preuve-regle":"1"}, regle) : null);
+}
+/* le calcul complet d'une compétence, jusqu'au palier (séance terminée seulement : la maîtrise se calcule sur toute l'évaluation). Ce que l'app calcule
+   vraiment (noteNF, live/base.js) : les points de la compétence s'additionnent sur toute l'évaluation ; une étape réussie avec indice et une étape juste d'un
+   enchaînement incomplet n'y entrent pas ; le total est ramené à 0 une seule fois, s'il est sous 0 ; puis points × 20 ÷ maximum, et la tranche des Réglages. */
+function tranchesMaitriseV(){ var R = v3Reglages().maitrise, l = R && R.niveaux ? v3Liste(R.niveaux).filter(Boolean) : [];
+  if(!l.length) l = [{de:15}, {de:10}, {de:5}, {de:0}];
+  return {sur:+(R && R.sur) || 20, l:l.map(function(t){ return +t.de || 0; }).sort(function(a, b){ return a - b; })}; }
+function phraseCompetenceNF(c, r){
+  var x = (r.comp || {})[c], s20 = sur20CompQCM(r, c); if(!x || s20 == null) return null;
+  var mm = maitriseV(s20), T = tranchesMaitriseV(), y = Math.round(s20 * 10) / 10 * T.sur / 20, bas = T.l.filter(function(d){ return y >= d; }).pop(), haut = T.l.filter(function(d){ return d > y; })[0];
+  var brut = x.brut == null ? x.n : x.brut, o = "Pour la compétence « " + libEleve(c) + " » : ";
+  if(x.aide) o += plurNF(x.aide, "étape réussie avec un indice garde ses points dans ta note, mais ne compte pas ici. ", "étapes réussies avec un indice gardent leurs points dans ta note, mais ne comptent pas ici. ");
+  if(x.ench) o += plurNF(x.ench, "étape juste d'une question qui n'est pas réussie garde ses points dans ta note, mais ne compte pas ici. ", "étapes justes d'une question qui n'est pas réussie gardent leurs points dans ta note, mais ne comptent pas ici. ");
+  if(brut < 0) o += pointsMotNF(brut) + ", ramenés à 0, car tes points ne descendent jamais sous 0. ";
+  o += fr1(x.n) + " point" + (x.n > 1 ? "s" : "") + " sur " + x.max + ", c'est " + fr1(y) + " sur " + T.sur + ". ";
+  o += (haut == null ? "À partir de " + fr1(bas == null ? 0 : bas) + " sur " + T.sur : bas == null || bas <= 0 ? "En dessous de " + fr1(haut) + " sur " + T.sur : "De " + fr1(bas) + " à moins de " + fr1(haut) + " sur " + T.sur) + ", c'est « " + mm.lib + " ». ";
+  return o + "Ainsi, tu es en " + mm.lib.charAt(0).toLowerCase() + mm.lib.slice(1) + " pour cette compétence."; }
+// les compétences que porte une question (celles de ses étapes, sinon les siennes), dans l'ordre
+function compsDeQuestionNF(D){ var l = []; D.E.forEach(function(X){ var cs = listeV(X.competences); if(!cs.length) cs = listeV(D.q.competences); cs.forEach(function(c){ if(l.indexOf(c) < 0) l.push(c); }); }); return l; }
+
+/* ── « ✔ Compter juste » (points 20, 59) : à côté de la preuve, pour une étape à menu long, fausse, où l'élève a cliqué une réponse. Le même bouton défait tout. ── */
+/* (8.2.6, complément D, 1) le geste refusé par la base se dit à l'écran, à la place du texte à côté du bouton, jusqu'au geste suivant réussi : rien n'est
+   compté ni montré comme compté (ACT.compterJuste a retiré la marque). REFUS_CJ : le dernier geste refusé (sa séance, sa question, son étape, sa réponse). */
+var REFUS_CJ = {cle:null, defaire:false};
+function cleRefusCJ(d){ return [d.sid, d.qi, (d.decoupe ? "d" : "") + d.k, normT(d.terme)].join("|"); }
+function redessinerPreuveNF(){ if(typeof LIVE !== "undefined" && LIVE.changer) LIVE.changer(); if(typeof PREUVE_V !== "undefined") PREUVE_V.ab.slice().forEach(function(f){ f(); }); }
+function CompterJusteNF(D, agir){
+  return D.E.map(function(X, k){ var n = D.d[k], t = n.r && n.r.terme; if(X.forme !== "menu long" || t == null || !n.r.valide || (n.juste && !n.comptee)) return null;
+    var on = !!n.comptee, d = {sid:D.sid, qi:D.qi, k:k, terme:t, decoupe:!!X.decoupe}, refuse = REFUS_CJ.cle === cleRefusCJ(d);
+    var geste = function(){ Promise.resolve(agir(d, !on)).then(function(r){ var avant = REFUS_CJ.cle;
+      if(r && r.refuse){ REFUS_CJ.cle = cleRefusCJ(d); REFUS_CJ.defaire = on; } else if(r && r.ok) REFUS_CJ.cle = null;
+      if(REFUS_CJ.cle !== avant || (r && r.refuse)) redessinerPreuveNF(); }); };
+    var info, suite;
+    info = on ? "Défait tout : « " + t + " » redevient fausse pour tous les élèves de la séance qui l'ont cliquée à cette étape, leurs notes et leurs compétences reviennent comme avant, et la réponse sort des réponses acceptées de l'évaluation (si elle y était un faux terme, elle le redevient)."
+      : "Compte « " + t + " » comme une bonne réponse de l'étape " + (k + 1) + ", pour tous les élèves de cette séance qui l'ont cliquée : leurs points, leur note et leurs compétences changent aussitôt, sur ton écran et sur leurs tablettes, et chacun lit « comptée juste par ton professeur ». La réponse entre aussi dans les réponses acceptées de l'évaluation : la classe suivante n'aura plus le problème (si elle y était un faux terme, elle en sort). Les séances déjà jouées par d'autres classes ne changent pas. Ce que ça coûte : rien d'autre ; le même bouton défait tout.";
+    suite = refuse ? (REFUS_CJ.defaire ? "La base a refusé : rien n'est défait. Réessaie." : "La base a refusé : rien n'est compté. Réessaie.") : on ? "comptée juste pour tous ceux qui l'ont cliquée ; la réponse est dans l'évaluation" : "pour tous ceux qui l'ont cliquée ; la réponse entre dans l'évaluation";
+    return h("div", {key:k, className:"pv-compter", "data-compter-juste-etape":k + 1},
+      h("button", {type:"button", className:"pv-compter-b" + (on ? " on" : ""), "data-local":"1", "data-compter-juste":on ? "oui" : "non", "aria-pressed":on, title:info, onClick:function(ev){ ev.stopPropagation(); geste(); }}, "✔ Compter juste « " + t + " »"),
+      h("span", {className:"pv-compter-s" + (refuse ? " pv-refus" : ""), "data-compter-refuse":refuse ? "1" : null, role:refuse ? "alert" : null}, suite)); });
+}
+/* ── la fenêtre de Paul (P7) : « NOM Prénom · Question 1 · 1 étape sur 2 · erreur à l'étape 2 », ✕, la preuve, « ✔ Compter juste ». Montrable à l'élève :
+      aucune ligne « À dire à l'élève ». o : {nom, fermer, agir, jusqua, annulee, comps (les phrases du calcul des compétences, séance terminée seulement), echap} ── */
+function FenetrePreuveNF(D, o){
+  return h("div", {className:"checkin-overlay pv-fond", "data-echap":o.echap || null, "data-fenetre-preuve":D.x, onClick:function(ev){ if(ev.target === ev.currentTarget) o.fermer(); }},
+    h("div", {className:"checkin-modal pv-fen", role:"dialog", "aria-label":"Les réponses de " + o.nom + " à la question " + (D.qi + 1)},
+      h("div", {className:"pv-tete"}, h("h3", {className:"pv-titre", "data-preuve-titre":"1"}, o.nom + " · Question " + (D.qi + 1) + " · " + resumeEtapesNF(D, o.jusqua)),
+        h("button", {type:"button", className:"pv-x", "data-local":"1", "data-preuve-fermer":"1", "aria-label":"Fermer", title:"Ferme cette fenêtre. Ne change rien.", onClick:function(ev){ ev.stopPropagation(); o.fermer(); }}, "✕")),
+      h("div", {className:"pv-corps"}, LignesPreuveNF(D, {jusqua:o.jusqua, annulee:o.annulee}),
+        (o.comps || []).map(function(t, i){ return h("div", {key:i, className:"pv-comp", "data-preuve-competence":"1"}, t); }),
+        CompterJusteNF(D, o.agir))));
+}
+/* pendant la séance : la fenêtre s'ouvre sur place par un clic sur les carrés d'un élève (FENETRES_H, c3-objets.js), un élève à la fois ; elle tient à
+   l'élève et à sa question (elle reste ouverte quand le tour ou la phase changent, comme la fenêtre d'un élève) ; elle se redessine à chaque écriture de la
+   séance (la console se redessine) ; aucune ligne de maîtrise (elle se calcule sur toute l'évaluation) */
+if(typeof FENETRES_H !== "undefined"){ FEN_SEANCE_H.preuve = 1;
+  FENETRES_H.preuve = function(a, fond){ var D = a && preuveDonneesNF(a.p, a.qi); if(!D) return fond;
+    var m = momH(), jusqua = null;
+    if(m.qi === a.qi && (m.ph === "reponse" || m.ph === "rouvert") && typeof SCN.aLaMain === "function" && SCN.aLaMain(a.p)){ var et = SCN.etat() || {}, ch = chronologieNF(D.E, SCN.etapesDe(a.p, a.qi), +et.depuis || +m.depuis || 0, +et.duree || +m.duree || 0, LIVE.maintenant()), cur = ch.filter(function(c){ return c.etat === "encours"; })[0]; if(cur) jusqua = cur.k; }
+    return h(F, null, fond, FenetrePreuveNF(D, {nom:SCN.nomDe(a.p), fermer:fermerFen, jusqua:jusqua, annulee:(SCN.annulees() || []).map(Number).indexOf(a.qi) >= 0, agir:function(d, oui){ return ACT.compterJuste(d, oui); }})); }; }
+// le clic sur les carrés d'un élève (au pilotage, à la correction) : la fenêtre, pour lui seul
+function ouvrirPreuveH(p, qi){ return marqueH("PV:" + p + ":" + qi, function(){ ouvrirFen("preuve", {p:p, qi:qi}); }); }
+/* après la séance, depuis la fiche de l'élève (« Données ») : la même fenêtre, par les mêmes carrés ; séance terminée, elle porte le calcul des compétences
+   de la question. Elle lit la séance du soir (useV3 : elle se redessine à chaque écriture, sans rechargement). */
+var PREUVE_V = {ouverte:null, ab:[]};
+function ouvrirPreuveV(v){ PREUVE_V.ouverte = v; PREUVE_V.ab.slice().forEach(function(f){ f(); }); }
+function PreuveFicheNFV(p){
+  var s = useState(0), set = s[1]; useEffect(function(){ var f = function(){ set(function(x){ return x + 1; }); }; PREUVE_V.ab.push(f); return function(){ PREUVE_V.ab = PREUVE_V.ab.filter(function(g){ return g !== f; }); if(PREUVE_V.ouverte && PREUVE_V.ouverte.sid === p.se.id) PREUVE_V.ouverte = null; }; }, []);
+  var a = PREUVE_V.ouverte, se = p.se; if(!a || a.sid !== se.id || a.slug !== p.slug) return null;
+  var D = SCN.avecSeance(se.id, se.S, function(){ return preuveDonneesNF(a.slug, a.qi, se.id); }); if(!D) return null;
+  var r = resultatV(se, a.slug), fini = seanceTerminee(se.S), an = se.annulees.indexOf(a.qi) >= 0;
+  var comps = fini && r && !an ? compsDeQuestionNF(D).map(function(c){ return phraseCompetenceNF(c, r); }).filter(Boolean) : [];
+  var agir = function(d, oui){ return Promise.resolve(SCN.avecSeance(se.id, se.S, function(){ return ACT.compterJuste(d, oui); })).then(function(r){
+    // la séance du soir n'est pas toujours celle que la console écoute : ses profils se réécrivent une fois la séance relue avec la marque
+    setTimeout(function(){ var s2 = seanceV(se.id); if(s2) SCN.avecSeance(se.id, s2.S, function(){ return ACT.ecrireProfils(se.id); }); }, 1500); return r; }); };
+  return FenetrePreuveNF(D, {nom:nomEleveV(se, a.slug), fermer:function(){ ouvrirPreuveV(null); }, annulee:an, comps:comps, agir:agir});
 }
 
 /* ═════ c7-pap.js ═════ */
@@ -19954,7 +20478,7 @@ var MODE_EMPLOI_NF = [
   ["Nouveau format · tout se passe sur la tablette", "La note est celle des clics. Les quatre blocs « Nouveau format » décrivent la séance."],
   ["Nouveau format · une question", "Réflexion : l'énoncé seul, sans rien écrire. Puis chacun répond à son tour, l'autre voilé. Les étapes paraissent une à une, chacune avec son chrono (réglé dans le type, Réglages → « 🧩 Les types d'évaluation ») : l'élève écrit le début de sa réponse, une liste où des faux termes sont mêlés aux vrais s'ouvre à la 4e lettre, il y clique sa réponse ; puis il clique sa raison ; à chaque étape, il dit s'il est sûr de lui, et ce clic valide l'étape. Un chrono fini sans validation : « pas de réponse ». Aucun point n'est affiché pendant l'évaluation. Ta grille montre l'étape en cours de chacun, puis la couleur de chaque étape, sa certitude (🤔 🙂 😎) et l'indice pris (💡)."],
   ["Nouveau format · la correction et la note", "Dans la foulée, de la question la plus ratée à la mieux réussie : chacun voit la réponse de son voisin et clique s'il la croit juste ou fausse ; « 🔒 Révéler » s'ouvre quand chacun a jugé. Chaque étape rapporte ses points : pas sûr +1 si juste, 0 si faux ; assez sûr +2 ou −2 ; sûr +3 ou −6 ; pas de réponse 0. La note est le total de l'élève sur 3 points par étape posée, ramené sur 20, jamais sous 0 : il peut la recalculer seul. Elle se construit à chaque révélation. À la co-évaluation, chacun dit si son voisin a bien jugé ; un désaccord paraît en haut de ta console, où tu gardes ou retires le point d'autonomie. Le soir : Données → Résultats, « rendre les notes », et le PDF « notes et compétences » pour École Directe."],
-  ["Nouveau format · les compétences", "Une compétence se calcule comme la note, sur les étapes qui la portent. Une étape réussie avec un indice garde ses points dans la note, mais ne compte pas pour la compétence : « 💡 réussi avec aide », dans le bilan de l'élève, le bilan de la classe et le tableau de la séance. « ⚠️ question peut-être inatteignable » signale, après la séance, une question réussie par trop peu d'élèves (le seuil du type)."],
+  ["Nouveau format · les compétences", "Une compétence se calcule comme la note, sur les étapes qui la portent. Une étape réussie avec un indice garde ses points dans la note, mais ne compte pas pour la compétence : « 💡 réussi avec aide », dans le bilan de l'élève, le bilan de la classe et le tableau de la séance. Une question « enchaînement » ne compte pour la compétence que si toutes ses étapes sont justes : sinon ses étapes justes gardent leurs points dans la note et comptent 0 pour la compétence. « ⚠️ question peut-être inatteignable » signale, après la séance, une question réussie par trop peu d'élèves (le seuil du type)."],
   ["Nouveau format · les élèves à PAP", "Le PAP de chaque élève est dans sa fiche de MJPC, chiffré. La console le lit avec ta clé : entre dans l'app avec elle (« Accès professeur »), sinon la carte de lancement te dit que les aides ne sont pas lues, et la séance part sans aide. Ligne par ligne du PAP : supports agrandis → la question en Arial agrandi sur deux tiers de la tablette pendant son tour ; décomposer les consignes → la question découpée en étapes (si l'évaluation en donne une, « decoupe ») ; diminuer le nombre de questions → seulement les questions « socle », la note calculée sur les questions posées, et pendant son tour d'une question qu'il n'a pas il finit sa question découpée ; limiter la quantité d'écrit → la liste affichée d'emblée ; limiter le par cœur → des indices avec 💡. Lecture par un tiers et temps majoré : jamais. La mention « PAP · » ne paraît que sur la moitié de l'élève, pendant son tour, quand son voisin est voilé ; sa liste à cocher a une ligne de plus par aide. Les élèves à PAP sont placés ensemble, après les exclusions. Chaque type règle quelles aides il permet."]
 ];
 
@@ -20870,8 +21394,22 @@ var B_REGISTRE = [
   [".ed-reste", function(){ return "Ce qu'il reste à remplir avant d'enregistrer l'évaluation."; }],
   [".multi-tag", function(){ return "Cette question a plusieurs bonnes réponses : l'élève coche tout ce qui est juste."; }],
   [".comp-chip", function(e, t){ return /aucune/.test(t) ? "Aucune compétence n'est encore choisie pour cette question." : "Une compétence de la question : « " + t.replace(/✕$/, "") + " »."; }],
-  ["li", function(e, t){ return "Un point à corriger dans le JSON, avant que l'évaluation s'enregistre."; }],
-  [".preview-ok", function(){ return "Ce que l'app a vérifié et trouvé juste dans le JSON."; }],
+  /* (8.2.6, lot 4) la passe d'infobulles de ce que la 8.2.6 ajoute. Dans l'éditeur d'une évaluation déjà au hub, un refus du terme n'empêche pas d'enregistrer :
+     l'infobulle d'avant (« avant que l'évaluation s'enregistre ») y disait faux. La ligne verte du collage dit ce qu'est la « longue liste ». La fenêtre de la
+     preuve (FenetrePreuveNF, c6-correction.js) recevait la phrase passe-partout des fenêtres de confirmation (« à lire avant de choisir ») : il n'y a rien à
+     choisir ; chaque ligne dit d'où viennent ses nombres, et la règle de l'enchaînement dit ce qu'elle change pour la note et pour la compétence. */
+  ["li", function(e, t){ var r60 = typeof refus60NF === "function" && refus60NF(t) ? " " + RAISON_60_NF : "";
+    if(e.closest("[data-refus-termes]")) return "Un refus des règles du terme. Il n'empêche ni d'enregistrer ni de lancer cette évaluation. « 📋 Copier les erreurs » le donne, avec les autres, à l'instance de création d'éval, qui te rend le JSON corrigé." + r60;
+    return "Un point à corriger dans le JSON, avant que l'évaluation s'enregistre." + r60; }],
+  [".preview-ok", function(e, t){ return "Ce que l'app a vérifié et trouvé juste dans le JSON." + (/longue liste/.test(t) ? " « Longue liste » : le nombre de réponses que l'élève a sous son clavier à une étape à menu long, celles de toutes les étapes à menu long de l'évaluation réunies ; il en faut 60 au moins." : ""); }],
+  [".pv-titre", function(e, t){ return "L'élève, la question, et où il en est : ses étapes justes sur le nombre d'étapes de la question, puis ses étapes fausses ou sans réponse."; }],
+  [".pv-l", function(e, t){ var n = e.getAttribute("data-preuve-etape"); if(!n) return "L'élève n'a encore validé aucune étape de cette question.";
+    return "L'étape " + n + ", écrite pour l'élève : tu peux lui montrer cet écran. Sa réponse, sa certitude et ses points sont ceux de sa note. " + (e.getAttribute("data-preuve-gardee") === "1" ? "Ce que l'élève avait écrit et ce que la liste lui montrait ont été gardés par sa tablette, au moment de son clic ou à la fin de son temps." : "Rien n'a été gardé de ce que l'élève avait écrit à cette étape : la ligne n'en dit rien."); }],
+  [".pv-total,.pv-total b", function(e, t){ return /^Pour la question/.test(t) ? "Les points de la question : l'addition des points de ses étapes. C'est ce qu'elle apporte à la note." : "Cette question est annulée : elle ne compte pour personne."; }],
+  [".pv-regle", function(){ return "La règle d'une question « enchaînement ». La note garde les points de chaque étape. Pour la compétence, la question ne compte que si toutes ses étapes sont justes : sinon ses étapes justes y comptent 0, comme une étape réussie avec un indice, et ses étapes fausses y gardent leurs points."; }],
+  [".pv-comp", function(){ return "Le calcul de cette compétence sur toute l'évaluation, jusqu'au niveau de maîtrise. Les seuils sont ceux de tes Réglages."; }],
+  [".pv-compter-s", function(e, t){ if(/^La base a refusé/.test(t)) return "La base n'a pas gardé ton geste : rien n'a changé, ni dans cette séance ni dans l'évaluation. Clique de nouveau le bouton.";
+    return /^comptée juste/.test(t) ? "Cette réponse est comptée juste dans cette séance. Le bouton à côté défait tout." : "Ce que le bouton à côté change : cette séance, et l'évaluation pour les classes suivantes. Son infobulle dit le détail."; }],
   // les alertes de co-évaluation
   [".al-t", function(e, t){ return /tranchée/.test(t) ? "La décision prise sur cette alerte, et la note qui en sort." : "L'alerte : un élève pense que son voisin a mal lu sa feuille ; elle attend ta décision."; }],
   [".al-l", function(e, t){ if(/^Q\d+ ·/.test(t)) return "La question de l'alerte, et sa bonne réponse."; if(/^⚠️/.test(t)) return "Les deux lectures se contredisent : la feuille tranche."; if(/^👉/.test(t)) return "Ce que l'élève disait avant de connaître la réponse : un indice pour trancher."; if(/^Appelle/.test(t)) return "Le geste à faire : voir la feuille avec les deux élèves."; return "Ce que chacun a dit de cette question."; }],
@@ -20949,7 +21487,12 @@ var B_REGISTRE = [
   ["label.simt-f", function(e, t){ return "Ce que cet élève écrit sur sa feuille, tapé par toi pour le mode test."; }],
   ["label.m8tx-lab", function(e, t){ return "Un champ de la notion : " + t + "."; }],
   ["label.ed-temps", function(e, t){ return /Réflexion/.test(t) ? "Le temps de réflexion de cette question, à remplir." : "Le temps de réponse de chaque tour de cette question, à remplir."; }],
-  ["label.ed-bonus", function(e, t){ return /bonus/.test(t) ? "Coche-la si la question est un bonus : elle compte dans les points gagnés, pas dans le total." : "Coche-la si tu assumes la longueur : la moitié de l'élève défilera seule."; }],
+  /* (8.2.6, lot 2, QCM-S9) l'infobulle de la longueur assumée allait à toute case « ed-bonus » qui ne dit pas « bonus » : dans l'éditeur, la case « Socle » du
+     type de la question (c5-format.js) la portait, et parlait d'autre chose (mesuré sur la 8.2.4). Elle ne va plus qu'à la case « 📏 Longueur assumée » ;
+     toute autre case dit ce que dit son bouton (la phrase écrite pour elle). */
+  ["label.ed-bonus", function(e, t){ if(/bonus/.test(t)) return "Coche-la si la question est un bonus : elle compte dans les points gagnés, pas dans le total.";
+    if(/Longueur assumée/.test(t)) return "Coche-la si tu assumes la longueur : la moitié de l'élève défilera seule.";
+    var b = e.querySelector("button"); return b && b.getAttribute("title") ? b.getAttribute("title") : null; }],
   ["label.preview-q-explication-label", function(){ return "L'explication de la question, que les élèves lisent à la correction."; }],
   ["label", function(e, t){ if(/^Classe/.test(t)) return "La classe de la séance."; if(/^Évaluation/.test(t)) return "L'évaluation de la séance."; if(/^Mode/.test(t)) return "Le mode de la séance : sur tablettes ou sur papier."; if(/JSON/.test(t)) return "Le JSON de l'évaluation, que l'app vérifie."; if(/Avant|À la fin/.test(t)) return "Le moment où les élèves lisent ce message : " + t.toLowerCase() + "."; return null; }],
   // les titres de section
@@ -21159,7 +21702,10 @@ function poserBulles(){
   var racine = document.getElementById("root"); if(!racine) return;
   var sc = SCENES.filter(function(s){ return s.id === window.SCENE_COURANTE; })[0];
   if(!sc || ["console", "telephone", "mjpc"].indexOf(sc.vue) < 0 && !/^m-/.test(sc.id)) return;
-  bCandidats(racine).forEach(function(e){
+  var cands = bCandidats(racine);
+  // (8.2.6) une infobulle posée ici sur un élément qui n'est plus candidat (son texte est passé dans un enfant qui porte la sienne) est périmée : on la retire
+  Array.prototype.forEach.call(racine.querySelectorAll("[data-b3]"), function(e){ if(cands.indexOf(e) < 0 && bPosee(e) && e.querySelector("[title]")){ e.removeAttribute("title"); e.removeAttribute("data-b3"); } });
+  cands.forEach(function(e){
     if(!bLibre(e)) return;
     var t = bTexte(e), b = null;
     for(var i = 0; i < B_REGISTRE.length && !b; i++){ if(e.matches(B_REGISTRE[i][0])){ try { b = B_REGISTRE[i][1](e, t); } catch(x){ b = null; } } }

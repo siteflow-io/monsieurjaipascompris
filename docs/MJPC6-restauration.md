@@ -1702,3 +1702,8 @@ Les codes SITE-COURS-2a/2b/2c/2e ont servi une PREMIÈRE fois sous la conscience
 - Avant : 8.2.2.1-micro, md5 `e121f2711886cab0331ca000bb5bee7a`, blob `6ad48be1a3be`, commit `4b0b573`, copie au sas `SAUVEGARDES/evaluation-qcm-8.2.2.1-micro-e121f271.html`. Promu : 8.2.4, md5 `f5f21d324cc90bac1faf9394cbc9395c`, blob `96d5fc672601`. Données : la 8.2.4 écrit dans l'historique de présence d'une séance un départ marqué (`parti:true`) et une ligne « présent » à l'arrivée d'un retardataire ; la 8.2.2.1 les lit comme des lignes ordinaires de l'historique.
 - **Ce que revenir ferait** : « La plus ratée » reviendrait même à 100 % de réussite ; rien d'autre. Le micro n'écrit rien dans la base.
 - Revenir : recopier la sauvegarde sur `evaluation-qcm.html`, pousser, vérifier le md5 en ligne `03d5acdd`.
+
+### POINT DE RETOUR — `evaluation-qcm.html` AVANT la 8.2.6 (29/11/2026, C17-QCM)
+- Avant : 8.2.4, md5 `f5f21d324cc90bac1faf9394cbc9395c`, blob `96d5fc672601`, commit `889cbda`, copie au sas `SAUVEGARDES/evaluation-qcm-8.2.4-f5f21d32.html`. Promu : 8.2.6, 2 732 407 o, md5 `56d8b2779a64de65f96a11ab03b7bc21`, blob `53cff4f4ec55`.
+- **Ce que revenir ferait** : la liste du menu long ne chercherait plus que par le début, sans tolérer signes ni fautes de frappe ; une réponse « comptée juste » par Paul ne compterait plus (la 8.2.4 ne lit ni `preuves` ni `comptees`, qui resteraient dans la base sans être lues) ; une question « enchaînement » serait notée étape par étape, sans sa règle ; une étape « citation » serait une étape à menu long ordinaire. Rien n'est effacé dans la base.
+- Revenir : recopier la sauvegarde sur `evaluation-qcm.html`, pousser, vérifier le md5 en ligne `f5f21d32`.
