@@ -3223,7 +3223,7 @@ function mjpcEcrireRest(url,options,cb){
    (les 3 gestes, le geste conservatoire par app, ce qui ne peut pas arriver).
    RESTAURER LA VERSION PRÉCÉDENTE : docs/MJPC6-restauration.md (convention BUG).
    ═══════════════════════════════════════════════════════════════════════════ */
-var APP_VERSION="9.14.0-63";
+var APP_VERSION="9.14.0-64";
 var APP_VERSION_DATE="2026-10-01";
 // ── 11. Coffre : dérivation, chiffrement, empreinte (v1.3.0) ──
 // (Le canon porte deux sections « 8 » — dette de numérotation connue, non corrigée
@@ -11394,6 +11394,7 @@ function atelierOuvrir(){
   AT.doc=null;AT.docId=null;
   if(!m8TestOn())atBrouillonsTestPurger();  /* retour en mode réel : les brouillons de test ne survivent pas */
   /* le rattachement a besoin des classes et des codes : chargés par les chemins du site */
+  atRdvAttendre('liste');   /* ATELIER-1 (dette 35) : la liste des feuilles est attendue (atChargerListe → atRdvArrive) */
   var pret=function(){atChargerListe();};
   if(typeof loadClasses==='function'){loadClasses(function(){if(typeof loadCodes==='function')loadCodes(pret);else pret();});}
   else pret();
@@ -11427,6 +11428,7 @@ function atChargerListe(){
   atSiteGetDocs(function(v){
     AT.liste=(v&&typeof v==='object')?v:{};
     atRendreListe();
+    atRdvArrive('liste');
   });
 }
 /* ═══ [PONT-B] EXPORT DE FEUILLE POUR L'IA DE RECR\u00c9ATION ═══
@@ -13595,7 +13597,8 @@ function atEditerChapitre(level,chnum){
      affectée que par loadAtelierDocList et gotoFiches). Même chemin de
      chargement qu'elles : atSiteGetDocs — aucun second chargeur. */
   if(typeof LINK_ATELIER_DOCS==='undefined'||!LINK_ATELIER_DOCS||!Object.keys(LINK_ATELIER_DOCS).length){
-    atSiteGetDocs(function(docs){LINK_ATELIER_DOCS=docs||{};if(AT.edChap)atEditerChapitreRendre();});
+    atRdvAttendre('docs');   /* ATELIER-1 (dette 35) : l'Atelier attend les feuilles — leur arrivée ne redessine pas tout une fois de plus (atRdvArrive) */
+    atSiteGetDocs(function(docs){LINK_ATELIER_DOCS=docs||{};if(AT.edChap)atEditerChapitreRendre();atRdvArrive('docs');});
   }
   if(!chapitresData[level]||!chapitresData[level][chnum]){
     /* la passerelle du panneau peut arriver avant tout chargement atelier */
@@ -15182,6 +15185,15 @@ function atEditerChapitreRendre(){
   if(!ED2.courant||!_docs.some(function(d){return d.id===ED2.courant&&!d.attendu;})){   /* EX (§12.65) : l'identité de la ligne */
     var _pr=_docs.filter(function(d){return !d.attendu;})[0];
     ED2.courant=_pr?_pr.id:null;
+  }
+  /* ATELIER-1 (dette 35) : hors de la Structure, l'\u00e9diteur n'est pas dessin\u00e9 pour rien. atVuesMonter (ci-dessous) rempla\u00e7ait aussit\u00f4t, dans la m\u00eame t\u00e2che,
+     tout ce HTML par la vue (atVuesPoser : at-zone r\u00e9\u00e9crite) \u2014 jamais peint, il co\u00fbtait ~0,8 s \u00e0 CPU \u00d74 par arriv\u00e9e de donn\u00e9e (ed2AjusterFeuilles, mesur\u00e9).
+     Ce qui sert ailleurs reste : la feuille courante (ED2), le haut de page au premier rendu, la place de la colonne apr\u00e8s la couture. */
+  if(ATVUES.vue!=='structure'){
+    var _cd0=_docs.filter(function(d){return d.id===ED2.courant;})[0]; ED2.refCourant=_cd0?_cd0.ref:'';
+    window.scrollTo(0,0); atVuesMonter();
+    if(_scSom!==null){ var _somA0=document.querySelector('#at-arbre .ed2-som')||document.querySelector('.ed2-som'); if(_somA0){ ED2.gel=Date.now()+400; _somA0.scrollTop=_scSom; } }
+    return;
   }
   var h='<div class="at-ia-haut"><button class="at-btn" onclick="atEditerChapitreSortie()">\u2190 Mes chapitres</button>'
     +'<h3 class="at-ia-titre" data-chctx="'+atEsc(ec.level)+'|'+atEsc(ec.chnum)+'">'+atEsc(ch.title||'')+'<small> \u00b7 '+atEsc(ec.level)+' \u00b7 '+(_estPublieItem(ch)?'publi\u00e9':'non publi\u00e9')+'</small></h3></div>'
@@ -17498,7 +17510,7 @@ function atVuesAller(v,depuisOnglet){
   if(v==='structure')atRepetitionArreter('atVuesAller(structure)');   /* DG (mesure DE, T2) : la Structure arrête la répétition (l'onglet, le titre du chapitre et « → Structure » de la colonne passent tous par ici) ; avant de poser la vue : l'arrêt remet la barre sur « atelier » (voir → dr_suivreBarre) */
   ATVUES.vue=v; atVuesRetenir();
   if(v==='structure'){ if(typeof dr_parquer==='function')dr_parquer(); atEditerChapitreRendre(); return; }   /* E1 : lisait DR.dr_fermer() (le cadre) */
-  if(typeof dr_actif==='function'&&dr_actif()&&document.querySelector('.at-vues-dr')){ atVuesMarquer(v); dr_onglet(v); }   /* E1 : déjà monté — on change d'onglet, rien ne se redessine */
+  if(typeof dr_actif==='function'&&dr_actif()&&document.querySelector('.at-vues-dr')){ atVuesMarquer(v); if(v==='atelier'&&atRdvEnCours())atRdvSans(function(){ dr_onglet(v); }); else dr_onglet(v); }   /* E1 : déjà monté — on change d'onglet, rien ne se redessine ; ATELIER-1 : « ✎ Préparer » dans une page où l'Atelier est déjà la vue retenue — le montage du chapitre vient de dessiner, ce second rendu attend les données de l'ouverture */
   else atVuesPoser(v);
   if(depuisOnglet)atRepetitionSiPilotage(v);
 }
@@ -17533,8 +17545,94 @@ function atVuesPoser(v){
   if(typeof dr_monter==='function'){
     dr_monter(document.getElementById('at-vues-zone'));
     if(!DR_MEM.demarre) dr_demarrer(); else dr_suivreSeance();
-    dr_onglet(v);
+    if(v==='atelier'&&atRdvEnCours()) atRdvSans(function(){ dr_onglet(v); });   /* ATELIER-1 : remontée par une donnée arrivée (feuilles, liste) — la colonne est posée, son redessin attend la dernière donnée */
+    else if(v==='atelier'&&atRdvOuvrir()) atRdvSans(function(){ dr_onglet(v); });   /* ATELIER-3 (décision 48) : le premier rendu attend lui aussi les données de l'ouverture — il est le dernier */
+    else dr_onglet(v);
   }
+}
+/* ═══ ATELIER-1 (dette 35, C20 26/11) — LE RENDEZ-VOUS DE L'OUVERTURE DE L'ATELIER.
+   Mesuré (CPU ×4, faux hub, profil CDP) : à « ✎ Préparer », la zone était remontée et redessinée entière (dr_tout) à chaque donnée arrivée — la vue
+   (atVuesAller), les feuilles (atSiteGetDocs → atEditerChapitreRendre → atVuesMonter → atVuesPoser), la taxonomie (dr_taxo), la liste des feuilles
+   (atChargerListe → atRendreListe → …) — puis encore une fois par séance du chapitre dont la taxonomie changeait les diapos d'ouverture (dr_invRafraichir) :
+   6 rafales et au moins 9 appels de dr_tout, deux blocages de 2 à 2,9 s.
+   Ici : le premier montage se dessine aussitôt (l'Atelier montre tout de suite le chapitre qu'il annonce) ; chaque donnée attendue est notée par celui qui
+   la demande (atRdvAttendre) et rendue à son arrivée (atRdvArrive). Entre le premier rendu et la dernière arrivée, SEULS les redessins venus des arrivées
+   (les remontées des feuilles et de la liste, la taxonomie, les diapos d'ouverture refaites) sont notés au lieu d'être faits ; la dernière arrivée en fait
+   UN. Un geste de Paul et tout autre appelant de dr_tout dessinent comme avant. Les remontées posent toujours la colonne (rien n'est sauté).
+   Ni l'écran de la classe, ni une heure en cours, ni la répétition n'attendent. Une donnée qui ne revient jamais : le filet de 20 s fait le redessin. */
+var AT_RDV={attend:{},rendu:false,du:false,t:null,pages:false,filet:false};
+function atRdvAttendre(n){ AT_RDV.attend[n]=true; }
+function atRdvAttendues(){ return Object.keys(AT_RDV.attend).length>0; }
+function atRdvLibre(){   /* rien n'attend là où la page joue : l'écran de la classe, une heure en cours, la répétition */
+  if(atClasseEnCours())return true;
+  try{ return typeof S==='undefined'||!S||!!S.repetition||!!(S.lancee&&!S.close); }catch(e){ console.warn('[ATELIER-1] état de la page illisible : '+e.message); return true; }
+}
+function atRdvEnCours(){ return AT_RDV.rendu&&atRdvAttendues()&&!atRdvLibre(); }
+/* ATELIER-3 (dette 35, décision 48) : mesuré (CPU ×4, faux hub) — le premier rendu de l'ouverture posait la colonne avant que dimensionner ne donne sa
+   hauteur au mur : p85hPages rendait « pas de pages » sans rien garder, et le rendu de la dernière arrivée paginait les 24 diapos d'un bloc (1,5-1,7 s).
+   Le premier rendu attend donc les données (feuilles, liste, taxonomie), comme leurs arrivées ; puis les pages de la séance se calculent d'avance, en
+   tâches courtes (p85hPages, son cache), et le rendu unique les trouve faites. Rien ne s'affiche entre-temps que la zone montée. */
+function atRdvOuvrir(){   /* le rendez-vous s'ouvre au montage : vrai si le rendu attend les données (atRdvSans), faux si rien n'est attendu */
+  if(AT_RDV.rendu||!atRdvAttendues()||atRdvLibre())return false;
+  AT_RDV.rendu=true; AT_RDV.du=false; AT_RDV.pages=false; AT_RDV.filet=false;
+  clearTimeout(AT_RDV.t); AT_RDV.t=setTimeout(function(){ console.warn('[ATELIER-1] données de l’Atelier toujours attendues après 20 s : '+Object.keys(AT_RDV.attend).join(', ')+' — l’Atelier se redessine sans elles'); AT_RDV.filet=true; atRdvLacher(); },20000);   /* ATELIER-3 : le filet redessine tout de suite (pas de pages d'avance) */
+  return true;
+}
+/* un redessin venu d'une arrivée : noté pendant le rendez-vous (vrai), sinon à faire par l'appelant (faux) */
+function atRdvDiffere(){ if(!atRdvEnCours())return false; AT_RDV.du=true; return true; }
+/* fn sans redessin immédiat : un dr_tout demandé pendant fn est noté pour la fin du rendez-vous (DR_TOUT_SUSP, le mécanisme de C17 BT, le temps de fn seulement) */
+function atRdvSans(fn){
+  if(typeof DR_TOUT_SUSP!=='object'||typeof dr_toutSuspendu!=='function'){ fn(); return; }
+  var deja=dr_toutSuspendu(); DR_TOUT_SUSP.r.atelierRdv=true;
+  try{ fn(); }
+  finally{ delete DR_TOUT_SUSP.r.atelierRdv; if(!deja&&DR_TOUT_SUSP.du){ DR_TOUT_SUSP.du=false; AT_RDV.du=true; } }   /* une autre suspension en cours garde le sien (elle redessinera à sa reprise) */
+}
+function atRdvArrive(n){ if(!AT_RDV.attend[n])return; delete AT_RDV.attend[n]; if(!atRdvAttendues())atRdvLacher(); }
+function atRdvLacher(){
+  var du=AT_RDV.du&&AT_RDV.rendu;
+  if(du&&!AT_RDV.pages&&!AT_RDV.filet&&typeof dr_actif==='function'&&dr_actif()&&!atRdvLibre()){   /* ATELIER-3 : les trames, puis les pages d'avance ; le rendu à la fin (le rendez-vous tient : un redessin demandé entre-temps est noté) */
+    AT_RDV.pages=true; AT_RDV.attend={pages:true}; atRdvTrames(); atRdvPaginer(function(){ atRdvArrive('pages'); }); return;
+  }
+  var faites=AT_RDV.pages; AT_RDV.attend={}; AT_RDV.rendu=false; AT_RDV.du=false; AT_RDV.pages=false; AT_RDV.filet=false; clearTimeout(AT_RDV.t); AT_RDV.t=null;
+  if(!du||typeof dr_actif!=='function'||!dr_actif())return;
+  if(!faites)atRdvTrames();
+  AT_RDV.du=false;
+  if(typeof DR_INV_PLAN==='object'&&DR_INV_PLAN.t)return;   /* une diapo d'ouverture refaite ci-dessus a déjà planifié son redessin (dr-socle.js) : c'est lui, l'unique — pas un second derrière */
+  dr_tout();
+  if(faites&&S.atelier){ clearTimeout(S._atDroite); atRdvPas(function(){ atRdvMesurer(function(){ clearTimeout(S._atDroite); rendreDroiteAtelier(); }); }); }   /* ATELIER-3 (cause 2) : la carte de droite après ses mesures d'avance, au lieu de la minuterie posée par dr_tout */
+}
+/* les trames du chapitre se remplissent d'abord (comme dr_toutLire au changement de chapitre), sans redessin : les diapos d'ouverture que la taxonomie
+   change sont refaites avant l'unique redessin, au lieu d'en demander un chacune (dr_invRafraichir, mesuré) */
+function atRdvTrames(){
+  atRdvSans(function(){ try{ if(typeof dr_cles==='function'&&typeof dr_trameDe==='function'&&typeof dr_chapitre==='function'&&dr_chapitre())dr_cles().forEach(function(k){ dr_trameDe(k); }); }
+    catch(e){ console.warn('[ATELIER-1] lecture des trames avant le redessin : '+e.message); } });
+}
+/* ATELIER-3 : les pages de chaque diapo de la séance (p85hPages, gardées dans son cache), par tâches d'au plus ~150 ms ; le mur reçoit d'abord sa hauteur
+   (dimensionner, comme le rendu) — sans elle p85hPages ne mesure rien. Une diapo qui lève est dite en console, la suite continue ; le rendu la refera.
+   Les tâches s'enchaînent par un MessageChannel, pas par setTimeout : mesuré, une minuterie de 0 ms sonnait 0,8-1,3 s plus tard pendant l'ouverture
+   (horloge de la page du banc, fil occupé) et les 24 diapos repoussaient le rendu de 6 s. */
+/* ATELIER-3 (cause 2) : la carte de droite compte « À régler » sur tout le chapitre (alertesChapitre) ; à l'ouverture, elle mesurait là chaque schéma
+   de chaque séance (p8MesureDiapo, 0,5 s sous CPU ×4, mesuré). Ces mesures se font juste après le rendu unique, avant la carte, une séance par tâche, par la même fonction et de la même
+   façon qu'alertesChapitre (S.si posé le temps de la lire) ; leur résultat reste dans le cache de p8MesureDiapo, la carte les y trouve. Rien d'affiché. */
+function atRdvMesurer(fini){
+  var L=[],k=0,si0=S.si; try{ dr_seances().forEach(function(s,si){ if(s)L.push(si); }); }catch(e){ console.warn('[ATELIER-3] mesures d’avance impossibles : '+e.message+' — la carte les fera'); fini(); return; }
+  (function pas(){
+    if(typeof dr_actif!=='function'||!dr_actif()||!S.atelier||S.si!==si0){ fini(); return; }   /* la page a changé de séance ou d'écran : la carte se calcule comme avant */
+    clearTimeout(S._atDroite);   /* l'observateur du mur (observerMur) la reposerait après le rendu : elle attend ses mesures, fini la calcule */
+    var t=performance.now();
+    while(k<L.length&&performance.now()-t<150){ S.si=L[k]; try{ alertesForme(true); }catch(e){ console.warn('[ATELIER-3] mesures de la séance '+(L[k]+1)+' : '+e.message); } finally{ S.si=si0; } k++; }
+    if(k<L.length)atRdvPas(pas); else fini();
+  })();
+}
+function atRdvPas(fn){ var c=new MessageChannel(); c.port1.onmessage=function(){ c.port1.close(); fn(); }; c.port2.postMessage(0); }   /* la tâche suivante, sans minuterie */
+function atRdvPaginer(fini){
+  var n=0,i=0; try{ dimensionner(); n=seance().ecrans.length; }catch(e){ console.warn('[ATELIER-3] pages d’avance impossibles : '+e.message+' — le rendu les calculera'); fini(); return; }
+  (function pas(){
+    if(!AT_RDV.pages||typeof dr_actif!=='function'||!dr_actif()){ fini(); return; }
+    var t=performance.now();
+    while(i<n&&performance.now()-t<150){ try{ p85hPages(i); }catch(e){ console.warn('[ATELIER-3] pages de la diapo '+(i+1)+' : '+e.message); } i++; }
+    if(i<n)atRdvPas(pas); else fini();
+  })();
 }
 
 
@@ -19400,7 +19498,8 @@ function dr_invRafraichir(E, sk){ if (!Array.isArray(E)) return;
   let change = false; E.forEach(e => { if (!dr_estInvariable(e) || dr_invMontree(e)) return; const k = dr_invContenu(e.role, sk);
     if (!dr_invIntacte(e)) { if (dr_ouvBloc(e) && typeof dr_ouvDecorClasse === 'function' && dr_ouvDecorClasse(e, k)) change = true; return; }   /* ta version : ses textes ne bougent pas ; la décoration de la classe (les dates, le jour, les séances faites) suit */
     const avant = dr_canon({ act: e.act, blocs: e.blocs }); if (e.act === e.dr_invAct) e.act = k.act; e.blocs = dr_avecPoses(k.blocs, e); /* BN */ dr_invMarquer(e, k.act); if (dr_canon({ act: e.act, blocs: e.blocs }) !== avant) change = true; });
-  if (change) { try { setTimeout(() => { if (dr_actif()) dr_tout(); }, 0); } catch (x) {} } }
+  if (change && !DR_INV_PLAN.t) { DR_INV_PLAN.t = true; setTimeout(() => { DR_INV_PLAN.t = false; if (dr_actif() && !(typeof atRdvDiffere === 'function' && atRdvDiffere())) dr_tout(); }, 0); } }   /* ATELIER-1 (dette 35) : un seul redessin pour toutes les trames remplies dans la même tâche — la taxonomie arrivée, les 9 séances du chapitre se remplissaient l'une après l'autre et chacune planifiait son `dr_tout` (9 redessins complets à la suite, mesuré) */
+var DR_INV_PLAN = { t: false };
 /* une ancienne diapo d'ouverture (avant C16) dont les textes sont ceux que l'ancienne version calculait : elle prend le canon ; son nom reste le sien s'il l'a changé */
 function dr_invConvertir(e, sk, k){ try { const v = dr_invContenuV1(e.role, sk); const o = { blocs: v.blocs }; dr_preparer([o]); dr_preparer([e]); if (dr_canon(o.blocs) !== dr_canon(e.blocs || [])) return false;
   k = k || dr_invContenu(e.role, sk); const nom = e.act === v.act; e.blocs = k.blocs; if (nom) e.act = k.act; dr_invSiteMarque(e, k.act); return true; } catch (x) { return false; } }
@@ -19760,7 +19859,7 @@ function dr_classe(){
 }
 /* ── la taxonomie du site (CH.taxo, chargée par chChargerTaxo), lue sous la forme de la maquette {id, prof, eleve, familles[{…, notions[]}]} ── */
 function dr_taxo(){
-  const t = (typeof CH !== 'undefined' && CH && CH.taxo) || null; if (!t) { if (typeof chChargerTaxo === 'function' && !DR_MEM.taxoDemande) { DR_MEM.taxoDemande = true; chChargerTaxo(() => { if (dr_actif()) dr_tout(); }); } return []; }
+  const t = (typeof CH !== 'undefined' && CH && CH.taxo) || null; if (!t) { if (typeof chChargerTaxo === 'function' && !DR_MEM.taxoDemande) { DR_MEM.taxoDemande = true; if (typeof atRdvAttendre === 'function') atRdvAttendre('taxo'); chChargerTaxo(() => { if (dr_actif() && !(typeof atRdvDiffere === 'function' && atRdvDiffere())) dr_tout(); if (typeof atRdvArrive === 'function') atRdvArrive('taxo'); }); } return []; }   /* ATELIER-1 : l'Atelier qui s'ouvre attend la taxonomie (index.html, atRdv) — son arrivée ne redessine qu'une fois, avec les autres */
   if (DR_MEM.taxoSrc === t && DR_MEM.taxo) return DR_MEM.taxo;
   const lib = (o, k) => o[k] || o['libelle' + k.charAt(0).toUpperCase() + k.slice(1)] || '';
   DR_MEM.taxoSrc = t; DR_MEM.taxo = (t.domaines || []).map(d => ({ id: d.id, prof: lib(d, 'prof'), eleve: lib(d, 'eleve'), familles: (d.familles || []).map(f => ({ id: f.id, prof: lib(f, 'prof'), eleve: lib(f, 'eleve'), notions: (f.notions || []).filter(n => n && n.actif !== false).map(n => ({ id: n.id, prof: lib(n, 'prof'), eleve: lib(n, 'eleve') })) })) }));
@@ -22715,7 +22814,7 @@ function dr_toutVide(){ try { const n = $('numero'); if (n) n.innerHTML = '<b>At
   const da = $('droite-atelier'); if (da && S.atelier) { const h = droiteAtelier(); if (da._hd !== h) { da.innerHTML = h; da._hd = h; } } } catch (e) {} }
 function dr_tout(){ if (typeof DR_ENCH === 'object' && DR_ENCH && DR_ENCH.toutPlusTard) return; if (typeof dr_repLaisseesValider === 'function') dr_repLaisseesValider(false);   /* CO (569) : une réponse laissée sans Entrée sur une diapo qu'on a quittée est validée (dr-classe.js) */ if (typeof dr_toutSuspendu === 'function') { if (dr_toutSuspendu()) { DR_TOUT_SUSP.du = true; return; } DR_TOUT_SUSP.du = false; }
   { let E0 = null; try { E0 = seance().ecrans; } catch (e) {} if (Array.isArray(E0) && !E0.length) { dr_toutVide(); return; } }   /* CM : la séance sans diapo — DH morceau 7 : aussi à l'ouverture de l'écran de la classe (avant : `S.atelier` seulement ; une évaluation au déroulé vide lancée par sa case levait sur `ecran().role` et le lancement s'arrêtait) */   /* C17 BT : pendant un passage, noté, fait une fois à la reprise (dr-socle.js) */   /* C17 BS : « ▶ Séance suivante » en répétition — l'arrêt, le chapitre et la vue ne se redessinent pas un à un ; la répétition suivante se dessine une fois lancée (mesuré CPU ×4 : 3 redessins, 4 à 6 s) */
-  dr_devoilerQuestionsRepondues(); if (typeof dr_bBouton === 'function') dr_bBouton(); /* C16 mandat S : 🅱️ sort sur la mise en commun du bilan */ if (typeof atClasseMarquer === 'function') atClasseMarquer(); /* E1 (§12.28-3) l'état de l'écran de la classe */ dr_hclasseMaj(true); /* E1 (§12.27-8) : la classe de l'heure dans l'entête, à chaque rendu (la classe proposée, plus coûteuse, à la seconde) */ setTimeout(atSomSuivreCourant, 0); setTimeout(dr_imagesAbsentes, 0); /* E1 : la colonne du site suit la diapo (lisait DR.dr_ecranCourant par le pont) */ setTimeout(brancherDocs, 0); if (S.repetition || p8EnClasse() || p8ReactAvantLancement()) setTimeout(brancherAtelier, 0); /* (p8-4) en répétition aussi, tout texte s'écrit d'un clic ; (p8-5) et en classe, dans la copie ; E1 (§12.26) : la réactivation construite avant le lancement */ if (S.atelier) { observerMur(); setTimeout(brancherAtelier, 0); p8GardesBarre(); /* (p8-3) les gestes grisés d'une diapo à schéma */ const ab = $('at-bloc'); if (ab && !ab._ok) { ab._ok = true; ab.onclick = () => choixObjet(); } const ai = $('at-image'); if (ai && !ai._ok) { ai._ok = true; ai.onclick = () => choixObjet('image'); } const af = $('at-fiche'); if (af && !af._ok) { af._ok = true; af.onclick = () => choixObjet('fiche'); } const av = $('at-video'); if (av && !av._ok) { av._ok = true; av.onclick = () => { S.editerVideo = null; choixObjet('video'); }; } const ad = $('at-doc'); if (ad && !ad._ok) { ad._ok = true; ad.onclick = () => choixObjet('doc'); } const ae = $('at-etape'); if (ae && !ae._ok) { ae._ok = true; ae.onclick = () => { const e = ecran(); if (!e || e.role === 'fin') return; const b = document.activeElement && blocDe(document.activeElement); const bi = b ? b.bi : e.blocs.length - 1; const bloc = e.blocs[bi]; if (!bloc) return; bloc.el = bloc.el || []; bloc.el.push(''); marquerModif({ di: S.di, bi, ajout: bloc.el.length - 1 }); dr_tout(); setTimeout(() => { const nv = $('mur').querySelector('[data-p="' + bi + '.' + (bloc.el.length - 1) + '"]'); if (nv) { nv.setAttribute('data-vide', '1'); focaliser(nv); } }, 0); }; }  const v = $('volet'); if (v && !(v.dataset.relu && document.body.classList.contains('vue-relecture'))) { if (v.dataset.relu) { delete v.dataset.relu; v.dataset.atelier = ''; } /* CR (613) : la colonne de la Relecture reste la sienne ; en revenant à l'Atelier, la sienne se repose entière */ dr_colEcouter(v); /* EX (§12.62 (4)) : les clics de la colonne, un seul écouteur posé une fois (§12.56 (1)(e)) */ const hv = voletAtelier(); if (v.dataset.atelier !== hv) { if (dr_colAttend(v)) DR_COL.attente = true; /* §12.56 (1)(c) : pendant un renommage ou un glisser, la colonne attend */ else { DR_COL.attente = false; if (v.dataset.atelier) poserHtml(v, hv); else v.innerHTML = hv; /* §12.56 (1)(b) : posée une fois (en entrant dans l'Atelier), puis retouchée — mêmes nœuds, seuls le texte, les attributs et les classes qui diffèrent */ v.dataset.atelier = hv; if (typeof dr_reglageReactBrancher === 'function') dr_reglageReactBrancher(v); } } } rendreDroiteAtelier(); const aj = $('at-jouer'); if (aj && !aj._ok) { aj._ok = true; aj.onclick = () => { journal('atelier-jouer-en-avance', { di: S.di }); dr_repJouer(); };   /* C20 104-4 : depuis la case d'une classe, le choix d'abord (dr_repJouer) */ } } try { ligneSuite(); } catch (e) {} if (S.enFin && !S.preparation && ecran().role === 'fin' && S._finRenduPour !== 'fin') { S._finRenduPour = 'fin'; setTimeout(() => ouvrirFin(true), 0); } else if (S.enFin && ecran().role !== 'fin') S._finRenduPour = null; if (S.enFin && typeof dr_finCocheMaj === 'function') dr_finCocheMaj(); /* C16 mandat AB (850) : le panneau de fin d'heure suit la coche du bilan (la dernière marque Alt + B la pose), sans retour ni aller */ if (S.preparation) { try { dimensionner(); } catch (e) {} } $('droite').classList.toggle('cahier', ecran().role === 'fin'); if (S.t5 && !S.close && ecran().role === 'fin') alerteFermer(); /* §12.29 (E1, contrôle n°67) : la barre du bas est retirée du gabarit — plus d'alerteOuvrir ici */
+  dr_devoilerQuestionsRepondues(); if (typeof dr_bBouton === 'function') dr_bBouton(); /* C16 mandat S : 🅱️ sort sur la mise en commun du bilan */ if (typeof atClasseMarquer === 'function') atClasseMarquer(); /* E1 (§12.28-3) l'état de l'écran de la classe */ dr_hclasseMaj(true); /* E1 (§12.27-8) : la classe de l'heure dans l'entête, à chaque rendu (la classe proposée, plus coûteuse, à la seconde) */ setTimeout(atSomSuivreCourant, 0); setTimeout(dr_imagesAbsentes, 0); /* E1 : la colonne du site suit la diapo (lisait DR.dr_ecranCourant par le pont) */ setTimeout(brancherDocs, 0); if (S.repetition || p8EnClasse() || p8ReactAvantLancement()) setTimeout(brancherAtelier, 0); /* (p8-4) en répétition aussi, tout texte s'écrit d'un clic ; (p8-5) et en classe, dans la copie ; E1 (§12.26) : la réactivation construite avant le lancement */ if (S.atelier) { observerMur(); setTimeout(brancherAtelier, 0); p8GardesBarre(); /* (p8-3) les gestes grisés d'une diapo à schéma */ const ab = $('at-bloc'); if (ab && !ab._ok) { ab._ok = true; ab.onclick = () => choixObjet(); } const ai = $('at-image'); if (ai && !ai._ok) { ai._ok = true; ai.onclick = () => choixObjet('image'); } const af = $('at-fiche'); if (af && !af._ok) { af._ok = true; af.onclick = () => choixObjet('fiche'); } const av = $('at-video'); if (av && !av._ok) { av._ok = true; av.onclick = () => { S.editerVideo = null; choixObjet('video'); }; } const ad = $('at-doc'); if (ad && !ad._ok) { ad._ok = true; ad.onclick = () => choixObjet('doc'); } const ae = $('at-etape'); if (ae && !ae._ok) { ae._ok = true; ae.onclick = () => { const e = ecran(); if (!e || e.role === 'fin') return; const b = document.activeElement && blocDe(document.activeElement); const bi = b ? b.bi : e.blocs.length - 1; const bloc = e.blocs[bi]; if (!bloc) return; bloc.el = bloc.el || []; bloc.el.push(''); marquerModif({ di: S.di, bi, ajout: bloc.el.length - 1 }); dr_tout(); setTimeout(() => { const nv = $('mur').querySelector('[data-p="' + bi + '.' + (bloc.el.length - 1) + '"]'); if (nv) { nv.setAttribute('data-vide', '1'); focaliser(nv); } }, 0); }; }  const v = $('volet'); if (v && !(v.dataset.relu && document.body.classList.contains('vue-relecture'))) { if (v.dataset.relu) { delete v.dataset.relu; v.dataset.atelier = ''; } /* CR (613) : la colonne de la Relecture reste la sienne ; en revenant à l'Atelier, la sienne se repose entière */ dr_colEcouter(v); /* EX (§12.62 (4)) : les clics de la colonne, un seul écouteur posé une fois (§12.56 (1)(e)) */ const hv = voletAtelier(); if (v.dataset.atelier !== hv) { if (dr_colAttend(v)) DR_COL.attente = true; /* §12.56 (1)(c) : pendant un renommage ou un glisser, la colonne attend */ else { DR_COL.attente = false; if (v.dataset.atelier) poserHtml(v, hv); else v.innerHTML = hv; /* §12.56 (1)(b) : posée une fois (en entrant dans l'Atelier), puis retouchée — mêmes nœuds, seuls le texte, les attributs et les classes qui diffèrent */ v.dataset.atelier = hv; if (typeof dr_reglageReactBrancher === 'function') dr_reglageReactBrancher(v); } } } clearTimeout(S._atDroite); S._atDroite = setTimeout(rendreDroiteAtelier, 60); /* ATELIER-2 (décision 39, piste 1) : la carte de droite se calcule une fois par rendu, après le mur — le même rendez-vous que l'observateur du mur (avant : ici, avant le mur, puis 60 ms après par l'observateur) */ const aj = $('at-jouer'); if (aj && !aj._ok) { aj._ok = true; aj.onclick = () => { journal('atelier-jouer-en-avance', { di: S.di }); dr_repJouer(); };   /* C20 104-4 : depuis la case d'une classe, le choix d'abord (dr_repJouer) */ } } try { ligneSuite(); } catch (e) {} if (S.enFin && !S.preparation && ecran().role === 'fin' && S._finRenduPour !== 'fin') { S._finRenduPour = 'fin'; setTimeout(() => ouvrirFin(true), 0); } else if (S.enFin && ecran().role !== 'fin') S._finRenduPour = null; if (S.enFin && typeof dr_finCocheMaj === 'function') dr_finCocheMaj(); /* C16 mandat AB (850) : le panneau de fin d'heure suit la coche du bilan (la dernière marque Alt + B la pose), sans retour ni aller */ if (S.preparation) { try { dimensionner(); } catch (e) {} } $('droite').classList.toggle('cahier', ecran().role === 'fin'); if (S.t5 && !S.close && ecran().role === 'fin') alerteFermer(); /* §12.29 (E1, contrôle n°67) : la barre du bas est retirée du gabarit — plus d'alerteOuvrir ici */
   try { dr_titrePoser(ecran()); } catch (x) {} dimensionner(); /* C16 (les dernières dettes, ⑮) : la ligne du titre de CETTE diapo est posée avant que dimensionner la mesure — avant, elle gardait celle de la diapo d'avant : un titre d'avant sur deux lignes rapetissait la diapo du pilote jusqu'au rendu suivant (1366 × 768 : 416 px de haut à l'arrivée, 437 px au geste suivant ; la diapo « sautait » d'une page à l'autre) */ if (!S.mur || S.mur.di !== S.di || S.mur.si !== S.si) S.arrivee = { di: S.di }; const e = ecran(); const et = etatComplet(); et.pilote = true; et.ecrire = p8EcritureOuverte(); /* (p8-4) */ if (!S.repetition && (!S.atelier || dr_atelierEnClasse())) { et.textes = p8TextesCopie(e, et.textes); et.retires = p8RetiresCopie(e); } /* E4 (§12.59 (3)) : les retirés du tableau voyagent avec l'état (le tableau les cache) */ /* E1 (réveil n°11) : l'atelier ouvert pendant l'heure montre la copie de la classe */ /* (p8-5) la copie de la classe, au pilote et au tableau */ rendre(mur, et); mur.className = 'mur pilote' + (S.mode === 'lum' ? ' mode-lum' : S.mode === 'ecr' ? ' mode-ecr' : '') + (et.bandeau ? ' avec-bandeau' : ''); et.pilote = false;
   if (et.page === DR_PAGE_DERNIERE) et.page = 0;   /* C16 (㉜) : une diapo d'une seule page */ S.page = et.page; S.pagesCourantes = et.pages; S.pagesPCourantes = et.pagesP; S.policeRatioCourante = et.policeRatio; /* (p8-5h) les vignettes de page de la diapo courante */ etatDiapo().fsBloc = Object.assign({}, et.fsBloc || {});
   if (!S.gel) pousser(et); else S.attente = et;
@@ -33566,18 +33665,20 @@ function edtLancer(cle,preparer,rattraper,autre){
      puis le retire) ; « Préparer » n'en prend rien */
   try{ window.DR_AP_LANCE=(!preparer&&c.nature==='prevu')?{chemin:edtAppelCheminAvant(cle),cle:cle}:null; }catch(e){}
   edtFermer(); edtModaleFermer();
+  var edtTaxo=(preparer&&typeof chChargerTaxo==='function')?new Promise(function(r){ chChargerTaxo(function(){ r(); }); }):null;   /* ATELIER-2 (décision 39, piste 3) : « ✎ Préparer » demande la taxonomie dès le clic, avec les classes et les chapitres, et l'Atelier ne se monte qu'à son arrivée : les diapos d'ouverture sont justes dès le premier rendu (avant : le premier rendu la demandait, dr_taxo, et la refaisait à son arrivée). secuLire rend toujours (null sur panne) : sans elle, l'Atelier s'ouvre comme avant */
   try{
     loadClasses(function(){
       atChargerChapitres(niv,function(){
         var lancer=function(){ try{ dr_lancer(dr_slugDe(c.classeMjpc), c.creneau, dr_debutPropose(c.creneau), cS.heure||1, cS.sur||1, rattraper?c.iso:null, undefined, c.iso); }catch(e2){ if(typeof atInfo==='function')atInfo('Le lancement a échoué : '+e2.message); } };
         if(!preparer){ dr_ouvrirLaClasse(niv,vise.ch.__cle,vise.snum,lancer); return; }   /* [E2] §12.28-3 (a) : l'heure se joue dans « la classe en cours » (E1) ; « Préparer » garde l'Atelier */
-        try{
+        var edtOuvrir=function(){ try{
           try{ atelierOuvrir(); }catch(eo){}   /* dette 12 · 05 : le cours tournait, l'écran restait sur le panneau prof — l'atelier s'ouvre, le Pilotage se voit */
           atEditerChapitre(niv,vise.ch.__cle);
           ATVUES.snum=vise.snum;
           ATVUES.depuisCase={niveau:niv,chapitre:String(vise.ch.__cle),seance:String(vise.snum),classeSlug:dr_slugDe(c.classeMjpc),classe:c.classeMjpc,heure:+cS.heure||1,sur:+cS.sur||1};   /* C20 104-4 (décision 18) : la classe et l'heure de la case, lues par « ▶ Jouer en avance » (dr_repJouer) — rien d'autre ne les lit ; 104-4b : son nom, tel que la case le montre (la clé n'est pas le nom), pour la phrase de Paul */
           atVuesAller('atelier');
-        }catch(e){ if(typeof atInfo==='function')atInfo('L’atelier ne s’ouvre pas : '+e.message); return; }
+        }catch(e){ if(typeof atInfo==='function')atInfo('L’atelier ne s’ouvre pas : '+e.message); return; } };
+        (edtTaxo||Promise.resolve()).catch(function(et){ console.warn('[ATELIER-2] la taxonomie demandée au clic n’est pas arrivée : '+(et&&et.message)+' — l’Atelier la redemandera'); }).then(edtOuvrir);
       });
     });
   }catch(e0){ if(typeof atInfo==='function')atInfo('Le pilotage ne s’ouvre pas : '+e0.message+' — ouvre l’atelier.'); }
