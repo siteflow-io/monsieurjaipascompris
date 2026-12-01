@@ -1707,3 +1707,7 @@ Les codes SITE-COURS-2a/2b/2c/2e ont servi une PREMIÈRE fois sous la conscience
 - Avant : 8.2.4, md5 `f5f21d324cc90bac1faf9394cbc9395c`, blob `96d5fc672601`, commit `889cbda`, copie au sas `SAUVEGARDES/evaluation-qcm-8.2.4-f5f21d32.html`. Promu : 8.2.6, 2 732 407 o, md5 `56d8b2779a64de65f96a11ab03b7bc21`, blob `53cff4f4ec55`.
 - **Ce que revenir ferait** : la liste du menu long ne chercherait plus que par le début, sans tolérer signes ni fautes de frappe ; une réponse « comptée juste » par Paul ne compterait plus (la 8.2.4 ne lit ni `preuves` ni `comptees`, qui resteraient dans la base sans être lues) ; une question « enchaînement » serait notée étape par étape, sans sa règle ; une étape « citation » serait une étape à menu long ordinaire. Rien n'est effacé dans la base.
 - Revenir : recopier la sauvegarde sur `evaluation-qcm.html`, pousser, vérifier le md5 en ligne `f5f21d32`.
+
+### POINT DE RETOUR — `evaluation-qcm.html` AVANT le micro 8.2.6 (01/12/2026, C17-QCM)
+- Avant : 8.2.6, md5 `56d8b2779a64de65f96a11ab03b7bc21`, blob `53cff4f4ec55`, commit `1ba0bc5`, copie au sas `SAUVEGARDES/evaluation-qcm-8.2.6-56d8b277.html`. Promu : 8.2.6-micro, 2 733 348 o, md5 `0fb36ca6e4c124990e8cd4f362cb44da`, blob `928f67881594`, commit `cb4c3ad`.
+- Revenir : recopier la sauvegarde sur `evaluation-qcm.html`, pousser, vérifier le md5 en ligne `56d8b277`.

@@ -146,3 +146,17 @@
 **Ce qui n'a PAS été mesuré (la dérogation)** : le reste de la passe finale ; une vraie tablette (le changement de taille réel, le bandeau du navigateur, un double clic pendant la bascule, les deux moitiés) ; le Mode test (« 👋 Ouvrir le portail élève » : lu, pas joué). **Limite connue** : ouverte depuis le portail MJPC, la page est dans un cadre (`openViewer`, `index.html`) qui n'a pas le droit de plein écran : le micro n'y fait rien (question posée à Paul, point 116).
 
 **Ce qui le remplacera** : la 8.2.4, qui reprend la branche `code-qcm-8221-micro` et fait entrer `banc-8221-micro.js` dans le banc unique.
+
+## QCM 8.2.6-micro — 01/12/2026 (C17-QCM, promeus de Paul 21:57)
+| | |
+|---|---|
+| **Avant** | `8.2.6`, commit prod `1ba0bc5`, blob `53cff4f4ec55`, md5 `56d8b2779a64de65f96a11ab03b7bc21`, copie au sas `SAUVEGARDES/evaluation-qcm-8.2.6-56d8b277.html` |
+| **Après** | `8.2.6-micro`, blob `928f67881594`, md5 `0fb36ca6e4c124990e8cd4f362cb44da` (2 733 348 o) |
+| **Source au sas** | branche `code-qcm-826`, commit `4cd0548f5` |
+| **Revenir** | `docs/MJPC6-restauration.md`, « AVANT le micro 8.2.6 » |
+
+**Ce qui change** (`src/c3-evals.js` `jetonDureesV`, `minutesV` ; `src/c5-format.js` déclaration `listes` ; 7 lignes ajoutées, 3 retirées) : le prompt seul ; rien pour l'élève.
+
+**Ce qui a été mesuré** : contrôle à froid par un exécutant neuf (29/11), « ça va » sur les 4 points ; 826-collage 101/101 (son contrôle du prompt suit la règle des 12 et 20), 826-finale 91/91, 826-tablette 111/111, controles-app 34/34 ; en ligne : md5 identique, page ouverte sans erreur.
+
+**Ce qui n'a PAS été mesuré** : le reste de la passe finale (45 bancs) — le changement ne touche que des phrases du prompt.
