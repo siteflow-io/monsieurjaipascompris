@@ -3223,7 +3223,7 @@ function mjpcEcrireRest(url,options,cb){
    (les 3 gestes, le geste conservatoire par app, ce qui ne peut pas arriver).
    RESTAURER LA VERSION PRÉCÉDENTE : docs/MJPC6-restauration.md (convention BUG).
    ═══════════════════════════════════════════════════════════════════════════ */
-var APP_VERSION="9.14.0-66";
+var APP_VERSION="9.14.0-68";
 var APP_VERSION_DATE="2026-10-01";
 // ── 11. Coffre : dérivation, chiffrement, empreinte (v1.3.0) ──
 // (Le canon porte deux sections « 8 » — dette de numérotation connue, non corrigée
@@ -14308,7 +14308,7 @@ function ctxOuvrir(x,y,titre,entrees){
   var vivantes=(entrees||[]).filter(function(e){return e&&(!e.dispo||e.dispo());});
   if(!vivantes.length)return;
   var d=document.createElement('div');d.className='ctx-menu';
-  d.innerHTML='<div class="ctx-titre">'+atEsc(titre||'')+'</div>';
+  d.innerHTML=titre?'<div class="ctx-titre">'+atEsc(titre)+'</div>':'';   /* C21 EDT-AJOUT-1 : sans titre, pas de bandeau vide (le menu d'une case vide de l'emploi du temps) */
   vivantes.forEach(function(e){
     var b=document.createElement('button');
     b.textContent=e.lib;if(e.danger)b.className='ctx-danger';if(e.titre)b.title=e.titre;   /* E1 (§12.27-13) : une entrée peut porter son infobulle */
@@ -20632,16 +20632,21 @@ function ordreHeureCalc(h){ const o0 = ordreHeureCalc0(h); const E = seance().ec
  /* (a) le rôle fin est toujours en dernier */
 /* ㊲ (C16, mandat de la fin d'heure) : « reporter » glisse aussi — au début de la prochaine heure de la classe, la suite de la séance (`DR_GLISSE`) */
 const DR_GLISSE = ['suivante', 'terminer', 'preparer', 'reporter'];
-function ordreHeureCalc0(h){ const E = seance().ecrans; const idx = E.map((e, i) => i); const glisse = (e, i) => (typeof edtReprend === 'function') ? edtReprend(e, E, decisionDe, x => finie(x, E.indexOf(x)), h) : glisse0(e, i);   /* CE (Complément 400) : LA règle de ce qui glisse, partagée avec l'emploi du temps (index.html, `edtReprend`) — la case close et la case suivante comptent comme le pilote */
-  const glisse0 = (e, i) => { if (e.role === 'fin' || e.role === 'reactivation') return false; if (e.role === 'bilan-commun') { const bb = E.findIndex(z => z && z.role === 'bilan'); if (bb >= 0) return e.heure < h && glisse(E[bb], bb); } /* C16 mandat S : la mise en commun part avec le bilan reporté */ const d = decisionDe(e); return d && e.heure < h && DR_GLISSE.includes(d.choix) && !finie(e, i); };
+function ordreHeureCalc0(h){ const E = seance().ecrans; const idx = E.map((e, i) => i); const glisse = (e, i) => (typeof edtReprend === 'function') ? edtReprend(e, E, x => { const d = decisionDe(x); return d && dr_reporteeAvant(x, d, h) ? d : null; }, x => finie(x, E.indexOf(x)), h) : glisse0(e, i);   /* CE (Complément 400) : LA règle de ce qui glisse, partagée avec l'emploi du temps (index.html, `edtReprend`) — la case close et la case suivante comptent comme le pilote */
+  const glisse0 = (e, i) => { if (e.role === 'fin' || e.role === 'reactivation') return false; if (e.role === 'bilan-commun') { const bb = E.findIndex(z => z && z.role === 'bilan'); if (bb >= 0) return e.heure < h && glisse(E[bb], bb); } /* C16 mandat S : la mise en commun part avec le bilan reporté */ const d = decisionDe(e); return d && dr_reporteeAvant(e, d, h) && DR_GLISSE.includes(d.choix) && !finie(e, i); };
   const rit = e => e.role === 'reactivation';   /* E1 (§12.25 (6)) : la lecture par le titre tombe (dr_estRituel) — seule role === 'reactivation' compte */ const bil = e => e.role === 'bilan' || e.role === 'bilan-commun' || (!e.role && /bilan/i.test(String(e.act || ''))); /* E1 (réveil n°12, E4 ligne 160 ; §12.16, C1 6.1) : la trame réelle ne porte pas de rôle — le rituel d'ouverture (« Où en sommes-nous ? », dr_estRituel d'E2) en tête de l'heure suivante, le bilan en dernier, hors classe comme en classe */
-  const react = idx.filter(i => E[i].heure === h && rit(E[i])); const glissees = idx.filter(i => glisse(E[i], i)); const propres = idx.filter(i => E[i].heure === h && !rit(E[i]) && !bil(E[i])); const bilan = idx.filter(i => E[i].heure === h && !rit(E[i]) && bil(E[i]));
+  const react = idx.filter(i => E[i].heure === h && rit(E[i])); const glissees = idx.filter(i => glisse(E[i], i)); const propres = idx.filter(i => E[i].heure === h && !rit(E[i]) && !bil(E[i]) && glissees.indexOf(i) < 0); const bilan = idx.filter(i => E[i].heure === h && !rit(E[i]) && bil(E[i]) && glissees.indexOf(i) < 0);   /* C21 ORDRE-HEURE-1 : une reportée que la copie note à l’heure h n’est pas aussi une propre */
   const vue = i => !dr_masqueeCachee(E[i]);   /* EX (§12.62 (4)) : une diapo masquée reste dans la trame, mais la classe ne la voit ni ne la joue */
   return [...react, ...glissees, ...propres, ...bilan].filter(vue); }
 /* EX (§12.62 (4)) : « Masquer » — la diapo reste dans la trame (l'Atelier la montre, grisée), jamais montrée en classe ni jouée (le pilotage, la répétition, le tableau) */
 function dr_masqueeCachee(e){ return !!(e && e.masquee && e.role !== 'fin' && !(typeof S !== 'undefined' && S.atelier && !S.repetition)); }
 
-const glisseeDe = (e, h) => { h = h || S.heure; const d = decisionDe(e); return d && e.heure < h && DR_GLISSE.includes(d.choix) ? d : null; };
+const glisseeDe = (e, h) => { h = h || S.heure; const d = decisionDe(e); return d && dr_reporteeAvant(e, d, h) && DR_GLISSE.includes(d.choix) ? d : null; };
+/* C21 ORDRE-HEURE-1 (dette 67 ; règle 290 de Paul, 02/11 : « la suite commence par les diapos reportées puis reprend le plan ») : une diapo est reportée à l’heure h si elle est
+   d’une heure d’avant, OU si sa décision a été prise à une heure d’avant (`d.heure`, comme `dr_glisseeH`, CG 408), quelle que soit l’heure que la copie lui note. Mesuré :
+   4 TURING, la 6 décidée « suivante » en heure 1 mais notée en heure 2 par sa copie ne glissait pas — l’heure 2 s’ouvrait sur 7, 8, 6 */
+/* … et seulement si la diapo était dans cette heure-là (`S.ordresEid`, l’ordre figé à son lancement) : la décision d’une activité ne reporte pas ses diapos prévues plus tard */
+const dr_reporteeAvant = (e, d, h) => (+e.heure || 1) < h || (+(d && d.heure) > 0 && +d.heure < +h && !!(S.ordresEid && Array.isArray(S.ordresEid[+d.heure]) && S.ordresEid[+d.heure].indexOf(e.eid) >= 0));
 /* CG (408) : l'heure d'où vient une diapo glissée = l'heure où sa décision a été prise (`d.heure`), pas l'heure prévue de la diapo (`e.heure`) ;
    une décision sans heure (ancienne donnée), ou d'une heure qui n'est pas avant celle-ci : l'heure prévue, comme avant */
 const dr_glisseeH = (e, h) => { h = h || S.heure; const d = glisseeDe(e, h); if (!d) return null; return (+d.heure > 0 && +d.heure < +h) ? +d.heure : e.heure; };
@@ -24490,7 +24495,7 @@ function dr_lancerNeuf(classeSlug, nom, creneau, debut, heure, c, suite){
       /* C20 104-2a (F1, F2) : les identités sont adoptées dans la copie de la trame qui devient celle de la classe, plus dans la trame : plus rien à relire (les rangs du journal se refont sur la copie : `dr_restaurer` → `reindexer`) */   /* les identités adoptées : on relit, pour que les rangs se refassent dessus */
       if (j && j.S && j.S.lancee) { if (Array.isArray(j.ecrans)) { const T = dr_copieDeLaTrame(dr_trameDe(dr_cleSeance(S.si))); dr_adopterIdentites(j.ecrans, T); dr_copieOuvrir(dr_fusionCopie(T, j.ecrans, j.J)); }   /* C20 104-2a : la copie de la classe dans sa propre liste, la trame intacte */   /* la copie de la classe fusionnée avec la trame du jour */
         dr_restaurer(j); if (typeof dr_recitChamps === 'function') { dr_recitChamps().forEach(k => { S[k] = {}; }); Object.keys(DR_RECIT_CHARGE).forEach(k => { DR_RECIT_CHARGE[k] = false; }); }   /* CF : l'état de la classe date de « Clore » ; le récit (« ma version », ses versions) se relit au hub, comme la Relecture (dr_recitChargerClasse) */
-        if (!(j.heures && Object.keys(j.heures).length)) dr_partagerHeures(dr_utileCreneau(creneau)); else dr_appliquerHeures(j.heures, j.heuresParDurees, j.reactivations); dr_heureContinue(heure);   /* les frontières de la veille, puis la séance continue */ S.heure = heure - 1; S.close = true; S.lancee = true; DR_CL.suite = { classeSlug, nom, creneau, debut, heure, garder: true }; dr_heurePoser(heure, Object.assign({ debut, fin, classeSlug, classeNom: nom }, DR_CL.rat || {}));
+        if (!(j.heures && Object.keys(j.heures).length)) dr_partagerHeures(dr_utileCreneau(creneau)); else dr_appliquerHeures(Object.assign(Object.fromEntries((j.ecrans || []).filter(x => x && !x.role && x.eid != null && +x.heure > 0).map(x => [x.eid, +x.heure])), j.heures), j.heuresParDurees, j.reactivations); dr_heureContinue(heure);   /* C21 ORDRE-HEURE-1 (dette 67) : une diapo absente des heures de l’état prend l’heure que lui donnent les écrans de la copie, jamais celle de la trame (la règle de la copie, CC) — sinon la frontière de la copie se mêlait à celle de la trame déplacée (mesuré : 4 TURING, la 6 en heure 2, la 7 et la 8 en heure 1) */   /* les frontières de la veille, puis la séance continue */ S.heure = heure - 1; S.close = true; S.lancee = true; DR_CL.suite = { classeSlug, nom, creneau, debut, heure, garder: true }; dr_heurePoser(heure, Object.assign({ debut, fin, classeSlug, classeNom: nom }, DR_CL.rat || {}));
         try { $('ecran-edt').classList.remove('on'); } catch (e) {} try { voir('pilotage'); } catch (e) {} DR_CL.reactC = (typeof dr_cheminB === 'function' ? dr_cheminB() : '') + '/deroule_joue/' + classeSlug; dr_lanceEtape('react'); dr_reactOuvertureAssurer(heure, DR_CL.reactC, () => { dr_lanceEtape('react', 'fait'); if (typeof DR_ENCH === 'object' && DR_ENCH.sansReact === heure) dr_lancerSuite(heure); else ouvrirOuverture(); }); return; }   /* C16 mandat V : la suivante dans cette heure se lance sans l'écran d'ouverture */   /* §12.26 (7) : la construite de la copie, ou construite maintenant (clôture manquée) et écrite ; le chemin C pour l'écriture de Paul avant le lancement */
       dr_lancerNeuf(classeSlug, nom, creneau, debut, heure, c, true);
     }), (typeof dr_cheminB === 'function' ? dr_cheminB() : '') + '/deroule_joue/' + classeSlug);
@@ -32780,7 +32785,7 @@ var EDT_GLISSE=['suivante','terminer','preparer','reporter'];
 function edtReprend(e,E,decDe,finieDe,h){
   if(!e||e.role==='fin'||e.role==='reactivation')return false;
   if(e.role==='bilan-commun'){ var bb=null; for(var k=0;k<E.length&&!bb;k++){ if(E[k]&&E[k].role==='bilan')bb=E[k]; } if(bb)return (+e.heure||1)<h&&edtReprend(bb,E,decDe,finieDe,h); }
-  var d=decDe(e), G=(typeof DR_GLISSE!=='undefined'&&DR_GLISSE)||EDT_GLISSE; return !!(d&&(+e.heure||1)<h&&G.indexOf(d.choix)>=0&&!finieDe(e));
+  var d=decDe(e), G=(typeof DR_GLISSE!=='undefined'&&DR_GLISSE)||EDT_GLISSE; return !!(d&&((+e.heure||1)<h||(+d.heure>0&&+d.heure<h))&&G.indexOf(d.choix)>=0&&!finieDe(e));   /* C21 ORDRE-HEURE-1 : décidée à une heure d’avant = reportée, quelle que soit l’heure notée (la règle du pilote, dr_reporteeAvant) */
 }
 function edtAReprendre(H,ecrans,trame){ try{
   if(!H||!H.clos)return []; var h=(+H.heure||1)+1, dpe=H.decisionsParEcran||{}, dec={};
@@ -33893,8 +33898,14 @@ function edtOptionsOu(l){
 }
 function edtAjouterHeure(cle,cible){
   var c=edtCellule(cle); if(!c||!c.classeMjpc||!cible)return;
+  edtAjouterHeurePour(c.classeMjpc,cible);
+}
+/* C21 EDT-AJOUT-1 (décision 57) : L'ÉCRIVAIN UNIQUE D'UNE HEURE AJOUTÉE — la fenêtre d'une case (edtAjouterHeure) et le clic droit sur une case vide
+   (edtMenuCaseVide) passent tous les deux par ici : même décision, même clé, même journal (geste 4). */
+function edtAjouterHeurePour(nomClasse,cible){
+  if(!nomClasse||!cible)return;
   var p=String(cible).split('|');
-  edtEcrireDecision(c.classeMjpc,edtCleHeure(p[0],p[1],c.classeMjpc),
+  edtEcrireDecision(nomClasse,edtCleHeure(p[0],p[1],nomClasse),
     {ajoutee:true,epingle:true,pose:Date.now()},
     'heure ajoutée sur un créneau libre \u2014 '+p[0]+' '+p[1]);
 }
@@ -33903,14 +33914,49 @@ function edtAjouterHeure(cle,cible){
    une confirmation dit exactement ce que ça fait. La phrase est celle choisie par Paul : « Ajouter une heure de plus pour les <classe> le <jour> <date>,
    de <début> à <fin> ? L'heure du <jour> <date>, de <début> à <fin>, reste en place. » — boutons « Ajouter » et « Annuler ». « Annuler » n'écrit rien.
    <jour> <date> : l'écriture de la tête de la case (`edtDateLisible`, « mardi 15 septembre ») ; <début>, <fin> : le créneau tel que la case l'écrit. */
-function edtConfirmerAjout(cle,cible){
-  var c=edtCellule(cle); if(!c||!c.classeMjpc||!cible)return;
-  var p=String(cible).split('|'), a=String(p[1]||'').split('-'), d=String(c.creneau||'').split('-');
-  var t='Ajouter une heure de plus pour les '+(c.classeMjpc||c.classe)+' le '+edtDateLisible(p[0])+', de '+a[0]+' à '+(a[1]||'')+' ? '
-    +'L\u2019heure du '+edtDateLisible(c.iso)+', de '+d[0]+' à '+(d[1]||'')+', reste en place.';
+/* C21 EDT-AJOUT-1 (décision 57) : `cle` nulle = le clic droit sur une case vide — il n'y a pas d'heure de départ : la classe vient de `nomClasse`,
+   la seconde phrase (« L'heure du … reste en place. ») n'est pas dite. La première phrase et les deux boutons sont les mêmes. */
+function edtConfirmerAjout(cle,cible,nomClasse){
+  var c=cle?edtCellule(cle):null, nom=c?c.classeMjpc:nomClasse; if((cle&&!c)||!nom||!cible)return;
+  var p=String(cible).split('|'), a=String(p[1]||'').split('-');
+  var t='Ajouter une heure de plus pour les '+nom+' le '+edtDateLisible(p[0])+', de '+a[0]+' à '+(a[1]||'')+' ?';
+  if(c){ var d=String(c.creneau||'').split('-'); t+=' L\u2019heure du '+edtDateLisible(c.iso)+', de '+d[0]+' à '+(d[1]||'')+', reste en place.'; }
   if(typeof atModaleChoix!=='function')return;
-  atModaleChoix(escapeHtml(t),[{lib:'Annuler'},{lib:'Ajouter',prim:true,fn:function(){ edtAjouterHeure(cle,cible); }}]);
+  atModaleChoix(escapeHtml(t),[{lib:'Annuler'},{lib:'Ajouter',prim:true,fn:function(){ if(c)edtAjouterHeure(cle,cible); else edtAjouterHeurePour(nom,cible); }}]);
 }
+/* C21 EDT-AJOUT-1 (décision 57, Paul, 30/11 : « un clic droit sur une case vide d'emploi du temps doit permettre de créer une séance à cet endroit là,
+   pour une classe donnée ») : LA CASE VIDE de la semaine = une case de la grille (`.edt-case`, data-iso + data-creneau, un créneau de AT_EDT) qui ne
+   porte aucune case de classe (`.edt-clic`) — ni cours, ni décision, ni « hors MJPC ». Elle n'ouvre le menu que si le chemin existant (edtCreneauxOu)
+   l'aurait proposée comme « créneau libre » : pas un jour passé ou sans cours (edtRefusDepot), pas un créneau d'aujourd'hui déjà fini.
+   Le menu : toutes les classes de Paul (edtClassesDuHub, non archivées), celles qui ont cours ce jour-là (edtCasesDuJour) en premier — décidé par Paul,
+   30/11 07:3x. Le titre : « Ajouter une heure ici, de 8h00 à 8h55 le 16/09, pour… » (Paul, 01/12 06:2x). Le choix → edtConfirmerAjout → edtAjouterHeurePour. Une case pleine : rien ne change. */
+function edtCaseVideCible(t){
+  if(!t||!t.closest||EDT_VUE.mode!=='semaine')return null;
+  var z=t.closest('#edt-ecran .edt-case'); if(!z||z.querySelector('.edt-clic'))return null;
+  var iso=z.getAttribute('data-iso'), cr=z.getAttribute('data-creneau'); if(!iso||!cr)return null;
+  if(edtRefusDepot({classeMjpc:'',classe:''},{iso:iso,creneau:cr}))return null;
+  if(iso===edtAujourdhui()&&(String(cr).split('-')[1]||'')<=edtHeureCourante())return null;
+  return {iso:iso,creneau:cr};
+}
+function edtMenuCaseVide(x,y,v){
+  var ont={}; edtCasesDuJour(v.iso).forEach(function(c){ if(c&&c.classeMjpc)ont[c.classeMjpc]=true; });
+  var l=edtClassesDuHub(), cible=v.iso+'|'+v.creneau;
+  l=l.filter(function(n){return ont[n];}).concat(l.filter(function(n){return !ont[n];}));
+  var hh=function(h){ h=String(h||''); var m=h.match(/^0?(\d{1,2}):(\d{2})$/); return m?m[1]+'h'+m[2]:h; }, cr=String(v.creneau).split('-'), j=String(v.iso).split('-');
+  var titre='Ajouter une heure ici, de '+hh(cr[0])+' à '+hh(cr[1])+' le '+(j[2]||'')+'/'+(j[1]||'')+', pour…';   /* C21 EDT-AJOUT-1 : le titre dicté par Paul (01/12 06:2x) */
+  ctxOuvrir(x,y,titre,l.map(function(n){ return {lib:n,faire:function(){ edtConfirmerAjout(null,cible,n); }}; }));
+}
+document.addEventListener('contextmenu',function(ev){
+  var v=edtCaseVideCible(ev.target); if(!v)return;
+  ev.preventDefault(); edtMenuCaseVide(ev.clientX,ev.clientY,v);
+});
+/* l'appui long (tactile) : 550 ms sans bouger de plus de 8 px, le minuteur du sommaire (CTX_LONG, que pointerup/pointermove/pointercancel défont) */
+document.addEventListener('pointerdown',function(ev){
+  if(ev.pointerType!=='touch')return;
+  var v=edtCaseVideCible(ev.target); if(!v)return;
+  CTX_LONG.x=ev.clientX; CTX_LONG.y=ev.clientY;
+  CTX_LONG.t=setTimeout(function(){ CTX_LONG.t=null; edtMenuCaseVide(CTX_LONG.x,CTX_LONG.y,v); },550);
+});
 
 /* ── LE RENDU DE LA MODALE ───────────────────────────────────────────────── */
 /* [⑨a] LE BLOC « BANALISER », SORTI DE LA MODALE POUR SERVIR DEUX FOIS : sur une
