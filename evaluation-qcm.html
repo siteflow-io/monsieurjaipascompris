@@ -3982,7 +3982,7 @@ if(typeof window!=="undefined"&&window.addEventListener){
    etat « en_cours » / « terminee », evalSnapshot) sont lus tels quels, et tenus à jour à chaque passage. */
 
 /* La version de l'app (8.1.0-b) : la carte « ℹ️ Version » des Réglages l'affiche (c3-evals.js, etape2.js) ; la console du navigateur la lit aussi (QCM_VERSION). */
-var QCM_VERSION = "8.2.6";
+var QCM_VERSION = "8.2.6-micro";
 
 /* ── La base : la configuration de la 7.7.1, telle quelle ── */
 var FIREBASE_CONFIG = {apiKey:"AIzaSyD2ZcVITz80UTUZWiWmTg13PGLyPNMV6MY",authDomain:"mjpc-hub.firebaseapp.com",databaseURL:"https://mjpc-hub-default-rtdb.europe-west1.firebasedatabase.app",projectId:"mjpc-hub",storageBucket:"mjpc-hub.firebasestorage.app",messagingSenderId:"1037162673483",appId:"1:1037162673483:web:19b61a10dd7a1c21d9a4ce"};
@@ -15329,9 +15329,12 @@ var PROMPT3 = {chapitre:null};
 // y sont écrites ({{DEROULE}}, {{TYPES}}, {{REGLES_FORMAT}}, {{FORMAT}}, c5-format.js) : un type créé dans les Réglages y paraît sans code
 function gabaritBrutV(){ var g = v3Reglages().promptCreation; return typeof g === "string" && g.length ? g : PROMPT_TEXTE; }
 function gabaritPrompt(){ return remplirDeclarationPrompt(gabaritBrutV()); }
+// (8.2.6-micro) une durée en secondes, dite en minutes : « 1 minute », « 2 minutes », « 1 minute 30 secondes »
+function minutesV(sec){ var m = Math.floor((+sec || 0) / 60), r = Math.round((+sec || 0) % 60); return (m ? m + (m > 1 ? " minutes" : " minute") : "") + (r ? (m ? " " : "") + r + (r > 1 ? " secondes" : " seconde") : "") || "0 minute"; }
 function jetonDureesV(){ var D = dureesV();
+  // (8.2.6-micro, QCM-S12) au nouveau format le tour finit sans B (src/live/base.js, suivant) : le prompt ne l'annonce plus, comme dureeEstimeeV qui ne la compte pas
   // (8.1.0-a) la feuille disparaît : plus de « sa feuille dit la même chose que son clic » ; le temps de réponse d'un tour est la somme des chronos des étapes
-  return "Pour chaque question : la réflexion, puis deux tours (un par élève de la tablette), chacun fait de " + D.decompte + " secondes de passage de la tablette, des chronos de ses étapes et de " + D.b + " secondes après la réponse ; puis " + D.entre + " secondes avant la question suivante.\nPour la séance : " + D.installation / 60 + " minutes d'installation et de consignes, " + D.estimAttest / 60 + " minutes pour l'estimation et la seconde attestation, " + D.correctionParQ / 60 + " minute de correction par question, " + D.coevalBilan / 60 + " minutes pour la co-évaluation et le bilan."; }
+  return "Pour chaque question : la réflexion, puis deux tours (un par élève de la tablette), chacun fait de " + D.decompte + " secondes de passage de la tablette et des chronos de ses étapes ; puis " + D.entre + " secondes avant la question suivante.\nPour la séance : " + minutesV(D.installation) + " d'installation et de consignes, " + minutesV(D.estimAttest) + " pour l'estimation et la seconde attestation, " + minutesV(D.correctionParQ) + " de correction par question, " + minutesV(D.coevalBilan) + " pour la co-évaluation et le bilan."; }
 function chapitrePrompt(){ var l = chapitresConnus(); var c = PROMPT3.chapitre && chapitreVue(PROMPT3.chapitre); return c && c.numero ? c : l[0] || chapPromptVide(); }
 // MJPC n'a encore aucun chapitre : le prompt donne les 28 compétences, sans chapitre
 function chapPromptVide(){ return {id:"", niveau:null, numero:null, titre:"", fiche:false, majeures:[], mineures:[], comps:toutesCompetences(), libelle:"aucun chapitre dans MJPC pour l'instant", court:"aucun chapitre dans MJPC pour l'instant"}; }
@@ -19235,7 +19238,8 @@ function declarationQCM(T){
       terme:"Une réponse est un terme de la leçon : " + TERME_MOTS_NF + " mots au plus, sans compter les petits mots (le, la, les, l', un, une, des, du, de, d'). Les fausses réponses de la liste suivent la même règle.",
       citation:"Une citation (la réponse est un groupe de mots de la phrase de l'énoncé) se déclare sur l'étape : « citation » vaut true. Elle est courte, " + CITATION_MOTS_NF + " mots au plus, et se retrouve mot pour mot dans l'énoncé ; ses fausses réponses sont d'autres morceaux de la même phrase.",
       comparaison:"L'élève n'écrit que le début de sa réponse. Seuls les lettres et les chiffres comptent : ni l'article, ni le pluriel, ni les accents, ni les majuscules, ni les signes. Deux réponses qui ne diffèrent que par eux sont la même réponse : fais des réponses qui se distinguent vite.",
-      listes:"La liste d'une étape (ses bonnes réponses, ses vrais termes, ses faux termes) a " + LISTE_PROPRE_NF + " réponses au moins. L'application y ajoute seule les réponses de toutes les autres étapes à menu long de l'évaluation : l'élève a " + LISTE_LONGUE_NF + " réponses au moins sous son clavier. Une citation garde sa seule liste, sans nombre minimum de réponses.",
+      // (8.2.6-micro ; Paul, 26/11 11:38 et 29/11 19:54) 12 réponses par étape, 20 pour une évaluation en une séance ; l'app garde son refus à LISTE_PROPRE_NF
+      listes:"La liste d'une étape (ses bonnes réponses, ses vrais termes, ses faux termes) a 12 réponses au moins, et 20 quand l'évaluation tient en une séance : moins il y a de questions, plus chaque liste doit être longue, pour que l'élève fasse un vrai effort pour distinguer la bonne réponse. Tant que tu ne sais pas si elle tient en une séance, compte 20. L'application refuse une étape de moins de " + LISTE_PROPRE_NF + " réponses. Elle y ajoute seule les réponses de toutes les autres étapes à menu long de l'évaluation : l'élève a " + LISTE_LONGUE_NF + " réponses au moins sous son clavier. Une citation garde sa seule liste, sans nombre minimum de réponses.",
       acceptables:"Toutes les réponses acceptables d'une étape sont écrites dans « bonnes » : une réponse juste que tu n'as pas prévue serait comptée fausse.",
       enchainement:"Un raisonnement se découpe en une question « enchaînement » : « enchainement » vaut true sur la question, qui a de " + ENCHAINEMENT_NF[0] + " à " + ENCHAINEMENT_NF[1] + " étapes d'un terme chacune, chacune avec sa petite question (« question ») ; elle prend un type qui a ces étapes. La petite question d'une étape ne contient jamais la bonne réponse d'une étape d'avant."},
     raison:"« Pourquoi ? » : l'élève clique la bonne raison parmi quelques-unes (une étape « choix »).",
