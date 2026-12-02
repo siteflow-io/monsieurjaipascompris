@@ -1722,3 +1722,8 @@ Les codes SITE-COURS-2a/2b/2c/2e ont servi une PREMIÈRE fois sous la conscience
 - Avant : 1.0, md5 `d7ee41dfe78ff1fae8c923d7a3bd7c05`, blob `752f5fa331d1`, commit `1bca20f`. Promu : 1.0.1, md5 `01c0fafeba5c167d94d2ea7c15cba136`, blob `080692f6f926`.
 - **Ce que revenir ferait** : le « ? » repasserait tout à droite, sous la croix des tablettes. Rien dans la base.
 - Revenir : `git show 1bca20f:ardoise.html > ardoise.html`, pousser, vérifier le md5 en ligne `d7ee41df`.
+
+### POINT DE RETOUR — `ardoise.html` AVANT la 1.1 (02/12/2026)
+- Avant : 1.0.1, md5 `01c0fafeba5c167d94d2ea7c15cba136`, blob `080692f6f926`, commit `14cb350`. Promu : 1.1, md5 `fd44270cad7f28a3fbb50b816a0c7a8d`, blob `1d4f0605ac66`.
+- **Ce que revenir ferait** : les phrases tapées ne reviendraient plus à la ligne ; les crochets seuls déjà posés sur une tablette seraient perdus (la 1.0.1 ne les connaît pas : elle les écarte à l'ouverture et ne les réécrit pas au geste suivant). Rien dans la base.
+- Revenir : `git show 14cb350:ardoise.html > ardoise.html`, pousser, vérifier le md5 en ligne `01c0fafe`.

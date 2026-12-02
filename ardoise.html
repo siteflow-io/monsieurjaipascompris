@@ -25,7 +25,8 @@ button.inactif{opacity:.32}
 .pastille.inactif{opacity:.18}
 #ardoise{position:relative;flex:1;background:#fff;overflow:hidden}
 #ardoise canvas{position:absolute;left:0;top:0;width:100%;height:100%;touch-action:none}
-#saisie{position:absolute;display:none;margin:0;resize:none;overflow:hidden;white-space:pre;background:transparent;border:0;border-radius:0;outline:2px dashed #3b6fd6;outline-offset:5px;z-index:5;touch-action:auto;-webkit-user-select:text;user-select:text}
+#miroir{position:absolute;left:-10000px;top:0;visibility:hidden;white-space:pre-wrap;overflow-wrap:break-word;word-break:normal;padding:0;border:0;margin:0}
+#saisie{position:absolute;display:none;margin:0;resize:none;overflow:hidden;white-space:pre-wrap;overflow-wrap:break-word;word-break:normal;background:transparent;border:0;border-radius:0;outline:2px dashed #3b6fd6;outline-offset:5px;z-index:5;touch-action:auto;-webkit-user-select:text;user-select:text}
 #saisie.etiquette{background:#fff;border:2px solid;border-radius:8px}
 #toast{position:fixed;left:50%;bottom:26px;transform:translateX(-50%);background:#222;color:#fff;padding:12px 20px;border-radius:12px;font-size:19px;opacity:0;transition:opacity .2s;pointer-events:none;max-width:92vw;text-align:center;z-index:20}
 #toast.vu{opacity:.93}
@@ -38,6 +39,8 @@ button.inactif{opacity:.32}
 .boite .boutons button{flex-direction:row;font-size:18px;height:52px;padding:0 20px;background:#eef0f3;border-color:#c9ccd3}
 .boite .boutons button.fort{background:#d9342b;color:#fff;border-color:#d9342b}
 .version{font-size:12px;color:#888;margin-top:12px}
+/* tablette étroite (1024 px) : la barre se resserre pour tenir sur une ligne */
+@media (max-width:1140px){#barre,#barre .groupe{gap:2px}#barre button{font-size:11px;min-width:48px;padding:2px 1px}#barre .pastille{min-width:38px;width:38px;height:38px}#barre .sep{margin:0 3px}}
 </style>
 </head>
 <body>
@@ -48,6 +51,8 @@ button.inactif{opacity:.32}
     <button data-outil="souligner" title="Souligner : glisser le doigt sous les mots → trait droit (mis à l'horizontale s'il l'est presque)."><svg viewBox="0 0 32 32"><text x="16" y="19" font-size="15" font-weight="700" text-anchor="middle" fill="currentColor">ab</text><line x1="5" y1="25" x2="27" y2="25" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"/></svg>Souligner</button>
     <button data-outil="entourer" title="Entourer : glisser le doigt en diagonale sur le mot → ovale."><svg viewBox="0 0 32 32"><text x="16" y="21" font-size="13" font-weight="700" text-anchor="middle" fill="currentColor">ab</text><ellipse cx="16" cy="16.5" rx="13" ry="9" fill="none" stroke="currentColor" stroke-width="2.2"/></svg>Entourer</button>
     <button data-outil="crochets" title="Crochets : glisser le doigt en diagonale sur les mots → [ ] en rouge, vert ou noir."><svg viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M8 6H4v20h4M24 6h4v20h-4"/><text x="16" y="21" font-size="12" font-weight="700" text-anchor="middle" fill="currentColor" stroke="none">ab</text></svg>Crochets</button>
+    <button data-outil="ouvrant" title="Crochet ouvrant seul : glisser le doigt de haut en bas devant le premier mot → [ (rouge, vert ou noir). Pour des mots qui continuent à la ligne suivante."><svg viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M11 6H6v20h5"/><text x="20" y="21" font-size="12" font-weight="700" text-anchor="middle" fill="currentColor" stroke="none">ab</text></svg>Ouvrant</button>
+    <button data-outil="fermant" title="Crochet fermant seul : glisser le doigt de haut en bas après le dernier mot → ] (rouge, vert ou noir). Pour des mots qui ont commencé à la ligne d'avant."><svg viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M21 6h5v20h-5"/><text x="12" y="21" font-size="12" font-weight="700" text-anchor="middle" fill="currentColor" stroke="none">ab</text></svg>Fermant</button>
     <button data-outil="encadrer" title="Encadrer : glisser le doigt en diagonale sur les mots → cadre vert."><svg viewBox="0 0 32 32"><rect x="3" y="7" width="26" height="18" fill="none" stroke="#0B8A2E" stroke-width="2.4"/><text x="16" y="21" font-size="12" font-weight="700" text-anchor="middle" fill="currentColor">ab</text></svg>Encadrer</button>
     <button data-outil="etiquette" title="Étiquette : cliquer sous les mots à nommer et taper leur nom. Clic sur un trait (souligné, ovale, crochets, cadre) = l'étiquette se place juste dessous. Entrée ou clic ailleurs = fini."><svg viewBox="0 0 32 32"><rect x="2" y="9" width="28" height="15" rx="4" fill="#fff" stroke="currentColor" stroke-width="2"/><text x="16" y="20.5" font-size="10" font-weight="700" text-anchor="middle" fill="currentColor">sujet</text></svg>Étiquette</button>
     <button data-outil="deplacer" title="Déplacer : prendre un trait ou une forme et le poser ailleurs. Ronds bleus = changer la taille. Croix rouge = l'effacer."><svg viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M16 3v26M3 16h26M12 7l4-4 4 4M12 25l4 4 4-4M7 12l-4 4 4 4M25 12l4 4-4 4"/></svg>Déplacer</button>
@@ -67,8 +72,9 @@ button.inactif{opacity:.32}
     <button id="bEffacer" title="Tout effacer (demande confirmation ; « Annuler » le rattrape)."><svg viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 8h22M12 8V5h8v3M8 8l1.5 19h13L24 8M13 13v10M19 13v10"/></svg>Tout effacer</button>
   </div>
 </div>
-<div id="ardoise"><canvas id="base"></canvas><canvas id="surcouche"></canvas><textarea id="saisie" wrap="off" rows="1" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false"></textarea></div>
+<div id="ardoise"><canvas id="base"></canvas><canvas id="surcouche"></canvas><textarea id="saisie" wrap="soft" rows="1" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false"></textarea></div>
 <div id="toast"></div>
+<div id="miroir" aria-hidden="true"></div>
 <div class="voile" id="vAide"><div class="boite">
   <h2>Comment utiliser l'ardoise</h2>
   <p><b>Couleur</b> : clique sur une couleur avant d'écrire, de taper ou de tracer. Tout ce que tu fais ensuite prend cette couleur. Ce qui est déjà sur l'ardoise garde sa couleur. Pendant que tu tapes un texte, clique sur une couleur pour changer la couleur de ce texte. Les crochets se font en rouge, en vert ou en noir, et le cadre est toujours vert : une couleur pâle ne marche pas avec l'outil choisi.</p>
@@ -76,6 +82,7 @@ button.inactif{opacity:.32}
   <p><b>Taper</b> : clique là où tu veux écrire, puis tape ton texte au clavier. Pour finir, clique ailleurs sur l'ardoise. Pour corriger un texte tapé, choisis Taper et clique dessus.</p>
   <p><b>Souligner</b> : fais glisser ton doigt sous les mots.</p>
   <p><b>Entourer</b>, <b>Crochets</b>, <b>Encadrer</b> : fais glisser ton doigt en diagonale, du début à la fin des mots.</p>
+  <p><b>Ouvrant</b>, <b>Fermant</b> : un crochet seul, quand les mots continuent sur la ligne suivante. Fais glisser ton doigt de haut en bas devant le premier mot (Ouvrant), puis après le dernier mot (Fermant).</p>
   <p><b>Étiquette</b> : clique sous les mots que tu veux nommer, puis tape leur nom (par exemple « sujet »). Si tu cliques sur un trait (souligné, entouré, encadré ou entre crochets), l'étiquette se place juste dessous. Pour finir, clique ailleurs sur l'ardoise.</p>
   <p><b>Déplacer</b> : clique sur un trait pour le prendre, puis fais-le glisser où tu veux. Tire sur un rond bleu pour changer sa taille. La croix rouge l'efface.</p>
   <p><b>Gomme</b> : passe ton doigt sur un trait pour l'effacer.</p>
@@ -89,11 +96,11 @@ button.inactif{opacity:.32}
 </div></div>
 <script>
 'use strict';
-const VERSION = 'ardoise 1.0.1 — 02/12/2026';
+const VERSION = 'ardoise 1.1 — 02/12/2026';
 const CLE = 'ardoise-v1';
 const COULEURS = {noir:'#000000', bleu:'#1E4FD8', vert:'#0B8A2E', rouge:'#E01B1B'};
 const TOUTES = ['noir','bleu','vert','rouge'];
-const PERMISES = {ecrire:TOUTES, taper:TOUTES, etiquette:TOUTES, souligner:TOUTES, entourer:TOUTES, crochets:['noir','vert','rouge'], encadrer:['vert'], deplacer:null, gomme:null};
+const PERMISES = {ecrire:TOUTES, taper:TOUTES, etiquette:TOUTES, souligner:TOUTES, entourer:TOUTES, crochets:['noir','vert','rouge'], ouvrant:['noir','vert','rouge'], fermant:['noir','vert','rouge'], encadrer:['vert'], deplacer:null, gomme:null};
 const AIDES = {
   ecrire:'Écrire : écris ou dessine avec ton doigt.',
   taper:'Taper : clique là où tu veux écrire, puis tape ton texte.',
@@ -101,11 +108,14 @@ const AIDES = {
   souligner:'Souligner : fais glisser ton doigt sous les mots.',
   entourer:'Entourer : fais glisser ton doigt en diagonale sur le mot.',
   crochets:'Crochets : fais glisser ton doigt en diagonale sur les mots.',
+  ouvrant:'Crochet ouvrant : fais glisser ton doigt de haut en bas, devant le premier mot.',
+  fermant:'Crochet fermant : fais glisser ton doigt de haut en bas, après le dernier mot.',
   encadrer:'Encadrer : fais glisser ton doigt en diagonale sur les mots.',
   deplacer:'Déplacer : clique sur un trait, puis fais-le glisser.',
   gomme:'Gomme : passe ton doigt sur un trait pour l\'effacer.'
 };
-const FORMES = ['souligner','entourer','crochets','encadrer'];
+const FORMES = ['souligner','entourer','crochets','encadrer','ouvrant','fermant'];
+const SEULS = ['ouvrant','fermant'], DENT = 10;   // crochet seul : largeur de ses dents
 const TEXTES = ['texte','etiquette'];
 const T_TEXTE = 28, T_ETIQ = 20, INTERLIGNE = 1.25, PAD_ETIQ = {x:10, y:5};
 const POLICE = 'system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif';
@@ -119,7 +129,8 @@ const cb = base.getContext('2d'), cs = surc.getContext('2d');
 let W = 0, H = 0, rect = null;
 let objs = [], historique = [], outil = 'ecrire', couleur = 'noir', sel = null, geste = null, edition = null, attenteSync = false, raf = 0;
 const saisie = document.getElementById('saisie'), mesure = document.createElement('canvas').getContext('2d');
-const cacheBoite = new WeakMap();
+let cacheBoite = new WeakMap(), cacheLignes = new WeakMap();
+const miroir = document.getElementById('miroir');
 
 /* ---------- utilitaires ---------- */
 const r1 = v => Math.round(v * 10) / 10;
@@ -145,10 +156,37 @@ function toast(txt, ms) {
 /* ---------- géométrie des objets ---------- */
 const taille = o => o.type === 'etiquette' ? T_ETIQ : T_TEXTE;
 const marge = o => o.type === 'etiquette' ? PAD_ETIQ : {x:0, y:0};
+// Largeur de texte permise : un texte tapé revient à la ligne au bord droit de l'ardoise ; une étiquette, à la largeur de l'ardoise.
+function largeurMax(o) { return o.type === 'etiquette' ? Math.max(W - 16 - 2 * PAD_ETIQ.x, 80) : Math.max(W - (o.x || 0) - 8, 80); }
+// Les lignes affichées : coupées par le navigateur lui-même (une copie invisible de la zone de saisie),
+// pour que le texte posé sur l'ardoise passe à la ligne exactement là où il passait pendant la frappe.
+function lignesDe(txt, t, largeur) {
+  const res = [], r = document.createRange(), lh = t * INTERLIGNE;
+  miroir.style.font = t + 'px ' + POLICE; miroir.style.lineHeight = lh + 'px'; miroir.style.width = largeur + 'px';
+  for (const para of txt.split('\n')) {
+    if (para === '') { res.push(''); continue; }
+    miroir.textContent = para; const n = miroir.firstChild;
+    let debut = 0, haut = null;
+    for (let i = 0; i < para.length; i++) {
+      r.setStart(n, i); r.setEnd(n, i + 1);
+      const rc = r.getClientRects(); if (!rc.length) continue;
+      const top = rc[0].top;
+      if (haut === null) haut = top;
+      else if (top > haut + lh / 2) { res.push(para.slice(debut, i)); debut = i; haut = top; }
+    }
+    res.push(para.slice(debut));
+  }
+  miroir.textContent = '';
+  return res;
+}
+function lignes(o) {
+  let l = cacheLignes.get(o); if (l) return l;
+  l = lignesDe(o.txt, taille(o), largeurMax(o)); cacheLignes.set(o, l); return l;
+}
 function dimTexte(o) {   // largeur et hauteur d'un texte ou d'une étiquette, sans sa position
   mesure.font = taille(o) + 'px ' + POLICE;
-  const ls = o.txt.split('\n'), p = marge(o); let w = 0;
-  for (const l of ls) w = Math.max(w, mesure.measureText(l).width);
+  const ls = lignes(o), p = marge(o); let w = 0;
+  for (const l of ls) w = Math.max(w, mesure.measureText(l.trimEnd()).width);
   return {w:Math.max(w, taille(o) * 0.6) + 2 * p.x, h:ls.length * taille(o) * INTERLIGNE + 2 * p.y};
 }
 function boite(o) {
@@ -168,6 +206,11 @@ function segmentsCrochets(o) {
   return [[o.x + b, o.y, o.x, o.y], [o.x, o.y, o.x, y2], [o.x, y2, o.x + b, y2],
           [x2 - b, o.y, x2, o.y], [x2, o.y, x2, y2], [x2, y2, x2 - b, y2]];
 }
+function segmentsSeul(o) {   // un crochet seul : [ (ouvrant) ou ] (fermant)
+  const x2 = o.x + o.w, y2 = o.y + o.h;
+  return o.type === 'ouvrant' ? [[x2, o.y, o.x, o.y], [o.x, o.y, o.x, y2], [o.x, y2, x2, y2]]
+                              : [[o.x, o.y, x2, o.y], [x2, o.y, x2, y2], [x2, y2, o.x, y2]];
+}
 function touche(o, px, py, tol) {
   switch (o.type) {
     case 'trait': {
@@ -183,6 +226,7 @@ function touche(o, px, py, tol) {
       return Math.min(Math.abs(px - o.x), Math.abs(px - o.x - o.w), Math.abs(py - o.y), Math.abs(py - o.y - o.h)) <= tol;
     }
     case 'crochets': return segmentsCrochets(o).some(s => distSeg(px, py, s[0], s[1], s[2], s[3]) <= tol);
+    case 'ouvrant': case 'fermant': return segmentsSeul(o).some(s => distSeg(px, py, s[0], s[1], s[2], s[3]) <= tol);
     case 'texte': case 'etiquette': { const b = boite(o), m = Math.min(tol, 8); return px >= b.x - m && px <= b.x + b.w + m && py >= b.y - m && py <= b.y + b.h + m; }
     case 'entourer': {
       const rx = Math.max(o.w / 2, 1), ry = Math.max(o.h / 2, 1), cx = o.x + rx, cy = o.y + ry;
@@ -195,10 +239,11 @@ function touche(o, px, py, tol) {
 }
 function forme(t, x0, y0, x1, y1) {
   const o = {id:nid(), t:Date.now(), type:t, c:couleurDe(t)};
+  if (SEULS.includes(t)) return Object.assign(o, {x:r1(t === 'ouvrant' ? x0 : x0 - DENT), y:r1(Math.min(y0, y1)), w:DENT, h:r1(Math.abs(y1 - y0))});   // le trait vertical passe là où le doigt s'est posé
   if (t === 'souligner') { if (Math.abs(y1 - y0) <= Math.abs(x1 - x0) * 0.2) y1 = y0; return Object.assign(o, {x1:r1(x0), y1:r1(y0), x2:r1(x1), y2:r1(y1)}); }
   return Object.assign(o, {x:r1(Math.min(x0, x1)), y:r1(Math.min(y0, y1)), w:r1(Math.abs(x1 - x0)), h:r1(Math.abs(y1 - y0))});
 }
-const assezGrand = o => o.type === 'souligner' ? Math.hypot(o.x2 - o.x1, o.y2 - o.y1) >= 12 : Math.max(o.w, o.h) >= 12;
+const assezGrand = o => o.type === 'souligner' ? Math.hypot(o.x2 - o.x1, o.y2 - o.y1) >= 12 : SEULS.includes(o.type) ? o.h >= 12 : Math.max(o.w, o.h) >= 12;
 function translater(o, dx, dy) {
   const n = Object.assign({}, o);
   if (o.type === 'trait') n.pts = o.pts.map((v, i) => r1(v + (i % 2 ? dy : dx)));
@@ -209,6 +254,7 @@ function translater(o, dx, dy) {
 function poignees(o) {
   if (o.type === 'trait' || TEXTES.includes(o.type)) return [];
   if (o.type === 'souligner') return [{k:'p1', x:o.x1, y:o.y1}, {k:'p2', x:o.x2, y:o.y2}];
+  if (SEULS.includes(o.type)) { const xv = o.type === 'ouvrant' ? o.x : o.x + o.w; return [{k:'n', x:xv, y:o.y}, {k:'s', x:xv, y:o.y + o.h}]; }
   return [{k:'nw', x:o.x, y:o.y}, {k:'ne', x:o.x + o.w, y:o.y}, {k:'sw', x:o.x, y:o.y + o.h}, {k:'se', x:o.x + o.w, y:o.y + o.h}];
 }
 function redim(o, k, p) {
@@ -218,6 +264,7 @@ function redim(o, k, p) {
     else { n.x2 = r1(p.x); n.y2 = Math.abs(p.y - o.y1) <= Math.abs(p.x - o.x1) * 0.2 ? o.y1 : r1(p.y); }
     return n;
   }
+  if (SEULS.includes(o.type)) { const a = k === 'n' ? o.y + o.h : o.y; n.y = r1(Math.min(a, p.y)); n.h = r1(Math.abs(p.y - a)); return n; }   // un crochet seul ne change que de hauteur
   const x2 = o.x + o.w, y2 = o.y + o.h;
   const ax = (k === 'nw' || k === 'sw') ? x2 : o.x, ay = (k === 'nw' || k === 'ne') ? y2 : o.y;
   n.x = r1(Math.min(ax, p.x)); n.y = r1(Math.min(ay, p.y)); n.w = r1(Math.abs(p.x - ax)); n.h = r1(Math.abs(p.y - ay));
@@ -245,6 +292,9 @@ function dessiner(ctx, o) {
     case 'crochets': ctx.lineJoin = 'miter'; ctx.lineCap = 'square'; ctx.beginPath();
       for (const s of segmentsCrochets(o)) { ctx.moveTo(s[0], s[1]); ctx.lineTo(s[2], s[3]); }
       ctx.stroke(); break;
+    case 'ouvrant': case 'fermant': ctx.lineJoin = 'miter'; ctx.lineCap = 'square'; ctx.beginPath();
+      for (const s of segmentsSeul(o)) { ctx.moveTo(s[0], s[1]); ctx.lineTo(s[2], s[3]); }
+      ctx.stroke(); break;
     case 'texte': case 'etiquette': {
       const b = boite(o), p = marge(o), lh = taille(o) * INTERLIGNE, col = COULEURS[o.c] || '#000';
       if (o.type === 'etiquette') {
@@ -253,7 +303,7 @@ function dessiner(ctx, o) {
         ctx.fillStyle = '#fff'; ctx.fill(); ctx.lineWidth = 2; ctx.strokeStyle = col; ctx.stroke(); ctx.fillStyle = col;
       }
       ctx.font = taille(o) + 'px ' + POLICE; ctx.textBaseline = 'middle';
-      o.txt.split('\n').forEach((l, i) => ctx.fillText(l, b.x + p.x, b.y + p.y + lh * i + lh / 2));
+      lignes(o).forEach((l, i) => ctx.fillText(l.trimEnd(), b.x + p.x, b.y + p.y + lh * i + lh / 2));
       break;
     }
   }
@@ -343,7 +393,8 @@ function dessusParmi(x, y, types) { for (let i = objs.length - 1; i >= 0; i--) i
 function placerSaisie(o) {
   const b = boite(o), p = marge(o), bord = o.type === 'etiquette' ? 2 : 0, st = saisie.style;
   saisie.className = o.type === 'etiquette' ? 'etiquette' : '';
-  st.left = b.x + 'px'; st.top = b.y + 'px'; st.width = (b.w + 6) + 'px'; st.height = b.h + 'px';
+  const coupe = lignes(o).length > o.txt.split('\n').length;   // le texte passe à la ligne : la zone de saisie coupe à la même largeur
+  st.left = b.x + 'px'; st.top = b.y + 'px'; st.width = ((coupe ? largeurMax(o) : b.w - 2 * p.x + 6) + 2 * p.x) + 'px'; st.height = b.h + 'px';
   st.font = taille(o) + 'px ' + POLICE; st.lineHeight = (taille(o) * INTERLIGNE) + 'px';
   st.padding = (p.y - bord) + 'px ' + (p.x - bord) + 'px'; st.color = COULEURS[o.c]; st.borderColor = COULEURS[o.c];
 }
@@ -367,7 +418,7 @@ function creerTexte(g) {
 function majTexte(modif) {
   const i = edition ? objs.findIndex(x => x.id === edition.id) : -1; if (i < 0) return;
   const o = Object.assign({}, objs[i], modif);
-  if (edition.centre != null) o.x = r1(edition.centre - dimTexte(o).w / 2);   // une étiquette reste centrée sous ses mots
+  if (edition.centre != null) { const w = dimTexte(o).w; o.x = r1(Math.min(Math.max(edition.centre - w / 2, 0), Math.max(W - w - 8, 0))); }   // une étiquette reste centrée sous ses mots, sans sortir de l'ardoise
   objs[i] = o; placerSaisie(o); enregistrer();
 }
 function terminerEdition() {
@@ -483,7 +534,7 @@ document.querySelectorAll('[data-outil]').forEach(b => appui(b, () => {
 document.querySelectorAll('[data-couleur]').forEach(b => appui(b, () => {
   const c = b.dataset.couleur, p = PERMISES[outil];
   if (edition) { couleur = c; majTexte({c}); majBoutons(); saisie.focus({preventScroll:true}); return; }   // change la couleur du texte en cours
-  if (p && !p.includes(c)) { toast(outil === 'encadrer' ? 'On encadre toujours en vert.' : 'Les crochets se font en rouge, en vert ou en noir.'); return; }
+  if (p && !p.includes(c)) { toast(outil === 'encadrer' ? 'On encadre toujours en vert.' : 'Les crochets se font en rouge, en vert ou en noir.'); return; }   // crochets, ouvrant, fermant
   couleur = c; majBoutons();
 }));
 appui(document.getElementById('bAnnuler'), () => {
@@ -510,6 +561,7 @@ document.getElementById('version').textContent = VERSION;
 function dimensionner() {
   const r = ardoise.getBoundingClientRect(), dpr = window.devicePixelRatio || 1;
   W = r.width; H = r.height; rect = surc.getBoundingClientRect();
+  cacheBoite = new WeakMap(); cacheLignes = new WeakMap();   // la largeur a pu changer (tablette tournée) : les textes se recoupent
   for (const c of [base, surc]) { c.width = Math.round(W * dpr); c.height = Math.round(H * dpr); }
   cb.setTransform(dpr, 0, 0, dpr, 0, 0); cs.setTransform(dpr, 0, 0, dpr, 0, 0);
   redessinerBase(); redessinerSurcouche();
@@ -518,7 +570,7 @@ if (window.ResizeObserver) new ResizeObserver(dimensionner).observe(ardoise);
 else window.addEventListener('resize', dimensionner);
 
 charger(); dimensionner(); majBoutons();
-window.ardoise = {version:VERSION, etat:() => ({outil, couleur, sel, hist:historique.length, objs:JSON.parse(JSON.stringify(objs))})};
+window.ardoise = {version:VERSION, etat:() => ({outil, couleur, sel, hist:historique.length, objs:JSON.parse(JSON.stringify(objs)), boites:Object.fromEntries(objs.map(o => [o.id, boite(o)]))})};
 </script>
 </body>
 </html>
