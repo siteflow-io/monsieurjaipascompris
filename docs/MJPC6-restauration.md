@@ -1717,3 +1717,8 @@ Les codes SITE-COURS-2a/2b/2c/2e ont servi une PREMIÈRE fois sous la conscience
 - Avant : le fichier n'existait pas. Promu : ardoise 1.0, 35 322 o, md5 `d7ee41dfe78ff1fae8c923d7a3bd7c05`, blob `752f5fa331d1`.
 - **Ce que revenir ferait** : l'adresse de l'ardoise ne s'ouvrirait plus sur les tablettes. Rien n'est dans la base ; aucune autre page n'est touchée.
 - Revenir : retirer `ardoise.html`, pousser.
+
+### POINT DE RETOUR — `ardoise.html` AVANT la 1.0.1 (02/12/2026)
+- Avant : 1.0, md5 `d7ee41dfe78ff1fae8c923d7a3bd7c05`, blob `752f5fa331d1`, commit `1bca20f`. Promu : 1.0.1, md5 `01c0fafeba5c167d94d2ea7c15cba136`, blob `080692f6f926`.
+- **Ce que revenir ferait** : le « ? » repasserait tout à droite, sous la croix des tablettes. Rien dans la base.
+- Revenir : `git show 1bca20f:ardoise.html > ardoise.html`, pousser, vérifier le md5 en ligne `d7ee41df`.
