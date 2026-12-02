@@ -3223,7 +3223,7 @@ function mjpcEcrireRest(url,options,cb){
    (les 3 gestes, le geste conservatoire par app, ce qui ne peut pas arriver).
    RESTAURER LA VERSION PRÉCÉDENTE : docs/MJPC6-restauration.md (convention BUG).
    ═══════════════════════════════════════════════════════════════════════════ */
-var APP_VERSION="9.14.0-68";
+var APP_VERSION="9.14.0-71";
 var APP_VERSION_DATE="2026-10-01";
 // ── 11. Coffre : dérivation, chiffrement, empreinte (v1.3.0) ──
 // (Le canon porte deux sections « 8 » — dette de numérotation connue, non corrigée
@@ -18019,6 +18019,7 @@ function _drCoursActifEffacerSi(sig){ dr_coursActifEffacerSi(sig); }   /* [E2] p
 /* CX2 (C19, 22/11 ; K10 de cx2) : cet ordinateur a close l'heure (`mjpc_clos|<heure>`, gardé par `cqClosGarder` à la clôture) : elle est close, même si un rechargement
    aussitôt après « Clore » a coupé le PATCH de l'heure et l'effacement de `cours_actif` avant le hub ; ce qui manque repart tout de suite (`cqClosVerifier`), pas au relevé de 7,5 s. Jamais en mode test (rien n'y est gardé). */
 function _drHeureCloseAu(c,cb){ var base=_drBaseHeureDe(c,c&&c.ts); if(!base){ cb(false); return; } var H=base.replace(FIREBASE_BASE,'');
+  if(typeof DR_CL==='object'&&DR_CL&&DR_CL.closVu&&DR_CL.closVu[H]){ cb(true); return; }   /* C21 ENCH-1 (dette 73) : cette page vient de clore l'heure (`dr_cloreFin`, en mémoire) : elle est close, sans dépendre du stockage local (plein : `cqClosPoser` n'écrit rien) ni du hub (écritures lentes : `cours_actif` y nomme encore l'heure close) — « ▶ Séance suivante dans cette heure » ne se refuse plus à elle-même, et l'heure close n'est plus offerte à « Reprendre » */
   if(typeof cqClosLire==='function'&&!cqClosTest()&&cqClosLire(H)){ cqClosVerifier(H).then(null,function(e){ console.warn('[CQ] clôture gardée sur cet ordinateur : renvoi au hub raté, le relevé de 2 min la renverra',e); }); cb(true); return; }
   dr_lire(H+'/clos',function(v){ cb(v===true); }); }   /* [E2] par dr_lire : le mode test lit sa copie */
 function _drCreneauHeure(){ return _drCreneauDe(AT_DR_COURS); }
@@ -22324,7 +22325,10 @@ function arreterRepetition(){ if (!S.repetition) return; clearInterval(S._repTic
 function dr_repCase(){ const c = (typeof ATVUES === 'object' && ATVUES) ? ATVUES.depuisCase : null; const ec = (typeof AT !== 'undefined' && AT && AT.edChap) || null; if (!c || !ec) return null;
   return (String(c.niveau) === String(ec.level) && String(c.chapitre) === String(ec.chnum) && String(c.seance) === String(ATVUES.snum)) ? c : null; }   /* la case vaut pour sa séance seulement */
 function dr_repJouer(){ if (S.repetition) return; const c = dr_repCase(); if (!c || typeof atModaleChoix !== 'function') { lancerRepetition(); return; }
-  atModaleChoix('Répéter l’heure ' + (+c.heure || 1) + ' des ' + atEsc(c.classe) + ' :', [{ lib: 'depuis la trame', fn: () => lancerRepetition() }, { lib: 'là où en est la classe', fn: () => dr_repDepuisClasse(c) }]); }   /* décision 18 : les deux mots de Paul ; C20 104-4b (décision 5 (1), 24/11) : au-dessus, sa phrase mot pour mot — l'heure de la case, le nom de la classe (geste 6) */
+  atModaleChoix('Répéter l’heure ' + (+c.heure || 1) + ' des ' + atEsc(c.classe) + ' :', [{ lib: 'depuis la trame', fn: () => { dr_repClasseDeLaCase(c); lancerRepetition(); } }, { lib: 'là où en est la classe', fn: () => { dr_repClasseDeLaCase(c); dr_repDepuisClasse(c); } }]); }   /* décision 18 : les deux mots de Paul ; C20 104-4b (décision 5 (1), 24/11) : au-dessus, sa phrase mot pour mot — l'heure de la case, le nom de la classe (geste 6) */
+/* C21 CLE-JOUR-1 (dette 40, cause 2) : la répétition lancée depuis une case nomme la classe de la case — sans ce choix, l'entête retombait sur la classe de la prochaine case
+   de la séance (dr_sourceSeance), une autre classe que celle de la case cliquée. Le même geste que le menu du nom (dr_choisirClasse). */
+function dr_repClasseDeLaCase(c){ try { if (c && c.classeSlug && typeof dr_choisirClasse === 'function') dr_choisirClasse(c.classeSlug); } catch (e) { console.error('[CLE-JOUR-1] la classe de la case n’a pas pu être choisie', e); } }
 function dr_repDepuisClasse(c){ const B = typeof dr_cheminB === 'function' ? dr_cheminB() : ''; if (!B || !c.classeSlug) { console.error('[104-4] « là où en est la classe » : ni séance ni classe (' + B + ', ' + c.classeSlug + ') — rien n’est lancé'); return; }
   const gen = DR_REP.choix = (DR_REP.choix || 0) + 1;
   dr_lireJoue((j, err) => { if (gen !== DR_REP.choix || S.repetition) return;   /* un second choix, ou une répétition partie entre-temps : cette lecture ne pose rien */
@@ -24402,7 +24406,7 @@ function dr_coursEcrire(){
 }
 function dr_coursFermer(){ dr_ecrire('/site/cours_actif', null, 'Le cours est clos', () => {}); try { SES.actif = false; } catch (e) {} try { if (typeof DR_ENCH === 'object' && DR_ENCH.en && typeof DR_TT === 'object') { clearInterval(DR_TT.T); DR_TT.T = null; } /* C16 mandat V : la suivante dans cette heure — l'image du mode test reste jusqu'à son pointeur */ else if (typeof dr_ttHeureFin === 'function') dr_ttHeureFin(); } catch (e) {} }   /* §12.66 (1) : le pointeur et la scène du mode test se retirent s'ils sont encore les nôtres → le tableau distant revient à l'horloge */
 /* efface le pointeur SEULEMENT s'il désigne encore l'heure close (`_drCoursActifEffacerSi`, par `dr_lire`) */
-function dr_coursActifEffacerSi(sig){ if (!sig) return; dr_lire('/site/cours_actif', c => { if (!c || _drSignatureCours(c) !== sig) return; dr_ecrire('/site/cours_actif', null, 'Le pointeur de l’heure close', () => {}); }); }
+function dr_coursActifEffacerSi(sig){ if (!sig) return; dr_lire('/site/cours_actif', c => { if (!c || _drSignatureCours(c) !== sig) return; if (typeof dr_fileAttendSous === 'function' && dr_fileAttendSous('/site/cours_actif')) return;   /* C21 ENCH-1 : une écriture de `cours_actif` de cette page est encore en route (hub lent) — la lecture ne la voit pas encore, elle est plus récente : effacer ici remplacerait dans la file l'annonce de l'heure qui vient d'être lancée (mesuré : la séance enchaînée sans `cours_actif`, écritures à 3 s) */ dr_ecrire('/site/cours_actif', null, 'Le pointeur de l’heure close', () => {}); }); }
 /* la clôture CERTAINE de l'heure précédente (`_drCloreHeureRestee`, par `dr_lire` : le mode test lit sa copie) */
 function dr_cloreHeureRestee(slugNeuf, nomNeuf, c){
   const suite = c => {
@@ -26274,6 +26278,7 @@ function dr_annulCloseDemander(cleEdt){ const x = dr_annulCloseDe(cleEdt); if (!
 function dr_annulerClose(x){ const y = dr_annulCloseDe(x.cleEdt); if (!y || y.H !== x.H) return;   /* relu au geste : rien de lancé entre-temps */
   const r = { C: y.C, avant: y.hub || {}, cle: y.cle }; dr_annulAvantOublier(y.C); dr_joueeOublier(y.H);
   try { localStorage.removeItem('mjpc_clos|' + y.H); localStorage.removeItem('mjpc_bn|' + y.H); } catch (e) { console.warn('[C19-A] la clôture gardée sur cet ordinateur n’a pas pu être retirée : elle pourrait repartir au hub', e); }
+  if (DR_CL.closVu) delete DR_CL.closVu[y.H];   /* C21 ENCH-1 : l'heure annulée n'est plus « close par cette page » (`_drHeureCloseAu`) */
   if (DR_CL.cleClose === y.H && typeof S === 'object' && S && S.lancee && S.close) { try { dr_annulPageRemettre(null); DR_CL.cleClose = null; } catch (e) { console.error('[C19-A] la page n’a pas pu oublier l’heure annulée', e); } }   /* la page tenait encore cette heure close : elle l'oublie */
   try { if (typeof edtModaleFermer === 'function') edtModaleFermer(); } catch (e) { console.warn('[C19-A] fermeture de la case', e); }
   const dire = (remise, cas) => { try { dr_closConfPoser({ classe: y.nom, h: '', chemin: null, heure: null, annulee: true, pasRemise: !remise, attente: cas === 'attente' }); if (typeof edtVifRepeindre === 'function') edtVifRepeindre(); } catch (e) { console.warn('[C19-A] la phrase de l’annulation', e); } };
@@ -26643,7 +26648,7 @@ window.addEventListener('message', ev => {   /* le signe de la fenêtre du table
 function dr_tabVeiller(){
   try { dr_tabPoserBoutons(); } catch (e) {}
   try { dr_tabTemoinMaj(); } catch (e) {}   /* C17 BP : le témoin vrai, chaque seconde (la fenêtre fermée : il s'éteint) */
-  try { if (typeof DR_SES === 'object' && DR_SES && DR_SES.ici) dr_sessionTemoinMaj(); } catch (e) { console.warn('[session] témoin', e); }   /* C21 TEMOIN-TABLEAU-1 : la main, la trace du tableau distant — chaque seconde, pendant une heure suivie */
+  try { if (typeof DR_SES === 'object' && DR_SES && DR_SES.ici && dr_sesIci()) dr_sessionTemoinMaj(); } catch (e) { console.warn('[session] témoin', e); }   /* C21 TEMOIN-TABLEAU-1 : la main, la trace du tableau distant — chaque seconde, pendant une heure suivie ; C21 ATTENDUS-62 (dette 71, K6) : et seulement tant que la page la tient (dr_sesIci) — « Annuler cette heure » éteint le témoin (dr_annulPageRemettre), mais DR_SES.ici ne tombe qu'à la veille suivante (dr_sesVeiller, 400 ms) : si cette veille-ci passait entre les deux, « ● session » se rallumait sur la page sans heure, et restait */
   if (!dr_tabPeutEcrire()) return;
   /* M4 : une parole n'appelle pas `pousser` — « qui a participé », s'il est au tableau, se recalcule ici et repart par `pousser` (dr_tout) */
   if (S.qui && !S.gel && typeof quiAParticipe === 'function') { try { const q = quiAParticipe(); if (JSON.stringify(q) !== JSON.stringify(S.qui)) { S.qui = q; dr_tout(); } } catch (e) {} }
@@ -28545,11 +28550,12 @@ function dr_partChefMaj(){ const now = Date.now(); const voulu = {}; Object.keys
   Object.keys(voulu).forEach(c => { if (DR_PART.tenus[c]) return; const T = DR_PART.tenus[c] = { h: null };
     T.h = dr_sesEcouterIci(c, v => { DR_PART.vals[c] = v; dr_partPoster({ t: 'val', chemin: c, v: v === undefined ? null : v }); dr_partDonner(c, v); }, (DR_PART.abos[c] && DR_PART.abos[c].repli) || 1500, voulu[c]); }); }
 function dr_partRecu(m){ if (!m || typeof m !== 'object') return;
-  if (m.t === 'val') { DR_PART.chefVu = Date.now(); dr_partDonner(m.chemin, m.v); return; }
-  if (m.t === 'chef') { DR_PART.chefVu = Date.now(); if (DR_PART.secours) dr_partFinSecours(); return; }
+  if (m.t === 'val') { DR_PART.chefVu = Date.now(); DR_PART.sansReponse = 0; dr_partDonner(m.chemin, m.v); return; }
+  if (m.t === 'chef') { DR_PART.chefVu = Date.now(); DR_PART.sansReponse = 0; if (DR_PART.secours) dr_partFinSecours(); return; }
   if (m.t === 'qui') { dr_partPoster({ t: 'liste', id: DR_PART.id, chemins: dr_partMesChemins() }); return; }
   if (!DR_PART.chef) return;
-  if (m.t === 'liste') { const avant = (DR_PART.listes[m.id] || {}).chemins || {}; DR_PART.listes[m.id] = { t: Date.now(), chemins: m.chemins || {} }; dr_partChefMaj();
+  if (m.t === 'liste') { dr_partPoster({ t: 'chef', id: DR_PART.id });   /* C21 GARDE-2 : le chef répond à chaque liste (un message, jamais ralenti comme une minuterie d'onglet caché) */
+    const avant = (DR_PART.listes[m.id] || {}).chemins || {}; DR_PART.listes[m.id] = { t: Date.now(), chemins: m.chemins || {} }; dr_partChefMaj();
     Object.keys(m.chemins || {}).forEach(c => { if (!(c in avant) && c in DR_PART.vals) dr_partPoster({ t: 'val', chemin: c, v: DR_PART.vals[c] }); }); return; }   /* un onglet qui arrive : la valeur que le chef tient déjà */
   if (m.t === 'adieu') { delete DR_PART.listes[m.id]; dr_partChefMaj(); } }
 /* le secours : aucun chef entendu depuis 6 s (verrou indisponible, onglet chef figé) — cet onglet reprend ses flux lui-même, par son gardien */
@@ -28559,7 +28565,11 @@ function dr_partInit(){ try {
   if (typeof BroadcastChannel !== 'function' || !(navigator.locks && navigator.locks.request) || /[?&]local=1(&|$)/.test(location.search)) return;   /* la fenêtre locale du tableau ne lit pas le hub */
   DR_PART.bc = new BroadcastChannel('mjpc-flux'); DR_PART.bc.onmessage = ev => dr_partRecu(ev.data); DR_PART.on = true; DR_PART.chefVu = Date.now();
   navigator.locks.request('mjpc-flux-chef', () => new Promise(() => { DR_PART.chef = true; DR_PART.chefVu = Date.now(); if (DR_PART.secours) dr_partFinSecours(); dr_partPoster({ t: 'qui' }); dr_partPoster({ t: 'chef', id: DR_PART.id }); dr_partChefMaj(); })).catch(() => {});
-  setInterval(() => { if (DR_PART.chef) { DR_PART.chefVu = Date.now(); dr_partPoster({ t: 'chef', id: DR_PART.id }); dr_partChefMaj(); } else { dr_partPoster({ t: 'liste', id: DR_PART.id, chemins: dr_partMesChemins() }); if (!DR_PART.secours && Object.keys(DR_PART.abos).length && Date.now() - DR_PART.chefVu > 6000) dr_partSecours(); } }, 2000);
+  setInterval(() => { if (DR_PART.chef) { DR_PART.chefVu = Date.now(); dr_partPoster({ t: 'chef', id: DR_PART.id }); dr_partChefMaj(); } else { if (!DR_PART.secours && Object.keys(DR_PART.abos).length && DR_PART.sansReponse && Date.now() - DR_PART.sansReponse > 6000) dr_partSecours(); if (!DR_PART.sansReponse) DR_PART.sansReponse = Date.now(); dr_partPoster({ t: 'liste', id: DR_PART.id, chemins: dr_partMesChemins() }); } }, 2000);
+  /* C21 GARDE-2 (dettes 62, 66) : le secours ne part plus de « aucun battement du chef depuis 6 s » — un onglet chef caché depuis 5 min ne bat plus qu'une fois par minute
+     (Chrome ne réveille plus ses minuteries qu'une fois par minute, mesuré le 02/12 : écarts de 40 et 60 s) ; l'autre onglet passait en secours et rouvrait ses flux par-dessus
+     ceux du chef (mesuré : 6 flux, chaque chemin deux fois, les 6 connexions de Chrome prises, plus rien d'autre ne part). Il part d'une LISTE SANS RÉPONSE depuis 6 s : le chef
+     répond à chaque liste (dr_partRecu) ; un chef figé ou absent ne répond pas, et le secours part comme avant. */
   window.addEventListener('pagehide', () => dr_partPoster({ t: 'adieu', id: DR_PART.id }));
 } catch (e) { DR_PART.on = false; } }
 function dr_sesEcouter(chemin, cb, repli, prio){
@@ -33750,20 +33760,32 @@ function edtAutreSeanceHtml(cle,c){
 }
 function edtAutreBasculer(cle){ EDT_MOD.autre=(EDT_MOD.autre===cle)?null:cle; edtPeindreModale();
   if(EDT_MOD.autre){ var m=document.getElementById('edt-modale'), l=m&&m.querySelector('[data-autre]'); if(l)m.scrollTop=Math.max(0,l.offsetTop-60); } }   /* la liste ouverte se voit : la case défile jusqu'au lien (le geste de Paul) */
-function edtLancer(cle,preparer,rattraper,autre){
+/* C21 CLE-JOUR-1 (décision 62 de Paul, 01/12 ; dette 40) : UNE CASE D'UN AUTRE JOUR. La clé d'une heure prend la date du jour où on la lance (`_drCleHeureDe` : Date.now() ;
+   seule une heure rattrapée porte la date de sa case, `c.iso`) : une case de demain lancée ce soir s'écrivait sous la clé d'aujourd'hui (« déjà close aujourd'hui » si le créneau
+   avait servi, sinon une vraie heure datée d'aujourd'hui dans la copie de la classe). Une case future ne lance donc aucune vraie heure : le site propose « Répéter cette heure »,
+   avec la phrase de Paul ; rien n'est écrit. « Répéter cette heure » prend le chemin de « ✎ Préparer » (l'Atelier sur la séance de la case, `ATVUES.depuisCase`), puis la question
+   de la répétition depuis une case (décision 18, dr_repJouer). Une case passée (le rattrapage) et une case d'aujourd'hui : rien ne change. <jour jj/mm> : le jour comme
+   l'emploi du temps l'écrit (edtDateCourte : « mer »), la date en jj/mm. */
+function edtProposerRepetition(cle,c,autre){
+  if(typeof atModaleChoix!=='function')return;
+  var d=String(c.iso).split('-'), j=edtDateCourte(c.iso).split(' ')[0];
+  atModaleChoix(escapeHtml('Cette heure est le '+j+' '+d[2]+'/'+d[1]+' : elle se lance ce jour-là.'),[{lib:'Répéter cette heure',prim:true,fn:function(){ edtLancer(cle,true,false,autre||undefined,true); }}]);
+}
+function edtLancer(cle,preparer,rattraper,autre,repeter){
   /* [E2] « ▶ Ouvrir le pilotage et lancer » et « Préparer » : le premier temps est celui d'aujourd'hui (la séance visée,
      les classes et les chapitres chargés, le chapitre ouvert sur la séance) ; le second appelle `dr_lancer` avec la classe,
      le créneau et le NUMÉRO D'HEURE DE LA CASE (`edtCellule(cle).heure`, « heure 1 sur 3 » — audit E2, F1). « Préparer »
      s'arrête à l'Atelier : rien n'est lancé, rien n'est écrit (cadrage 4 §0.3). La séance visée garde le critère d'aujourd'hui
      (la première non jouée) : audit E2, F2, en attente de la conscience. */
   var c=edtCellule(cle); if(!c||!c.classeMjpc)return;
+  if(!preparer&&!rattraper&&/^\d{4}-\d{2}-\d{2}$/.test(String(c.iso||''))&&String(c.iso)>edtAujourdhui()){ edtProposerRepetition(cle,c,autre); return; }   /* C21 CLE-JOUR-1 (décision 62) : une case future ne lance aucune vraie heure — la garde, avant toute écriture */
   var niv=edtNiveauDe(c.classeMjpc), l=EDT_CHAP[niv]||[];
   /* E1 (§12.35-7, registre 13 · 80 ; E3, retour 82) : le lancement ouvre la séance que la case nomme — une seule source, l'emploi du temps (§12.19).
      Avant : la première séance non jouée dans l'ordre des CLÉS, ni l'`ordre` ni les classes de la séance (« Remédiation » à la case, « Étude de texte » au lancement).
      La case porte `chCle`/`snum` (edtProjeter) ; sans eux (une case peinte avant), la file de la classe (edtFileDAttente : l'`ordre`, les classes). */
   var vise=null; if(rattraper&&!(c.nature==='passee'&&c.rat))return;   /* C16 (lot 2a) : on ne rattrape qu'une case passée qui a sa séance */
   var cS=rattraper?c.rat:c;
-  if(autre&&!rattraper&&!preparer){ var edtAu=edtAutresSeances(c).filter(function(x){return x.snum===String(autre);})[0]; if(!edtAu||edtAu.etat==='finie')return; cS={chCle:c.chCle,snum:edtAu.snum,heure:edtAu.heure,sur:edtAu.sur}; }   /* C16 mandat AN : la séance choisie dans « une autre séance… » — son heure (ses heures jouées + 1) et son N, comptés comme la case (edtHeuresJouees, edtHeuresPour) ; la case, son créneau et son appel restent ceux de la case */
+  if(autre&&!rattraper&&(!preparer||repeter)){ var edtAu=edtAutresSeances(c).filter(function(x){return x.snum===String(autre);})[0]; if(!edtAu||edtAu.etat==='finie')return; cS={chCle:c.chCle,snum:edtAu.snum,heure:edtAu.heure,sur:edtAu.sur}; }   /* C16 mandat AN : la séance choisie dans « une autre séance… » — son heure (ses heures jouées + 1) et son N, comptés comme la case (edtHeuresJouees, edtHeuresPour) ; la case, son créneau et son appel restent ceux de la case */
   if(cS.chCle!=null&&cS.snum!=null){
     var chx=l.filter(function(x){return x&&String(x.__cle)===String(cS.chCle);})[0];
     if(chx&&edtListe(chx.seances).some(function(x){return x&&String(x.__i)===String(cS.snum);}))vise={ch:chx,snum:String(cS.snum)};
@@ -33786,6 +33808,7 @@ function edtLancer(cle,preparer,rattraper,autre){
           ATVUES.snum=vise.snum;
           ATVUES.depuisCase={niveau:niv,chapitre:String(vise.ch.__cle),seance:String(vise.snum),classeSlug:dr_slugDe(c.classeMjpc),classe:c.classeMjpc,heure:+cS.heure||1,sur:+cS.sur||1};   /* C20 104-4 (décision 18) : la classe et l'heure de la case, lues par « ▶ Jouer en avance » (dr_repJouer) — rien d'autre ne les lit ; 104-4b : son nom, tel que la case le montre (la clé n'est pas le nom), pour la phrase de Paul */
           atVuesAller('atelier');
+          if(repeter&&typeof dr_repJouer==='function')dr_repJouer();   /* C21 CLE-JOUR-1 : « Répéter cette heure » d'une case future — la question de la répétition depuis la case (décision 18) ; la classe de la case y est choisie (dr_repJouer) */
         }catch(e){ if(typeof atInfo==='function')atInfo('L’atelier ne s’ouvre pas : '+e.message); return; } };
         (edtTaxo||Promise.resolve()).catch(function(et){ console.warn('[ATELIER-2] la taxonomie demandée au clic n’est pas arrivée : '+(et&&et.message)+' — l’Atelier la redemandera'); }).then(edtOuvrir);
       });
