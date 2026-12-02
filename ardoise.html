@@ -35,7 +35,7 @@ button.inactif{opacity:.32}
 .boite{touch-action:pan-y;background:#fff;border-radius:16px;padding:22px 26px;max-width:min(620px,94vw);max-height:92vh;overflow:auto;font-size:18px;line-height:1.5}
 .boite h2{font-size:22px;margin-bottom:10px}
 .boite p{margin:7px 0}
-.boite .boutons{display:flex;gap:12px;justify-content:flex-end;margin-top:18px}
+.boite .boutons{display:flex;gap:12px;justify-content:flex-end;margin-top:12px;position:sticky;bottom:-22px;background:#fff;padding:10px 0 8px}   /* « Fermer » reste visible quand l'aide défile */
 .boite .boutons button{flex-direction:row;font-size:18px;height:52px;padding:0 20px;background:#eef0f3;border-color:#c9ccd3}
 .boite .boutons button.fort{background:#d9342b;color:#fff;border-color:#d9342b}
 .version{font-size:12px;color:#888;margin-top:12px}
@@ -96,7 +96,7 @@ button.inactif{opacity:.32}
 </div></div>
 <script>
 'use strict';
-const VERSION = 'ardoise 1.1 — 02/12/2026';
+const VERSION = 'ardoise 1.2 — 02/12/2026';
 const CLE = 'ardoise-v1';
 const COULEURS = {noir:'#000000', bleu:'#1E4FD8', vert:'#0B8A2E', rouge:'#E01B1B'};
 const TOUTES = ['noir','bleu','vert','rouge'];
@@ -510,12 +510,15 @@ document.addEventListener('contextmenu', e => e.preventDefault());
 
 /* ---------- boutons ---------- */
 // Les boutons réagissent au doigt levé sur eux (pointerup) : Chrome supprime parfois le « click » d'un appui qui suit de près un tracé.
+// Tablettes Android 8.1 (Chrome 101) : après un toucher, Android envoie aussi un « click » avec detail 0, là où le doigt
+// s'est levé. Sans garde, il rejouait l'appui : le voile du « ? » ou de « Tout effacer », ouvert sous le doigt, se refermait aussitôt.
+let dernierToucher = 0;   // le « clic » qu'Android envoie après un toucher ne doit pas rejouer l'appui
 function appui(el, fn) {
   let pid = null;
   el.addEventListener('pointerdown', e => { pid = e.pointerId; e.preventDefault(); });   // garde le clavier ouvert pendant la frappe
-  el.addEventListener('pointerup', e => { if (e.pointerId === pid) { pid = null; fn(e); } });
+  el.addEventListener('pointerup', e => { if (e.pointerId === pid) { pid = null; dernierToucher = Date.now(); fn(e); } });
   el.addEventListener('pointercancel', () => { pid = null; });
-  el.addEventListener('click', e => { if (e.detail === 0) fn(e); });   // clavier seulement
+  el.addEventListener('click', e => { if (e.detail === 0 && Date.now() - dernierToucher > 700) fn(e); });   // clavier seulement
 }
 function majBoutons() {
   document.querySelectorAll('[data-outil]').forEach(b => b.classList.toggle('actif', b.dataset.outil === outil));

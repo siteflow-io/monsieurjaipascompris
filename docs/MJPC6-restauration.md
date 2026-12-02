@@ -1727,3 +1727,8 @@ Les codes SITE-COURS-2a/2b/2c/2e ont servi une PREMIÈRE fois sous la conscience
 - Avant : 1.0.1, md5 `01c0fafeba5c167d94d2ea7c15cba136`, blob `080692f6f926`, commit `14cb350`. Promu : 1.1, md5 `fd44270cad7f28a3fbb50b816a0c7a8d`, blob `1d4f0605ac66`.
 - **Ce que revenir ferait** : les phrases tapées ne reviendraient plus à la ligne ; les crochets seuls déjà posés sur une tablette seraient perdus (la 1.0.1 ne les connaît pas : elle les écarte à l'ouverture et ne les réécrit pas au geste suivant). Rien dans la base.
 - Revenir : `git show 14cb350:ardoise.html > ardoise.html`, pousser, vérifier le md5 en ligne `01c0fafe`.
+
+### POINT DE RETOUR — `ardoise.html` AVANT la 1.2 (02/12/2026)
+- Avant : 1.1, md5 `fd44270cad7f28a3fbb50b816a0c7a8d`, blob `1d4f0605ac66`, commit `44a8e29`. Promu : 1.2, md5 `aa1697aa99bf11ae14531b0c6e6a047e`, blob `ecf91b4dd2f4`.
+- **Ce que revenir ferait** : sur les tablettes Android 8.1, « Tout effacer » et l'aide « ? » ne marcheraient plus au toucher, et Annuler défairait deux gestes. Rien dans la base.
+- Revenir : `git show 44a8e29:ardoise.html > ardoise.html`, pousser, vérifier le md5 en ligne `fd44270c`.
