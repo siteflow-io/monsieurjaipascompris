@@ -434,8 +434,19 @@ body { font-family: 'EB Garamond', Georgia, serif; background: #141024; color: #
 .m8tx-note { margin: 8px 0 0; font-size: 0.72rem; color: rgba(255,255,255,0.45); line-height: 1.5; }
 .m8tx-note code { background: rgba(0,0,0,0.4); padding: 1px 5px; border-radius: 4px; }
 .m8tx-ajout { margin: 4px 0 6px 16px; }
+/* MOTS-DU-COURS (C17-QCM, 02/12) — les mots du cours d'un domaine : un bloc sous ses familles */
+.m8tx-mots { margin: 4px 8px 8px 18px; border-left: 2px solid rgba(255,184,108,0.18); padding-left: 8px; }
+.m8tx-mots-titre { padding: 6px 6px; cursor: pointer; font-size: 0.84rem; font-weight: 600; color: rgba(255,255,255,0.78); }
+.m8tx-mots-titre:hover { background: rgba(255,255,255,0.04); border-radius: 6px; }
+.m8tx-mots-p { margin: 2px 6px 8px 22px; font-size: 0.8rem; color: rgba(255,255,255,0.65); line-height: 1.5; }
+.m8tx-mots-zone { display: block; width: calc(100% - 28px); margin: 0 6px 6px 22px; box-sizing: border-box; font-family: inherit; font-size: 0.95rem; line-height: 1.25; resize: vertical; }
+.m8tx-mots-etat { margin: 0 6px 6px 22px; min-height: 30px; display: flex; align-items: center; flex-wrap: wrap; font-size: 0.8rem; line-height: 1.5; color: rgba(255,255,255,0.6); }   /* la place de la ligne d'état est toujours tenue : quand elle s'écrit, rien ne bouge sous le doigt */
+.m8tx-mots-etat.ok { color: #8fd19e; }
+.m8tx-mots-etat.echec { color: #ff8a8e; }
+.m8tx-mots-etat .m8-btn { margin-left: 8px; }
 @media (max-width: 480px) {
   .m8tx-fam { margin-left: 8px; }
+  .m8tx-mots { margin-left: 8px; }
   .m8tx-notion { margin-left: 6px; }
   .m8tx-n-actions .m8-btn, .m8tx-actions .m8-btn { width: 100%; }
 }
@@ -445,6 +456,7 @@ body { font-family: 'EB Garamond', Georgia, serif; background: #141024; color: #
   #m8-console .m8-btn, #m8-console .m8-btn-min { min-height: 44px; padding-top: 10px; padding-bottom: 10px; width: 100%; }
   #m8-console .m8-input, #m8-console .m8-select, #m8-console .m8-date-in { min-height: 44px; box-sizing: border-box; }
   #m8-console .m8tx-dom-titre, #m8-console .m8tx-fam-titre { min-height: 44px; display: flex; align-items: center; flex-wrap: wrap; }
+  #m8-console .m8tx-mots-titre { min-height: 44px; display: flex; align-items: center; flex-wrap: wrap; gap: 4px; }
 }
 /* ═══ SITE-MOBILE [C5-SM] — la passe tactile de page-level (dette D-M8M-2).
    Tout est enfermé sous 480 px : au-dessus du seuil, le desktop est un usage de
@@ -2365,6 +2377,7 @@ function ouvrirConsoleM8(){
      _taxoGesteEditer / Creer / Basculer     → la logique des trois gestes (testable au banc)
      taxoEditer* / taxoCreer* / taxoBasculer / taxoToggle* → couche DOM
      _taxoHtml / _blocTaxonomie / taxoRender → rendu nommé et linéaire
+     TAXO_MOTS / _taxoMots* / taxoMots*      → les mots du cours d'un domaine (/taxonomie/termes/<domaine>), en fin de section
    ────────────────────────────────────────────────────────────────────── */
 
 /* ─── État d'interface. Le cache mémorise le MODE dans lequel il a été
@@ -2693,7 +2706,7 @@ function _taxoLigneFamille(f){
   }
   return h + '</div>';
 }
-function _taxoLigneDomaine(d){
+function _taxoLigneDomaine(d, t){
   var fams = d.familles || [];
   var total = 0;
   for(var i = 0; i < fams.length; i++){ total += (fams[i].notions || []).length; }
@@ -2703,8 +2716,8 @@ function _taxoLigneDomaine(d){
     + '<span class="m8tx-fleche">' + (deplie ? '\u25bc' : '\u25b6') + '</span> '
     + escapeHtml(d.libelleProf || d.id)
     + ' <span class="m8tx-eleve-lab">(élève : ' + escapeHtml(d.libelleEleve || '') + ')</span>'
-    + ' <span class="m8tx-compte">' + fams.length + ' familles \u00b7 ' + total + ' notions</span></div>';
-  if(deplie){ for(var j = 0; j < fams.length; j++){ if(fams[j]) h += _taxoLigneFamille(fams[j]); } }
+    + ' <span class="m8tx-compte">' + fams.length + ' familles \u00b7 ' + total + ' notions \u00b7 <span' + (_taxoIdSur(d.id) ? ' id="m8tx-cmots-' + d.id + '"' : '') + '>' + _taxoMotsCompte(_taxoMotsDe(t, d.id).length) + '</span></span></div>';   /* MOTS-DU-COURS */
+  if(deplie){ for(var j = 0; j < fams.length; j++){ if(fams[j]) h += _taxoLigneFamille(fams[j]); } h += _taxoMotsHtml(d, t); }   /* MOTS-DU-COURS : le bloc, sous les familles */
   return h + '</div>';
 }
 function _taxoHtml(t){
@@ -2724,7 +2737,7 @@ function _taxoHtml(t){
     + ' \u00b7 ' + escapeHtml((t.meta && t.meta.date) || '') + ' \u00b7 ' + t.domaines.length + ' domaines \u00b7 ' + total + ' notions</div>'
     + '<p class="m8tx-regle">Une notion ne se supprime jamais et son identifiant ne change jamais : le travail des élèves est étiqueté par ces identifiants, une étiquette qui disparaît ou change de numéro décrocherait des années de travail. Une notion qui ne sert plus se <strong>désactive</strong> — elle sort des choix des applications, l\u2019historique reste lisible.</p>';
   h += _taxoOutilsHtml(t);   /* §12.48 */
-  for(var d = 0; d < t.domaines.length; d++){ h += _taxoLigneDomaine(t.domaines[d]); }
+  for(var d = 0; d < t.domaines.length; d++){ h += _taxoLigneDomaine(t.domaines[d], t); }
   return h;
 }
 /* ═══ §12.48 (A99, E3 sur la relance du 28/10 08:35) — ajouter une famille, ajouter une notion, importer des notions ═══
@@ -2846,27 +2859,339 @@ function _taxoOutilsHtml(t){
 function taxoRender(){
   var el = document.getElementById('m8tx-editeur');
   if(!el) return;
+  if(_taxoMotsFoyer(el)){ TAXO_MOTS.du = true; _taxoMotsPoser(); return; }   /* MOTS-DU-COURS : un redessin ne touche pas la case qui a le focus ; il se fait une fois la case quittée */
   el.innerHTML = TAXO_UI.ouvert ? _taxoHtml(TAXO_CACHE) : '';
+  _taxoMotsEcouter();
 }
 function taxoRafraichir(force){
   var el = document.getElementById('m8tx-editeur');
   if(!el || !TAXO_UI.ouvert) return;
   var mode = m8TestOn();
   if(!force && TAXO_CACHE && TAXO_CACHE_MODE === mode){ taxoRender(); return; }
-  el.innerHTML = '<p class="m8-vide">Chargement du référentiel\u2026</p>';
+  if(!_taxoMotsFoyer(el)) el.innerHTML = '<p class="m8-vide">Chargement du référentiel\u2026</p>';   /* MOTS-DU-COURS : pas sur la case qui a le focus */
   taxoCharger(function(t){
     TAXO_CACHE = t;
     TAXO_CACHE_MODE = mode;
+    _taxoMotsApresLecture(t);   /* MOTS-DU-COURS : une lecture partie avant un enregistrement ne le fait pas disparaître de l'écran */
     taxoRender();
   });
 }
 function _blocTaxonomie(){
   if(TAXO_UI.ouvert){ setTimeout(function(){ taxoRafraichir(false); }, 0); }
+  else { setTimeout(_taxoMotsEcouter, 0); }   /* MOTS-DU-COURS : éditeur fermé, l'écoute des mots s'arrête */
   return '<div class="m8-bloc"><div class="m8-titre">\ud83d\udcda Taxonomie \u2014 le référentiel des notions</div>'
     + '<p class="m8-p">L\u2019arbre Domaine \u203a Famille \u203a Notion que lisent les applications. Ici tu peux créer une notion, corriger ses libellés, ses niveaux et son exemple, ou la désactiver.</p>'
     + '<button class="m8-btn" onclick="taxoOuvrirEditeur()">' + (TAXO_UI.ouvert ? 'Fermer l\u2019éditeur' : 'Ouvrir l\u2019éditeur') + '</button>'
     + '<div id="m8tx-editeur"></div>'
     + '</div>';
+}
+/* ═══ MOTS-DU-COURS (C17-QCM, mandat du 02/12/2026) — les mots du cours, domaine par domaine ═══
+   LA DONNÉE : `/taxonomie/termes/<id du domaine>` = la liste des mots du cours de ce domaine (des chaînes). Elle appartient à MJPC : c'est ici
+   que Paul la voit et la corrige ; le QCM la lit sans l'écrire (ses menus longs).
+   ON N'ÉCRIT QUE LE DOMAINE TOUCHÉ : `_taxoEcrire('/termes/' + id, liste)`. Jamais `/termes` entier, jamais la taxonomie, pas même `/meta` :
+   le reste de `/taxonomie` reste identique octet pour octet.
+   LE GESTE : Paul écrit dans la case (un mot par ligne) ; quand il la quitte, les espaces au bord, les lignes vides et les doublons exacts
+   sont retirés, la liste est comparée au hub et, si elle a changé, ce seul domaine est écrit puis relu. « Enregistré à HH:MM » ne s'affiche
+   qu'après la réponse du hub. Un échec se dit, la saisie reste dans la case (et sur cet appareil : elle survit au rechargement), « Réessayer » la renvoie.
+   LA FORME DU HUB : une liste peut revenir en objet ou avec des trous, une liste vide est effacée : tout passe par `_taxoMotsListe`.
+   LE REDESSIN : ce bloc ne redessine pas l'éditeur, il pose en place ce qui a changé (les comptes, la ligne d'état, une case qui n'a pas le
+   focus) : rien ne bouge sous le doigt. Un changement venu d'ailleurs (un autre onglet) arrive par l'écoute du hub (`dr_sesEcouter`, le
+   gardien des flux) et se montre sans rechargement ; la case qui a le focus n'est jamais touchée, elle se met à jour une fois quittée.
+   Table : TAXO_MOTS (l'état) · _taxoMotsListe / Sure / De (lire) · _taxoMotsNettoyer / Memes / Fusion (comparer) · _taxoMotsHtml / Poser
+   (dessiner) · taxoMotsEntrer / Saisir / Quitter / Enregistrer / Plier (les gestes) · _taxoMotsEcouter / Recu / Appliquer (l'autre onglet). ═══ */
+var TAXO_MOTS = { base:{}, brouillons:null, repris:false, mode:null, etat:{}, enCours:{}, encore:{}, jeton:{}, plie:{}, ecrit:{}, du:false, flux:null, fluxVal:undefined, fluxT:null, veille:null,
+                  limite:10000,    /* la limite de temps d'un enregistrement (ms) : au-delà, l'échec se dit */
+                  calme:4000,      /* après un enregistrement d'ici, une valeur plus ancienne du hub (une lecture partie avant) n'est pas reprise pendant ce temps (ms) */
+                  cle:'mjpc_taxo_mots' };
+var TAXO_MOTS_BULLE_TITRE = 'Les mots que le QCM ajoute aux listes de ses menus longs. Ils appartiennent à MJPC : le QCM les lit sans pouvoir les changer.';
+var TAXO_MOTS_BULLE_CASE = 'Un mot par ligne. Le domaine s\u2019enregistre quand tu quittes la case ; seuls ses mots changent.';
+var TAXO_MOTS_BULLE_ESSAI = 'Renvoie à ta base les mots de ce domaine, tels qu\u2019ils sont dans la case. Rien d\u2019autre ne change.';
+var TAXO_MOTS_MUET = 'ta base n\u2019a pas répondu';   /* la phrase de Paul (C17-QCM, 02/12) : « Pas enregistré : ta base n'a pas répondu. Tes mots sont gardés dans la case. » — la cause précise va à la console */
+
+/* ─── Lire : LA fonction sûre (geste 8). Un tableau ou un objet à clés numériques, des trous (null) ignorés ; absent = liste vide. ─── */
+function _taxoMotsListe(v){
+  var out = [];
+  if(v === null || v === undefined || typeof v !== 'object') return out;
+  var cles = Object.keys(v);
+  if(!Array.isArray(v)) cles.sort(function(a, b){ return (+a) - (+b); });
+  for(var i = 0; i < cles.length; i++){ var x = v[cles[i]]; if(typeof x === 'string') out.push(x); }
+  return out;
+}
+/* la forme est-elle celle attendue (rien que des chaînes et des trous) ? Sinon la case reste fermée : on n'écrit pas par-dessus ce qu'on ne sait pas lire. */
+function _taxoMotsSure(v){
+  if(v === null || v === undefined) return true;
+  if(typeof v !== 'object') return false;
+  var cles = Object.keys(v);
+  for(var i = 0; i < cles.length; i++){ var x = v[cles[i]]; if(x !== null && x !== undefined && typeof x !== 'string') return false; }
+  return true;
+}
+function _taxoMotsBrut(t, id){ return (t && t.termes && typeof t.termes === 'object') ? t.termes[id] : null; }
+function _taxoMotsDe(t, id){ return _taxoMotsListe(_taxoMotsBrut(t, id)); }
+
+/* ─── Comparer ─── */
+function _taxoMotsNettoyer(texte){   /* les espaces au bord, les lignes vides, les doublons exacts */
+  var vus = {}, out = [];
+  String(texte == null ? '' : texte).split(/\r?\n/).forEach(function(l){ var m = l.trim(); if(!m || vus['$' + m]) return; vus['$' + m] = 1; out.push(m); });
+  return out;
+}
+function _taxoMotsIdentiques(a, b){   /* les mêmes mots, dans le même ordre */
+  if(a.length !== b.length) return false;
+  for(var i = 0; i < a.length; i++){ if(a[i] !== b[i]) return false; }
+  return true;
+}
+function _taxoMotsMemes(a, b){   /* les mêmes mots, SANS tenir compte de l'ordre : c'est ainsi qu'on sait si la liste a changé (un simple passage dans la case n'écrit rien) */
+  return _taxoMotsIdentiques(a.slice().sort(), b.slice().sort());
+}
+/* l'ordre alphabétique français, sans tenir compte des accents ni des majuscules (« élégie » entre « e muet » et « enjambement ») : l'ordre de la case, et celui
+   de toute liste envoyée. Deux mots que seuls un accent ou une majuscule séparent gardent toujours le même ordre entre eux. */
+var TAXO_MOTS_ORDRE = null;
+function _taxoMotsTrier(L){
+  if(!TAXO_MOTS_ORDRE){ try { TAXO_MOTS_ORDRE = new Intl.Collator('fr', { sensitivity: 'base' }); } catch(e){ console.warn('[taxonomie] ordre alphabétique français indisponible', e); TAXO_MOTS_ORDRE = { compare: function(a, b){ return a.localeCompare(b, 'fr', { sensitivity: 'base' }); } }; } }
+  return L.slice().sort(function(a, b){ return TAXO_MOTS_ORDRE.compare(a, b) || (a < b ? -1 : a > b ? 1 : 0); });
+}
+function _taxoMotsTexte(L){ return _taxoMotsTrier(L).join('\n'); }
+/* Le hub a changé pendant la saisie (un autre onglet) : une page en retard n'écrase pas une donnée plus récente (geste 7). On part de la liste
+   du hub, on en retire ce que Paul a retiré, on y ajoute ce qu'il a ajouté. Sans changement ailleurs, cette fonction n'est pas appelée. */
+function _taxoMotsFusion(base, mienne, hub){
+  var dans = function(L){ var o = {}; L.forEach(function(x){ o['$' + x] = 1; }); return o; };
+  var B = dans(base), M = dans(mienne), H = dans(hub);
+  var out = hub.filter(function(x){ return !(B['$' + x] && !M['$' + x]); });
+  mienne.forEach(function(x){ if(!B['$' + x] && !H['$' + x]) out.push(x); });
+  return _taxoMotsNettoyer(out.join('\n'));
+}
+function _taxoMotsCompte(n){ return n + ' mot' + (n > 1 ? 's' : '') + ' du cours'; }
+function _taxoMotsCompteBloc(n){ return n + ' mot' + (n > 1 ? 's' : '') + ' \u00b7 un par ligne'; }
+function _taxoMotsHeure(d){ var p = function(n){ return (n < 10 ? '0' : '') + n; }; return p(d.getHours()) + ':' + p(d.getMinutes()); }
+function _taxoMotsLignes(texte){ return Math.max(4, String(texte || '').split('\n').length + 1); }
+
+/* ─── La saisie en cours, par domaine : { texte, base }. Hors mode test, elle est gardée sur cet appareil (reprise exacte à la réouverture) ;
+   en mode test elle reste en mémoire, à part (le mode test édite une copie). `base` : la liste du hub d'où la saisie est partie. ─── */
+function _taxoMotsK(id){ return (m8TestOn() ? 'T:' : 'H:') + id; }
+function _taxoMotsBrouillons(){
+  if(TAXO_MOTS.brouillons) return TAXO_MOTS.brouillons;
+  var o = {};
+  try {
+    var lu = JSON.parse(localStorage.getItem(TAXO_MOTS.cle) || '{}');
+    if(lu && typeof lu === 'object') Object.keys(lu).forEach(function(k){ var b = lu[k]; if(/^H:/.test(k) && b && typeof b.texte === 'string') o[k] = { texte: b.texte, base: _taxoMotsListe(b.base) }; });
+  } catch(e){ console.warn('[taxonomie] les mots du cours gardés sur cet appareil sont illisibles', e); }
+  TAXO_MOTS.brouillons = o;
+  return o;
+}
+function _taxoMotsBrouillon(id){ return _taxoMotsBrouillons()[_taxoMotsK(id)] || null; }
+function _taxoMotsGarder(){
+  var B = _taxoMotsBrouillons(), o = {};
+  Object.keys(B).forEach(function(k){ if(/^H:/.test(k)) o[k] = B[k]; });
+  try { if(Object.keys(o).length) localStorage.setItem(TAXO_MOTS.cle, JSON.stringify(o)); else localStorage.removeItem(TAXO_MOTS.cle); }
+  catch(e){ console.warn('[taxonomie] les mots du cours n\u2019ont pas pu être gardés sur cet appareil', e); }
+}
+function _taxoMotsBrouillonPoser(id, b){
+  var B = _taxoMotsBrouillons(), k = _taxoMotsK(id);
+  if(b) B[k] = b; else delete B[k];
+  _taxoMotsGarder();
+}
+
+/* ─── Dessiner ─── */
+function _taxoMotsFoyer(el){   /* le focus est-il dans une case des mots du cours ? */
+  var a = document.activeElement;
+  return !!(a && a.classList && a.classList.contains('m8tx-mots-zone') && (!el || el.contains(a)));
+}
+/* la ligne d'état d'un domaine : { classe, html, sig } — `sig` dit si elle a changé (on ne la repose que dans ce cas) */
+function _taxoMotsEtatVue(id, foyer){
+  var e = TAXO_MOTS.etat[_taxoMotsK(id)] || null;
+  var essai = ' <button class="m8-btn m8-btn-min" onclick="taxoMotsEnregistrer(\'' + id + '\')" title="' + escapeHtml(TAXO_MOTS_BULLE_ESSAI) + '">Réessayer</button>';
+  if(e && e.t === 'envoi') return { classe:'', html:'Enregistrement\u2026', sig:'envoi' };
+  if(e && e.t === 'ok') return { classe:'ok', html:'Enregistré à ' + escapeHtml(e.h), sig:'ok ' + e.h };
+  if(e && e.t === 'echec') return { classe:'echec', html:'Pas enregistré : ' + escapeHtml(e.msg) + '. Tes mots sont gardés dans la case.' + essai, sig:'echec ' + e.msg };
+  if(_taxoMotsBrouillon(id) && !foyer) return { classe:'echec', html:'Pas encore enregistré. Tes mots sont gardés dans la case.' + essai, sig:'attente' };
+  return { classe:'', html:'', sig:'' };
+}
+function _taxoMotsEtat(id, e){
+  var k = _taxoMotsK(id);
+  if(e) TAXO_MOTS.etat[k] = e; else delete TAXO_MOTS.etat[k];
+  _taxoMotsPoser();
+}
+function _taxoMotsHtml(d, t){
+  var id = d.id;
+  if(!_taxoIdSur(id)) return '';
+  var brut = _taxoMotsBrut(t, id), L = _taxoMotsListe(brut), sur = _taxoMotsSure(brut), plie = !!TAXO_MOTS.plie[id];
+  var br = sur ? _taxoMotsBrouillon(id) : null, texte = br ? br.texte : _taxoMotsTexte(L), vue = _taxoMotsEtatVue(id, false);
+  var h = '<div class="m8tx-mots">'
+    + '<div class="m8tx-mots-titre" onclick="taxoMotsPlier(\'' + id + '\')" title="' + escapeHtml(TAXO_MOTS_BULLE_TITRE) + '">'
+    + '<span class="m8tx-fleche">' + (plie ? '\u25b6' : '\u25bc') + '</span> \ud83d\udcd6 Les mots du cours'
+    + ' <span class="m8tx-compte" id="m8tx-mots-n-' + id + '">' + _taxoMotsCompteBloc(L.length) + '</span></div>';
+  if(!plie){
+    h += '<p class="m8tx-mots-p">Ce sont les mots du cours que le QCM met dans les listes des menus longs, tous domaines mêlés. Ajoute, retire ou corrige une ligne : le domaine s\u2019enregistre dès que tu quittes la case.</p>';
+    if(sur){
+      h += '<textarea class="m8-input m8tx-mots-zone" id="m8tx-mots-' + id + '" rows="' + _taxoMotsLignes(texte) + '" title="' + escapeHtml(TAXO_MOTS_BULLE_CASE) + '"'
+        + ' onfocus="taxoMotsEntrer(\'' + id + '\')" oninput="taxoMotsSaisir(\'' + id + '\')" onblur="taxoMotsQuitter(\'' + id + '\')">\n' + escapeHtml(texte) + '</textarea>';
+    } else {
+      h += '<div class="m8tx-mots-etat echec">Les mots de ce domaine ne sont pas rangés dans ta base comme une liste de mots simples. La case reste fermée pour ne rien abîmer : dis-le à la conscience.</div>';
+    }
+  }
+  h += '<div class="m8tx-mots-etat' + (vue.classe ? ' ' + vue.classe : '') + '" id="m8tx-mots-etat-' + id + '" data-sig="' + escapeHtml(vue.sig) + '">' + vue.html + '</div>';
+  return h + '</div>';
+}
+/* poser en place ce qui a changé, sans redessiner l'éditeur : les comptes, la ligne d'état, et le texte d'une case qui n'a ni le focus ni saisie en attente */
+function _taxoMotsPoser(){
+  var t = TAXO_CACHE;
+  if(!t || !t.domaines || !document.getElementById('m8tx-editeur')) return;
+  t.domaines.forEach(function(d){
+    if(!d || !_taxoIdSur(d.id)) return;
+    var id = d.id, L = _taxoMotsDe(t, id), e, txt;
+    e = document.getElementById('m8tx-cmots-' + id); txt = _taxoMotsCompte(L.length); if(e && e.textContent !== txt) e.textContent = txt;
+    e = document.getElementById('m8tx-mots-n-' + id); txt = _taxoMotsCompteBloc(L.length); if(e && e.textContent !== txt) e.textContent = txt;
+    var z = document.getElementById('m8tx-mots-' + id), foyer = !!z && document.activeElement === z;
+    if(z && !foyer && !_taxoMotsBrouillon(id)){ txt = _taxoMotsTexte(L); if(z.value !== txt){ z.value = txt; if(_taxoMotsLignes(txt) > z.rows) z.rows = _taxoMotsLignes(txt); } }   /* la case s'allonge, elle ne raccourcit pas ici : ce qui est dessous ne remonte pas sous le doigt (elle reprend sa taille au prochain dessin de l'éditeur) */
+    e = document.getElementById('m8tx-mots-etat-' + id);
+    if(e){ var vue = _taxoMotsEtatVue(id, foyer); if(e.getAttribute('data-sig') !== vue.sig){ e.className = 'm8tx-mots-etat' + (vue.classe ? ' ' + vue.classe : ''); e.innerHTML = vue.html; e.setAttribute('data-sig', vue.sig); } }
+  });
+}
+
+/* ─── Les gestes ─── */
+function taxoMotsPlier(id){
+  if(!_taxoIdSur(id)) return;
+  TAXO_MOTS.plie[id] = !TAXO_MOTS.plie[id];
+  taxoRender();
+}
+function taxoMotsEntrer(id){   /* entrer dans la case n'écrit rien (geste 11) : on note seulement d'où part la saisie */
+  if(!_taxoIdSur(id)) return;
+  if(!_taxoMotsBrouillon(id)) TAXO_MOTS.base[_taxoMotsK(id)] = _taxoMotsDe(TAXO_CACHE, id);
+}
+function taxoMotsSaisir(id){   /* chaque frappe : la saisie est gardée (jamais de perte), la case s'allonge, un « Enregistré » ancien s'efface */
+  if(!_taxoIdSur(id)) return;
+  var z = document.getElementById('m8tx-mots-' + id); if(!z) return;
+  var k = _taxoMotsK(id), br = _taxoMotsBrouillon(id), base = br ? br.base : (TAXO_MOTS.base[k] || _taxoMotsDe(TAXO_CACHE, id));
+  if(!br && z.value === _taxoMotsTexte(base)) return;
+  _taxoMotsBrouillonPoser(id, { texte: z.value, base: base });
+  var lignes = _taxoMotsLignes(z.value); if(z.rows !== lignes) z.rows = lignes;
+  var e = TAXO_MOTS.etat[k]; if(e && e.t !== 'envoi') _taxoMotsEtat(id, null);
+}
+function taxoMotsQuitter(id){
+  if(!_taxoIdSur(id)) return;
+  var br = _taxoMotsBrouillon(id);
+  if(br && _taxoMotsMemes(_taxoMotsNettoyer(br.texte), br.base) && !TAXO_MOTS.etat[_taxoMotsK(id)]){ _taxoMotsBrouillonPoser(id, null); br = null; }   /* une ligne vide, un doublon, un espace : la liste est la même, rien ne part */
+  if(br) taxoMotsEnregistrer(id);
+  _taxoMotsAppliquer();   /* ce qui est arrivé d'ailleurs pendant la saisie se montre maintenant */
+  _taxoMotsPoser();
+  if(TAXO_MOTS.du){ TAXO_MOTS.du = false; setTimeout(function(){ taxoRender(); }, 350); }   /* le redessin retenu pendant la saisie, après le clic qui a fait quitter la case (rien ne bouge sous le doigt) */
+}
+/* Enregistrer UN domaine : relire le hub, comparer, écrire ce seul domaine s'il a changé, relire, puis seulement dire « Enregistré ».
+   Un seul envoi à la fois par domaine (l'ordre des écritures) : une saisie arrivée pendant l'envoi repart à sa suite. */
+function taxoMotsEnregistrer(id){
+  if(!_taxoIdSur(id)) return;
+  var br = _taxoMotsBrouillon(id); if(!br) return;
+  var k = _taxoMotsK(id), mode = m8TestOn();
+  if(TAXO_MOTS.enCours[k]){ TAXO_MOTS.encore[k] = true; return; }
+  var texte = br.texte, base = br.base || [], mienne = _taxoMotsNettoyer(texte);
+  var jeton = (TAXO_MOTS.jeton[k] = (TAXO_MOTS.jeton[k] || 0) + 1);
+  var vivant = function(){ return TAXO_MOTS.jeton[k] === jeton; };
+  var finir = function(e){
+    clearTimeout(T); TAXO_MOTS.enCours[k] = false; TAXO_MOTS.jeton[k] = jeton + 1;
+    if(m8TestOn() === mode) _taxoMotsEtat(id, e);
+    if(TAXO_MOTS.encore[k]){ TAXO_MOTS.encore[k] = false; if(m8TestOn() === mode) taxoMotsEnregistrer(id); }
+  };
+  var echec = function(msg, cause){ if(!vivant()) return; console.warn('[taxonomie] mots du cours de ' + id + ' : pas enregistré — ' + (cause || msg)); finir({ t:'echec', msg: msg }); };
+  var reussi = function(liste){
+    if(!vivant()) return;
+    if(TAXO_CACHE && TAXO_CACHE_MODE === mode){
+      if(!TAXO_CACHE.termes || typeof TAXO_CACHE.termes !== 'object') TAXO_CACHE.termes = {};
+      if(liste.length) TAXO_CACHE.termes[id] = liste.slice(); else delete TAXO_CACHE.termes[id];   /* le hub efface une liste vide */
+    }
+    TAXO_MOTS.ecrit[k] = { liste: liste.slice(), t: Date.now() };
+    TAXO_MOTS.base[k] = liste.slice();
+    var br2 = _taxoMotsBrouillon(id);
+    if(br2 && br2.texte === texte) _taxoMotsBrouillonPoser(id, null);                               /* la saisie est au hub : elle n'est plus en attente */
+    else if(br2) _taxoMotsBrouillonPoser(id, { texte: br2.texte, base: liste.slice() });            /* Paul a continué d'écrire : sa suite part de ce qui vient d'être enregistré */
+    finir({ t:'ok', h: _taxoMotsHeure(new Date()) });
+  };
+  TAXO_MOTS.enCours[k] = true;
+  var T = setTimeout(function(){ echec(TAXO_MOTS_MUET, 'aucune réponse du hub en ' + TAXO_MOTS.limite + ' ms'); }, TAXO_MOTS.limite);
+  _taxoMotsEtat(id, { t:'envoi' });
+  var chemin = '/taxonomie/termes/' + id;
+  _siteGet(chemin, function(v, err){
+    if(!vivant()) return;
+    if(err){ echec(TAXO_MOTS_MUET, 'lecture du hub en panne avant l\u2019écriture'); return; }
+    if(!_taxoMotsSure(v)){ echec('les mots de ce domaine ne sont plus rangés dans ta base comme une liste de mots simples'); return; }
+    var hub = _taxoMotsListe(v);
+    var cible = _taxoMotsTrier(_taxoMotsMemes(hub, base) ? mienne : _taxoMotsFusion(base, mienne, hub));   /* une liste envoyée part triée */
+    if(_taxoMotsMemes(cible, hub)){ reussi(hub); return; }   /* le hub a déjà ces mots (l'ordre ne compte pas) : rien à écrire, sa liste reste telle qu'elle est */
+    if(m8TestOn() !== mode){ echec('le mode test a changé pendant l\u2019enregistrement'); return; }
+    _taxoEcrire('/termes/' + id, cible, function(ok){
+      if(!vivant()) return;
+      if(!ok){ echec(TAXO_MOTS_MUET, 'écriture refusée par le hub, ou en panne'); return; }
+      _siteGet(chemin, function(v2, err2){   /* la relecture : ce que le hub rend, dans sa forme à lui */
+        if(!vivant()) return;
+        if(err2){ echec(TAXO_MOTS_MUET, 'relecture en panne après l\u2019écriture'); return; }
+        if(!_taxoMotsIdentiques(_taxoMotsListe(v2), cible)){ echec('ta base ne rend pas la liste envoyée', 'relu différent de l\u2019envoyé'); return; }
+        reussi(cible);
+      });
+    });
+  });
+}
+/* le réseau revient : les domaines en échec repartent d'eux-mêmes (le bouton « Réessayer » fait la même chose) */
+window.addEventListener('online', function(){
+  if(!TAXO_UI.ouvert || !document.getElementById('m8tx-editeur') || !TAXO_CACHE || !TAXO_CACHE.domaines) return;
+  TAXO_CACHE.domaines.forEach(function(d){ if(!d || !_taxoIdSur(d.id)) return; var e = TAXO_MOTS.etat[_taxoMotsK(d.id)]; if(e && e.t === 'echec' && _taxoMotsBrouillon(d.id)) taxoMotsEnregistrer(d.id); });
+});
+
+/* ─── L'autre onglet : l'écoute de `/taxonomie/termes` au hub, tant que l'éditeur est à l'écran (jamais en mode test : il édite une copie).
+   Par `dr_sesEcouter` : le gardien des flux (4 au plus), partagé entre les onglets, à la plus petite priorité, la lecture espacée en repli. ─── */
+function _taxoMotsALEcran(){ return !!(TAXO_UI.ouvert && document.getElementById('m8tx-editeur') && !m8TestOn()); }
+function _taxoMotsEcouter(){
+  if(!_taxoMotsALEcran()){
+    if(TAXO_MOTS.flux){ try { dr_sesTaire(TAXO_MOTS.flux); } catch(e){ console.warn('[taxonomie] écoute des mots du cours', e); } TAXO_MOTS.flux = null; }
+    clearInterval(TAXO_MOTS.veille); TAXO_MOTS.veille = null; TAXO_MOTS.fluxVal = undefined;
+    return;
+  }
+  if(TAXO_MOTS.flux || typeof dr_sesEcouter !== 'function') return;
+  TAXO_MOTS.flux = dr_sesEcouter('/taxonomie/termes', function(v){ _taxoMotsRecu(v); }, 5000, 0.5);
+  TAXO_MOTS.veille = setInterval(function(){ if(!_taxoMotsALEcran()) _taxoMotsEcouter(); }, 5000);   /* l'écran quitté sans passer par ici (une autre section du panneau) : l'écoute s'arrête */
+}
+function _taxoMotsRecu(v){
+  if(!_taxoMotsALEcran()){ _taxoMotsEcouter(); return; }
+  TAXO_MOTS.fluxVal = (v && typeof v === 'object') ? v : {};
+  _taxoMotsAppliquer();
+}
+/* ce que le hub dit maintenant, domaine par domaine, posé dans la mémoire de l'éditeur puis à l'écran (jamais dans la case qui a le focus) */
+function _taxoMotsAppliquer(){
+  var t = TAXO_CACHE, v = TAXO_MOTS.fluxVal;
+  if(!t || !t.domaines || v === undefined || TAXO_CACHE_MODE !== false || m8TestOn()) return;
+  var change = false, attente = 0, maintenant = Date.now();
+  t.domaines.forEach(function(d){
+    if(!d || !_taxoIdSur(d.id)) return;
+    var id = d.id, k = 'H:' + id, ec = TAXO_MOTS.ecrit[k], reste = ec ? TAXO_MOTS.calme - (maintenant - ec.t) : 0;
+    if(TAXO_MOTS.enCours[k] || reste > 0){ attente = Math.max(attente, reste > 0 ? reste : 1000); return; }   /* un enregistrement d'ici, en cours ou tout frais : une valeur plus ancienne ne le recouvre pas */
+    if(JSON.stringify(v[id] === undefined ? null : v[id]) === JSON.stringify(_taxoMotsBrut(t, id) === undefined ? null : _taxoMotsBrut(t, id))) return;
+    if(!t.termes || typeof t.termes !== 'object') t.termes = {};
+    if(v[id] === undefined || v[id] === null) delete t.termes[id]; else t.termes[id] = JSON.parse(JSON.stringify(v[id]));
+    change = true;
+  });
+  if(change) _taxoMotsPoser();
+  clearTimeout(TAXO_MOTS.fluxT); TAXO_MOTS.fluxT = null;
+  if(attente) TAXO_MOTS.fluxT = setTimeout(_taxoMotsAppliquer, attente + 50);
+}
+/* une lecture de la taxonomie entière partie avant un enregistrement d'ici, arrivée après : elle ne fait pas disparaître les mots enregistrés */
+function _taxoMotsApresLecture(t){
+  var mode = m8TestOn();
+  if(TAXO_MOTS.mode !== mode){   /* le mode test vient de changer : sa copie est neuve (ou partie), ce qui restait de la précédente est oublié */
+    TAXO_MOTS.mode = mode;
+    [TAXO_MOTS.etat, TAXO_MOTS.base, TAXO_MOTS.ecrit, _taxoMotsBrouillons()].forEach(function(o){ Object.keys(o).forEach(function(k){ if(/^T:/.test(k)) delete o[k]; }); });
+  }
+  if(!t || typeof t !== 'object' || mode) return;
+  if(!TAXO_MOTS.repris && t.domaines){   /* une fois par page : un domaine qui a une saisie pas encore enregistrée (gardée sur cet appareil) s'ouvre, pour qu'elle se voie */
+    TAXO_MOTS.repris = true;
+    t.domaines.forEach(function(d){ if(d && _taxoIdSur(d.id) && _taxoMotsBrouillons()['H:' + d.id]) TAXO_UI.doms[d.id] = true; });
+  }
+  var maintenant = Date.now(), attente = 0;
+  Object.keys(TAXO_MOTS.ecrit).forEach(function(k){
+    var ec = TAXO_MOTS.ecrit[k], reste = TAXO_MOTS.calme - (maintenant - ec.t);
+    if(!/^H:/.test(k) || reste <= 0) return;
+    var id = k.slice(2);
+    if(!t.termes || typeof t.termes !== 'object') t.termes = {};
+    if(ec.liste.length) t.termes[id] = ec.liste.slice(); else delete t.termes[id];
+    attente = Math.max(attente, reste);
+  });
+  if(attente && TAXO_MOTS.fluxVal !== undefined){ clearTimeout(TAXO_MOTS.fluxT); TAXO_MOTS.fluxT = setTimeout(_taxoMotsAppliquer, attente + 50); }
 }
 /* ══════════ fin M8bis — éditeur de taxonomie ══════════ */
 
@@ -3223,7 +3548,7 @@ function mjpcEcrireRest(url,options,cb){
    (les 3 gestes, le geste conservatoire par app, ce qui ne peut pas arriver).
    RESTAURER LA VERSION PRÉCÉDENTE : docs/MJPC6-restauration.md (convention BUG).
    ═══════════════════════════════════════════════════════════════════════════ */
-var APP_VERSION="9.14.0-71";
+var APP_VERSION="9.14.0-72";
 var APP_VERSION_DATE="2026-10-01";
 // ── 11. Coffre : dérivation, chiffrement, empreinte (v1.3.0) ──
 // (Le canon porte deux sections « 8 » — dette de numérotation connue, non corrigée
