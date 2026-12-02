@@ -2885,6 +2885,8 @@ body[data-clavier-nf] .voile{padding-bottom:180px}
 .ed-etape-bonnes{display:flex;flex-wrap:wrap;gap:.3rem;align-content:flex-start;align-items:center}
 .ck-b{border:1px solid #C4B5FD;background:#fff;border-radius:8px;padding:.15rem .5rem;font-size:.8rem;cursor:pointer}
 .ck-b.on{background:#EDE9FE;border-color:#6A4CE0;font-weight:700}
+/* (8.2.7, QCM-S13) « Les bonnes : » dans l'éditeur : chaque choix en entier, sur plusieurs lignes s'il est long, texte à gauche */
+.ed-etape-bonnes .ck-b{white-space:normal;text-align:left}
 .type-suppr-q{font-size:.8rem;color:#991B1B;font-weight:700}
 /* (K-vitesse) pendant que l'élève écrit, le fond et les décorations ne s'animent plus : l'animation du fond (background-position) redessine tout l'écran à chaque image */
 body[data-clavier-nf]{animation:none}
@@ -3982,7 +3984,7 @@ if(typeof window!=="undefined"&&window.addEventListener){
    etat « en_cours » / « terminee », evalSnapshot) sont lus tels quels, et tenus à jour à chaque passage. */
 
 /* La version de l'app (8.1.0-b) : la carte « ℹ️ Version » des Réglages l'affiche (c3-evals.js, etape2.js) ; la console du navigateur la lit aussi (QCM_VERSION). */
-var QCM_VERSION = "8.2.6-micro";
+var QCM_VERSION = "8.2.7";
 
 /* ── La base : la configuration de la 7.7.1, telle quelle ── */
 var FIREBASE_CONFIG = {apiKey:"AIzaSyD2ZcVITz80UTUZWiWmTg13PGLyPNMV6MY",authDomain:"mjpc-hub.firebaseapp.com",databaseURL:"https://mjpc-hub-default-rtdb.europe-west1.firebasedatabase.app",projectId:"mjpc-hub",storageBucket:"mjpc-hub.firebasestorage.app",messagingSenderId:"1037162673483",appId:"1:1037162673483:web:19b61a10dd7a1c21d9a4ce"};
@@ -4015,7 +4017,7 @@ var LIVE = (function(){
     return L.modeChoisi || "accueil";
   };
   // ce qui est lu : les classes, les évaluations, les séances, les séances actives, les réglages, la taxonomie
-  L.d = {classes:null, evaluations:{}, sessions:{}, sessionActive:{}, settings:{}, competences:null, codes:null};
+  L.d = {classes:null, evaluations:{}, sessions:{}, sessionActive:{}, settings:{}, competences:null, codes:null, termes:null};
   L.classeSlug = null;   // la classe regardée (tablette : celle de l'élève ; console : celle de la séance pilotée)
   L.sid = null;          // la séance regardée
   var abonnes = [], prevu = false;
@@ -4097,6 +4099,9 @@ var LIVE = (function(){
     ecouter(DB_ROOT + "/sessionActive", "sessionActive", function(v){ L.activeBrut = v || {}; return sansAvant(L.activeBrut); }, function(){ Object.keys(L.activeBrut).forEach(function(c){ suivre(L.activeBrut[c]); }); if(tablette()) L.recus.sessions = true; });
     ecouter(DB_ROOT + "/settings", "settings");
     ecouter("taxonomie/competences", "competences", function(v){ return v || null; });
+    /* (8.2.7) les mots du cours (taxonomie/termes, déclarés par MJPC) : lus par abonnement sur chaque appareil, la tablette comprise (la liste de son menu
+       long, c5-format.js : motsCoursNF) ; jamais écrits par le QCM. Absent : null, les listes n'ont que leurs propres réponses. */
+    ecouter("taxonomie/termes", "termes", function(v){ return v && typeof v === "object" ? v : null; });
     // le tic des chronos : une fois par seconde, seulement pendant un temps compté
     setInterval(function(){ var e = SCN.etat(); if(e && e.duree && ["pause", "fin", "avant"].indexOf(e.ph) < 0) L.changer(); }, 1000);
   };
@@ -14494,6 +14499,35 @@ function manquesDe(e){
   if(e.questions.some(function(q){ return !q.verifie; })) l.push("ce que chaque question vérifie");
   return l;
 }
+/* ══ (8.2.7, D ; Paul, 02/12) l'infobulle de « ⚠️ À compléter avant de la lancer » : elle nomme l'évaluation et donne, pour chaque chose qui manque, le
+   bouton qui la règle. Une phrase par manque possible (l'inventaire de manquesDe, manquesV, manquesNF et manquesEtapesNF) ; « ✏️ Compléter » ouvre l'éditeur,
+   « 🕵️ » l'écran des faux termes (les faux termes à valider, les mots du cours à trancher). e : l'évaluation (pour compter ses faux termes). ══ */
+var PHRASES_MANQUE = {
+  "le chapitre":"Le chapitre : clique « ✏️ Compléter » pour le choisir.",
+  "les deux temps de chaque question":"Les deux temps de chaque question : clique « ✏️ Compléter » pour les donner.",
+  "les temps de chaque question":"Les temps de chaque question : clique « ✏️ Compléter » pour les donner.",
+  "les compétences":"Les compétences de chaque question : clique « ✏️ Compléter » pour les choisir.",
+  "ce que chaque question vérifie":"Ce que chaque question vérifie : clique « ✏️ Compléter » pour l'écrire.",
+  "le type de chaque question":"Le type de chaque question : clique « ✏️ Compléter » pour le choisir.",
+  "l'étayage de chaque question":"L'étayage de chaque question : clique « ✏️ Compléter » pour le choisir.",
+  "les étapes de chaque question":"Les étapes de chaque question : clique « ✏️ Compléter » pour les écrire.",
+  "des réponses de 3 lettres au moins":"Des réponses de 3 lettres au moins : clique « ✏️ Compléter » pour allonger les réponses trop courtes.",
+  "le texte de l'évaluation de lecture":"Le texte de l'évaluation de lecture : clique « ✏️ Compléter » pour le coller."};
+// ce qui manque au contenu d'une étape (controlesEtapeNF, c5-format.js) : « la bonne réponse (question 3, étape 1) »
+var PHRASES_MANQUE_ETAPE = {"la bonne réponse":"pour l'écrire", "la liste cachée":"pour l'écrire", "deux choix au moins":"pour les écrire", "une seule bonne réponse":"pour n'en garder qu'une", "une bonne réponse parmi les choix":"pour la choisir"};
+function phraseManque(m, e){ m = String(m);
+  if(PHRASES_MANQUE[m]) return PHRASES_MANQUE[m];
+  if(m === "la validation des faux termes"){ var n = e && typeof nbFauxAValider === "function" ? nbFauxAValider(e) : 0;
+    return n === 1 ? "1 faux terme à valider : clique « 🕵️ » pour le garder ou le retirer." : (n > 1 ? n + " faux termes" : "Des faux termes") + " à valider : clique « 🕵️ » pour garder ou retirer chacun."; }
+  var c = /^(\d+) mots? du cours à trancher$/.exec(m);
+  if(c) return +c[1] === 1 ? "1 mot du cours à trancher : clique « 🕵️ » pour dire s'il est juste ou faux." : c[1] + " mots du cours à trancher : clique « 🕵️ » pour dire de chacun s'il est juste ou faux.";
+  var x = /^(.+?) (\(question .+\))$/.exec(m), M = m.charAt(0).toUpperCase() + m.slice(1);
+  if(x && PHRASES_MANQUE_ETAPE[x[1]]) return M + " : clique « ✏️ Compléter » " + PHRASES_MANQUE_ETAPE[x[1]] + ".";
+  return M + " : clique « ✏️ Compléter ».";   // un manque sans phrase à lui : il est dit quand même, avec le bouton de l'éditeur
+}
+function bulleACompleter(titre, manques, e){ var l = manques.map(function(m){ return phraseManque(m, e); }), n = l.length;
+  return "« " + titre + " » ne peut pas encore être lancée. " + (n > 1 ? "Il lui manque " + n + " choses. " + l.map(function(p, i){ return (i + 1) + ". " + p; }).join(" ") + " Quand les " + n + " sont faites, le message disparaît et tu peux la lancer."
+    : "Il lui manque une chose. " + l[0] + " Quand elle est faite, le message disparaît et tu peux la lancer."); }
 function listeFr(l){ return l.length > 1 ? l.slice(0, -1).join(", ") + " et " + l[l.length - 1] : l[0] || ""; }
 function competencesDe(e){ var o = []; e.questions.forEach(function(q){ (typeof compsDeQ === "function" ? compsDeQ(q) : q.competences || []).forEach(function(c){ if(o.indexOf(c) < 0) o.push(c); }); }); return o; }
 
@@ -14518,7 +14552,7 @@ function CarteEvaluations(){
           comps.length > 0 && h("span", null, "🧩 " + comps.length + " compétence" + (comps.length > 1 ? "s" : "")),
           e.cree && h("span", null, "Créée le " + e.cree)),
         pret ? h("div", {className:"eval-etat ok"}, "✅ Prête à lancer")
-             : h("div", {className:"eval-etat manque"}, "⚠️ À compléter avant de la lancer : " + listeFr(manques)),
+             : h("div", {className:"eval-etat manque", title:bulleACompleter(e.titre, manques, e)}, "⚠️ À compléter avant de la lancer : " + listeFr(manques)),
         h("div", {className:"eval-passee"}, passees.length ? passees.map(function(x){ return "passée par " + nomClasseV(x.classe) + " le " + x.date; }).join(" · ") : "pas encore passée")),
       h("div", {className:"eval-actions"},
         h("button", {className:"btn btn-sm " + (pret ? "btn-ghost" : "btn-primary"), "data-va":"x627-3-editeur" + obj, title:pret ? "Ouvre l'éditeur sur « " + e.titre + " » : énoncés, choix, temps, compétences, ce que chaque question vérifie. Une évaluation déjà passée garde ses notes." : "Ouvre l'éditeur sur « " + e.titre + " », pour compléter ce qui manque avant de pouvoir la lancer : " + listeFr(manques) + "."}, pret ? "✏️ Modifier" : "✏️ Compléter"),
@@ -14816,13 +14850,15 @@ function CarteEvaluationsV(){
         h("div", {className:"eval-pub-row", style:{display:"flex", alignItems:"center", gap:".5rem", flexWrap:"wrap"}}, CasePublieeV(e, pret, manques),
           // (8.1.0-a, A4, capture 3) les faux termes : à valider avant le lancement ; le clic ouvre leur fenêtre
           (function(){ var st = sansTypeV(e), autres = st ? manques.filter(function(m){ return m !== "le type de chaque question"; }) : manques, nv = nbFauxAValider(e), nt = nbFaux(e), seul = nv > 0 && autres.length === 1;
-            var faux = nt > 0 && h("button", {className:"eval-faux" + (nv ? " a-valider" : ""), "data-va":"c-faux-termes" + obj, "data-faux-a-valider":nv,
-              style:{border:"none", background:"none", padding:0, cursor:"pointer", fontWeight:700, fontSize:".85rem", color:nv ? "#B91C1C" : "#6B7280"},
-              title:nv ? "Ouvre les faux termes de « " + e.titre + " » : chacun attend ton « ✓ garder » ou ton « ✕ retirer » ; aucun ne va aux élèves sans ton accord. Elle ne se lance qu'après." : "Ouvre les faux termes de « " + e.titre + " » : tous sont gardés ; tu peux encore en retirer ou en ajouter."},
-              nv ? "🕵️ " + nv + " faux terme" + (nv > 1 ? "s" : "") + " à valider" : "🕵️ " + nt + " faux terme" + (nt > 1 ? "s" : "") + " gardé" + (nt > 1 ? "s" : ""));
+            // (8.2.7, C) les mots du cours à trancher se règlent sur le même écran : « 🕵️ » les annonce aussi, même sans aucun faux terme
+            var nm = nbMotsCoursATrancher(e), bulleCours = nm ? (nm > 1 ? nm + " mots du cours ressemblent" : "1 mot du cours ressemble") + " à une bonne réponse : dis " + (nm > 1 ? "de chacun " : "") + "s'il est juste ou faux ici. Elle ne se lance qu'après." : "";
+            var faux = (nt > 0 || nm > 0) && h("button", {className:"eval-faux" + (nv || nm ? " a-valider" : ""), "data-va":"c-faux-termes" + obj, "data-faux-a-valider":nv, "data-cours-a-trancher":nm || null,
+              style:{border:"none", background:"none", padding:0, cursor:"pointer", fontWeight:700, fontSize:".85rem", color:nv || nm ? "#B91C1C" : "#6B7280"},
+              title:(nv ? "Ouvre les faux termes de « " + e.titre + " » : chacun attend ton « ✓ garder » ou ton « ✕ retirer » ; aucun ne va aux élèves sans ton accord. Elle ne se lance qu'après." : nt ? "Ouvre les faux termes de « " + e.titre + " » : tous sont gardés ; tu peux encore en retirer ou en ajouter." : "Ouvre l'écran des faux termes de « " + e.titre + " ».") + (bulleCours ? " " + bulleCours : "")},
+              "🕵️ " + (nv ? [nv + " faux terme" + (nv > 1 ? "s" : "") + " à valider"] : nt ? [nt + " faux terme" + (nt > 1 ? "s" : "") + " gardé" + (nt > 1 ? "s" : "")] : []).concat(nm ? [motsCoursTexteNF(nm)] : []).join(" · "));
             // (8.2.0, J3) une évaluation sans type : sa marque, et ce qui lui manque d'autre
             return h(F, null, st ? h("div", {className:"eval-etat manque", "data-sans-type":"1"}, SANS_TYPE) : null, pret ? h("div", {className:"eval-etat ok"}, "✅ Prête à lancer") : seul || !autres.length ? null
-               : h("div", {className:"eval-etat manque", "data-publier-raison":publieeV(e) ? null : "1"}, "⚠️ À compléter avant de la lancer : " + listeFr(autres)), faux || null,
+               : h("div", {className:"eval-etat manque", "data-a-completer":manques.length, "data-publier-raison":publieeV(e) ? null : "1", title:bulleACompleter(e.titre, manques, e)}, "⚠️ À compléter avant de la lancer : " + listeFr(autres)), faux || null,
               // (8.2.6, lot 2) une évaluation que les règles du terme refuseraient au collage : elle se lance et s'enregistre comme avant, et porte sa marque
               (function(){ var rr = refusDeLEvalV(e), nr = rr.length; return nr ? h("div", {className:"eval-etat manque", "data-a-revoir":nr, title:aRevoirBulleV(rr)}, "⚠️ " + aRevoirTexteV(nr)) : null; })()); })()),
         DERNIER_ENREG.id === e.id && DERNIER_ENREG.ms > 0 && h("div", {className:"eval-meta", "data-enregistree":"1", style:{color:"#276749", fontWeight:600}, title:"« 💾 Enregistrer l'évaluation » : tout ce que tu as écrit dans l'éditeur est dans la base."}, "✔ Enregistrée à " + heureFr(DERNIER_ENREG.ms)),
@@ -15307,6 +15343,27 @@ function EditeurTextesVC(){
           onBlur:function(e){ var x = e.target.value.trim(); v3Set(v3Q("textes/" + cle), x && x !== c[1] ? x : null); }}),
         h("p", {style:{fontSize:".78rem", opacity:.7, margin:".2rem 0 0"}}, c[2])); }));
 }
+/* ══ (8.2.7, B) « 📚 Les mots du cours » : ce que le QCM a reçu de MJPC (taxonomie/termes, motsCoursNF), compté en direct, domaine par domaine. Les libellés et
+   l'ordre des domaines viennent de taxonomie/domaines (lu ici seulement, par abonnement) ; un domaine qui a des mots mais pas de fiche garde son identifiant,
+   à la fin : aucun mot n'est perdu du compte. La carte ne change rien : les mots se gèrent dans MJPC. ══ */
+function domainesCoursV(){ var M = motsCoursNF(), D = listeV(v3("taxonomie/domaines")).filter(function(d){ return d && typeof d === "object" && d.id; });
+  var rang = {}; D.forEach(function(d, i){ rang[d.id] = i; });
+  D = D.slice().sort(function(a, b){ return ((a.ordre == null ? 1e9 : +a.ordre) - (b.ordre == null ? 1e9 : +b.ordre)) || (rang[a.id] - rang[b.id]); });
+  var o = [], vus = {};
+  D.forEach(function(d){ vus[d.id] = 1; if(M.doms[d.id]) o.push({id:d.id, libelle:String(d.libelle || d.libelleProf || d.id), n:M.doms[d.id].length}); });
+  Object.keys(M.doms).sort().forEach(function(id){ if(!vus[id]) o.push({id:id, libelle:id, n:M.doms[id].length}); });
+  return {total:M.total, doms:o}; }
+function CarteMotsCoursV(){ return h(CarteMotsCoursVC); }
+function CarteMotsCoursVC(){
+  useV3();
+  var C = domainesCoursV(), n = C.total, nd = C.doms.length;
+  return h("div", {className:"card", "data-carte-mots-cours":n},
+    h("h2", null, "📚 Les mots du cours", InfoI("Les mots du cours de français au collège, rangés par domaine dans la taxonomie de MJPC. L'app les lit sans pouvoir les changer.")),
+    n ? h("p", {"data-mots-cours-compte":"1", style:{margin:".2rem 0"}}, h("strong", null, n + " mot" + (n > 1 ? "s" : "") + " du cours"), " reçu" + (n > 1 ? "s" : "") + " de MJPC, dans " + nd + " domaine" + (nd > 1 ? "s" : "") + " : " + C.doms.map(function(d){ return d.libelle + " " + d.n; }).join(" · ") + ".")
+      : h("p", {"data-mots-cours-compte":"0", style:{margin:".2rem 0"}}, "Aucun mot du cours reçu de MJPC : les listes n'ont que leurs propres réponses."),
+    h("p", {style:{margin:".2rem 0 .5rem"}}, "Ils s'ajoutent, domaines mêlés, à la liste de chaque étape à menu long, sauf les citations. Pour en ajouter, en retirer ou en corriger : MJPC, Panneau prof, section Taxonomie."),
+    h("button", {className:"btn", "data-local":"1", onClick:function(){ window.open("index.html", "mjpc"); }, title:"Ouvre MJPC : dans le Panneau prof, section Taxonomie, tu ajoutes, retires ou corriges les mots du cours. Le QCM les reprend aussitôt."}, "Ouvrir la taxonomie dans MJPC →"));
+}
 function ReglagesV(){
   function carte(titre, aide, enfants){ return h("div", {className:"card"}, h("h2", null, titre, InfoI(aide)), enfants); }
   return Console("reglages", null, h(F, null,
@@ -15314,6 +15371,8 @@ function ReglagesV(){
       h(F, null, h("button", {className:"btn", "data-local":"1", onClick:function(){ window.open("index.html", "mjpc"); }, title:"Ouvre la console MJPC : les classes, les élèves, leurs codes, les aménagements et les exclusions."}, "Ouvrir la console MJPC →"))),
     carte("🤖 Le prompt de création d'éval", "Le texte à coller dans l'instance de création d'éval. À la copie, l'app y met ton chapitre, ses compétences avec leur libellé élève, les quatre difficultés, les limites de longueur mesurées sur une demi-tablette, et ce que dit sa déclaration : le déroulé, les types du moment, les règles et le format du fichier.",
       h(F, null, h("div", {className:"row"}, h("button", {className:"btn btn-or", "data-va":"c-reglages-prompt", title:"Ouvre le prompt de création d'éval, à copier dans l'instance qui écrit le JSON."}, "🤖 Prompt IA"), h("button", {className:"btn btn-ghost", "data-va":"c-reglages-prompt-modifier", title:"Ouvre le prompt enregistré, jetons compris, pour le modifier."}, "✏️ Modifier le prompt")))),
+    // (8.2.7, B) les mots du cours, lus dans la taxonomie de MJPC, sous le prompt
+    CarteMotsCoursV(),
     // (8.1.0-a, A2) les types d'évaluation : des fiches de réglages ; leurs chronos d'étape dans la carte des durées (240)
     CarteTypesV(),
     carte("⏱️ Les durées de la séance", "Les mêmes pour le prompt et pour la garde de l'app : elles comptent la durée d'une évaluation au collage, au lancement et pendant la séance (la fin prévue). L'app mesure aussi, en classe, tes vraies durées (la moyenne de tes séances réelles, jamais des séances de test) : « Prendre ta vraie durée » la met à la place de la tienne ; rien ne change sans ce clic. Le « i » de chaque durée dit ce qu'elle compte. Dessous, les chronos des étapes, type par type.", h(F, null, DureesSeanceV(), ChronosEtapesV())),
@@ -18797,7 +18856,7 @@ function etapesDe(q, T){
   return listeV(q.etapes).map(function(e, k){ e = e || {}; var d = te[k] || {}, fo = e.forme || d.forme || "";
     return Object.assign({}, e, {forme:fo, question:e.question || d.question || "", chrono:+e.chrono > 0 ? +e.chrono : d.chrono || chronoDepart(fo),
       choix:listeV(e.choix).map(String), bonnes:listeV(e.bonnes), liste:listeV(e.liste).map(String), faux:listeV(e.faux).map(String), fauxGardes:listeV(e.fauxGardes).map(String),
-      competences:listeV(e.competences), indices:listeV(e.indices).map(String)}); });
+      motsCoursFaux:listeV(e.motsCoursFaux).map(String), motsCoursJustes:listeV(e.motsCoursJustes).map(String), competences:listeV(e.competences), indices:listeV(e.indices).map(String)}); });
 }
 /* (8.1.0, morceau D, pap-04) la découpe d'une question : les étapes que voit l'élève dont le PAP porte « Décomposer les consignes » (« decoupe », facultatif,
    écrit comme « etapes »). Le temps de la question est le même pour tous (216) : ses étapes se partagent le temps du tour, à parts égales. */
@@ -18807,7 +18866,7 @@ function decoupeDe(q, T){
   return l.map(function(e){ e = e || {}; var fo = e.forme || "";
     return Object.assign({}, e, {forme:fo, question:e.question || "", chrono:+e.chrono > 0 ? +e.chrono : part, decoupe:true,
       choix:listeV(e.choix).map(String), bonnes:listeV(e.bonnes), liste:listeV(e.liste).map(String), faux:listeV(e.faux).map(String), fauxGardes:listeV(e.fauxGardes).map(String),
-      competences:listeV(e.competences), indices:listeV(e.indices).map(String)}); });
+      motsCoursFaux:listeV(e.motsCoursFaux).map(String), motsCoursJustes:listeV(e.motsCoursJustes).map(String), competences:listeV(e.competences), indices:listeV(e.indices).map(String)}); });
 }
 // les étapes de tous, puis celles de la découpe : ce que Paul valide, ce que les contrôles relisent
 function etapesToutes(q, T){ return etapesDe(q, T).concat(decoupeDe(q, T)); }
@@ -18906,17 +18965,56 @@ function notionsTaxoNF(t){ var doms = t ? listeV(t.vocabulaire).map(String) : []
     listeV(d.familles).forEach(function(f){ listeV(f.notions).forEach(function(n){ if(n && n.actif !== false && n.libelleProf) o.push(String(n.libelleProf)); }); }); });
   return o; }
 function sansDoublonNF(l){ var vu = {}, o = []; l.forEach(function(t){ t = String(t); if(!t.trim()) return; var c = cleNF(t).cle; if(!c || vu[c]) return; vu[c] = 1; o.push(t); }); return o; }
+/* ══ (8.2.7) LES MOTS DU COURS : taxonomie/termes, déclarés par MJPC, LUS SEULEMENT par le QCM (aucune écriture sous taxonomie/). Un objet : une clé par
+   domaine, une liste de chaînes par clé. Le hub rend une liste en tableau, en objet ou avec des trous, et efface une liste vide : tout passe par cette seule
+   lecture (geste 8), qui accepte les trois formes et compte un domaine absent comme une liste vide. La donnée arrive par abonnement (LIVE.d.termes,
+   live/base.js) sur chaque appareil : la console, la tablette, le mode test lisent la même. Gardé tant que la base n'a pas changé (rien n'est recalculé à
+   chaque redessin). Rend {brut, doms : {domaine : ses mots}, total, liste : tous les mots, domaines mêlés, sans doublon au sens de la comparaison, normes}. ══ */
+var MOTS_COURS_NF = {brut:undefined, doms:{}, total:0, liste:[], normes:[], tr:{}};
+function motsCoursNF(){ var b = typeof LIVE !== "undefined" && LIVE && LIVE.d && LIVE.d.termes && typeof LIVE.d.termes === "object" ? LIVE.d.termes : null, M = MOTS_COURS_NF;
+  if(M.brut === b) return M;
+  var doms = {}, tous = [], total = 0, autres = 0;
+  if(b) Object.keys(b).forEach(function(d){ var l = [];
+    listeV(b[d]).forEach(function(t){ if(typeof t === "string" && t.trim()) l.push(t.trim()); else autres++; });
+    if(l.length){ doms[d] = l; total += l.length; l.forEach(function(t){ tous.push(t); }); } });
+  if(autres) console.warn("[QCM] les mots du cours : " + autres + " entrée" + (autres > 1 ? "s" : "") + " de taxonomie/termes qui ne sont pas des mots (ignorées)");
+  var liste = sansDoublonNF(tous);
+  return (MOTS_COURS_NF = {brut:b, doms:doms, total:total, liste:liste, normes:liste.map(normCoursNF), tr:{}}); }
+/* la comparaison du cadre « 📚 Ces mots du cours ressemblent à la bonne réponse » (mandat 8.2.7, C) : minuscules, sans accents, chaque signe devient une
+   espace, espaces réduites */
+function normCoursNF(t){ return String(t == null ? "" : t).toLowerCase().replace(/œ/g, "oe").replace(/æ/g, "ae").normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/[^a-z0-9]+/g, " ").trim(); }
+/* les mots du cours à trancher pour une étape à menu long (jamais une citation) : un mot du cours qui n'est pas déjà une bonne réponse de l'étape, que Paul
+   n'a pas déjà dit « faux ici » (motsCoursFaux), et qui CONTIENT une bonne réponse en mots entiers, ou EST CONTENU dans une bonne réponse en mots entiers.
+   Une bonne réponse que Paul a faite d'un mot du cours (« ✓ juste ici », motsCoursJustes) n'en fait pas redemander d'autres : après « ✓ juste ici » sur
+   « poésie lyrique », « poésie » n'est pas redemandé (contrôle 3 de la conscience : l'évaluation est prête après ses deux gestes).
+   Un mot du cours ajouté plus tard dans MJPC, s'il ressemble à une bonne réponse, est à trancher : rien n'est gardé d'autre que les décisions de Paul. */
+function motsCoursATrancherNF(x){ if(!x || x.forme !== "menu long" || x.citation) return [];
+  var M = motsCoursNF(); if(!M.liste.length) return [];
+  var bonnes = listeV(x.bonnes).map(String), faux = listeV(x.motsCoursFaux).map(String), justes = listeV(x.motsCoursJustes).map(String);
+  var cle = JSON.stringify([bonnes, faux, justes]); if(M.tr[cle]) return M.tr[cle];
+  var bn = bonnes.map(normCoursNF).filter(Boolean), fn = faux.map(normCoursNF), jn = justes.map(normCoursNF);
+  var source = bn.filter(function(b){ return jn.indexOf(b) < 0; });   // les bonnes réponses qui ne viennent pas d'un « ✓ juste ici »
+  var o = !source.length ? [] : M.liste.filter(function(m, i){ var n = M.normes[i]; if(!n || bn.indexOf(n) >= 0 || fn.indexOf(n) >= 0) return false;
+    if(bonnes.some(function(b){ return memeNF(b, m); })) return false;   // la même réponse pour l'élève (l'article, le pluriel) : elle est déjà bonne
+    var a = " " + n + " "; return source.some(function(b){ var c = " " + b + " "; return a.indexOf(c) >= 0 || c.indexOf(a) >= 0; }); });
+  return (M.tr[cle] = o); }
+function nbMotsCoursATrancher(ev){ var n = 0; listeV(ev && ev.questions).forEach(function(q){ if(!nouveauFormat(q)) return; var es = [];
+    try { es = etapesToutes(q, ev.types); } catch(ex){ console.warn("[QCM] les mots du cours à trancher : une question sans étapes lisibles n'est pas comptée", ex); }
+    es.forEach(function(e){ n += motsCoursATrancherNF(e).length; }); });
+  return n; }
+function motsCoursTexteNF(n){ return n + " mot" + (n > 1 ? "s" : "") + " du cours à trancher"; }
 function longueListeNF(x, ev, q){ var l = propresNF(x);
-  /* (C17-QCM, 26/11, en attendant le mot de Paul) la couche de la taxonomie n'est PAS branchée : ses notions sont des phrases de compétence (« Identifier un
-     verbe »), pas des termes. La liste a deux couches. Pour la rebrancher, cette ligne devient :
-       if(!x.citation && ev) l = l.concat(fondsNF(ev), notionsTaxoNF(typeDeQ(q, ev.types))); */
-  if(!x.citation && ev) l = l.concat(fondsNF(ev));
+  /* (C17-QCM, 26/11) la couche des NOTIONS de la taxonomie n'est pas branchée : ce sont des phrases de compétence (« Identifier un verbe »), pas des termes
+     (notionsTaxoNF reste écrite). (8.2.7) La troisième couche, ce sont les mots du cours (taxonomie/termes), tous domaines mêlés : ils s'ajoutent à la liste de
+     chaque étape à menu long, sauf une citation ; sans doublon (la comparaison, cleNF) : les termes de l'étape passent avant, une bonne réponse déjà là
+     n'apparaît pas deux fois. Ils ne comptent pas dans le minimum propre de l'étape (LISTE_PROPRE_NF, refusEtapeNF lit propresNF). */
+  if(!x.citation && ev) l = l.concat(fondsNF(ev), motsCoursNF().liste);
   return sansDoublonNF(l); }
 
 /* ── A1 · ce que le collage connaît ; le reste est gardé tel quel, et dit ── */
 var CHAMPS_EVAL = ["titre", "chapitre", "mode", "questions", "texte", "types", "sansChapitre", "createdAt", "updatedAt", "version", "publiee", "demo", "test"];
 var CHAMPS_Q = ["enonce", "choix", "bonnes", "niveau", "reflexion", "reponse", "competences", "verifie", "explication", "bonus", "longueurAssumee", "type", "etapes", "socle", "etayage", "decoupe", "avant", "enchainement"];   // (8.2.6, lot 2) « enchainement » : la question déclarée « enchaînement » par l'instance
-var CHAMPS_ETAPE = ["forme", "question", "choix", "bonnes", "liste", "faux", "fauxGardes", "competences", "chrono", "indices", "citation"];   // (8.2.6, lot 2) « citation » : l'étape déclarée « citation » par l'instance
+var CHAMPS_ETAPE = ["forme", "question", "choix", "bonnes", "liste", "faux", "fauxGardes", "competences", "chrono", "indices", "citation", "motsCoursFaux", "motsCoursJustes"];   // (8.2.6, lot 2) « citation » : l'étape déclarée « citation » par l'instance
 function champsInconnus(raw){
   var l = [];
   Object.keys(raw || {}).forEach(function(k){ if(CHAMPS_EVAL.indexOf(k) < 0) l.push("« " + k + " »"); });
@@ -18996,7 +19094,7 @@ function verifierQuestionNF(q, i, Tev, permises, compValide){
    ev : {questions, types} (le JSON collé, ou l'évaluation telle que l'éditeur la tient). ══ */
 var CITATION_VALIDEE_NF = "Pour chaque étape déclarée citation : avant d'écrire le JSON, montre-moi la phrase de l'énoncé, la bonne réponse et les autres morceaux que tu proposes, et attends ma réponse. Ne produis jamais le JSON tant que je n'ai pas répondu sur les morceaux de chaque citation.";
 var RELIRE_AVANT_JSON_NF = "Avant d'écrire le JSON : relis tout ce que tu as préparé et confronte-le, règle par règle, à ce prompt et à mon cours. Puis donne-moi ton avis, en clair et en peu de lignes : ce que tu as produit correspond-il à mon cours et à mes demandes ? Dis ce qui te paraît fragile, et ce que tu proposes. Attends ma réponse. N'écris le JSON qu'ensuite.";
-var TERME_MOTS_NF = 3, CITATION_MOTS_NF = 6, LISTE_PROPRE_NF = 8, LISTE_LONGUE_NF = 60, ENCHAINEMENT_NF = [2, 5];
+var TERME_MOTS_NF = 3, LISTE_PROPRE_NF = 8, LISTE_LONGUE_NF = 60, ENCHAINEMENT_NF = [2, 5];
 // les mots d'un texte tels que la comparaison les lit, un par un, petits mots retirés (pluriel non compté)
 function motsClesNF(t){ return motsBrutsNF(t).filter(function(m){ return PETITS_NF.indexOf(m.c) < 0; }).map(function(m){ return cleNF(m.c).cle; }); }
 // a (une suite de mots) se retrouve, à la suite, dans b
@@ -19009,12 +19107,10 @@ function citeNF(l, n){ return l.slice(0, n).map(function(t){ return "« " + t + 
 function refusEtapeNF(q, x, r){ var o = [];
   if(x.forme !== "menu long") return o;
   var bonnes = listeV(x.bonnes).map(String).filter(function(b){ return b.trim(); }), propres = propresNF(x).filter(function(b){ return String(b).trim(); });
-  if(x.citation){
-    var en = motsBrutsNF(q.enonce).map(function(m){ return m.c; });
-    bonnes.forEach(function(b){
-      if(!suiteDansNF(motsBrutsNF(b).map(function(m){ return m.c; }), en)) o.push(r + "la citation « " + b + " » n'est pas dans l'énoncé, mot pour mot. Prends les mots de la phrase, tels quels.");
-      var n = nbMotsNF(b); if(n > CITATION_MOTS_NF) o.push(r + "la citation « " + b + " » fait " + n + " mots. Une citation est courte : six mots au plus."); });
-  } else {
+  /* (8.2.7, QCM-S14 ; Paul, 26/11 et 01/12) une citation n'a plus aucun refus à elle : ni « mot pour mot dans l'énoncé » (une principale coupée par une
+     subordonnée se recopie en recollant ses deux morceaux : « Le livre est passionnant »), ni « six mots au plus » (une relative longue les dépasse).
+     Le garde-fou, c'est Paul : la règle du prompt CITATION_VALIDEE_NF, inchangée. */
+  if(!x.citation){
     if(bonnes.some(function(b){ return nbMotsNF(b) > TERME_MOTS_NF; })) o.push(r + "la bonne réponse est une phrase. Découpe-la en étapes d'un terme chacune, ou demande un terme.");
     var longs = propres.filter(function(t){ return nbMotsNF(t) > TERME_MOTS_NF && !bonnes.some(function(b){ return normT(b) === normT(t); }); });
     if(longs.length) o.push(r + (longs.length > 1 ? longs.length + " réponses de la liste sont des phrases (" : "1 réponse de la liste est une phrase (") + citeNF(longs, 3) + "). Une réponse de la liste est un terme, comme la bonne réponse : trois mots au plus.");
@@ -19062,9 +19158,9 @@ function refusTermesNF(ev){ var o = [], qs = listeV(ev && ev.questions), T = ev 
 // gardé tant que l'évaluation du hub et les types n'ont pas changé : la liste des évaluations ne recompte rien à chaque redessin
 var REFUS_MEMO = typeof WeakMap === "function" ? new WeakMap() : null;
 function refusDeLEvalV(e){ if(!e) return [];
-  var b = e.brut && typeof e.brut === "object" ? e.brut : null, T = typesV(), m = b && REFUS_MEMO ? REFUS_MEMO.get(b) : null;
-  if(m && m.T === T) return m.r;
-  var r = refusTermesNF(e); if(b && REFUS_MEMO) REFUS_MEMO.set(b, {T:T, r:r}); return r; }
+  var b = e.brut && typeof e.brut === "object" ? e.brut : null, T = typesV(), mc = motsCoursNF(), m = b && REFUS_MEMO ? REFUS_MEMO.get(b) : null;
+  if(m && m.T === T && m.mc === mc) return m.r;   // (8.2.7) la liste de l'élève compte les mots du cours : le mémo les suit
+  var r = refusTermesNF(e); if(b && REFUS_MEMO) REFUS_MEMO.set(b, {T:T, mc:mc, r:r}); return r; }
 var A_REVOIR_BULLE = "Les règles du terme (8.2.6) refuseraient cette évaluation au collage. Elle se lance et s'enregistre comme avant. Ses refus sont dans l'éditeur, à copier pour l'instance de création d'éval, qui te rend le JSON corrigé.";
 // (8.2.6, lot 4 ; Paul, 26/11 11:38) la raison de la longue liste de 60 réponses, dite à Paul partout où la règle se voit : le refus au collage, la marque « à revoir », les refus dans l'éditeur
 var RAISON_60_NF = "Pourquoi " + LISTE_LONGUE_NF + " réponses, même pour une courte évaluation : moins il y a de questions, plus chaque liste doit être longue, parce que l'effort de l'élève pour distinguer la bonne réponse doit être plus grand. Une interrogation de trois questions demande donc vingt réponses par étape.";
@@ -19093,6 +19189,7 @@ function manquesNF(e){
   if(nf.some(function(q){ return etapesToutes(q, e.types).some(function(x){ return x.forme === "menu long" && vraisDe(x).concat(x.faux).some(function(t){ return lettresNF(t) < LETTRES_MIN; }); }); })) l.push("des réponses de 3 lettres au moins");
   if(questionsDeLecture(qs, e.types).length && !String(e.texte || "").trim()) l.push("le texte de l'évaluation de lecture");
   if(nbFauxAValider(e)) l.push("la validation des faux termes");
+  var nmc = nbMotsCoursATrancher(e); if(nmc) l.push(motsCoursTexteNF(nmc));   // (8.2.7) un mot du cours qui ressemble à une bonne réponse : Paul le tranche avant de lancer
   return l.concat(manquesEtapesNF(e));   // (8.2.1, L6) le contenu des étapes : bonne réponse, liste cachée, choix
 }
 
@@ -19195,7 +19292,7 @@ function EtapeEditeeV(p){
           x.choix = l; x.bonnes = l.map(function(c, n){ return b.indexOf(c) >= 0 ? n : null; }).filter(function(n){ return n != null; }); }); }})),
       h("div", {className:"ed-etape-bonnes"}, h("span", {className:"ed-lbl"}, "✅ " + (e.forme === "choix" ? "La bonne :" : "Les bonnes :")), e.choix.map(function(c, n){ var on = e.bonnes.map(Number).indexOf(n) >= 0;
         return h("button", {key:n, className:"ck-b" + (on ? " on" : ""), "data-local":"1", "aria-pressed":on, "data-bonne-ed":(i + 1) + "-" + (k + 1) + "-" + n, title:(on ? "Ce choix est une bonne réponse de " + ref + " : clique pour l'enlever." : "Fait de ce choix " + (e.forme === "choix" ? "la" : "une") + " bonne réponse de " + ref + (e.forme === "choix" ? " (une étape « choix » n'en a qu'une)." : ".")),
-          onClick:function(){ p.majEtape(k, function(x){ var b = listeV(x.bonnes).map(Number); x.bonnes = e.forme === "choix" ? [n] : b.indexOf(n) >= 0 ? b.filter(function(y){ return y !== n; }) : b.concat([n]).sort(function(u, v){ return u - v; }); }); }}, (on ? "✓ " : "") + (n + 1) + ". " + (c.length > 40 ? c.slice(0, 40) + "…" : c)); })));
+          onClick:function(){ p.majEtape(k, function(x){ var b = listeV(x.bonnes).map(Number); x.bonnes = e.forme === "choix" ? [n] : b.indexOf(n) >= 0 ? b.filter(function(y){ return y !== n; }) : b.concat([n]).sort(function(u, v){ return u - v; }); }); }}, (on ? "✓ " : "") + (n + 1) + ". " + c); })));   // (8.2.7, QCM-S13) le choix en entier : il passe à la ligne s'il est long (c5-tablette.css, .ed-etape-bonnes .ck-b)
   var refus = controlesEtapeNF(e);   // (8.2.1, L6) ce qui manque à l'étape, dit sur elle, comme le collage le dit
   var courts = troisLettresNF(e);    // (8.2.2, complément A2) les termes de moins de 3 lettres, nommés sur l'étape
   return h("li", {"data-etape-ed":k + 1, style:{fontSize:".85rem", marginBottom:".45rem"}},
@@ -19227,7 +19324,7 @@ function declarationQCM(T){
   var types = {}; idsTypes(T).forEach(function(id){ types[id] = typePourDeclaration(T[id]); });
   var aides = {}; PAP_AIDES.forEach(function(a){ aides[a[0]] = a[1]; }); PAP_JAMAIS.forEach(function(a){ aides[a[0]] = a[1]; });
   return {
-    version:"8.2.6",
+    version:"8.2.7",
     deroule:["Tout se passe sur la tablette, deux élèves par tablette, chacun son tour ; la note est celle des clics.",
       "La réflexion : l'élève voit l'énoncé seul, sans rien écrire.",
       "Les étapes se dévoilent une par une sous l'énoncé, qui reste affiché en entier (le progressif immersif) ; chacune a son chrono, réglé dans le type. Une étape apparaît quand la précédente est validée, ou que son chrono est fini (elle compte alors « pas de réponse ») ; le temps gagné passe à l'étape suivante ; le tour de l'élève dure la somme des chronos de ses étapes. Les étapes faites se replient en une ligne grise ; rien n'annonce les étapes à venir.",
@@ -19236,10 +19333,10 @@ function declarationQCM(T){
     menuLong:{ouverture:"La liste s'ouvre à la 4e lettre, ou dès que ce que l'élève a écrit est un terme entier de la liste (une réponse de 3 lettres comme « COD »).", liste:"La liste cachée est immense : les vrais termes et les faux termes y sont mêlés ; elle se resserre à chaque lettre, et l'élève y clique sa réponse.", clavier:"L'élève écrit lentement, avec le clavier de l'app, à l'écran : des lettres et des chiffres, pas de signes.", lettresMin:LETTRES_MIN, hasard:"Au hasard, environ 1 chance sur 20.",
       // (8.2.6, lot 2) le menu long par termes : ce que l'instance doit savoir, et ce que le collage refuse
       terme:"Une réponse est un terme de la leçon : " + TERME_MOTS_NF + " mots au plus, sans compter les petits mots (le, la, les, l', un, une, des, du, de, d'). Les fausses réponses de la liste suivent la même règle.",
-      citation:"Une citation (la réponse est un groupe de mots de la phrase de l'énoncé) se déclare sur l'étape : « citation » vaut true. Elle est courte, " + CITATION_MOTS_NF + " mots au plus, et se retrouve mot pour mot dans l'énoncé ; ses fausses réponses sont d'autres morceaux de la même phrase.",
+      citation:"Une citation (la réponse est un groupe de mots de la phrase de l'énoncé) se déclare sur l'étape : « citation » vaut true. Ses fausses réponses sont d'autres morceaux de la même phrase.",   // (8.2.7, QCM-S14) plus de « six mots au plus », ni de « mot pour mot dans l'énoncé » : l'application ne les refuse plus
       comparaison:"L'élève n'écrit que le début de sa réponse. Seuls les lettres et les chiffres comptent : ni l'article, ni le pluriel, ni les accents, ni les majuscules, ni les signes. Deux réponses qui ne diffèrent que par eux sont la même réponse : fais des réponses qui se distinguent vite.",
       // (8.2.6-micro ; Paul, 26/11 11:38 et 29/11 19:54) 12 réponses par étape, 20 pour une évaluation en une séance ; l'app garde son refus à LISTE_PROPRE_NF
-      listes:"La liste d'une étape (ses bonnes réponses, ses vrais termes, ses faux termes) a 12 réponses au moins, et 20 quand l'évaluation tient en une séance : moins il y a de questions, plus chaque liste doit être longue, pour que l'élève fasse un vrai effort pour distinguer la bonne réponse. Tant que tu ne sais pas si elle tient en une séance, compte 20. L'application refuse une étape de moins de " + LISTE_PROPRE_NF + " réponses. Elle y ajoute seule les réponses de toutes les autres étapes à menu long de l'évaluation : l'élève a " + LISTE_LONGUE_NF + " réponses au moins sous son clavier. Une citation garde sa seule liste, sans nombre minimum de réponses.",
+      listes:"La liste d'une étape (ses bonnes réponses, ses vrais termes, ses faux termes) a 12 réponses au moins, et 20 quand l'évaluation tient en une séance : moins il y a de questions, plus chaque liste doit être longue, pour que l'élève fasse un vrai effort pour distinguer la bonne réponse. Tant que tu ne sais pas si elle tient en une séance, compte 20. L'application refuse une étape de moins de " + LISTE_PROPRE_NF + " réponses. Elle y ajoute seule les réponses de toutes les autres étapes à menu long de l'évaluation : l'élève a " + LISTE_LONGUE_NF + " réponses au moins sous son clavier. Une citation garde sa seule liste, sans nombre minimum de réponses. L'application ajoute d'elle-même à chaque liste les mots du cours de la taxonomie de MJPC, tous domaines mêlés (sauf pour une citation) : ne les écris pas toi-même ; ta liste à toi garde sa règle de 12 réponses au moins, 20 quand l'évaluation tient en une séance.",
       acceptables:"Toutes les réponses acceptables d'une étape sont écrites dans « bonnes » : une réponse juste que tu n'as pas prévue serait comptée fausse.",
       enchainement:"Un raisonnement se découpe en une question « enchaînement » : « enchainement » vaut true sur la question, qui a de " + ENCHAINEMENT_NF[0] + " à " + ENCHAINEMENT_NF[1] + " étapes d'un terme chacune, chacune avec sa petite question (« question ») ; elle prend un type qui a ces étapes. La petite question d'une étape ne contient jamais la bonne réponse d'une étape d'avant."},
     raison:"« Pourquoi ? » : l'élève clique la bonne raison parmi quelques-unes (une étape « choix »).",
@@ -19256,7 +19353,7 @@ function declarationQCM(T){
     types:types,
     controles:{avantLancement:["Chaque question a un type et un étayage.", "Aucune réponse de moins de " + LETTRES_MIN + " lettres.", "Une évaluation de lecture a son texte : l'app le demande ; sans le texte, pas de liste cachée.", "Le professeur valide chaque faux terme (« ✓ garder » / « ✕ retirer ») avant le lancement ; un terme retiré n'apparaît plus nulle part."],
       // (8.2.6, lot 2) les refus du terme, au collage (refusTermesNF) ; une évaluation déjà enregistrée se lance encore, marquée « à revoir : N refus »
-      auCollage:["Une réponse de plus de " + TERME_MOTS_NF + " mots, hors étape citation.", "Une citation absente de l'énoncé, ou de plus de " + CITATION_MOTS_NF + " mots.", "Une réponse dont les quatre premiers caractères ne s'écrivent pas au clavier de l'app (lettres et chiffres).",
+      auCollage:["Une réponse de plus de " + TERME_MOTS_NF + " mots, hors étape citation.", "Une réponse dont les quatre premiers caractères ne s'écrivent pas au clavier de l'app (lettres et chiffres).",
         "Une liste d'étape de moins de " + LISTE_PROPRE_NF + " réponses, hors étape citation ; une liste de l'élève de moins de " + LISTE_LONGUE_NF + " réponses.", "Deux réponses que la comparaison confond.", "Une étape sans petite question, dans une question à plusieurs étapes.",
         "Une étape dont la petite question donne la bonne réponse d'une étape d'avant.", "Une question « enchaînement » qui n'a pas de " + ENCHAINEMENT_NF[0] + " à " + ENCHAINEMENT_NF[1] + " étapes."],
       apresSeance:"Une question réussie sous le seuil de son type est marquée « question peut-être inatteignable »."},
@@ -19461,12 +19558,23 @@ function FauxTermesVA(){
   return h(FauxTermesVC, {e:e});
 }
 function FauxTermesVC(p){
-  var e = p.e, s = useState({}), ajout = s[0], setAjout = s[1], s2 = useState(false), envoi = s2[0], setEnvoi = s2[1];
+  var e = p.e, s = useState({}), ajout = s[0], setAjout = s[1], s2 = useState(false), envoi = s2[0], setEnvoi = s2[1], s3 = useState(false), rate = s3[0], setRate = s3[1];
   useEffect(function(){ function k(x){ if(x.key === "Escape" && !window.SOMMAIRE_OUVERT){ x.stopImmediatePropagation(); fermer3("c-evals"); } } window.addEventListener("keydown", k, true); return function(){ window.removeEventListener("keydown", k, true); }; });
   // un geste = une écriture de l'évaluation (enregistrerEval : une évaluation déjà passée garde, dans ses séances, ce qui a servi)
   function geste(qi, k, g){ var dc = typeof k === "string", champ = dc ? "decoupe" : "etapes", kk = dc ? +k.slice(1) : k;
     var x = copieEval(e), es = listeV(x.questions[qi][champ]).map(function(y){ return Object.assign({}, y); }), et = es[kk];
-    et.faux = listeV(et.faux).map(String); et.fauxGardes = listeV(et.fauxGardes).map(String); g(et); x.questions[qi][champ] = es; setEnvoi(true); return enregistrerEval(e.id, x).then(function(){ setEnvoi(false); }, function(){ setEnvoi(false); }); }
+    et.faux = listeV(et.faux).map(String); et.fauxGardes = listeV(et.fauxGardes).map(String); g(et); x.questions[qi][champ] = es; setEnvoi(true); setRate(false);
+    // (8.2.7, geste 10) un geste que la base refuse ne passe plus en silence : l'écran le dit, jusqu'au geste suivant
+    return enregistrerEval(e.id, x).then(function(){ setEnvoi(false); }, function(ex){ console.error("QCM : le geste sur les faux termes n'a pas été enregistré", ex); setEnvoi(false); setRate(true); }); }
+  /* (8.2.7, C) un mot du cours qui ressemble à la bonne réponse, tranché par Paul. « ✓ juste ici » : il devient une bonne réponse de l'étape (bonnes), et
+     l'étape retient qu'elle vient d'un mot du cours (motsCoursJustes) ; s'il était aussi un faux terme de l'étape, il ne l'est plus (jamais vrai et faux à la fois).
+     « ✕ faux ici » : il reste un faux, noté dans motsCoursFaux pour ne plus être redemandé. Le même chemin d'écriture que les faux termes (enregistrerEval). */
+  function justeIci(qi, k, t){ var n = normCoursNF(t), autre = function(y){ return normCoursNF(y) !== n; };
+    return geste(qi, k, function(et){ var b = listeV(et.bonnes).map(String), j = listeV(et.motsCoursJustes).map(String); if(b.every(autre)) b.push(t); if(j.every(autre)) j.push(t);
+      et.bonnes = b; et.motsCoursJustes = j; et.motsCoursFaux = listeV(et.motsCoursFaux).map(String).filter(autre);
+      et.faux = et.faux.filter(function(y){ return normT(y) !== normT(t); }); et.fauxGardes = et.fauxGardes.filter(function(y){ return normT(y) !== normT(t); }); }); }
+  function fauxIci(qi, k, t){ var n = normCoursNF(t);
+    return geste(qi, k, function(et){ var f = listeV(et.motsCoursFaux).map(String); if(f.every(function(y){ return normCoursNF(y) !== n; })) f.push(t); et.motsCoursFaux = f; }); }
   function garder(qi, k, t){ return geste(qi, k, function(et){ if(et.fauxGardes.map(normT).indexOf(normT(t)) < 0) et.fauxGardes.push(t); }); }
   function retirer(qi, k, t){ return geste(qi, k, function(et){ et.faux = et.faux.filter(function(x){ return normT(x) !== normT(t); }); et.fauxGardes = et.fauxGardes.filter(function(x){ return normT(x) !== normT(t); }); }); }
   function ajouter(qi, k, t){ t = String(t || "").trim(); if(!t) return; return geste(qi, k, function(et){ if(et.faux.map(normT).indexOf(normT(t)) < 0) et.faux.push(t); if(et.fauxGardes.map(normT).indexOf(normT(t)) < 0) et.fauxGardes.push(t); }).then(function(){ var o = Object.assign({}, ajout); delete o[qi + ":" + k]; setAjout(o); }); }
@@ -19474,7 +19582,7 @@ function FauxTermesVC(p){
       q.etapes = listeV(q.etapes).map(function(y, j){ y = Object.assign({}, y); if(fs[j] && fs[j].forme === "menu long"){ var g = listeV(y.fauxGardes).map(String); listeV(y.faux).map(String).forEach(function(t){ if(g.map(normT).indexOf(normT(t)) < 0) g.push(t); }); y.fauxGardes = g; } return y; });
       if(listeV(q.decoupe).length) q.decoupe = listeV(q.decoupe).map(function(y){ y = Object.assign({}, y); if((y.forme || "") === "menu long"){ var g = listeV(y.fauxGardes).map(String); listeV(y.faux).map(String).forEach(function(t){ if(g.map(normT).indexOf(normT(t)) < 0) g.push(t); }); y.fauxGardes = g; } return y; }); });
     setEnvoi(true); enregistrerEval(e.id, x).then(function(){ setEnvoi(false); }, function(){ setEnvoi(false); }); }
-  var blocs = [], aValider = nbFauxAValider(e);
+  var blocs = [], aValider = nbFauxAValider(e), clesFonds = {}; fondsNF(e).forEach(function(t){ clesFonds[cleNF(t).cle] = 1; });
   e.questions.forEach(function(q, qi){ if(!nouveauFormat(q)) return; var es0 = etapesDe(q, e.types), es = etapesToutes(q, e.types), nml = es.filter(function(x){ return x.forme === "menu long"; }).length;
     es.forEach(function(et, k0){ if(et.forme !== "menu long") return; var k = et.decoupe ? "d" + (k0 - es0.length) : k0;
       var pre = prefixeDe(et), vrais = vraisDe(et), bonnes = et.bonnes.map(normT), g = et.fauxGardes.map(normT);
@@ -19482,11 +19590,14 @@ function FauxTermesVC(p){
          ceux des autres étapes) passée par LA comparaison (chercherNF). L'écran comptait la seule liste de l'étape : il annonçait 5 termes quand l'élève en voit 9. */
       var longue = longueListeNF(et, e, q), montres = chercherNF(longue.map(cleNF), pre, false).vus.map(function(v){ return longue[v.i]; });
       var vu = function(t){ return montres.some(function(x){ return memeNF(x, t); }); }, deLEtape = function(t){ return vrais.concat(et.faux).some(function(x){ return memeNF(x, t); }); };
-      var vus = montres.filter(deLEtape), vf = vus.filter(function(t){ return et.faux.some(function(x){ return memeNF(x, t); }) && !vrais.some(function(x){ return memeNF(x, t); }); }), dAilleurs = montres.filter(function(t){ return !deLEtape(t); });
+      var vus = montres.filter(deLEtape), vf = vus.filter(function(t){ return et.faux.some(function(x){ return memeNF(x, t); }) && !vrais.some(function(x){ return memeNF(x, t); }); }), horsEtape = montres.filter(function(t){ return !deLEtape(t); });
+      // (8.2.7) ce que l'élève voit vient de trois endroits : l'étape, les autres étapes, les mots du cours (un mot du cours qu'une autre étape a déjà compte pour elle)
+      var dAilleurs = horsEtape.filter(function(t){ return clesFonds[cleNF(t).cle]; }), duCours = horsEtape.length - dAilleurs.length, aTrancher = motsCoursATrancherNF(et);
+      var plus = (dAilleurs.length ? [dAilleurs.length + " des autres étapes"] : []).concat(duCours ? [duCours + " mot" + (duCours > 1 ? "s" : "") + " du cours"] : []);
       var cle = qi + ":" + k, saisie = ajout[cle];
       blocs.push(h("div", {key:cle, className:"faux-bloc", "data-faux-q":qi + 1, "data-faux-etape":et.decoupe ? k : k + 1, style:{marginBottom:"1.1rem"}},
         h("div", {style:{fontWeight:800, marginBottom:".15rem"}}, "Q" + (qi + 1) + (et.decoupe ? " · PAP, question découpée, étape " + (k0 - es0.length + 1) : nml > 1 ? " · étape " + (k + 1) : "") + " · « " + q.enonce + " »"),
-        h("div", {className:"faux-compte", style:{fontSize:".85rem", color:"#6B7280", fontWeight:600, marginBottom:".45rem"}}, "Ce que l'élève voit quand il tape « " + pre + " » : " + (dAilleurs.length ? montres.length + " terme" + (montres.length > 1 ? "s" : "") + " : " + vus.length + " de cette étape, dont " + vf.length + " faux, et " + dAilleurs.length + " des autres étapes." : vus.length + " terme" + (vus.length > 1 ? "s" : "") + ", dont " + vf.length + " faux.")),
+        h("div", {className:"faux-compte", style:{fontSize:".85rem", color:"#6B7280", fontWeight:600, marginBottom:".45rem"}}, "Ce que l'élève voit quand il tape « " + pre + " » : " + (plus.length ? montres.length + " terme" + (montres.length > 1 ? "s" : "") + " : " + vus.length + " de cette étape, dont " + vf.length + " faux, " + (plus.length > 1 ? plus.join(" et ") : "et " + plus[0]) + "." : vus.length + " terme" + (vus.length > 1 ? "s" : "") + ", dont " + vf.length + " faux.")),
         h("div", {style:{display:"grid", gridTemplateColumns:"1fr 1fr", gap:"1.2rem"}},
           h("div", null, h("div", {style:{fontWeight:800, fontSize:".9rem", color:"#B91C1C", marginBottom:".2rem"}}, "Faux termes · " + (fauxAValider(et).length ? "à valider" : "tous gardés")),
             h("div", {style:{border:"2px solid #FECACA", borderRadius:"12px"}}, et.faux.length ? et.faux.slice().sort(function(a, b){ return a.localeCompare(b, "fr"); }).map(function(t){ var garde = g.indexOf(normT(t)) >= 0;
@@ -19503,6 +19614,15 @@ function FauxTermesVC(p){
           h("div", null, h("div", {style:{fontWeight:800, fontSize:".9rem", color:"#6B7280", marginBottom:".2rem"}}, "Vrais termes qui commencent aussi par « " + pre + " »"),
             h("div", {style:{border:"2px solid #E5E7EB", borderRadius:"12px"}}, vrais.filter(vu).sort(function(a, b){ return a.localeCompare(b, "fr"); }).map(function(t){
               return h("div", {key:t, className:"vrai-l", style:{padding:".35rem .6rem", borderBottom:"1px solid #F3F4F6", fontWeight:600, color:"#6B7280"}}, t, h("span", {style:{fontSize:".75rem"}}, " · " + (bonnes.indexOf(normT(t)) >= 0 ? "la bonne réponse" : "vrai terme"))); })),
+            // (8.2.7, C) les mots du cours qui ressemblent à la bonne réponse : Paul dit de chacun s'il est juste ou faux ici ; le cadre n'existe que s'il a un mot
+            aTrancher.length > 0 && h("div", {className:"cours-cadre", "data-cours-a-trancher":aTrancher.length},
+              h("div", {style:{fontWeight:800, fontSize:".9rem", color:"#B45309", margin:".6rem 0 .2rem"}}, "📚 Ces mots du cours ressemblent à la bonne réponse : justes ou faux ?"),
+              h("div", {style:{border:"2px solid #FCD34D", borderRadius:"12px", background:"#FFFBEB"}}, aTrancher.slice().sort(function(a, b){ return a.localeCompare(b, "fr"); }).map(function(t){
+                return h("div", {key:t, className:"cours-l", "data-cours":t, style:{display:"flex", justifyContent:"space-between", alignItems:"center", padding:".35rem .6rem", borderBottom:"1px solid #FDE68A", fontWeight:600}},
+                  h("span", null, t), h("span", {style:{display:"flex", gap:".4rem", alignItems:"center"}},
+                    h("button", {className:"btn btn-sm", "data-local":"1", "data-cours-juste":t, disabled:envoi, style:{border:"2px solid #15803D", color:"#15803D", background:"#fff"}, title:envoi ? "Un geste précédent s'enregistre encore." : "« " + t + " » devient une bonne réponse de cette étape : l'élève qui le clique a juste. Pour changer d'avis ensuite : retire-le de « ✅ Bonne réponse », dans l'éditeur.", onClick:function(){ justeIci(qi, k, t); }}, "✓ juste ici"),
+                    h("button", {className:"btn btn-sm", "data-local":"1", "data-cours-faux":t, disabled:envoi, style:{border:"2px solid #B91C1C", color:"#B91C1C", background:"#fff"}, title:envoi ? "Un geste précédent s'enregistre encore." : "« " + t + " » reste une réponse fausse de cette étape : il est dans la liste de l'élève, comme les autres mots du cours, et il ne t'est plus redemandé. Pour changer d'avis ensuite : écris-le dans « ✅ Bonne réponse », dans l'éditeur.", onClick:function(){ fauxIci(qi, k, t); }}, "✕ faux ici"))); })),
+              h("div", {style:{fontSize:".78rem", color:"#6B7280", marginTop:".3rem"}}, "« Juste ici » : il devient une bonne réponse de cette étape. « Faux ici » : il reste dans la liste, comme les autres mots du cours.")),
             // (8.2.6, lot 2) les réponses des autres étapes que l'élève voit aussi dans sa liste : aucune n'est une bonne réponse de cette étape
             dAilleurs.length > 0 && h("div", {"data-faux-ailleurs":dAilleurs.length, title:"L'élève a dans sa liste les réponses de toutes les étapes à menu long de l'évaluation : celles-ci viennent des autres étapes. Pour cette étape, ce sont des réponses fausses ; tu les valides sur leur étape à elles."},
               h("div", {style:{fontWeight:800, fontSize:".9rem", color:"#6B7280", margin:".6rem 0 .2rem"}}, "Réponses des autres étapes qui commencent aussi par « " + pre + " »"),
@@ -19513,6 +19633,7 @@ function FauxTermesVC(p){
     h("button", {className:"modal-close", "data-local":"1", title:"Ferme : chaque geste est déjà enregistré.", onClick:function(){ fermer3("c-evals"); }}, "✕"),
     h("h2", null, "🕵️ Les faux termes de « " + e.titre + " »"),
     h("p", {style:{color:"#6B7280", fontWeight:600, margin:".2rem 0 .8rem"}}, "Le prompt les a fabriqués à partir des mots de ta méthode et de la taxonomie. Aucun ne va aux élèves sans ton « ✓ garder »."),
+    rate && h("div", {"data-geste-rate":"1", style:{color:"#B91C1C", fontWeight:800, margin:"0 0 .6rem"}}, "⚠️ La base a refusé : ton dernier geste n'est pas enregistré. Réessaie."),
     blocs.length ? blocs : h("p", null, "Cette évaluation n'a pas d'étape « menu long » : elle n'a pas de faux termes."),
     blocs.length > 0 && h("div", {className:"row", style:{justifyContent:"flex-end", alignItems:"center", gap:".6rem", marginTop:".6rem"}},
       !aValider && h("span", {className:"faux-raison", style:{fontSize:".85rem", color:"#6B7280", fontWeight:600}}, "Tous les faux termes sont gardés ou retirés : rien à valider."),
@@ -19604,8 +19725,10 @@ function ptsNF(n){ return n > 0 ? "+" + n : n < 0 ? "−" + (-n) : "0"; }
 /* (8.2.6) les réponses d'un menu long que l'élève peut voir, dans l'ordre alphabétique : la longue liste (longueListeNF, c5-format.js) quand
    l'évaluation est donnée ; sans elle, les seuls termes de l'étape (la liste affichée d'emblée d'un élève à PAP reste celle de son étape).
    La même liste (le même objet) est rendue tant que rien n'a changé : la frappe ne redessine pas ses réponses. */
-var LISTE_NF = {ev:null, fonds:"", v:{}};
+var LISTE_NF = {ev:null, fonds:"", v:{}, cours:null};
 function listeMenuNF(x, ev, q){
+  // (8.2.7) les mots du cours (taxonomie/termes) arrivent ou changent : les listes gardées sont refaites (la tablette les lit par abonnement, live/base.js)
+  var mc = typeof motsCoursNF === "function" ? motsCoursNF().liste : null; if(LISTE_NF.cours !== mc){ LISTE_NF.cours = mc; LISTE_NF.v = {}; }
   if(LISTE_NF.ev !== (ev || null)){ LISTE_NF.ev = ev || null; var f = ev ? JSON.stringify([fondsNF(ev), ev.types || null]) : ""; if(f !== LISTE_NF.fonds){ LISTE_NF.fonds = f; LISTE_NF.v = {}; } }
   var cle = JSON.stringify([x.bonnes, x.liste, x.faux, !!x.citation, ev ? 1 : 0, q ? q.type : null]); if(LISTE_NF.v[cle]) return LISTE_NF.v[cle];
   var o = longueListeNF(x, ev || null, q || null);
@@ -21572,6 +21695,7 @@ var B_TITRES = [
   [/^🤝 Ce que chacun pense/, "Ce que chaque élève pense de la lecture de sa feuille par son voisin."],
   [/^🎚️ Les niveaux de maîtrise/, "Les tranches de la note qui donnent les quatre niveaux de maîtrise."],
   [/^👥 Classes et élèves/, "Les classes et les élèves viennent du site MJPC."],
+  [/^📚 Les mots du cours/, "Les mots du cours reçus de MJPC, comptés par domaine : ils s'ajoutent aux listes des menus longs."],
   [/^🤖 Le prompt de création/, "Le prompt qui guide l'instance de création d'éval : à copier, ou à modifier."],
   [/^📋 Toutes les questions/, "Toutes les questions de l'évaluation, avec leurs bonnes réponses."],
   [/^📄 .+ — sur papier/, "La séance sur papier de cette évaluation, avec cette classe."],
