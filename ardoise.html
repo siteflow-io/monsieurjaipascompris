@@ -1,0 +1,523 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<meta name="mobile-web-app-capable" content="yes">
+<title>Ardoise</title>
+<link rel="icon" href="data:,">
+<style>
+:root{color-scheme:light}
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{height:100%;overflow:hidden;overscroll-behavior:none;touch-action:manipulation;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent}
+body{position:fixed;inset:0;display:flex;flex-direction:column;font-family:system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif;background:#fff;color:#222}
+#barre{display:flex;flex-wrap:wrap;align-items:center;gap:4px;padding:5px 8px;background:#f3f4f6;border-bottom:1px solid #c9ccd3}
+.groupe{display:flex;gap:3px;align-items:center;flex-wrap:wrap}
+.sep{width:1px;height:46px;background:#c9ccd3;margin:0 6px}
+.espace{flex:1}
+button{font:inherit;font-size:12px;border:2px solid transparent;background:transparent;border-radius:10px;min-width:54px;height:58px;padding:2px 4px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;color:#222;cursor:pointer;touch-action:manipulation}
+button svg{width:30px;height:30px;pointer-events:none}
+button.actif{background:#dce7ff;border-color:#3b6fd6}
+button.inactif{opacity:.32}
+.pastille{min-width:44px;width:44px;height:44px;border-radius:50%;padding:0;border:3px solid #fff;box-shadow:0 0 0 1px #8a8f99;margin:0 3px}
+.pastille.actif{border-color:#fff;box-shadow:0 0 0 4px #222}
+.pastille.inactif{opacity:.18}
+#ardoise{position:relative;flex:1;background:#fff;overflow:hidden}
+#ardoise canvas{position:absolute;left:0;top:0;width:100%;height:100%;touch-action:none}
+#saisie{position:absolute;display:none;margin:0;resize:none;overflow:hidden;white-space:pre;background:transparent;border:0;border-radius:0;outline:2px dashed #3b6fd6;outline-offset:5px;z-index:5;touch-action:auto;-webkit-user-select:text;user-select:text}
+#saisie.etiquette{background:#fff;border:2px solid;border-radius:8px}
+#toast{position:fixed;left:50%;bottom:26px;transform:translateX(-50%);background:#222;color:#fff;padding:12px 20px;border-radius:12px;font-size:19px;opacity:0;transition:opacity .2s;pointer-events:none;max-width:92vw;text-align:center;z-index:20}
+#toast.vu{opacity:.93}
+.voile{position:fixed;inset:0;background:rgba(0,0,0,.38);display:none;align-items:center;justify-content:center;z-index:30}
+.voile.vu{display:flex}
+.boite{touch-action:pan-y;background:#fff;border-radius:16px;padding:22px 26px;max-width:min(620px,94vw);max-height:92vh;overflow:auto;font-size:18px;line-height:1.5}
+.boite h2{font-size:22px;margin-bottom:10px}
+.boite p{margin:7px 0}
+.boite .boutons{display:flex;gap:12px;justify-content:flex-end;margin-top:18px}
+.boite .boutons button{flex-direction:row;font-size:18px;height:52px;padding:0 20px;background:#eef0f3;border-color:#c9ccd3}
+.boite .boutons button.fort{background:#d9342b;color:#fff;border-color:#d9342b}
+.version{font-size:12px;color:#888;margin-top:12px}
+</style>
+</head>
+<body>
+<div id="barre">
+  <div class="groupe" id="outils">
+    <button data-outil="ecrire" title="Écrire : trait libre au doigt, dans la couleur choisie."><svg viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round"><path d="M6 26l2.5-7.5L22 5l5 5L13.5 23.5z"/><path d="M8.5 18.5l5 5"/></svg>Écrire</button>
+    <button data-outil="taper" title="Taper : cliquer sur l'ardoise, puis taper au clavier. Clic ailleurs = fini. Clic sur un texte tapé = le corriger."><svg viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><rect x="2" y="8" width="28" height="17" rx="3"/><path d="M7 13h2M12 13h2M17 13h2M22 13h3M7 17h2M12 17h2M17 17h2M22 17h3M10 21h12" stroke-linecap="round"/></svg>Taper</button>
+    <button data-outil="souligner" title="Souligner : glisser le doigt sous les mots → trait droit (mis à l'horizontale s'il l'est presque)."><svg viewBox="0 0 32 32"><text x="16" y="19" font-size="15" font-weight="700" text-anchor="middle" fill="currentColor">ab</text><line x1="5" y1="25" x2="27" y2="25" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"/></svg>Souligner</button>
+    <button data-outil="entourer" title="Entourer : glisser le doigt en diagonale sur le mot → ovale."><svg viewBox="0 0 32 32"><text x="16" y="21" font-size="13" font-weight="700" text-anchor="middle" fill="currentColor">ab</text><ellipse cx="16" cy="16.5" rx="13" ry="9" fill="none" stroke="currentColor" stroke-width="2.2"/></svg>Entourer</button>
+    <button data-outil="crochets" title="Crochets : glisser le doigt en diagonale sur les mots → [ ] en rouge, vert ou noir."><svg viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M8 6H4v20h4M24 6h4v20h-4"/><text x="16" y="21" font-size="12" font-weight="700" text-anchor="middle" fill="currentColor" stroke="none">ab</text></svg>Crochets</button>
+    <button data-outil="encadrer" title="Encadrer : glisser le doigt en diagonale sur les mots → cadre vert."><svg viewBox="0 0 32 32"><rect x="3" y="7" width="26" height="18" fill="none" stroke="#0B8A2E" stroke-width="2.4"/><text x="16" y="21" font-size="12" font-weight="700" text-anchor="middle" fill="currentColor">ab</text></svg>Encadrer</button>
+    <button data-outil="etiquette" title="Étiquette : cliquer sous les mots à nommer et taper leur nom. Clic sur un trait (souligné, ovale, crochets, cadre) = l'étiquette se place juste dessous. Entrée ou clic ailleurs = fini."><svg viewBox="0 0 32 32"><rect x="2" y="9" width="28" height="15" rx="4" fill="#fff" stroke="currentColor" stroke-width="2"/><text x="16" y="20.5" font-size="10" font-weight="700" text-anchor="middle" fill="currentColor">sujet</text></svg>Étiquette</button>
+    <button data-outil="deplacer" title="Déplacer : prendre un trait ou une forme et le poser ailleurs. Ronds bleus = changer la taille. Croix rouge = l'effacer."><svg viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M16 3v26M3 16h26M12 7l4-4 4 4M12 25l4 4 4-4M7 12l-4 4 4 4M25 12l4 4-4 4"/></svg>Déplacer</button>
+    <button data-outil="gomme" title="Gomme : efface en entier chaque trait ou forme touché par le doigt."><svg viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round"><path d="M4 21l12-12 9 9-8 8h-7z"/><path d="M10 15l9 9M14 26h14"/></svg>Gomme</button>
+  </div>
+  <div class="sep"></div>
+  <div class="groupe" id="couleurs">
+    <button class="pastille" data-couleur="noir" style="background:#000" title="Noir" aria-label="Noir"></button>
+    <button class="pastille" data-couleur="bleu" style="background:#1E4FD8" title="Bleu" aria-label="Bleu"></button>
+    <button class="pastille" data-couleur="vert" style="background:#0B8A2E" title="Vert" aria-label="Vert"></button>
+    <button class="pastille" data-couleur="rouge" style="background:#E01B1B" title="Rouge" aria-label="Rouge"></button>
+  </div>
+  <div class="espace"></div>
+  <div class="groupe">
+    <button id="bAnnuler" title="Annuler le dernier geste (les 60 derniers gestes sont gardés)."><svg viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M10 7L4 13l6 6"/><path d="M4 13h14a8 8 0 010 16h-6"/></svg>Annuler</button>
+    <button id="bEffacer" title="Tout effacer (demande confirmation ; « Annuler » le rattrape)."><svg viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 8h22M12 8V5h8v3M8 8l1.5 19h13L24 8M13 13v10M19 13v10"/></svg>Tout effacer</button>
+    <button id="bAide" title="Aide" style="font-size:26px;font-weight:700;min-width:52px">?</button>
+  </div>
+</div>
+<div id="ardoise"><canvas id="base"></canvas><canvas id="surcouche"></canvas><textarea id="saisie" wrap="off" rows="1" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false"></textarea></div>
+<div id="toast"></div>
+<div class="voile" id="vAide"><div class="boite">
+  <h2>Comment utiliser l'ardoise</h2>
+  <p><b>Couleur</b> : clique sur une couleur avant d'écrire, de taper ou de tracer. Tout ce que tu fais ensuite prend cette couleur. Ce qui est déjà sur l'ardoise garde sa couleur. Pendant que tu tapes un texte, clique sur une couleur pour changer la couleur de ce texte. Les crochets se font en rouge, en vert ou en noir, et le cadre est toujours vert : une couleur pâle ne marche pas avec l'outil choisi.</p>
+  <p><b>Écrire</b> : écris ou dessine avec ton doigt.</p>
+  <p><b>Taper</b> : clique là où tu veux écrire, puis tape ton texte au clavier. Pour finir, clique ailleurs sur l'ardoise. Pour corriger un texte tapé, choisis Taper et clique dessus.</p>
+  <p><b>Souligner</b> : fais glisser ton doigt sous les mots.</p>
+  <p><b>Entourer</b>, <b>Crochets</b>, <b>Encadrer</b> : fais glisser ton doigt en diagonale, du début à la fin des mots.</p>
+  <p><b>Étiquette</b> : clique sous les mots que tu veux nommer, puis tape leur nom (par exemple « sujet »). Si tu cliques sur un trait (souligné, entouré, encadré ou entre crochets), l'étiquette se place juste dessous. Pour finir, clique ailleurs sur l'ardoise.</p>
+  <p><b>Déplacer</b> : clique sur un trait pour le prendre, puis fais-le glisser où tu veux. Tire sur un rond bleu pour changer sa taille. La croix rouge l'efface.</p>
+  <p><b>Gomme</b> : passe ton doigt sur un trait pour l'effacer.</p>
+  <p><b>Annuler</b> : défait ton dernier geste.</p>
+  <div class="boutons"><button id="bFermerAide">Fermer</button></div>
+  <div class="version" id="version"></div>
+</div></div>
+<div class="voile" id="vEffacer"><div class="boite">
+  <h2>Effacer toute l'ardoise ?</h2>
+  <div class="boutons"><button id="bNon">Non</button><button id="bOui" class="fort">Oui, tout effacer</button></div>
+</div></div>
+<script>
+'use strict';
+const VERSION = 'ardoise 1.0 — 02/12/2026';
+const CLE = 'ardoise-v1';
+const COULEURS = {noir:'#000000', bleu:'#1E4FD8', vert:'#0B8A2E', rouge:'#E01B1B'};
+const TOUTES = ['noir','bleu','vert','rouge'];
+const PERMISES = {ecrire:TOUTES, taper:TOUTES, etiquette:TOUTES, souligner:TOUTES, entourer:TOUTES, crochets:['noir','vert','rouge'], encadrer:['vert'], deplacer:null, gomme:null};
+const AIDES = {
+  ecrire:'Écrire : écris ou dessine avec ton doigt.',
+  taper:'Taper : clique là où tu veux écrire, puis tape ton texte.',
+  etiquette:'Étiquette : clique sous les mots à nommer, puis tape leur nom.',
+  souligner:'Souligner : fais glisser ton doigt sous les mots.',
+  entourer:'Entourer : fais glisser ton doigt en diagonale sur le mot.',
+  crochets:'Crochets : fais glisser ton doigt en diagonale sur les mots.',
+  encadrer:'Encadrer : fais glisser ton doigt en diagonale sur les mots.',
+  deplacer:'Déplacer : clique sur un trait, puis fais-le glisser.',
+  gomme:'Gomme : passe ton doigt sur un trait pour l\'effacer.'
+};
+const FORMES = ['souligner','entourer','crochets','encadrer'];
+const TEXTES = ['texte','etiquette'];
+const T_TEXTE = 28, T_ETIQ = 20, INTERLIGNE = 1.25, PAD_ETIQ = {x:10, y:5};
+const POLICE = 'system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif';
+const EP = 3;          // épaisseur des traits (px)
+const TOL = 16;        // tolérance du doigt pour toucher un trait (px)
+const R_POIGNEE = 10, TOUCHE_POIGNEE = 24, R_CROIX = 15, MAX_HIST = 60;
+
+const ardoise = document.getElementById('ardoise');
+const base = document.getElementById('base'), surc = document.getElementById('surcouche');
+const cb = base.getContext('2d'), cs = surc.getContext('2d');
+let W = 0, H = 0, rect = null;
+let objs = [], historique = [], outil = 'ecrire', couleur = 'noir', sel = null, geste = null, edition = null, attenteSync = false, raf = 0;
+const saisie = document.getElementById('saisie'), mesure = document.createElement('canvas').getContext('2d');
+const cacheBoite = new WeakMap();
+
+/* ---------- utilitaires ---------- */
+const r1 = v => Math.round(v * 10) / 10;
+let compteur = 0;
+const nid = () => Date.now().toString(36) + '-' + (compteur++).toString(36) + Math.random().toString(36).slice(2, 6);
+const parId = id => objs.find(o => o.id === id) || null;
+function couleurDe(t) { const p = PERMISES[t]; if (!p) return couleur; return p.includes(couleur) ? couleur : p[0]; }
+function pos(ev) {
+  const x = Math.min(Math.max(ev.clientX - rect.left, 0), W), y = Math.min(Math.max(ev.clientY - rect.top, 0), H);
+  return {x, y};
+}
+function distSeg(px, py, ax, ay, bx, by) {
+  const dx = bx - ax, dy = by - ay, l = dx * dx + dy * dy;
+  let t = l ? ((px - ax) * dx + (py - ay) * dy) / l : 0; t = Math.max(0, Math.min(1, t));
+  return Math.hypot(ax + t * dx - px, ay + t * dy - py);
+}
+let minuteToast = 0;
+function toast(txt, ms) {
+  const el = document.getElementById('toast'); el.textContent = txt; el.classList.add('vu');
+  clearTimeout(minuteToast); minuteToast = setTimeout(() => el.classList.remove('vu'), ms || 2600);
+}
+
+/* ---------- géométrie des objets ---------- */
+const taille = o => o.type === 'etiquette' ? T_ETIQ : T_TEXTE;
+const marge = o => o.type === 'etiquette' ? PAD_ETIQ : {x:0, y:0};
+function dimTexte(o) {   // largeur et hauteur d'un texte ou d'une étiquette, sans sa position
+  mesure.font = taille(o) + 'px ' + POLICE;
+  const ls = o.txt.split('\n'), p = marge(o); let w = 0;
+  for (const l of ls) w = Math.max(w, mesure.measureText(l).width);
+  return {w:Math.max(w, taille(o) * 0.6) + 2 * p.x, h:ls.length * taille(o) * INTERLIGNE + 2 * p.y};
+}
+function boite(o) {
+  let b = cacheBoite.get(o); if (b) return b;
+  if (o.type === 'trait') {
+    let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity; const p = o.pts;
+    for (let i = 0; i < p.length; i += 2) { if (p[i] < x0) x0 = p[i]; if (p[i] > x1) x1 = p[i]; if (p[i+1] < y0) y0 = p[i+1]; if (p[i+1] > y1) y1 = p[i+1]; }
+    b = {x:x0, y:y0, w:x1 - x0, h:y1 - y0};
+  } else if (o.type === 'souligner') {
+    b = {x:Math.min(o.x1, o.x2), y:Math.min(o.y1, o.y2), w:Math.abs(o.x2 - o.x1), h:Math.abs(o.y2 - o.y1)};
+  } else if (TEXTES.includes(o.type)) { const d = dimTexte(o); b = {x:o.x, y:o.y, w:d.w, h:d.h}; }
+  else b = {x:o.x, y:o.y, w:o.w, h:o.h};
+  cacheBoite.set(o, b); return b;
+}
+function segmentsCrochets(o) {
+  const b = Math.max(4, Math.min(14, o.w / 4, o.h / 2)), x2 = o.x + o.w, y2 = o.y + o.h;
+  return [[o.x + b, o.y, o.x, o.y], [o.x, o.y, o.x, y2], [o.x, y2, o.x + b, y2],
+          [x2 - b, o.y, x2, o.y], [x2, o.y, x2, y2], [x2, y2, x2 - b, y2]];
+}
+function touche(o, px, py, tol) {
+  switch (o.type) {
+    case 'trait': {
+      const b = boite(o);
+      if (px < b.x - tol || px > b.x + b.w + tol || py < b.y - tol || py > b.y + b.h + tol) return false;
+      const p = o.pts; if (p.length === 2) return Math.hypot(p[0] - px, p[1] - py) <= tol;
+      for (let i = 0; i < p.length - 2; i += 2) if (distSeg(px, py, p[i], p[i+1], p[i+2], p[i+3]) <= tol) return true;
+      return false;
+    }
+    case 'souligner': return distSeg(px, py, o.x1, o.y1, o.x2, o.y2) <= tol;
+    case 'encadrer': {
+      if (px < o.x - tol || px > o.x + o.w + tol || py < o.y - tol || py > o.y + o.h + tol) return false;
+      return Math.min(Math.abs(px - o.x), Math.abs(px - o.x - o.w), Math.abs(py - o.y), Math.abs(py - o.y - o.h)) <= tol;
+    }
+    case 'crochets': return segmentsCrochets(o).some(s => distSeg(px, py, s[0], s[1], s[2], s[3]) <= tol);
+    case 'texte': case 'etiquette': { const b = boite(o), m = Math.min(tol, 8); return px >= b.x - m && px <= b.x + b.w + m && py >= b.y - m && py <= b.y + b.h + m; }
+    case 'entourer': {
+      const rx = Math.max(o.w / 2, 1), ry = Math.max(o.h / 2, 1), cx = o.x + rx, cy = o.y + ry;
+      const dd = Math.hypot(px - cx, py - cy), d = Math.hypot((px - cx) / rx, (py - cy) / ry);
+      if (d === 0) return Math.min(rx, ry) <= tol;
+      return Math.abs(dd - dd / d) <= tol;
+    }
+  }
+  return false;
+}
+function forme(t, x0, y0, x1, y1) {
+  const o = {id:nid(), t:Date.now(), type:t, c:couleurDe(t)};
+  if (t === 'souligner') { if (Math.abs(y1 - y0) <= Math.abs(x1 - x0) * 0.2) y1 = y0; return Object.assign(o, {x1:r1(x0), y1:r1(y0), x2:r1(x1), y2:r1(y1)}); }
+  return Object.assign(o, {x:r1(Math.min(x0, x1)), y:r1(Math.min(y0, y1)), w:r1(Math.abs(x1 - x0)), h:r1(Math.abs(y1 - y0))});
+}
+const assezGrand = o => o.type === 'souligner' ? Math.hypot(o.x2 - o.x1, o.y2 - o.y1) >= 12 : Math.max(o.w, o.h) >= 12;
+function translater(o, dx, dy) {
+  const n = Object.assign({}, o);
+  if (o.type === 'trait') n.pts = o.pts.map((v, i) => r1(v + (i % 2 ? dy : dx)));
+  else if (o.type === 'souligner') { n.x1 = r1(o.x1 + dx); n.x2 = r1(o.x2 + dx); n.y1 = r1(o.y1 + dy); n.y2 = r1(o.y2 + dy); }
+  else { n.x = r1(o.x + dx); n.y = r1(o.y + dy); }
+  return n;
+}
+function poignees(o) {
+  if (o.type === 'trait' || TEXTES.includes(o.type)) return [];
+  if (o.type === 'souligner') return [{k:'p1', x:o.x1, y:o.y1}, {k:'p2', x:o.x2, y:o.y2}];
+  return [{k:'nw', x:o.x, y:o.y}, {k:'ne', x:o.x + o.w, y:o.y}, {k:'sw', x:o.x, y:o.y + o.h}, {k:'se', x:o.x + o.w, y:o.y + o.h}];
+}
+function redim(o, k, p) {
+  const n = Object.assign({}, o);
+  if (o.type === 'souligner') {
+    if (k === 'p1') { n.x1 = r1(p.x); n.y1 = Math.abs(p.y - o.y2) <= Math.abs(p.x - o.x2) * 0.2 ? o.y2 : r1(p.y); }
+    else { n.x2 = r1(p.x); n.y2 = Math.abs(p.y - o.y1) <= Math.abs(p.x - o.x1) * 0.2 ? o.y1 : r1(p.y); }
+    return n;
+  }
+  const x2 = o.x + o.w, y2 = o.y + o.h;
+  const ax = (k === 'nw' || k === 'sw') ? x2 : o.x, ay = (k === 'nw' || k === 'ne') ? y2 : o.y;
+  n.x = r1(Math.min(ax, p.x)); n.y = r1(Math.min(ay, p.y)); n.w = r1(Math.abs(p.x - ax)); n.h = r1(Math.abs(p.y - ay));
+  return n;
+}
+function posCroix(o) {
+  const b = boite(o);
+  return {x:Math.min(Math.max(b.x + b.w + 30, 20), W - 20), y:Math.min(Math.max(b.y - 30, 20), H - 20)};
+}
+
+/* ---------- dessin ---------- */
+function tracerTrait(ctx, p) {
+  if (p.length === 2) { ctx.beginPath(); ctx.arc(p[0], p[1], EP / 2 + 0.3, 0, Math.PI * 2); ctx.fill(); return; }
+  ctx.beginPath(); ctx.moveTo(p[0], p[1]);
+  for (let i = 2; i < p.length - 2; i += 2) ctx.quadraticCurveTo(p[i], p[i+1], (p[i] + p[i+2]) / 2, (p[i+1] + p[i+3]) / 2);
+  ctx.lineTo(p[p.length - 2], p[p.length - 1]); ctx.stroke();
+}
+function dessiner(ctx, o) {
+  ctx.strokeStyle = ctx.fillStyle = COULEURS[o.c] || '#000'; ctx.lineWidth = EP; ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+  switch (o.type) {
+    case 'trait': tracerTrait(ctx, o.pts); break;
+    case 'souligner': ctx.beginPath(); ctx.moveTo(o.x1, o.y1); ctx.lineTo(o.x2, o.y2); ctx.stroke(); break;
+    case 'entourer': ctx.beginPath(); ctx.ellipse(o.x + o.w / 2, o.y + o.h / 2, Math.max(o.w / 2, 1), Math.max(o.h / 2, 1), 0, 0, Math.PI * 2); ctx.stroke(); break;
+    case 'encadrer': ctx.lineJoin = 'miter'; ctx.strokeRect(o.x, o.y, o.w, o.h); break;
+    case 'crochets': ctx.lineJoin = 'miter'; ctx.lineCap = 'square'; ctx.beginPath();
+      for (const s of segmentsCrochets(o)) { ctx.moveTo(s[0], s[1]); ctx.lineTo(s[2], s[3]); }
+      ctx.stroke(); break;
+    case 'texte': case 'etiquette': {
+      const b = boite(o), p = marge(o), lh = taille(o) * INTERLIGNE, col = COULEURS[o.c] || '#000';
+      if (o.type === 'etiquette') {
+        const r = 8; ctx.beginPath(); ctx.moveTo(b.x + r, b.y); ctx.arcTo(b.x + b.w, b.y, b.x + b.w, b.y + b.h, r); ctx.arcTo(b.x + b.w, b.y + b.h, b.x, b.y + b.h, r);
+        ctx.arcTo(b.x, b.y + b.h, b.x, b.y, r); ctx.arcTo(b.x, b.y, b.x + b.w, b.y, r); ctx.closePath();
+        ctx.fillStyle = '#fff'; ctx.fill(); ctx.lineWidth = 2; ctx.strokeStyle = col; ctx.stroke(); ctx.fillStyle = col;
+      }
+      ctx.font = taille(o) + 'px ' + POLICE; ctx.textBaseline = 'middle';
+      o.txt.split('\n').forEach((l, i) => ctx.fillText(l, b.x + p.x, b.y + p.y + lh * i + lh / 2));
+      break;
+    }
+  }
+}
+function redessinerBase(exclure) {
+  exclure = exclure || (edition && edition.id);   // le texte en cours de frappe est montré par la zone de saisie
+  cb.clearRect(0, 0, W, H);
+  for (const o of objs) if (o.id !== exclure) dessiner(cb, o);
+}
+function selObj() {
+  if (!sel) return null;
+  if (geste && (geste.type === 'deplacer' || geste.type === 'poignee') && geste.o && geste.o.id === sel) return geste.o;
+  return parId(sel);
+}
+function dessinerSelection(o) {
+  const b = boite(o), m = 8;
+  cs.save(); cs.setLineDash([6, 5]); cs.strokeStyle = '#3b6fd6'; cs.lineWidth = 1.5;
+  cs.strokeRect(b.x - m, b.y - m, b.w + 2 * m, b.h + 2 * m); cs.restore();
+  for (const h of poignees(o)) {
+    cs.beginPath(); cs.arc(h.x, h.y, R_POIGNEE, 0, Math.PI * 2); cs.fillStyle = '#fff'; cs.fill();
+    cs.lineWidth = 3; cs.strokeStyle = '#3b6fd6'; cs.stroke();
+  }
+  const c = posCroix(o);
+  cs.beginPath(); cs.arc(c.x, c.y, R_CROIX, 0, Math.PI * 2); cs.fillStyle = '#d9342b'; cs.fill();
+  cs.strokeStyle = '#fff'; cs.lineWidth = 3; cs.lineCap = 'round'; cs.beginPath();
+  cs.moveTo(c.x - 6, c.y - 6); cs.lineTo(c.x + 6, c.y + 6); cs.moveTo(c.x + 6, c.y - 6); cs.lineTo(c.x - 6, c.y + 6); cs.stroke();
+}
+function redessinerSurcouche() {
+  raf = 0; cs.clearRect(0, 0, W, H);
+  if (geste && geste.o && (geste.type === 'trait' || geste.type === 'creer' || geste.type === 'deplacer' || geste.type === 'poignee')) dessiner(cs, geste.o);
+  if (geste && geste.type === 'gomme' && geste.px != null) {
+    cs.beginPath(); cs.arc(geste.px, geste.py, TOL, 0, Math.PI * 2); cs.fillStyle = 'rgba(120,120,120,.18)'; cs.fill();
+    cs.lineWidth = 1.5; cs.strokeStyle = '#888'; cs.stroke();
+  }
+  const o = selObj(); if (o) dessinerSelection(o);
+}
+const planifier = () => { if (!raf) raf = requestAnimationFrame(redessinerSurcouche); };
+
+/* ---------- mémoire ---------- */
+function memoriser() { historique.push(JSON.stringify(objs)); if (historique.length > MAX_HIST) historique.shift(); }
+function enregistrer() {
+  try { localStorage.setItem(CLE, JSON.stringify({v:1, maj:Date.now(), objs:objs.filter(o => !TEXTES.includes(o.type) || o.txt.trim() !== '')})); }
+  catch (err) { console.error('Ardoise : enregistrement impossible', err); toast('Attention : cette tablette n\'arrive pas à garder ton ardoise.', 6000); }
+}
+const nombre = v => typeof v === 'number' && isFinite(v);
+function valide(o) {
+  if (!o || typeof o !== 'object' || !COULEURS[o.c] || typeof o.id !== 'string') return false;
+  if (o.type === 'trait') return Array.isArray(o.pts) && o.pts.length >= 2 && o.pts.length % 2 === 0 && o.pts.every(nombre);
+  if (o.type === 'souligner') return [o.x1, o.y1, o.x2, o.y2].every(nombre);
+  if (TEXTES.includes(o.type)) return typeof o.txt === 'string' && o.txt.trim() !== '' && [o.x, o.y].every(nombre);
+  return FORMES.includes(o.type) && [o.x, o.y, o.w, o.h].every(nombre);
+}
+function charger() {
+  let brut = null;
+  try { brut = localStorage.getItem(CLE); }
+  catch (err) { console.error('Ardoise : lecture impossible', err); toast('Attention : cette tablette n\'arrive pas à relire ton ardoise.', 6000); return; }
+  if (!brut) { objs = []; return; }
+  try {
+    const d = JSON.parse(brut), liste = d && Array.isArray(d.objs) ? d.objs : [];
+    objs = liste.filter(valide);
+    if (objs.length !== liste.length) console.warn('Ardoise : ' + (liste.length - objs.length) + ' objet(s) illisible(s) ignoré(s)');
+  } catch (err) { console.error('Ardoise : sauvegarde illisible', err); toast('Ton ardoise enregistrée n\'a pas pu être relue.', 6000); }
+}
+function appliquerSync() {
+  attenteSync = false; charger();
+  if (sel && !parId(sel)) sel = null;
+  redessinerBase(); redessinerSurcouche(); majBoutons();
+}
+window.addEventListener('storage', e => { if (e.key !== CLE && e.key !== null) return; if (geste || edition) { attenteSync = true; return; } appliquerSync(); });
+
+/* ---------- gestes ---------- */
+function dessus(x, y) { for (let i = objs.length - 1; i >= 0; i--) if (touche(objs[i], x, y, TOL + 2)) return objs[i]; return null; }
+function commencerSurSel(o, x, y, pid) {
+  const c = posCroix(o);
+  if (Math.hypot(x - c.x, y - c.y) <= R_CROIX + 10) { geste = {type:'croix', pid, id:o.id}; return true; }
+  for (const h of poignees(o)) if (Math.hypot(x - h.x, y - h.y) <= TOUCHE_POIGNEE) { geste = {type:'poignee', pid, k:h.k, orig:o, o:o}; redessinerBase(o.id); return true; }
+  if (touche(o, x, y, TOL + 2)) { geste = {type:'deplacer', pid, x0:x, y0:y, orig:o, o:o}; redessinerBase(o.id); return true; }
+  return false;
+}
+function gommer(x, y) {
+  geste.px = x; geste.py = y;
+  const restants = objs.filter(o => !touche(o, x, y, TOL));
+  if (restants.length !== objs.length) { geste.retires += objs.length - restants.length; objs = restants; redessinerBase(); }
+}
+/* ---------- texte tapé au clavier (Taper, Étiquette) ---------- */
+function dessusParmi(x, y, types) { for (let i = objs.length - 1; i >= 0; i--) if (types.includes(objs[i].type) && touche(objs[i], x, y, TOL + 2)) return objs[i]; return null; }
+function placerSaisie(o) {
+  const b = boite(o), p = marge(o), bord = o.type === 'etiquette' ? 2 : 0, st = saisie.style;
+  saisie.className = o.type === 'etiquette' ? 'etiquette' : '';
+  st.left = b.x + 'px'; st.top = b.y + 'px'; st.width = (b.w + 6) + 'px'; st.height = b.h + 'px';
+  st.font = taille(o) + 'px ' + POLICE; st.lineHeight = (taille(o) * INTERLIGNE) + 'px';
+  st.padding = (p.y - bord) + 'px ' + (p.x - bord) + 'px'; st.color = COULEURS[o.c]; st.borderColor = COULEURS[o.c];
+}
+function commencerEdition(o, avant, centre) {
+  edition = {id:o.id, avant, centre};
+  sel = null; redessinerBase(); placerSaisie(o);
+  saisie.value = o.txt; saisie.style.display = 'block'; saisie.focus({preventScroll:true});
+  saisie.setSelectionRange(o.txt.length, o.txt.length);
+  redessinerSurcouche(); majBoutons();
+}
+function creerTexte(g) {
+  const type = outil === 'etiquette' ? 'etiquette' : 'texte', avant = JSON.stringify(objs), d = dimTexte({type, txt:''});
+  let centre = null, x = g.x, y;
+  if (g.cible) { const bc = boite(g.cible); centre = bc.x + bc.w / 2; y = bc.y + bc.h + 10; }   // sous le trait cliqué
+  else { y = g.y - d.h / 2; if (type === 'etiquette') centre = g.x; }
+  if (centre != null) x = centre - d.w / 2;
+  x = Math.min(Math.max(x, 0), Math.max(W - d.w, 0)); y = Math.min(Math.max(y, 0), Math.max(H - d.h, 0));
+  const o = {id:nid(), t:Date.now(), type, c:couleurDe(outil), txt:'', x:r1(x), y:r1(y)};
+  objs.push(o); commencerEdition(o, avant, centre);
+}
+function majTexte(modif) {
+  const i = edition ? objs.findIndex(x => x.id === edition.id) : -1; if (i < 0) return;
+  const o = Object.assign({}, objs[i], modif);
+  if (edition.centre != null) o.x = r1(edition.centre - dimTexte(o).w / 2);   // une étiquette reste centrée sous ses mots
+  objs[i] = o; placerSaisie(o); enregistrer();
+}
+function terminerEdition() {
+  if (!edition) return;
+  const ed = edition; edition = null;
+  saisie.style.display = 'none'; saisie.blur();
+  objs = objs.filter(o => o.id !== ed.id || o.txt.trim() !== '');   // un texte vide n'est pas gardé
+  if (JSON.stringify(objs) !== ed.avant) { historique.push(ed.avant); if (historique.length > MAX_HIST) historique.shift(); }
+  enregistrer(); redessinerBase(); redessinerSurcouche(); majBoutons();
+  if (attenteSync) appliquerSync();
+}
+saisie.addEventListener('input', () => majTexte({txt:saisie.value}));
+saisie.addEventListener('keydown', e => {
+  const o = edition && parId(edition.id);
+  if (e.key === 'Escape' || (e.key === 'Enter' && o && o.type === 'etiquette')) { e.preventDefault(); terminerEdition(); }
+});
+
+surc.addEventListener('pointerdown', e => {
+  if (geste) return;                                   // un seul doigt à la fois (la paume ou un 2e doigt sont ignorés)
+  if (e.pointerType === 'mouse' && e.button !== 0) return;
+  e.preventDefault();
+  try { surc.setPointerCapture(e.pointerId); } catch (err) { console.warn('Ardoise : capture du doigt refusée', err); }
+  rect = surc.getBoundingClientRect();
+  const {x, y} = pos(e), pid = e.pointerId;
+  if (edition) { terminerEdition(); geste = {type:'rien', pid}; return; }   // clic ailleurs : le texte tapé est fini
+  const so = sel ? parId(sel) : null;
+  if (so && (outil === 'deplacer' || FORMES.includes(outil)) && commencerSurSel(so, x, y, pid)) { planifier(); return; }
+  if (outil === 'deplacer') {
+    const o = dessus(x, y);
+    if (o) { sel = o.id; geste = {type:'deplacer', pid, x0:x, y0:y, orig:o, o:o}; redessinerBase(o.id); }
+    else { sel = null; geste = {type:'rien', pid}; }
+    planifier(); return;
+  }
+  sel = null;
+  if (outil === 'taper' || outil === 'etiquette') {
+    const t = dessusParmi(x, y, TEXTES);   // clic sur un texte ou une étiquette : on le corrige
+    geste = t ? {type:'editer', pid, id:t.id} : {type:'taper', pid, x, y, cible:outil === 'etiquette' ? dessusParmi(x, y, FORMES) : null};
+    planifier(); return;
+  }
+  if (outil === 'ecrire') geste = {type:'trait', pid, o:{id:nid(), t:Date.now(), type:'trait', c:couleurDe('ecrire'), pts:[r1(x), r1(y)]}};
+  else if (outil === 'gomme') { geste = {type:'gomme', pid, avant:JSON.stringify(objs), retires:0}; gommer(x, y); }
+  else geste = {type:'creer', pid, x0:x, y0:y, o:null};
+  planifier();
+});
+surc.addEventListener('pointermove', e => {
+  if (!geste || e.pointerId !== geste.pid) return;
+  let evs = e.getCoalescedEvents ? e.getCoalescedEvents() : []; if (!evs.length) evs = [e];
+  switch (geste.type) {
+    case 'trait': {
+      const pts = geste.o.pts;
+      for (const ev of evs) { const p = pos(ev); if (Math.hypot(p.x - pts[pts.length - 2], p.y - pts[pts.length - 1]) >= 0.6) pts.push(r1(p.x), r1(p.y)); }
+      break;
+    }
+    case 'gomme': for (const ev of evs) { const p = pos(ev); gommer(p.x, p.y); } break;
+    case 'creer': { const p = pos(e); geste.o = forme(outil, geste.x0, geste.y0, p.x, p.y); break; }
+    case 'deplacer': { const p = pos(e); geste.o = translater(geste.orig, p.x - geste.x0, p.y - geste.y0); break; }
+    case 'poignee': geste.o = redim(geste.orig, geste.k, pos(e)); break;
+    default: return;
+  }
+  planifier();
+});
+function finir(e) {
+  if (!geste || e.pointerId !== geste.pid) return;
+  const g = geste; geste = null;
+  switch (g.type) {
+    case 'trait': memoriser(); objs.push(g.o); dessiner(cb, g.o); enregistrer(); break;
+    case 'creer': if (g.o && assezGrand(g.o)) { memoriser(); objs.push(g.o); sel = g.o.id; dessiner(cb, g.o); enregistrer(); } break;
+    case 'deplacer': case 'poignee':
+      if (g.o !== g.orig && JSON.stringify(g.o) !== JSON.stringify(g.orig)) {
+        memoriser(); const i = objs.findIndex(o => o.id === g.orig.id); if (i >= 0) objs[i] = g.o; enregistrer();
+      }
+      redessinerBase(); break;
+    case 'croix': {
+      const o = parId(g.id); if (!o) break;
+      if (e.type === 'pointerup') { const p = pos(e), c = posCroix(o);
+        if (Math.hypot(p.x - c.x, p.y - c.y) <= R_CROIX + 14) { memoriser(); objs = objs.filter(x => x.id !== g.id); sel = null; redessinerBase(); enregistrer(); } }
+      break;
+    }
+    case 'editer': { const o = parId(g.id); if (o && e.type === 'pointerup') commencerEdition(o, JSON.stringify(objs), null); break; }
+    case 'taper': if (e.type === 'pointerup') creerTexte(g); break;
+    case 'gomme': if (g.retires) { historique.push(g.avant); if (historique.length > MAX_HIST) historique.shift(); enregistrer(); } break;
+  }
+  redessinerSurcouche(); majBoutons();
+  if (attenteSync) appliquerSync();
+}
+surc.addEventListener('pointerup', finir);
+surc.addEventListener('pointercancel', finir);
+document.addEventListener('contextmenu', e => e.preventDefault());
+
+/* ---------- boutons ---------- */
+// Les boutons réagissent au doigt levé sur eux (pointerup) : Chrome supprime parfois le « click » d'un appui qui suit de près un tracé.
+function appui(el, fn) {
+  let pid = null;
+  el.addEventListener('pointerdown', e => { pid = e.pointerId; e.preventDefault(); });   // garde le clavier ouvert pendant la frappe
+  el.addEventListener('pointerup', e => { if (e.pointerId === pid) { pid = null; fn(e); } });
+  el.addEventListener('pointercancel', () => { pid = null; });
+  el.addEventListener('click', e => { if (e.detail === 0) fn(e); });   // clavier seulement
+}
+function majBoutons() {
+  document.querySelectorAll('[data-outil]').forEach(b => b.classList.toggle('actif', b.dataset.outil === outil));
+  const p = PERMISES[outil], eff = couleurDe(outil);
+  document.querySelectorAll('[data-couleur]').forEach(b => {
+    const c = b.dataset.couleur;
+    b.classList.toggle('actif', c === eff);
+    b.classList.toggle('inactif', !!p && !p.includes(c));
+  });
+  document.getElementById('bAnnuler').classList.toggle('inactif', !historique.length);
+  document.getElementById('bEffacer').classList.toggle('inactif', !objs.length);
+}
+document.querySelectorAll('[data-outil]').forEach(b => appui(b, () => {
+  terminerEdition(); outil = b.dataset.outil; sel = null; majBoutons(); redessinerSurcouche(); toast(AIDES[outil]);
+}));
+document.querySelectorAll('[data-couleur]').forEach(b => appui(b, () => {
+  const c = b.dataset.couleur, p = PERMISES[outil];
+  if (edition) { couleur = c; majTexte({c}); majBoutons(); saisie.focus({preventScroll:true}); return; }   // change la couleur du texte en cours
+  if (p && !p.includes(c)) { toast(outil === 'encadrer' ? 'On encadre toujours en vert.' : 'Les crochets se font en rouge, en vert ou en noir.'); return; }
+  couleur = c; majBoutons();
+}));
+appui(document.getElementById('bAnnuler'), () => {
+  terminerEdition();
+  if (!historique.length) { toast('Rien à annuler pour l\'instant.'); return; }
+  objs = JSON.parse(historique.pop()); sel = null; redessinerBase(); redessinerSurcouche(); enregistrer(); majBoutons();
+});
+const vEffacer = document.getElementById('vEffacer'), vAide = document.getElementById('vAide');
+appui(document.getElementById('bEffacer'), () => {
+  terminerEdition();
+  if (!objs.length) { toast('L\'ardoise est déjà vide.'); return; }
+  vEffacer.classList.add('vu');
+});
+appui(document.getElementById('bNon'), () => vEffacer.classList.remove('vu'));
+appui(document.getElementById('bOui'), () => {
+  vEffacer.classList.remove('vu'); memoriser(); objs = []; sel = null; redessinerBase(); redessinerSurcouche(); enregistrer(); majBoutons();
+});
+appui(document.getElementById('bAide'), () => { terminerEdition(); vAide.classList.add('vu'); });
+appui(document.getElementById('bFermerAide'), () => vAide.classList.remove('vu'));
+[vAide, vEffacer].forEach(v => appui(v, e => { if (e.target === v) v.classList.remove('vu'); }));
+document.getElementById('version').textContent = VERSION;
+
+/* ---------- taille de l'écran ---------- */
+function dimensionner() {
+  const r = ardoise.getBoundingClientRect(), dpr = window.devicePixelRatio || 1;
+  W = r.width; H = r.height; rect = surc.getBoundingClientRect();
+  for (const c of [base, surc]) { c.width = Math.round(W * dpr); c.height = Math.round(H * dpr); }
+  cb.setTransform(dpr, 0, 0, dpr, 0, 0); cs.setTransform(dpr, 0, 0, dpr, 0, 0);
+  redessinerBase(); redessinerSurcouche();
+}
+if (window.ResizeObserver) new ResizeObserver(dimensionner).observe(ardoise);
+else window.addEventListener('resize', dimensionner);
+
+charger(); dimensionner(); majBoutons();
+window.ardoise = {version:VERSION, etat:() => ({outil, couleur, sel, hist:historique.length, objs:JSON.parse(JSON.stringify(objs))})};
+</script>
+</body>
+</html>

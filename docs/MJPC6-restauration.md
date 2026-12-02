@@ -1711,3 +1711,9 @@ Les codes SITE-COURS-2a/2b/2c/2e ont servi une PREMIÈRE fois sous la conscience
 ### POINT DE RETOUR — `evaluation-qcm.html` AVANT le micro 8.2.6 (01/12/2026, C17-QCM)
 - Avant : 8.2.6, md5 `56d8b2779a64de65f96a11ab03b7bc21`, blob `53cff4f4ec55`, commit `1ba0bc5`, copie au sas `SAUVEGARDES/evaluation-qcm-8.2.6-56d8b277.html`. Promu : 8.2.6-micro, 2 733 348 o, md5 `0fb36ca6e4c124990e8cd4f362cb44da`, blob `928f67881594`, commit `cb4c3ad`.
 - Revenir : recopier la sauvegarde sur `evaluation-qcm.html`, pousser, vérifier le md5 en ligne `56d8b277`.
+
+
+### POINT DE RETOUR — `ardoise.html` (02/12/2026)
+- Avant : le fichier n'existait pas. Promu : ardoise 1.0, 35 322 o, md5 `d7ee41dfe78ff1fae8c923d7a3bd7c05`, blob `752f5fa331d1`.
+- **Ce que revenir ferait** : l'adresse de l'ardoise ne s'ouvrirait plus sur les tablettes. Rien n'est dans la base ; aucune autre page n'est touchée.
+- Revenir : retirer `ardoise.html`, pousser.
