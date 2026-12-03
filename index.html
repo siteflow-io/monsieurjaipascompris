@@ -3223,7 +3223,7 @@ function mjpcEcrireRest(url,options,cb){
    (les 3 gestes, le geste conservatoire par app, ce qui ne peut pas arriver).
    RESTAURER LA VERSION PRÉCÉDENTE : docs/MJPC6-restauration.md (convention BUG).
    ═══════════════════════════════════════════════════════════════════════════ */
-var APP_VERSION="9.14.0-73";
+var APP_VERSION="9.14.0-74";
 var APP_VERSION_DATE="2026-10-01";
 // ── 11. Coffre : dérivation, chiffrement, empreinte (v1.3.0) ──
 // (Le canon porte deux sections « 8 » — dette de numérotation connue, non corrigée
@@ -11499,6 +11499,7 @@ function atImpBarreMaj(){
   var n=Object.keys(AT_IMP_SEL).filter(function(k){return AT_IMP_SEL[k]&&AT.liste[k];}).length;
   var b=document.getElementById('at-imp-btn');
   if(b){b.textContent='\ud83d\udda8 Imprimer la s\u00e9lection ('+n+')';b.disabled=!n;}
+  var bw=document.getElementById('at-word-btn');if(bw)bw.disabled=!n;   /* [WORD-1] */
   var t=document.getElementById('at-imp-tout');
   if(t){var tot=Object.keys(AT.liste).length;t.checked=!!tot&&n===tot;}
 }
@@ -11519,23 +11520,31 @@ function atImprimerSelection(){
     AT.liste=frais;atImprimerSelection2();
   });
 }
-function atImprimerSelection2(){
+/* [WORD-1] (dette 81) la liasse se compose en un seul endroit : l'impression
+   groupée et le téléchargement Word lisent la même liste, le même ordre, le
+   même HTML par feuille (parts[i] = une feuille). null : rien de coché au hub. */
+function atLiasse(){
   var ids=Object.keys(AT.liste).filter(function(k){return AT_IMP_SEL[k];})
     .sort(function(a,b){return ((AT.liste[b].dates||{}).modifieLe||0)-((AT.liste[a].dates||{}).modifieLe||0);});
-  if(!ids.length){var _n=document.getElementById('at-imp-note');if(_n)_n.textContent='Les feuilles cochées n’existent plus au hub — la liste vient d’être rafraîchie.';atRendreListe();return;}
+  if(!ids.length){var _n=document.getElementById('at-imp-note');if(_n)_n.textContent='Les feuilles cochées n’existent plus au hub — la liste vient d’être rafraîchie.';atRendreListe();return null;}
   var unique=(ids.length===1);
   var titre=unique?String((AT.liste[ids[0]]||{}).titre||'Feuille')
-                  :('Fiches MJPC \u2014 '+new Date().toLocaleDateString('fr-FR'));
-  var corps='';
+                  :('Fiches MJPC — '+new Date().toLocaleDateString('fr-FR'));
+  var parts=[];
   ids.forEach(function(id){
-    try{corps+=atelierDocumentHTML(AT.liste[id],null,{});}
+    try{parts.push(atelierDocumentHTML(AT.liste[id],null,{}));}
     catch(e){
       /* [8.59.3] fin du catch silencieux (doctrine : jamais d'ignorance muette) */
-      corps+='<div class="at-page"><p style="color:#a33">⚠ Cette feuille n’a pas pu être rendue : '
-        +atEsc((AT.liste[id]&&AT.liste[id].titre)||id)+'. Ouvre-la dans l’éditeur pour voir ce qui bloque.</p></div>';
+      parts.push('<div class="at-page"><p style="color:#a33">⚠ Cette feuille n’a pas pu être rendue : '
+        +atEsc((AT.liste[id]&&AT.liste[id].titre)||id)+'. Ouvre-la dans l’éditeur pour voir ce qui bloque.</p></div>');
       try{console.warn('[liasse] rendu impossible',id,e);}catch(_e){}
     }
   });
+  return {ids:ids,titre:titre,parts:parts};
+}
+function atImprimerSelection2(){
+  var _l=atLiasse();if(!_l)return;
+  var titre=_l.titre,corps=_l.parts.join('');
   var html='<!DOCTYPE html><html lang="fr"><head><meta charset="UTF-8"><title>'+atEsc(titre)+'</title>'
     +'<link href="https://fonts.googleapis.com/css2?family=EB+Garamond:ital,wght@0,400;0,600;1,400&display=swap" rel="stylesheet">'
     +'<sty'+'le>'+atelierCharteCSS()+'<\/sty'+'le></head><body>'+corps+'</body></html>';
@@ -11548,6 +11557,168 @@ function atImprimerSelection2(){
     try{w.focus();w.print();}catch(e){}
     setTimeout(function(){document.title=avant;},1200);   /* restaur\u00e9 apr\u00e8s */
   },500);
+}
+/* ═══ [WORD-1] (dette 81) TÉLÉCHARGER LA SÉLECTION EN WORD — Paul, 03/12 :
+   « un bouton qui me permette de télécharger une ou plusieurs feuilles en word
+   directement, avec la mise en page exacte de la feuille mjpc ».
+   Même sélection, même relecture du hub d'abord, même refus que l'impression
+   groupée (atImprimerSelection). Le fichier : un .docx minimal (zip « stocké »,
+   sans compression, écrit ici, aucune bibliothèque) dont le corps est un
+   altChunk HTML : Word rend lui-même le HTML et la charte de l'impression
+   (atLiasse + atelierCharteCSS, rien de réécrit). Word n'applique pas les
+   règles @media print : le bloc d'impression de la charte est recopié hors
+   @media dans la copie envoyée à Word seulement ; l'impression ne change pas.
+   Une feuille par page : le saut de page que Word comprend entre deux feuilles. */
+function atWordSelection(){
+  atSiteGetDocs(function(frais){
+    var _n=document.getElementById('at-imp-note');
+    if(!frais){
+      if(_n)_n.textContent='Impossible de vérifier les feuilles au hub — téléchargement annulé (jamais de liasse périmée).';
+      else alert('Impossible de vérifier les feuilles au hub — téléchargement annulé.');
+      return;
+    }
+    AT.liste=frais;
+    var _l=atLiasse();if(!_l)return;
+    try{atWordTelecharger(_l.titre,_l.parts);}
+    catch(e){atInfo('Téléchargement impossible : '+atEsc(e.message));}
+  });
+}
+/* la charte telle que l'imprimante la voit : le contenu de « @media print{…} »
+   ajouté à la fin, hors @media (Word ne lit pas les @media) */
+function atWordCSS(){
+  var c=atelierCharteCSS(),i=c.indexOf('@media print{'),imp='';
+  if(i>=0){var j=i+13,p=1;while(j<c.length&&p){if(c[j]==='{')p++;else if(c[j]==='}')p--;j++;}imp=c.slice(i+13,j-1);}
+  return c+imp;
+}
+function atWordTelecharger(titre,parts){
+  var html='<!DOCTYPE html><html lang="fr"><head><meta charset="UTF-8"><title>'+atEsc(titre)+'</title>'
+    +'<sty'+'le>'+atWordCSS()+'<\/sty'+'le></head><body>'
+    +parts.join('<br clear="all" style="page-break-before:always">')
+    +'</body></html>';
+  atWordEnLigne(html,function(h){atWordZip(titre,h);});
+}
+/* Word ne lit ni les rem ni les bordures et fonds posés par classe (mesuré dans
+   Word le 03/12 : encadrés, tableau, surlignage perdus, tailles fausses) : la
+   liasse est dessinée hors écran avec la charte, et chaque élément reçoit EN
+   LIGNE le style calculé (px → pt). Copie envoyée à Word seulement. En échec :
+   l'avertissement en console et le HTML de classe, tel quel. */
+function atWordEnLigne(html,cb){
+  var fr=document.createElement('iframe');
+  /* 643 px = 170 mm : la largeur du texte à l'impression (A4 − 2 × (8 mm de @page + 12 mm de marge
+     intérieure de .feuille)). Word ne lit pas la marge intérieure d'un bloc : elle passe dans les
+     marges de la page (atWordZip) et la feuille est dessinée ici sans elle. */
+  fr.style.cssText='position:fixed;left:-10000px;top:0;width:643px;height:1000px;border:0';
+  fr.onload=function(){
+    var out=html;
+    try{
+      var d=fr.contentDocument,w=fr.contentWindow;
+      var st=d.createElement('style');st.textContent='.feuille{padding:0!important}';d.head.appendChild(st);
+      var pt=function(v){return String(v).replace(/(-?\d*\.?\d+)px/g,function(m,n){return (Math.round(parseFloat(n)*75)/100)+'pt';})
+        .replace(/rgba?\((\d+), (\d+), (\d+)(, [\d.]+)?\)/g,function(m,r,g,b){return '#'+[r,g,b].map(function(x){return ('0'+(+x).toString(16)).slice(-2);}).join('');});};
+      var num=function(v){return parseFloat(v)||0;};
+      var P=['font-family','font-size','font-weight','font-style','color','background-color','text-align','letter-spacing','line-height','border-top','border-right','border-bottom','border-left','padding-top','padding-right','padding-bottom','padding-left','margin-top','margin-bottom'];
+      Array.prototype.forEach.call(d.body.querySelectorAll('*'),function(el){
+        var cs=w.getComputedStyle(el),s=[],tag=el.tagName;
+        P.forEach(function(k){
+          var v=cs.getPropertyValue(k);if(!v)return;
+          if(k==='background-color'&&(v==='transparent'||/rgba\(0, 0, 0, 0\)/.test(v)))return;
+          if(/^border/.test(k)&&(/^0px/.test(v)||/none/.test(v)))return;
+          if(k==='font-family')v=v.replace(/system-ui/g,'"Segoe UI"');   /* ce que Chrome prend pour system-ui sous Windows ; Word ne connaît pas ce nom */
+          s.push(k+':'+pt(v));
+        });
+        /* Word dessine la bordure d'un paragraphe HORS du texte : le retrait = marge intérieure + bordure, comme Chrome */
+        if(tag!=='TD'&&tag!=='TH'&&tag!=='TABLE'){
+          var bl=num(cs.borderLeftWidth),br=num(cs.borderRightWidth);
+          if(bl)s.push('margin-left:'+pt((bl+num(cs.paddingLeft))+'px'));
+          if(br)s.push('margin-right:'+pt((br+num(cs.paddingRight))+'px'));
+        }
+        if(tag==='TABLE'){   /* pleine largeur, cellules jointes */
+          el.setAttribute('width','100%');el.setAttribute('cellspacing','0');el.setAttribute('border','1');
+          s.push('width:100%;border-collapse:collapse');
+          /* Word pose le texte des cellules sur la marge et la bordure au-dehors : le tableau est rentré
+             d'une marge de cellule, comme chez Chrome où la bordure est sur la marge */
+          var c0=el.querySelector('td,th');
+          if(c0){var c0s=w.getComputedStyle(c0);s.push('margin-left:'+pt((num(c0s.paddingLeft)+num(c0s.borderLeftWidth))+'px'));
+            el.setAttribute('width',String(Math.round(el.getBoundingClientRect().width)));   /* mesuré dans Word : la largeur entière, bordure droite sur la marge */
+            s[s.indexOf('width:100%;border-collapse:collapse')]='border-collapse:collapse';}
+        }
+        if(tag==='IMG'){el.setAttribute('width',String(Math.round(el.getBoundingClientRect().width)));el.setAttribute('height',String(Math.round(el.getBoundingClientRect().height)));}
+        /* Word met en majuscules sans l'accent : la majuscule accentuée est écrite dans le texte */
+        if(cs.textTransform==='uppercase')Array.prototype.forEach.call(el.childNodes,function(n){if(n.nodeType===3)n.nodeValue=n.nodeValue.toLocaleUpperCase('fr');});
+        var ancien=el.getAttribute('style');
+        el.setAttribute('style',s.join(';')+(ancien?';'+ancien:''));
+      });
+      /* le surlignage : Word ignore <mark> ; un span avec le fond et le surligneur de Word */
+      Array.prototype.forEach.call(d.body.querySelectorAll('mark'),function(m){
+        var sp=d.createElement('span');sp.setAttribute('style',m.getAttribute('style')||'');
+        while(m.firstChild)sp.appendChild(m.firstChild);m.parentNode.replaceChild(sp,m);
+      });
+      /* l'image : Word ne connaît ni <figure> ni <figcaption> ; l'image centrée dans son paragraphe, la légende en dessous */
+      Array.prototype.forEach.call(d.body.querySelectorAll('figure,figcaption'),function(f){
+        var n=d.createElement(f.tagName==='FIGURE'?'div':'p');
+        Array.prototype.forEach.call(f.attributes,function(a){n.setAttribute(a.name,a.value);});
+        while(f.firstChild)n.appendChild(f.firstChild);f.parentNode.replaceChild(n,f);
+      });
+      Array.prototype.forEach.call(d.body.querySelectorAll('img'),function(im){
+        var p=d.createElement('p');p.setAttribute('style','text-align:center;margin:0');
+        im.parentNode.insertBefore(p,im);p.appendChild(im);
+      });
+      /* le filet sous le titre : Word fond la bordure basse d'un paragraphe avec l'encadré qui le suit et la
+         perd (mesuré : « Mes définitions à apprendre ») ; un paragraphe vide d'1 pt les sépare */
+      Array.prototype.forEach.call(d.body.querySelectorAll('.f-entete'),function(e){
+        var ce=w.getComputedStyle(e),bb=ce.borderBottomWidth+' '+ce.borderBottomStyle+' '+ce.borderBottomColor,mb=ce.marginBottom;
+        e.setAttribute('style',e.getAttribute('style')+';border-bottom:none;margin-bottom:0');
+        var p=d.createElement('p');p.setAttribute('style',pt('margin:0 0 '+mb+' 0;border-top:'+bb)+';font-size:1pt;line-height:1pt');p.innerHTML='&nbsp;';
+        e.parentNode.insertBefore(p,e.nextSibling);
+      });
+      st.parentNode.removeChild(st);
+      out='<!DOCTYPE html>'+d.documentElement.outerHTML;
+    }catch(e){console.warn('[word] styles en ligne impossibles, HTML de classe envoyé tel quel',e);}
+    if(fr.parentNode)fr.parentNode.removeChild(fr);
+    cb(out);
+  };
+  fr.srcdoc=html;document.body.appendChild(fr);
+}
+function atWordZip(titre,html){
+  var xml='<?xml version="1.0" encoding="UTF-8" standalone="yes"?>';
+  var W='http://schemas.openxmlformats.org/';
+  var fichiers=[
+    ['[Content_Types].xml',xml+'<Types xmlns="'+W+'package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Default Extension="html" ContentType="text/html"/><Override PartName="/word/document.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.document.main+xml"/><Override PartName="/word/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.styles+xml"/></Types>'],
+    ['_rels/.rels',xml+'<Relationships xmlns="'+W+'package/2006/relationships"><Relationship Id="rId1" Type="'+W+'officeDocument/2006/relationships/officeDocument" Target="word/document.xml"/></Relationships>'],
+    ['word/_rels/document.xml.rels',xml+'<Relationships xmlns="'+W+'package/2006/relationships"><Relationship Id="rIdHtml" Type="'+W+'officeDocument/2006/relationships/aFChunk" Target="feuilles.html"/><Relationship Id="rIdStyles" Type="'+W+'officeDocument/2006/relationships/styles" Target="styles.xml"/></Relationships>'],
+    /* A4 ; marges = 8 mm de « @page » + la marge intérieure imprimée de .feuille (10 mm haut et bas, 12 mm côtés) */
+    ['word/document.xml',xml+'<w:document xmlns:w="'+W+'wordprocessingml/2006/main" xmlns:r="'+W+'officeDocument/2006/relationships"><w:body><w:altChunk r:id="rIdHtml"/><w:sectPr><w:pgSz w:w="11906" w:h="16838"/><w:pgMar w:top="1020" w:right="1134" w:bottom="1020" w:left="1134" w:header="0" w:footer="0" w:gutter="0"/></w:sectPr></w:body></w:document>'],
+    ['word/feuilles.html',html],
+    /* le style « Normal » de Word sans espace après ni interligne propres (Word en ajoute par défaut,
+       dans les cellules surtout) : seuls comptent les espacements de la charte, posés en ligne */
+    ['word/styles.xml',xml+'<w:styles xmlns:w="'+W+'wordprocessingml/2006/main"><w:docDefaults><w:pPrDefault><w:pPr><w:spacing w:after="0" w:line="240" w:lineRule="auto"/></w:pPr></w:pPrDefault></w:docDefaults><w:style w:type="paragraph" w:default="1" w:styleId="Normal"><w:name w:val="Normal"/><w:pPr><w:spacing w:after="0" w:line="240" w:lineRule="auto"/></w:pPr></w:style></w:styles>']
+  ];
+  var blob=new Blob([atZipStocke(fichiers)],{type:'application/vnd.openxmlformats-officedocument.wordprocessingml.document'});
+  var a=document.createElement('a');a.href=URL.createObjectURL(blob);
+  a.download=String(titre).replace(/[\\\/:*?"<>|]/g,'-')+'.docx';
+  document.body.appendChild(a);a.click();
+  setTimeout(function(){URL.revokeObjectURL(a.href);if(a.parentNode)a.parentNode.removeChild(a);},1000);
+}
+/* un zip sans compression (méthode 0), noms ASCII, contenu en UTF-8 */
+function atZipStocke(fichiers){
+  var T=atZipStocke.T;
+  if(!T){T=atZipStocke.T=[];for(var n=0;n<256;n++){var c=n;for(var k=0;k<8;k++)c=(c&1)?(0xEDB88320^(c>>>1)):(c>>>1);T[n]=c>>>0;}}
+  var enc=new TextEncoder(),morceaux=[],central=[],off=0;
+  function u16(v){return [v&255,(v>>>8)&255];}
+  function u32(v){return [v&255,(v>>>8)&255,(v>>>16)&255,(v>>>24)&255];}
+  fichiers.forEach(function(f){
+    var nom=enc.encode(f[0]),d=enc.encode(f[1]),crc=0xFFFFFFFF;
+    for(var i=0;i<d.length;i++)crc=T[(crc^d[i])&255]^(crc>>>8);
+    crc=(crc^0xFFFFFFFF)>>>0;
+    var commun=[].concat(u16(20),u16(0),u16(0),u16(0),u16(33),u32(crc),u32(d.length),u32(d.length),u16(nom.length),u16(0));
+    var loc=new Uint8Array([0x50,0x4b,0x03,0x04].concat(commun));
+    morceaux.push(loc,nom,d);
+    central.push(new Uint8Array([0x50,0x4b,0x01,0x02].concat(u16(20),commun,u16(0),u16(0),u16(0),u32(0),u32(off))),nom);
+    off+=loc.length+nom.length+d.length;
+  });
+  var tc=central.reduce(function(s,x){return s+x.length;},0);
+  var fin=new Uint8Array([0x50,0x4b,0x05,0x06].concat(u16(0),u16(0),u16(fichiers.length),u16(fichiers.length),u32(tc),u32(off),u16(0)));
+  return new Blob(morceaux.concat(central,[fin]));
 }
 function atRendreListe(){
   var z=document.getElementById('at-zone');if(!z)return;
@@ -11594,7 +11765,7 @@ function atRendreListe(){
     var _nsel=ids.filter(function(id){return AT_IMP_SEL[id];}).length;
     h+='<div class="at-imp-barre">'
       +'<label class="at-imp-lab"><input type="checkbox" id="at-imp-tout"'+(_nsel===ids.length&&ids.length?' checked':'')+' onchange="atImpToutCocher(this.checked)"> Tout cocher</label>'
-      +'<button class="at-btn at-btn-prim" id="at-imp-btn" onclick="atImprimerSelection()"'+(_nsel?'':' disabled')+'>\ud83d\udda8 Imprimer la s\u00e9lection ('+_nsel+')</button><div id=\"at-imp-note\" class=\"at-imp-note\" aria-live=\"polite\"></div>'
+      +'<button class="at-btn at-btn-prim" id="at-imp-btn" onclick="atImprimerSelection()"'+(_nsel?'':' disabled')+'>\ud83d\udda8 Imprimer la s\u00e9lection ('+_nsel+')</button><button class="at-btn" id="at-word-btn" onclick="atWordSelection()"'+(_nsel?'':' disabled')+'>\u2b07 Word</button><div id=\"at-imp-note\" class=\"at-imp-note\" aria-live=\"polite\"></div>'
       +'</div>';
   }
   if(m8TestOn())h+='<div class="at-bandeau-test">Mode test actif \u2014 compose, coche, imprime, recharge : rien ne part au hub. Les brouillons de test restent sur cet appareil et sont nettoy\u00e9s au retour en mode r\u00e9el.</div>';
