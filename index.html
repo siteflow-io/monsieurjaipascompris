@@ -3223,7 +3223,7 @@ function mjpcEcrireRest(url,options,cb){
    (les 3 gestes, le geste conservatoire par app, ce qui ne peut pas arriver).
    RESTAURER LA VERSION PRÉCÉDENTE : docs/MJPC6-restauration.md (convention BUG).
    ═══════════════════════════════════════════════════════════════════════════ */
-var APP_VERSION="9.14.0-72";
+var APP_VERSION="9.14.0-73";
 var APP_VERSION_DATE="2026-10-01";
 // ── 11. Coffre : dérivation, chiffrement, empreinte (v1.3.0) ──
 // (Le canon porte deux sections « 8 » — dette de numérotation connue, non corrigée
@@ -24735,14 +24735,20 @@ const DR_MINUT_BULLE = 'Le chrono : ouvre son réglage sous la diapo — la dur�
    entre sa montre et l'heure du hub : un PUT de `{".sv":"timestamp"}` à /site/horloge, que le hub remplace par son heure et renvoie (effacé après la mesure) ; l'écart est pris au milieu
    de l'aller-retour, le plus court de trois essais gardé (l'erreur : la moitié du trajet), remesuré après 5 minutes. La fin du chrono se pose alors à l'heure
    du hub (`hm`) : chaque appareil compte fin − (sa montre + son écart), à la même seconde partout, même quand les montres diffèrent. Le mode test (rien n'est
-   écrit pour la classe) et un appareil pas encore mesuré gardent leur montre (`hm` absent : comme avant). */
+   écrit pour la classe) et un appareil pas encore mesuré gardent leur montre (`hm` absent : comme avant).
+   C21 HORLOGE-1 (dette 69, 02/12) : un remesurage sur un wifi qui traîne (aller lent, retour rapide) posait un écart faux de la moitié de l'aller (sonde : 2 s pour
+   un aller de 4 s, 4 s pour 8 s). Un nouvel écart ne remplace l'ancien que si son trajet n'est pas plus long que celui de l'ancien d'une seconde de plus (l'erreur
+   possible grandit alors d'une demi-seconde au plus), ou si l'ancien est démenti par la mesure : l'heure du hub a été prise entre t0 et t1, l'écart vrai est donc entre
+   v − t1 et v − t0 ; un ancien hors de cet intervalle (à sa propre erreur, la moitié de son trajet, près) est faux — une montre remise à l'heure au réveil d'une veille —
+   et il est remplacé. Un ancien confirmé est gardé, et compte comme mesuré à cette heure (pas de remesure toutes les 20 s). */
 var DR_HH = { dec: null, rtt: Infinity, quand: 0, enCours: false, essai: 0 };
 function dr_hhVoir(){ if (DR_HH.enCours || (DR_HH.dec != null && Date.now() - DR_HH.quand < 300000) || (DR_HH.essai && Date.now() - DR_HH.essai < 20000)) return;
   try { if (typeof dr_sesTest === 'function' && dr_sesTest()) return; } catch (e) {} dr_hhEssai(3, { rtt: Infinity }); }
 function dr_hhEssai(n, tour){ if (typeof FIREBASE_BASE === 'undefined' || typeof fetch !== 'function') return; DR_HH.enCours = true; DR_HH.essai = Date.now(); const t0 = Date.now();
   const fin = () => { if (n > 1) { dr_hhEssai(n - 1, tour); return; } DR_HH.enCours = false; try { fetch(FIREBASE_BASE + '/site/horloge.json', { method: 'DELETE' }).catch(() => {}); } catch (e) {} };   /* la mesure ne laisse rien au hub */
   try { fetch(FIREBASE_BASE + '/site/horloge.json', { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: '{".sv":"timestamp"}' }).then(r => (r && r.ok) ? r.json() : null).then(v => { const t1 = Date.now(); v = +v;
-    if (isFinite(v) && v > 1e12 && t1 - t0 < tour.rtt) { tour.rtt = t1 - t0; DR_HH.dec = Math.round(v - (t0 + t1) / 2); DR_HH.rtt = t1 - t0; DR_HH.quand = t1; dr_hhConvertir(); } fin(); }, () => { DR_HH.enCours = false; }); } catch (e) { DR_HH.enCours = false; } }
+    if (isFinite(v) && v > 1e12 && t1 - t0 < tour.rtt) { tour.rtt = t1 - t0; const tol = DR_HH.rtt / 2 + 50;
+      if (DR_HH.dec == null || t1 - t0 <= DR_HH.rtt + 1000 || DR_HH.dec < v - t1 - tol || DR_HH.dec > v - t0 + tol) { DR_HH.dec = Math.round(v - (t0 + t1) / 2); DR_HH.rtt = t1 - t0; DR_HH.quand = t1; dr_hhConvertir(); } else DR_HH.quand = t1; } fin(); }, () => { DR_HH.enCours = false; }); } catch (e) { DR_HH.enCours = false; } }
 /* un chrono parti ICI avant la première mesure (sa fin à la montre d'ici) : la même fin, passée à l'heure du hub dès la mesure, et renvoyée aux autres */
 function dr_hhConvertir(){ const m = DR_CL.minut, a = DR_HH.aConvertir; DR_HH.aConvertir = null; if (!m || !a || m.etat !== 'court' || m.hm || m.fin !== a || DR_HH.dec == null) return; m.fin += DR_HH.dec; m.hm = true; try { dr_minuteurEnvoyer(); } catch (e) {} }
 function dr_hhMaintenant(){ return Date.now() + (DR_HH.dec || 0); }
