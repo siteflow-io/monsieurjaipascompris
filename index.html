@@ -3223,7 +3223,7 @@ function mjpcEcrireRest(url,options,cb){
    (les 3 gestes, le geste conservatoire par app, ce qui ne peut pas arriver).
    RESTAURER LA VERSION PRÉCÉDENTE : docs/MJPC6-restauration.md (convention BUG).
    ═══════════════════════════════════════════════════════════════════════════ */
-var APP_VERSION="9.14.0-76";
+var APP_VERSION="9.14.0-80";
 var APP_VERSION_DATE="2026-10-01";
 // ── 11. Coffre : dérivation, chiffrement, empreinte (v1.3.0) ──
 // (Le canon porte deux sections « 8 » — dette de numérotation connue, non corrigée
@@ -9733,6 +9733,16 @@ function chAfficherInventaire(){
   });
 }
 /* LES TROIS VOIES. Écriture PAR INDEX, jamais la liste entière, jamais push. */
+/* C21 DETTES-2 (dette 65, règle de Paul : « le titre d'activité en vert en haut ne change jamais au sein d'une activité ») : dans chaque séance du chapitre à injecter,
+   les diapos d'une même activité (même actId) portent-elles toutes le même titre (act) ? Sinon, une phrase par activité, à la garde d'atterrissage. Rien n'est bloqué ni corrigé. */
+function chTitresVertsAvert(o){ var L=[];
+  (Array.isArray(o&&o.seances)?o.seances:[]).forEach(function(se,si){
+    var E=(se&&se.deroule&&Array.isArray(se.deroule.ecrans))?se.deroule.ecrans:[], par={}, ordre=[];
+    E.forEach(function(e){ var a=e?String(e.actId==null?'':e.actId).trim():''; if(!a)return; var t=String(e.act==null?'':e.act).replace(/\s+/g,' ').trim();
+      if(!par[a]){ par[a]=[]; ordre.push(a); } if(par[a].indexOf(t)<0)par[a].push(t); });
+    ordre.forEach(function(a){ if(par[a].length>1)L.push('Attention : dans la séance '+(si+1)+', l’activité n’a pas un seul titre vert : '+par[a].map(function(t){ return '« '+atEsc(t)+' »'; }).join(', ')+'. Corrige-les avant d’injecter si ce n’est pas voulu.'); });
+  });
+  return L.length?'<br>'+L.join('<br>'):''; }
 function chInjecter(voie){
   var o=CH.json;if(!o)return;
   CH.voie=voie;
@@ -9770,6 +9780,7 @@ function chInjecter(voie){
         det=morceaux.join('<br>')+'<br>Seuls les \u00e9l\u00e9ments absents seront \u00e9crits.';
       }
     }
+    det+=chTitresVertsAvert(o);   /* C21 DETTES-2 (dette 65) : un titre vert qui change dans une activité se dit, sans bloquer ni corriger */
     atModaleChoix(lib+' ? <div class="ch-atterrissage">'+det+'</div>',
       [{lib:'Annuler',fn:function(){}},
        {lib:lib,prim:true,danger:(voie==='remplacer'),fn:function(){chInjecterConfirme(voie);}}]);
@@ -11207,7 +11218,8 @@ function atelierPageHTML(doc,listeCtx,options){
     +corps
     +(options.apercu?('<scr'+'ipt>try{'
       +(options.pulse?('var P='+JSON.stringify(String(options.pulse))+';var L=document.querySelectorAll(\'[data-c="\'+P+\'"]\');for(var i=0;i<L.length;i++)L[i].classList.add("at-pulse");if(L[0])L[0].scrollIntoView({block:"nearest"});'):'')
-      +'document.addEventListener("click",function(ev){var t=ev.target&&ev.target.closest?ev.target.closest("[data-c]"):null;if(!t)return;parent.postMessage({type:"at-va",comp:t.getAttribute("data-c")},"*");});'
+      /* FEUILLES-1 (dette 75) : le message porte aussi le RANG de la zone cliquée — même règle que le chapitre (ed2ClicPapier) : n-ième de .f-contenu [data-c=…] */
+      +'document.addEventListener("click",function(ev){var t=ev.target&&ev.target.closest?ev.target.closest("[data-c]"):null;if(!t)return;var c=t.getAttribute("data-c"),r=0;if(t.closest(".f-contenu")){var F=document.querySelectorAll(".f-contenu [data-c=\\""+c+"\\"]");for(var i=0;i<F.length;i++)if(F[i]===t){r=i;break;}}parent.postMessage({type:"at-va",comp:c,rang:r},"*");});'
       +'}catch(e){}<\/scr'+'ipt>'):'')
     +'</body></html>';
 }
@@ -11524,8 +11536,7 @@ function atImprimerSelection(){
    groupée et le téléchargement Word lisent la même liste, le même ordre, le
    même HTML par feuille (parts[i] = une feuille). null : rien de coché au hub. */
 function atLiasse(){
-  var ids=Object.keys(AT.liste).filter(function(k){return AT_IMP_SEL[k];})
-    .sort(function(a,b){return ((AT.liste[b].dates||{}).modifieLe||0)-((AT.liste[a].dates||{}).modifieLe||0);});
+  var ids=atOrdreFeuilles(AT.liste,Object.keys(AT.liste).filter(function(k){return AT_IMP_SEL[k];}));   /* dette 84 : l'ordre de « Mes feuilles » (avant : la date seule) */
   if(!ids.length){var _n=document.getElementById('at-imp-note');if(_n)_n.textContent='Les feuilles cochées n’existent plus au hub — la liste vient d’être rafraîchie.';atRendreListe();return null;}
   var unique=(ids.length===1);
   var titre=unique?String((AT.liste[ids[0]]||{}).titre||'Feuille')
@@ -12255,11 +12266,29 @@ function cqEnvoyer(f0,self,args,u,o,m){
   if(c===null)return f0.apply(self,args);   /* pas le hub : rien ne change */
   var lim=cqLimite(m,o), b=null; try{ b=cqBnDebut(c,m,o); }catch(x){}
   if(!lim&&!b)return f0.apply(self,args);
-  var T=null, o2=o;
-  if(lim&&typeof AbortController==='function'&&!(o&&o.signal)){ var ac=new AbortController(); o2={}; if(o)for(var k in o)o2[k]=o[k]; o2.signal=ac.signal; T=setTimeout(function(){ if(b)b.delai=1; ac.abort(); },lim); }
+  var T=null, o2=o, coupe=false;
+  if(lim&&typeof AbortController==='function'&&!(o&&o.signal)){ var ac=new AbortController(); o2={}; if(o)for(var k in o)o2[k]=o[k]; o2.signal=ac.signal; T=setTimeout(function(){ coupe=true; if(b)b.delai=1; ac.abort(); },lim); }
   var p=f0.call(self,u,o2);
+  /* C21 DETTES-2 (dette 63, décision 65) : une écriture coupée à sa limite est relue au hub (un GET du même chemin) avant d'être dite en panne. Arrivée : dite faite, sans renvoi
+     (une réponse 200 portant ce qui a été envoyé) ; pas arrivée, ou la relecture sans réponse : la panne comme avant (le rejet d'origine). */
+  if(T&&m!=='GET'&&m!=='HEAD'&&typeof u==='string')p=p.then(null,function(err){ if(!coupe)throw err;
+    return cqRelireArrivee(f0,self,u,o,m).then(function(la){ if(!la)throw err; console.warn('[CQ] '+m+' '+c+' : sans réponse en '+(lim/1000)+' s, relue au hub : arrivée (pas de renvoi)');
+      return new Response(m==='DELETE'?'null':((o&&typeof o.body==='string')?o.body:'null'),{status:200,headers:{'Content-Type':'application/json'}}); },function(){ throw err; }); });
   p.then(function(r){ clearTimeout(T); try{ cqBnFin(b,r?r.status:0,!!(r&&r.ok)); }catch(x){} },function(){ clearTimeout(T); try{ cqBnFin(b,0,false); }catch(x){} });
   return p;
+}
+/* dette 63 : la valeur envoyée est-elle au hub ? Comparées dans la forme du hub (les null et les nœuds vides n'y sont pas, une liste y est un objet à clés numériques).
+   PUT : le nœud entier ; PATCH : chaque clé envoyée (chemin « a/b » permis) ; DELETE : le nœud absent. Une valeur serveur (« .sv ») ne se compare pas : pas arrivée. */
+function cqCanon(x){ if(x===null||x===undefined)return undefined; if(typeof x!=='object')return x; var r={},n=0; Object.keys(x).sort().forEach(function(k){ var v=cqCanon(x[k]); if(v!==undefined){ r[k]=v; n++; } }); return n?r:undefined; }
+function cqRelireArrivee(f0,self,u,o,m){
+  var envoye; try{ envoye=(m==='DELETE')?null:JSON.parse((o&&o.body)||'null'); }catch(e){ return Promise.resolve(false); }
+  if(m!=='DELETE'&&/"\.sv"/.test((o&&o.body)||''))return Promise.resolve(false);
+  var url=u.replace(/([?&])print=silent(&|$)/,function(x,a,z){ return z?a:''; }).replace(/[?&]$/,'');
+  var ac=(typeof AbortController==='function')?new AbortController():null, T=ac?setTimeout(function(){ ac.abort(); },CQ_LIM.lire):null;
+  return f0.call(self,url,ac?{signal:ac.signal}:{}).then(function(r){ clearTimeout(T); if(!r.ok)return false; return r.json().then(function(lu){
+    var eq=function(a,b){ return JSON.stringify(cqCanon(a))===JSON.stringify(cqCanon(b)); };
+    if(m==='PATCH'){ if(!envoye||typeof envoye!=='object')return false; return Object.keys(envoye).every(function(k){ var v=lu; k.split('/').filter(Boolean).forEach(function(s){ v=(v&&typeof v==='object')?v[s]:undefined; }); return eq(v,envoye[k]); }); }
+    return eq(lu,m==='DELETE'?null:envoye); }); },function(){ clearTimeout(T); return false; });
 }
 /* ── la boîte noire ── */
 function cqHMS(t){ var d=new Date(t); return ('0'+d.getHours()).slice(-2)+':'+('0'+d.getMinutes()).slice(-2)+':'+('0'+d.getSeconds()).slice(-2); }
@@ -12313,8 +12342,33 @@ function cqFluxSuivre(es,u){ var c=chsChemin(String(u)); if(c===null)return; var
 function cqFluxDire(c,quoi){ var n=CQ_BN.flux.length; if(n===CQ_BN.fluxN&&!/coupé|perdu/.test(quoi))return; CQ_BN.fluxN=n; var cur=CQ_BN.cur; if(!cur||!cqBnTenu())return;
   cur.fluxMax=Math.max(cur.fluxMax||0,n); cqBnEv(cur,'flux '+quoi+' : « '+cqBnNom(c,cur.C)+' » · '+n+' flux ouvert'+(n>1?'s':'')); }
 /* garder : sur cet ordinateur (localStorage) ; au hub (`hub` : maintenant ; sinon une fois par minute), jamais en mode test, jamais pendant une coupure */
+/* C21 DETTES-2 (dette 77, décision 65) : le stockage local plein ne se tait plus. Une écriture refusée faute de place lève CQ_PLEIN : le témoin du pilote
+   (dr_sessionTemoinMaj, dr-tableau.js) le dit en orange ; un clic dessus (cqPlaceFaire) efface les seules traces de ce site que le code sait sans valeur,
+   puis réécrit ce qui avait été refusé. Les mots, à ce seul endroit (CQ_MOTS). */
+var CQ_MOTS={ plein:'● mémoire du navigateur pleine — clique pour faire de la place', place:function(n){ return 'Place faite : '+n+' anciennes traces effacées.'; } };
+var CQ_PLEIN=0, CQ_PLACE=null, CQ_REFUS={};
+function cqLocalRefus(k,v,e){ var plein=!!(e&&(e.name==='QuotaExceededError'||e.code===22||e.name==='NS_ERROR_DOM_QUOTA_REACHED'));
+  try{ console.warn('[CQ] stockage local : « '+k+' » non gardé'+(plein?' (plein)':''),e); }catch(x){}
+  if(plein){ CQ_REFUS[k]=v; if(!CQ_PLEIN)CQ_PLEIN=Date.now(); } }
+/* le jour d'une heure, lu dans sa clé (« …/heures/2026-09-15_13h00-… ») ; null : pas de jour, on n'y touche pas */
+function cqJourDeH(H){ var m=/^(\d{4}-\d{2}-\d{2})_/.exec(String(H||'').split('/').pop()); return m?m[1]:null; }
+/* ce qui s'efface : d'un jour avant aujourd'hui seulement, et jamais l'heure tenue — `mjpc_clos|<heure>` marqué fait (le hub a tout pris ; gardé 2 jours pour dire
+   « close sur cet ordinateur ») et `mjpc_bn|<heure>` dont le hub a reçu la boîte noire (hubMaj : sa copie est au hub, …/boite/<heure>, que la relecture lit aussi).
+   Une clôture pas faite, une boîte noire que le hub n'a jamais reçue, toute clé du jour : jamais. */
+function cqPlaceFaire(){ var d=new Date(), auj=d.getFullYear()+'-'+('0'+(d.getMonth()+1)).slice(-2)+'-'+('0'+d.getDate()).slice(-2), A=[];
+  try{ for(var i=0;i<localStorage.length;i++){ var k=localStorage.key(i), bn=!!k&&k.indexOf('mjpc_bn|')===0, cl=!!k&&k.indexOf('mjpc_clos|')===0; if(!bn&&!cl)continue;
+      var H=k.slice(bn?8:10), j=cqJourDeH(H); if(!j||j>=auj||(CQ_BN.cur&&CQ_BN.cur.H===H))continue;
+      var v=null; try{ v=JSON.parse(localStorage.getItem(k)); }catch(x){ continue; }
+      if(v&&v.v===1&&v.H===H&&(bn?!!v.hubMaj:!!v.fait))A.push(k); }
+    A.forEach(function(k){ localStorage.removeItem(k); }); }catch(e){ console.warn('[CQ] faire de la place',e); }
+  CQ_PLEIN=0; CQ_PLACE={ t:Date.now(), n:A.length }; var R=CQ_REFUS; CQ_REFUS={};
+  Object.keys(R).forEach(function(k){ try{ localStorage.setItem(k,R[k]); }catch(e){ cqLocalRefus(k,R[k],e); } });
+  try{ if(CQ_BN.cur)cqBnSauver(false); }catch(e){ console.warn('[CQ] boîte noire',e); }
+  try{ if(typeof dr_sessionTemoinMaj==='function')dr_sessionTemoinMaj(); }catch(e){}
+  return A.length; }
+document.addEventListener('click',function(ev){ if(CQ_PLEIN&&ev.target&&ev.target.closest&&ev.target.closest('#dr-session'))cqPlaceFaire(); });
 function cqBnSauver(hub){ var cur=CQ_BN.cur; if(!cur)return; cur.maj=Date.now(); CQ_BN.sale=false; CQ_BN.sauveT=Date.now();
-  try{ localStorage.setItem('mjpc_bn|'+cur.H,JSON.stringify(cur)); }catch(e){}
+  var _k='mjpc_bn|'+cur.H, _v=JSON.stringify(cur); try{ localStorage.setItem(_k,_v); delete CQ_REFUS[_k]; }catch(e){ cqLocalRefus(_k,_v,e); }
   var test=false; try{ test=typeof m8TestOn==='function'&&m8TestOn(); }catch(e){}
   var coupe=false; try{ coupe=typeof DR_HL==='object'&&DR_HL&&DR_HL.att&&DR_HL.att.size>0; }catch(e){}
   if(test||cur.hubRefus||!CHS.fetch0||typeof FIREBASE_BASE==='undefined'||(!hub&&(coupe||Date.now()-CQ_BN.hubT<60000)))return;
@@ -12380,7 +12434,7 @@ function cqHub(ch,m,v){ var f=CHS.fetch0||window.fetch; var ac=(typeof AbortCont
   var o={method:m||'GET'}; if(m&&m!=='GET'&&m!=='DELETE'){ o.headers={'Content-Type':'application/json'}; o.body=JSON.stringify(v); } if(ac)o.signal=ac.signal;
   return f.call(window,FIREBASE_BASE+ch+'.json'+(m&&m!=='GET'?'?print=silent':''),o).then(function(r){ clearTimeout(T); if(!r.ok)throw new Error('HTTP '+r.status); return (m&&m!=='GET')?true:r.json(); },function(e){ clearTimeout(T); throw e; }); }
 function cqClosLire(H){ try{ var v=JSON.parse(localStorage.getItem('mjpc_clos|'+H)||'null'); return (v&&v.v===1&&v.H===H)?v:null; }catch(e){ return null; } }
-function cqClosPoser(H,r){ try{ localStorage.setItem('mjpc_clos|'+H,JSON.stringify(r)); }catch(e){} }
+function cqClosPoser(H,r){ var k='mjpc_clos|'+H, v=JSON.stringify(r); try{ localStorage.setItem(k,v); delete CQ_REFUS[k]; }catch(e){ cqLocalRefus(k,v,e); } }   /* dette 77 : plus de refus muet */
 function cqClosTous(){ var L=[]; try{ for(var i=0;i<localStorage.length;i++){ var k=localStorage.key(i); if(k&&k.indexOf('mjpc_clos|')===0)L.push(k.slice(10)); } }catch(e){} return L; }
 /* ① à la clôture (dr_cloreFin) : garder ce qu'elle écrit */
 function cqClosGarder(H,C,p,jr,et,cours){ if(!H||!C||!p||cqClosTest())return;
@@ -13634,8 +13688,8 @@ function atSectionToggle(cle){
   AT.sectionsOuvertes[cle]=!AT.sectionsOuvertes[cle];
   atRendreEditeur();
 }
-/* Le clic dans l'aperçu mène à la section d'éditeur correspondante. */
-function atAllerComposante(comp){
+/* Le clic dans l'aperçu mène à la section d'éditeur correspondante. FEUILLES-1 (dette 75) : au champ du bon RANG (bloc répété), curseur posé. */
+function atAllerComposante(comp,rang){
   var cle=null;
   var c=ATELIER_COMPOSANTES[comp];
   if(c){
@@ -13646,13 +13700,53 @@ function atAllerComposante(comp){
   AT.sectionsOuvertes[cle]=true;
   atRendreEditeur();
   requestAnimationFrame(function(){
-    var el=document.querySelector('[data-case-id="'+comp+'"]');
+    var el=atChampDe(comp,rang);
     if(!el)return;
     el.scrollIntoView({block:'center',behavior:'smooth'});
     el.classList.remove('at-halo');void el.offsetWidth;
     el.classList.add('at-halo');
+    var ch=el.querySelector('.at-in:not([readonly])');   /* FEUILLES-1 (dette 75) : le curseur dans le champ */
+    if(ch)try{ch.focus({preventScroll:true});}catch(e){console.error('[atelier] le champ ne prend pas le curseur',e);}
   });
 }
+/* FEUILLES-1 (dette 75) — LA CLÉ D'UN CHAMP DE LA FEUILLE : { comp, rang }. Une seule paire, lue dans les deux sens.
+   comp = la case (data-case-id) ; rang = le n-ième bloc de cette case (blocs répétés), 0 sinon. Dans l'aperçu, la même règle que le
+   chapitre (ed2ZoneDe) : bloc répété → n-ième de .f-contenu [data-c=…] ; unique → la première zone de la composante. */
+function atChampZone(el){
+  var c=el&&el.closest?el.closest('[data-case-id]'):null;if(!c)return null;
+  var b=el.closest('.at-bloc'),rang=b?Array.prototype.indexOf.call(c.querySelectorAll('.at-bloc'),b):0;
+  return {comp:c.getAttribute('data-case-id'),rang:rang<0?0:rang};
+}
+function atChampDe(comp,rang){
+  var c=document.querySelector('#at-zone [data-case-id="'+comp+'"]');if(!c)return null;
+  var B=c.querySelectorAll('.at-bloc');
+  return (ATELIER_COMPOSANTES[comp]&&ATELIER_COMPOSANTES[comp].multiple&&B[rang||0])||c;
+}
+function atZoneDe(d,comp,rang){
+  if(!d)return null;
+  var c=ATELIER_COMPOSANTES[comp];
+  if(c&&c.multiple){var F=d.querySelectorAll('.f-contenu [data-c="'+comp+'"]');return F[rang||0]||null;}
+  return d.querySelector('[data-c="'+comp+'"]');
+}
+/* champ → aperçu : un clic ou un focus dans un champ fait venir sa zone dans l'aperçu et l'allume (la pulse d'aujourd'hui, elle seule) */
+function atApercuVers(comp,rang){
+  var fr=document.getElementById('at-apercu');if(!fr)return;
+  if(AT._apCharge){fr.addEventListener('load',function _v(){fr.removeEventListener('load',_v);if(!AT._apCharge)atApercuVers(comp,rang);});return;}   /* l'aperçu se recharge : après son chargement (et sa position rendue) */
+  var d=null;try{d=fr.contentDocument;}catch(e){console.error('[atelier] aperçu illisible',e);return;}
+  var z=atZoneDe(d,comp,rang);if(!z)return;
+  Array.prototype.forEach.call(d.querySelectorAll('.at-pulse'),function(x){x.classList.remove('at-pulse');});
+  void z.offsetWidth;z.classList.add('at-pulse');
+  /* défiler l'aperçu SEUL (scrollIntoView ferait aussi défiler la page de l'éditeur, sous la souris) : au plus près, comme la pulse de la frappe */
+  var w=fr.contentWindow,r=z.getBoundingClientRect(),H=w.innerHeight;
+  if(r.top<0||r.height>H)w.scrollTo(0,w.scrollY+r.top-14);else if(r.bottom>H)w.scrollTo(0,w.scrollY+r.bottom-H+14);
+}
+function atChampVersApercu(ev){
+  var t=ev&&ev.target;if(!AT.doc||!t||!t.closest||!t.closest('#at-zone .at-gauche'))return;
+  if(!/^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName))return;
+  var k=atChampZone(t);if(k)atApercuVers(k.comp,k.rang);
+}
+document.addEventListener('focusin',atChampVersApercu);
+document.addEventListener('click',atChampVersApercu);
 /* L'écouteur du message d'aperçu — STRICT : seul le type 'at-va' venant de
    l'iframe d'aperçu est entendu, tout le reste est ignoré ; aucun geste
    d'écriture ni d'état ne peut être déclenché par message — une navigation
@@ -13663,7 +13757,7 @@ function atMessageApercu(e){
   if(!AT.doc)return;
   var fr=document.getElementById('at-apercu');
   if(!fr||e.source!==fr.contentWindow)return;
-  atAllerComposante(e.data.comp);
+  atAllerComposante(e.data.comp,(typeof e.data.rang==='number'&&e.data.rang>=0)?Math.floor(e.data.rang):0);   /* FEUILLES-1 (dette 75) */
 }
 window.addEventListener('message',atMessageApercu);
 /* ⓘ des voies d'injection — la substance que les modales de chInjecter disent
@@ -16789,8 +16883,9 @@ function atRendreApercu(){
   if(!_scy&&AT._apScyMemo){_scy=AT._apScyMemo;}
   AT._apScyMemo=0;   /* la mémoire se consomme */
   var _garder=!opAp.pulse;
+  AT._apCharge=true;   /* FEUILLES-1 (dette 75) : atApercuVers attend la fin du chargement */
   fr.addEventListener('load',function _rsc(){
-    fr.removeEventListener('load',_rsc);
+    fr.removeEventListener('load',_rsc);AT._apCharge=false;
     if(_garder){try{fr.contentWindow.scrollTo(0,_scy);}catch(e){}}
   });
   var lot=atLotContextes();
@@ -18995,6 +19090,7 @@ html.ses-reprise-on .tprof-overlay,html.ses-reprise-on #atelier-ecran,html.ses-r
 .dr-cons .dr-cons-emo img { width: .52em; height: .52em; display: block; pointer-events: none; }
 .dr-cons .dr-cons-car { font: .44em/1 "Noto Color Emoji", "Segoe UI Emoji", "Apple Color Emoji", sans-serif; }
 .dr-cons .dr-cons-mot { font: 700 .1em/1.12 "EB Garamond", Georgia, serif; color: #e4b45c; text-align: center; overflow-wrap: anywhere; }
+.dr-cons.dr-cons-sans-mot .dr-cons-mot { display: none; }   /* C21 CONSIGNES-2 : le mot sous 9 px (dr_consMot) */
 .dr-cons-pp { position: fixed; z-index: 2147483000; cursor: move; touch-action: none; user-select: none; outline: 2px solid #8ab4ff; outline-offset: 3px; overflow: visible; }
 .dr-cons-pp.glisse { cursor: grabbing; }
 .dr-cons-pp .dr-pp-poi { position: absolute; width: 14px; height: 14px; border-radius: 50%; background: #fff; border: 2px solid #6b7cff; box-sizing: border-box; z-index: 2; }
@@ -23755,7 +23851,7 @@ function dr_cahierGarde(){ if (typeof S !== 'object' || !S || S.close) return; c
 /* « Y aller » : la classe passe sur la diapo du cahier, page ① (la préparation se referme, le tableau se dégèle) ; tout le cahier dévoilé */
 /* DA (SF3-06, Paul 19/11 : « il faut que je voie le texte complet que j'emporte par mon copier. Mais pas sur le pilotage sinon les élèves le voient ») : un tableau gelé
    reste gelé — toi seul vas au cahier. Le gel ne se lève que pour « Montrer le cahier à la classe » (depuis la préparation, `montrer`) et le décompte de la répétition. */
-function dr_cahierYAller(montrer){ const i = ordreHeure(S.heure).find(k => seance().ecrans[k].role === 'fin'); if (i == null) return; const voir = montrer === true || !!S.preparation; if (S.preparation) revenirAuCours(); S.finVue = 'travail';
+function dr_cahierYAller(montrer){ let i = ordreHeure(S.heure).find(k => seance().ecrans[k].role === 'fin'); if (i == null) i = dr_finAssurerH(S.heure); if (i == null) { console.warn('[CAHIER-H2] heure ' + S.heure + ' : aucune « Fin d’heure » à montrer'); return; } const voir = montrer === true || !!S.preparation; if (S.preparation) revenirAuCours(); S.finVue = 'travail';
   if (S.di !== i) { S._parGardeCahier = true; try { aller(i, true); } finally { S._parGardeCahier = false; } } if (S.gel && voir) degeler();
   const e = ecran(); if (e && e.role === 'fin') { const d = etatDiapo(); const n = elements(e).length; if (d.nDev < n) d.nDev = n; } if (!S.gel) journal('cahier-montre'); dr_tout(); ouvrirFin(true); }
 /* la colonne de droite du cahier de textes (remplace `sequenceHtml`) : la préparation, le T-5 / l'heure du cahier, ou la page ① / ② — `h` : le HTML d'`ouvrirFin`, dont on garde les morceaux recyclés */
@@ -25192,6 +25288,9 @@ function dr_consRendre(el, c){ const k = dr_consDe(c); if (!k) return false; con
     el.innerHTML = '<span class="dr-cons-emo">' + (g ? '<img alt="" draggable="false" src="' + DR_CONS_GIF + c + '.gif">' : '<span class="dr-cons-car">' + k.emoji + '</span>') + '</span><span class="dr-cons-mot"></span>';
     el.querySelector('.dr-cons-mot').textContent = k.mot; if (el.id === 'dr-cons-pp') dr_consPoignees(el); }
   return true; }
+/* C21 CONSIGNES-2 (décision 69) : sous 9 px, le mot se cache, le GIF seul reste — à chaque écran sa taille (le mot fait .1em de la pastille, dr.css : une pastille de moins de 90 px) */
+const DR_CONS_MOT_MIN = 9;
+function dr_consMot(el){ const mo = el.querySelector('.dr-cons-mot'); if (!mo) return; const petit = parseFloat(getComputedStyle(mo).fontSize) < DR_CONS_MOT_MIN; if (el.classList.contains('dr-cons-sans-mot') !== petit) el.classList.toggle('dr-cons-sans-mot', petit); }
 function dr_consRafraichir(){ try { if (DR_CL.cons) dr_consPP(); } catch (e) { console.warn('[consigne] pilote', e); } try { if (typeof dr_tabConsTic === 'function' && typeof DR_TAB === 'object' && DR_TAB && DR_TAB.cons) dr_tabConsTic(); } catch (e) { console.warn('[consigne] tableau', e); } }
 /* ce qui part au tableau : le code, la place et la taille */
 function dr_consEtat(vivant){ const m = DR_CL.cons; if (!m || !dr_consDe(m.c)) return null; const o = { c: m.c }; const g = !vivant && DR_CL.consGel;   /* pendant un glissé, la scène et l'état vivant gardent la place d'avant : elle ne part au hub qu'au lâcher (mesuré : 2 à 3 scènes par glissé, l'état vivant parti en route) ; la fenêtre locale la suit (vivant) */
@@ -25243,7 +25342,7 @@ function dr_consPP(){ const m = DR_CL.cons; let el = document.getElementById('dr
     document.body.appendChild(el); dr_consGlisser(el); }
   dr_consRendre(el, m.c);
   const s = DR_CL.consS * r.width; const set = (k, v) => { if (el.style[k] !== v) el.style[k] = v; };
-  set('display', 'flex'); set('left', (r.left + m.x * r.width).toFixed(1) + 'px'); set('top', (r.top + m.y * r.height).toFixed(1) + 'px'); set('width', s.toFixed(1) + 'px'); set('height', (s * DR_CONS_K).toFixed(1) + 'px'); set('fontSize', s.toFixed(1) + 'px'); }
+  set('display', 'flex'); set('left', (r.left + m.x * r.width).toFixed(1) + 'px'); set('top', (r.top + m.y * r.height).toFixed(1) + 'px'); set('width', s.toFixed(1) + 'px'); set('height', (s * DR_CONS_K).toFixed(1) + 'px'); set('fontSize', s.toFixed(1) + 'px'); dr_consMot(el); }
 function dr_consPoignees(el){ ['nw', 'ne', 'sw', 'se'].forEach(c => { const k = document.createElement('i'); k.className = 'dr-pp-poi dr-pp-' + c; k.dataset.c = c; k.title = 'Tire ce coin pour agrandir ou réduire la consigne : au tableau aussi, à la même taille'; el.appendChild(k); }); }
 /* glisser à la souris (le geste du chrono) : la place suit la main ici, part à la fenêtre du tableau toutes les 120 ms, et au tableau distant au lâcher */
 function dr_consGlisser(el){ let g = null, dernier = 0;
@@ -25251,7 +25350,7 @@ function dr_consGlisser(el){ let g = null, dernier = 0;
     const c = ev.target && ev.target.dataset ? ev.target.dataset.c : null; g = { c, x0: ev.clientX, y0: ev.clientY, px: p.x, py: p.y, ps: DR_CL.consS, w: r.width, h: r.height }; DR_CL.consGel = { x: p.x, y: p.y, s: DR_CL.consS }; try { el.setPointerCapture(ev.pointerId); } catch (e) { console.warn('[consigne] capture', e); } el.classList.add('glisse'); });
   el.addEventListener('pointermove', ev => { if (!g) return; const p = DR_CL.cons; if (!p) return; const dx = ev.clientX - g.x0, dy = ev.clientY - g.y0;
     if (g.c) { const sx = /e$/.test(g.c) ? 1 : -1, sy = /^s/.test(g.c) ? 1 : -1; const dw = Math.abs(dx) >= Math.abs(dy) / DR_CONS_K ? sx * dx : sy * dy / DR_CONS_K;   /* le coin opposé ne bouge pas ; la hauteur reste DR_CONS_K fois la largeur */
-      const s = Math.max(0.08, Math.min(0.5, g.ps + dw / g.w)); DR_CL.consS = s; p.x = sx > 0 ? g.px : g.px + g.ps - s; p.y = sy > 0 ? g.py : g.py + (g.ps - s) * DR_CONS_K * g.w / g.h; }
+      const s = Math.max(0.04, Math.min(0.5, g.ps + dw / g.w));   /* C21 CONSIGNES-2 (décision 69) : au plus petit, 4 % de la diapo (avant : 8 %) */ DR_CL.consS = s; p.x = sx > 0 ? g.px : g.px + g.ps - s; p.y = sy > 0 ? g.py : g.py + (g.ps - s) * DR_CONS_K * g.w / g.h; }
     else { p.x = g.px + dx / g.w; p.y = g.py + dy / g.h; } dr_consBorner(); dr_consPP();
     const t = Date.now(); if (t - dernier > 120) { dernier = t; try { if (typeof dr_tabPoste === 'function') dr_tabPoste({ consigne: dr_consEtat(true), t: Date.now() }); } catch (e) { console.warn('[consigne] fenêtre du tableau', e); } } });
   const fin = () => { if (!g) return; g = null; DR_CL.consGel = null; el.classList.remove('glisse'); dr_consEnvoyer(); };
@@ -25740,6 +25839,12 @@ function dr_suiteContinue(h){ const E = seance().ecrans; const i0 = J.findIndex(
   if (premiere >= 0) E.forEach((e, i) => { if (i <= premiere || !e || e.role === 'fin' || e.role === 'reactivation' || (typeof dr_masqueeCachee === 'function' && dr_masqueeCachee(e))) return; if ((+e.heure || 1) < h && !vu(e, i) && !decisionDe(e)) { e.heure = h; n++; } });
   n += dr_finPoserH(E, h);
   try { reindexer(); } catch (e) {} return n; }
+/* C21 CAHIER-H2 (Paul 04/12 08:55, 4 TURING heure 2) : l'heure h sans « Fin d'heure » dans son ordre (la copie relue sans elle, l'ordre figé à son lancement) — la fin
+   posée comme partout (`dr_finPoserH`, même eid fin-hN-s<clé>), ajoutée au bout de l'ordre figé de l'heure ; rend son rang dans l'ordre, sinon null */
+function dr_finAssurerH(h){ const E = seance().ecrans; dr_finPoserH(E, h); try { reindexer(); } catch (e) { console.warn('[CAHIER-H2] reindexer après la fin d\'heure posée :', e); }
+  const k = E.findIndex(e => e && e.role === 'fin' && +e.heure === +h); if (k < 0) return null;
+  if (S.ordres && Array.isArray(S.ordres[h]) && !S.ordres[h].includes(k)) { S.ordres[h].push(k); if (S.ordresEid && Array.isArray(S.ordresEid[h])) S.ordresEid[h].push(E[k].eid); }
+  return ordreHeure(h).includes(k) ? k : null; }
 /* la « Fin d'heure » de l'heure h posée par le site dans la copie de la classe, si elle n'y est pas (une seule écriture : la suite de la séance, la séance sans diapo) */
 function dr_finPoserH(E, h){ if (E.some(e => e && e.role === 'fin' && +e.heure === +h)) return 0; const sk = (dr_ctx() || {}).snum; const fin = { eid: 'fin-h' + h + '-s' + (sk != null ? sk : 'x'), act: 'Fin d\'heure', dur: 5, role: 'fin', comp: [], blocs: [], heure: h }; Object.defineProperty(fin, 'dr_pose', { value: true }); E.push(fin); return 1; }
 function dr_heureContinue(h){
@@ -25753,7 +25858,9 @@ function dr_heureContinue(h){
     /* §12.25 (6) : la lecture du rituel par le titre est tombée — la réactivation est construite par le site au lancement (`dr_reactInserer`), seule `role === 'reactivation'` compte */
     n += edtContinuer(E, h, vu, e => !!decisionDe(e));   /* C16 mandat AJ : la boucle partagée avec la case de l'EDT (`edtHeuresClasse`) */
     if (utile) n += dr_refaireHeures(E, h, utile);   /* banc.sh 13:56 (K6-K11) : la frontière par les durées laissait à l'heure 1 ce que la classe n'avait pas vu — l'heure 2 sautait les premières diapos */
-    if (n && typeof dr_normaliserTrame === 'function') dr_reactNormaliserCopie(E, (dr_ctx() || {}).snum);   /* la clé de la séance : l'eid « fin-hN-s<clé> » du socle, stable */ try { reindexer(); } catch (e) {} return n; } catch (e) { return 0; }
+    if (n && typeof dr_normaliserTrame === 'function') dr_reactNormaliserCopie(E, (dr_ctx() || {}).snum);   /* la clé de la séance : l'eid « fin-hN-s<clé> » du socle, stable */
+    if (!n) n += dr_finPoserH(E, h);   /* C21 CAHIER-H2 : rien ne bouge (l'heure d'avant a tout décidé « à l'heure suivante ») — l'heure h a quand même sa « Fin d'heure » (avant : aucune, le cahier de textes injoignable) */
+    try { reindexer(); } catch (e) {} return n; } catch (e) { return 0; }
 }
 /* la séance continue (CADRAGE-TEMPS §1) sur ma frontière par les durées : à partir de l'heure h, ce qui reste se repartage par les minutes
    utiles ; chaque « Cahier de textes » (rôle fin, eid stable du socle) est déplacé derrière la dernière diapo de son heure, jamais doublé. */
@@ -26681,8 +26788,8 @@ function dr_tabLire(chemin, cb){
    réponse, le flux tombé), jusqu'au prochain signe de vie. Et le tableau dit au hub ce qu'il a montré (`…/deroule_joue/<classe>/tableau_vu/<id de cet appareil>` = { ts, sceneTs }, accordé par
    Paul le 30/11 : à chaque scène montrée et au plus toutes les 10 s, rien d'une classe dedans) : le témoin « ● session » du pilote peut dire si le tableau distant suit. Les mots sont au pilote. */
 var DR_TAB_LIAISON = { n: 45000, lecture: 8000, trace: 10000 };   /* N (orange) · une lecture sans réponse vaut une coupure · la cadence de la trace au hub — « à confirmer » */
-function dr_tabVie(){ DR_TAB.vie = Date.now(); DR_TAB.coupe = false; dr_tabPointMaj(); }   /* un signe de vie DU CANAL DE LA SCÈNE : un événement du flux (put, patch, keep-alive) ou une lecture de la scène réussie */
-function dr_tabHubRepond(){ if (DR_TAB.coupe) { DR_TAB.coupe = false; dr_tabPointMaj(); } }   /* une lecture quelconque réussie : le hub répond — le point n'est plus rouge, mais il ne redevient vert que par la scène */
+function dr_tabVie(){ DR_TAB.vie = Date.now(); DR_TAB.coupe = false; DR_TAB.coupeFlux = false; dr_tabPointMaj(); }   /* un signe de vie DU CANAL DE LA SCÈNE : un événement du flux (put, patch, keep-alive) ou une lecture de la scène réussie */
+function dr_tabHubRepond(){ if (DR_TAB.coupe && !DR_TAB.coupeFlux) { DR_TAB.coupe = false; dr_tabPointMaj(); } }   /* une lecture quelconque réussie : le hub répond — le point n'est plus rouge, mais il ne redevient vert que par la scène */
 function dr_tabCoupe(pourquoi){ if (!DR_TAB.coupe) { DR_TAB.coupe = true; DR_TAB.coupeDepuis = Date.now(); console.warn('[tableau] coupé du hub : ' + pourquoi); } dr_tabPointMaj(); }
 /* la couleur du point : 'vert' | 'orange' | 'rouge' ('' pour la fenêtre locale, qui ne lit jamais le hub) */
 function dr_tabLiaison(){ if (!dr_estTableau() || dr_tabLocal()) return ''; if (DR_TAB.coupe) return 'rouge'; if (!DR_TAB.vie || Date.now() - DR_TAB.vie > DR_TAB_LIAISON.n) return 'orange'; return 'vert'; }
@@ -26836,8 +26943,8 @@ function dr_sceneAuto(vite){
   dr_minuterieBornee(DR_TAB, 'emT', 250, () => {   /* C17 BS : borné (page saturée : la scène ne partait jamais, mesuré CPU ×4) */
     if (!dr_tabPeutEcrire() || !S.mur) return;
     if (typeof DR_SES === 'object' && DR_SES && DR_SES.ici && typeof dr_sesJeTiens === 'function' && !dr_sesJeTiens()) return;   /* C16 (㉞) : au moment d'écrire, cet appareil n'a plus la main — sa scène, en retard, ne passe plus devant celle de l'appareil qui l'a (mesuré : 1 geste sur 20 manqué au tableau) */
-    const sc = dr_scene(S.mur); if (!sc) return;
-    { const cle = JSON.stringify(Object.assign({}, sc, { ts: 0, origine: '' })); if (cle === DR_TAB.emisCle) return; DR_TAB.emisCle = cle; }   /* C16 (㉞) : la même scène ne repart pas avec une heure plus récente (mesuré : elle passait devant le geste suivant d'un autre pilote, et le tableau le refusait) */
+    const avant = DR_TAB.dernierTs; const sc = dr_scene(S.mur); if (!sc) return;
+    { const cle = JSON.stringify(Object.assign({}, sc, { ts: 0, origine: '' })); if (cle === DR_TAB.emisCle) { DR_TAB.dernierTs = avant; return; } DR_TAB.emisCle = cle; }   /* C21 TEMOIN-2 : idem dr_sesScene — dernierTs n'avance que pour une scène écrite au hub */   /* C16 (㉞) : la même scène ne repart pas avec une heure plus récente (mesuré : elle passait devant le geste suivant d'un autre pilote, et le tableau le refusait) */
     if (dr_ttOn()) { dr_ecrire(dr_cheminC() + '/scene', dr_clesVersHub(sc), 'La scène du tableau (ce que voit la classe)', () => {}); return; }   /* §12.66 (1) : en mode test, ce dépôt reste au magasin du mode test ; le témoin « ● session » suit l'adresse du mode test (dr_ttEmettre) */
     clearTimeout(DR_TAB.ecrT); DR_TAB.ecrT = setTimeout(() => dr_sessionEtat(false), 5000);   /* sans accusé en 5 s : la session est coupée */
     try { if (typeof DR_SES === 'object' && DR_SES && DR_SES.ici && dr_sesJeTiens()) { DR_SES.forcer = true; dr_sesEnvoyer(); } } catch (e) {}   /* C16 (㉞) : l'état vivant redit l'heure de cette scène — le prochain pilote qui prendra la main écrira après elle (mesuré : sa scène, plus ancienne, était refusée) */
@@ -26918,7 +27025,10 @@ function dr_sessionTemoinMaj(){
   const s = document.getElementById('dr-session'); if (!s) return; if (typeof dr_hlTemoin === 'function' && dr_hlTemoin()) return;   /* CK (point 3) : une coupure pendant l'heure, ou le retour, se dit au témoin d'abord */
   const hh = t => new Date(t).toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' }); const ses = (typeof DR_SES === 'object' && DR_SES) ? DR_SES : null;
   let cls = 'dr-session', txt = '● session', bulle = 'Ce que voit la classe part bien vers le tableau distant (l’ordinateur de la classe) : il suit.';
-  if (DR_TAB.sesOk === false) { const h = hh(DR_TAB.perduDepuis || Date.now()); cls = 'dr-session dr-session-ko'; txt = '● session coupée depuis ' + h + ' — F5 ici';
+  /* C21 DETTES-2 (dette 77) : le stockage local plein, en orange ; un clic fait de la place (cqPlaceFaire, index.html) ; le compte de ce qui est parti, 8 s. Les mots : CQ_MOTS. */
+  if (typeof CQ_PLEIN !== 'undefined' && CQ_PLEIN) { cls = 'dr-session dr-session-attn'; txt = CQ_MOTS.plein; bulle = ''; }
+  else if (typeof CQ_PLACE !== 'undefined' && CQ_PLACE && Date.now() - CQ_PLACE.t < 8000) { cls = 'dr-session dr-session-repartis'; txt = CQ_MOTS.place(CQ_PLACE.n); bulle = ''; }
+  else if (DR_TAB.sesOk === false) { const h = hh(DR_TAB.perduDepuis || Date.now()); cls = 'dr-session dr-session-ko'; txt = '● session coupée depuis ' + h + ' — F5 ici';
     bulle = 'Depuis ' + h + ', le site n’arrive plus à envoyer (réseau coupé ?) : le tableau distant garde la dernière image reçue ; la fenêtre du tableau, sur cet ordinateur, continue de suivre. Recharge le pilotage (F5) ; si rouge encore, c’est le réseau.'; }
   else if (ses && ses.ici && typeof dr_sesJeTiens === 'function' && !dr_sesJeTiens()) { cls = 'dr-session dr-session-attn'; txt = '● l’autre appareil a la main — clique ici';
     bulle = 'Ce que voit la classe suit ' + (ses.mainTc ? 'la télécommande' : 'l’autre ordinateur') + '. Clique ici pour la reprendre. Un geste ici (dévoiler, changer de diapo, écrire une réponse…) te rend la main.'; }
@@ -27306,7 +27416,7 @@ function dr_tabFluxOuvrir(chemin){
   es.addEventListener('put', ev => recu(ev, false)); es.addEventListener('patch', ev => recu(ev, true));
   es.addEventListener('keep-alive', () => { if (DR_FLUX.es === es) dr_tabVie(); });   /* C21 TEMOIN-TABLEAU-1 : le signe de vie du hub (toutes les 30 s quand rien ne change) — la veille (dr_tabVeilleLiaison) remplace un flux muet depuis N s */
   ['cancel', 'auth_revoked'].forEach(t => es.addEventListener(t, () => dr_tabFluxTombe(chemin)));
-  es.onerror = () => { if (DR_FLUX.es === es) { dr_tabCoupe('le flux de la scène est tombé'); dr_tabFluxTombe(chemin); } };   /* C21 : la chute se dit au point (rouge) jusqu'au prochain signe de vie — la lecture de repli, 0,9 s plus tard */
+  es.onerror = () => { if (DR_FLUX.es === es) { dr_tabCoupe('le flux de la scène est tombé'); DR_TAB.coupeFlux = true; dr_tabFluxTombe(chemin); } };   /* C21 TEMOIN-2 : la chute du flux ne s'efface que par un signe de vie de la scène (dr_tabVie : la lecture de repli, 0,9 s), jamais par la réponse d'une autre lecture (le pointeur, chaque seconde, effaçait le rouge en quelques ms : jamais vu) */   /* C21 : la chute se dit au point (rouge) jusqu'au prochain signe de vie — la lecture de repli, 0,9 s plus tard */
   return true;
 }
 /* §12.71 : ce que le hub a retiré d'une scène (une liste vide) et que le rendu attend */
@@ -27381,7 +27491,7 @@ function dr_tabConsTic(){ const el = document.getElementById('dr-tab-cons'); if 
   { const k = (typeof DR_TAB_REDUC === 'object' && DR_TAB_REDUC.r < 1 && !dr_tabLocal()) ? DR_TAB_REDUC.r : 1; if (k !== 1) { const cx = innerWidth / 2, cy = innerHeight / 2; r = { left: cx + (r.left - cx) / k, top: cy + (r.top - cy) / k, width: r.width / k, height: r.height / k }; } }   /* comme le minuteur : les coordonnées du tableau réduit */
   const s0 = isFinite(m.s) ? +m.s : 0.18; const x = isFinite(m.x) ? +m.x : 1 - s0 - 0.0125, y = isFinite(m.y) ? +m.y : 1 - s0 * DR_CONS_K * r.width / r.height - 0.0125 * r.width / r.height;   /* sans place reçue : en bas à droite */
   const s = s0 * r.width; const set = (k, v) => { if (el.style[k] !== v) el.style[k] = v; };
-  set('left', (r.left + x * r.width).toFixed(1) + 'px'); set('top', (r.top + y * r.height).toFixed(1) + 'px'); set('width', s.toFixed(1) + 'px'); set('height', (s * DR_CONS_K).toFixed(1) + 'px'); set('fontSize', s.toFixed(1) + 'px'); set('display', 'flex'); }
+  set('left', (r.left + x * r.width).toFixed(1) + 'px'); set('top', (r.top + y * r.height).toFixed(1) + 'px'); set('width', s.toFixed(1) + 'px'); set('height', (s * DR_CONS_K).toFixed(1) + 'px'); set('fontSize', s.toFixed(1) + 'px'); set('display', 'flex'); if (typeof dr_consMot === 'function') dr_consMot(el); }
 window.addEventListener('resize', () => { try { if (DR_TAB.cons) dr_tabConsTic(); } catch (e) { console.warn('[consigne]', e); } });
 
 </script>
@@ -29024,8 +29134,8 @@ function dr_sesEnvoyerMaintenant(close, cede){
 /* la scène de l'heure, écrite tout de suite (ce que fait `dr_sceneAuto` après son minuteur, dr-tableau.js) : elle part avec l'état vivant, sans attendre que la page
    ait fini de se redessiner (mesuré au téléphone : le premier geste attendait 1,2 s derrière son premier dessin) */
 function dr_sesScene(){
-  try { dr_minuterieArret(DR_TAB, 'emT'); if (!dr_tabPeutEcrire() || !S.mur) return; const sc = dr_scene(S.mur); if (!sc) return;
-    { const cle = JSON.stringify(Object.assign({}, sc, { ts: 0, origine: '' })); if (cle === DR_TAB.emisCle) return; DR_TAB.emisCle = cle; }   /* la même scène ne repart pas (son heure, plus récente, passerait devant le geste d'un autre pilote) */
+  try { dr_minuterieArret(DR_TAB, 'emT'); if (!dr_tabPeutEcrire() || !S.mur) return; const avant = DR_TAB.dernierTs; const sc = dr_scene(S.mur); if (!sc) return;
+    { const cle = JSON.stringify(Object.assign({}, sc, { ts: 0, origine: '' })); if (cle === DR_TAB.emisCle) { DR_TAB.dernierTs = avant; return; } DR_TAB.emisCle = cle; }   /* C21 TEMOIN-2 : une scène qui ne repart pas ne fait pas avancer dernierTs (le témoin compare la trace du tableau à la dernière scène ENVOYÉE : un ts jamais écrit le faisait dire « rien reçu » 15 s plus tard) */   /* la même scène ne repart pas (son heure, plus récente, passerait devant le geste d'un autre pilote) */
     if (dr_ttOn()) { dr_ecrire(dr_cheminC() + '/scene', dr_clesVersHub(sc), 'La scène du tableau (ce que voit la classe)', () => {}); return; }
     clearTimeout(DR_TAB.ecrT); DR_TAB.ecrT = setTimeout(() => dr_sessionEtat(false), 5000);
     dr_ecrire(dr_cheminC() + '/scene', dr_clesVersHub(sc), 'La scène du tableau (ce que voit la classe)', () => { clearTimeout(DR_TAB.ecrT); dr_sessionEtat(true); }); } catch (e) {}
@@ -29247,6 +29357,15 @@ function dr_sesClosAilleurs(v){
 
 /* ─── suivre : dès que cette page pilote une session, elle écoute son état vivant ; elle se tait quand la session s'arrête ici ─── */
 function dr_sesSuivreFin(){ dr_sesTaire(DR_SES.ec); DR_SES.ec = null; dr_sesTaire(DR_SES.tabEc); DR_SES.tabEc = null; DR_SES.tabVu = null; DR_SES.tabVuSig = null; DR_SES.tabVuChg = 0; DR_SES.tabRetard = false; DR_SES.tabVuT0 = 0;   /* C21 TEMOIN-TABLEAU-1 : la trace du tableau n'est plus suivie, rien n'en reste pour l'heure suivante */ DR_SES.ici = null; DR_SES.socle = null; DR_SES.recuBase = false; DR_SES.hist = new Map(); DR_SES.connus = new Set(); DR_SES.etatAncien = 0; DR_SES.premierCle = null; DR_SES.dernier = null; DR_SES.recuCle = null; DR_SES.main = null; DR_SES.mainTc = false; DR_SES.mainTs = 0; DR_SES.prise = false; DR_SES.contenu = false; DR_SES.envoiTs = 0; DR_SES.priseRejoint = false; DR_SES.envoye = ''; DR_SES.attente = null; DR_SES.recu = 0; DR_SES.copieEnv = ''; }
+/* C21 DETTES-2 (dette 61, décision 65) : les traces du tableau distant des jours passés s'effacent. Le pilote, à la première lecture de `…/tableau_vu` dans une heure (son ouverture),
+   efface d'une seule écriture (PATCH à null) les traces dont l'heure (`ts`) est d'un jour antérieur à aujourd'hui ; jamais celles du jour. Rien d'ancien : rien d'écrit (une seconde ouverture le même jour n'écrit pas). */
+function dr_sesTabVuPurger(ici, v){
+  if (!ici || ici.test || ici.sorte !== 'heure' || !v || typeof v !== 'object') return;
+  const minuit = new Date(); minuit.setHours(0, 0, 0, 0); const vieux = {};
+  Object.keys(v).forEach(k => { const e = v[k]; if (e && typeof e === 'object' && typeof e.ts === 'number' && e.ts < minuit.getTime()) vieux[k] = null; });
+  if (!Object.keys(vieux).length) return;
+  mjpcEcrireRest(FIREBASE_BASE + ici.base + '/tableau_vu.json', { method: 'PATCH', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(vieux) }, issue => { if (!issue || issue.etat !== MJPC_ISSUE.ACCEPTEE) console.warn('[session] les traces anciennes du tableau ne sont pas effacées (' + ((issue && issue.etat) || '?') + ') : elles le seront à la prochaine ouverture'); });
+}
 function dr_sesVeiller(){
   const ici = dr_sesIci();
   if (!ici) { if (DR_SES.ici) dr_sesSuivreFin(); return; }
@@ -29258,7 +29377,7 @@ function dr_sesVeiller(){
      la page a déjà ses quatre flux pendant l'heure, cet abonnement attend dans la file et se lit au tour du gardien (LECT-1 : une cadence pour toute la file, ici 10 s) ; pas un flux de plus.
      Le témoin « ● session » (dr_sessionTemoinMaj, dr-tableau.js) compare ce qu'il dit à la dernière scène envoyée. Une trace qui change = un tableau vivant (sa propre horloge ne compte pas : jamais comparée à celle d'ici). */
   if (ici.sorte === 'heure' && !ici.test) { DR_SES.tabVuT0 = Date.now(); DR_SES.tabVuSig = null; DR_SES.tabVuChg = 0; DR_SES.tabRetard = false; DR_SES.tabVu = null;
-    DR_SES.tabEc = dr_sesEcouter(ici.base + '/tableau_vu', v => { const sig = JSON.stringify(v === undefined ? null : v); if (DR_SES.tabVuSig === null) DR_SES.tabVuSig = sig; else if (sig !== DR_SES.tabVuSig) { DR_SES.tabVuSig = sig; DR_SES.tabVuChg = Date.now(); } DR_SES.tabVu = v; }, 10000, 1); }
+    DR_SES.tabEc = dr_sesEcouter(ici.base + '/tableau_vu', v => { const sig = JSON.stringify(v === undefined ? null : v); if (DR_SES.tabVuSig === null) { DR_SES.tabVuSig = sig; dr_sesTabVuPurger(ici, v); } else if (sig !== DR_SES.tabVuSig) { DR_SES.tabVuSig = sig; DR_SES.tabVuChg = Date.now(); } DR_SES.tabVu = v; }, 10000, 1); }
   dr_sesEnvoyer();
 }
 if (!(typeof dr_estTableau === 'function' && dr_estTableau())) {
