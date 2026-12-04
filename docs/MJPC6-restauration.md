@@ -1737,3 +1737,8 @@ Les codes SITE-COURS-2a/2b/2c/2e ont servi une PREMIÈRE fois sous la conscience
 - `evaluation-qcm.html` AVANT la 8.2.7 : 8.2.6-micro, md5 `0fb36ca6e4c124990e8cd4f362cb44da`, blob `928f67881594`, copie au sas `SAUVEGARDES/evaluation-qcm-8.2.6-micro-0fb36ca6.html`. Promu : 8.2.7, md5 `6860ddf4…`, blob `bdcef63f3b19`, commit `869b3af`.
 - `index.html` AVANT la 9.14.0-72 : 9.14.0-71 de C21, md5 `f7924a59eac83616f4bb74a999e53d75`, commit `64a9d16` (la sauvegarde au sas `SAUVEGARDES/index-9.14.0-68-dac7a1bc.html` est la 68, pas la 71 : revenir à la 71 = `git show 64a9d16:index.html`). Promu : 9.14.0-72, md5 `453971a2…`, blob `160bda44a72f`, commit `c07296a`.
 - Revenir : recopier le fichier d'avant, pousser, vérifier le md5 en ligne. Les mots du cours restent dans la base (`taxonomie/termes`) : la 8.2.6-micro et la 71 les ignorent.
+
+### POINT DE RETOUR — `ardoise.html` AVANT la 1.3 (04/12/2026)
+- Avant : 1.2, md5 `aa1697aa99bf11ae14531b0c6e6a047e`, blob `ecf91b4dd2f4`, commit `1d87d74`. Promu : 1.3, md5 `93cbd369ea948f022362a7f9476cbea6`, blob `45877856ff71`.
+- **Ce que revenir ferait** : le trait au doigt redeviendrait plus lent sur les tablettes anciennes. Les ardoises gardées dans les tablettes se relisent pareil (même forme). Rien dans la base.
+- Revenir : `git show 1d87d74:ardoise.html > ardoise.html`, pousser, vérifier le md5 en ligne `aa1697aa`.
