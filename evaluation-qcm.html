@@ -3983,7 +3983,7 @@ if(typeof window!=="undefined"&&window.addEventListener){
    etat « en_cours » / « terminee », evalSnapshot) sont lus tels quels, et tenus à jour à chaque passage. */
 
 /* La version de l'app (8.1.0-b) : la carte « ℹ️ Version » des Réglages l'affiche (c3-evals.js, etape2.js) ; la console du navigateur la lit aussi (QCM_VERSION). */
-var QCM_VERSION = "8.2.10";
+var QCM_VERSION = "8.2.11";
 
 /* ── La base : la configuration de la 7.7.1, telle quelle ── */
 var FIREBASE_CONFIG = {apiKey:"AIzaSyD2ZcVITz80UTUZWiWmTg13PGLyPNMV6MY",authDomain:"mjpc-hub.firebaseapp.com",databaseURL:"https://mjpc-hub-default-rtdb.europe-west1.firebasedatabase.app",projectId:"mjpc-hub",storageBucket:"mjpc-hub.firebasestorage.app",messagingSenderId:"1037162673483",appId:"1:1037162673483:web:19b61a10dd7a1c21d9a4ce"};
@@ -5425,6 +5425,9 @@ var ACT = (function(){
   // une question : la réflexion, puis les deux tours (le moteur passe de l'un à l'autre au bout du temps)
   A.lancerQuestion = function(qi){
     var id = sid(); if(!id) return Promise.resolve(); var s = SCN.sess(), ev = SCN.ev();
+    /* (8.2.11, QCM-S17) la garde à la source : une séance sur papier ne pose aucune question sur les tablettes, par aucune voie (la règle des écrans,
+       papierH, c3-pilot.js). Le refus n'écrit rien dans la base. */
+    if(typeof papierH === "function" && papierH()){ console.error("QCM : lancement refusé (séance sur papier) : aucune question ne se pose sur les tablettes"); return Promise.resolve(); }
     if(qi == null){ var ec = SCN.ecartees(), lanc = SCN.lancees(); qi = 0; while(qi < ev.questions.length && (ec.indexOf(qi) >= 0 || lanc[qi])) qi++; }
     if(!ev || qi >= ev.questions.length) return Promise.resolve();
     var avant = Object.keys(s.premier || {}).length, premier = avant % 2 === 0 ? "g" : "d", plus = {};
@@ -12748,14 +12751,16 @@ function Pilot(s){
       : aCorr.length
       ? h("button", Object.assign({key:1, className:"btn btn-or"}, geste("c-estim", "lancerEstimation")), "📊 Lancer l'autoévaluation")
       : h("button", Object.assign({key:1, className:"btn btn-rouge", title:"Toutes les questions de la séance sont posées et corrigées : il n'y a plus rien à lancer. Termine la séance, après une confirmation ; une question écartée revient d'abord par « ↩️ Remettre », dans « 📋 Toutes les questions »."}, fen("c-terminer", "terminer")), "🛑 Terminer la séance")];
-  else if(s.phase === "idle") actions = [h("button", Object.assign({key:1, className:"btn btn-primary"}, geste("c-q1-reflexion", "lancerQuestion", q0)), "▶️ Lancer Q" + (q0 + 1))];
+  /* (8.2.11, QCM-S17) une séance sur papier ne pose aucune question sur les tablettes : pas de « ▶️ Lancer Q… », par la même règle que le téléphone (papierH).
+     Le cas joué : la séance sur papier mise en pause pendant sa correction, reprise, remise en pause avant « ▶️ Reprendre », puis reprise encore */
+  else if(s.phase === "idle") actions = papierH() ? [] : [h("button", Object.assign({key:1, className:"btn btn-primary"}, geste("c-q1-reflexion", "lancerQuestion", q0)), "▶️ Lancer Q" + (q0 + 1))];
   else if(s.phase === "reflexion") actions = [h("button", Object.assign({key:1, className:"btn btn-vert"}, geste("c-q1-tour1", "autoriserReponse")), "✋ Autoriser la réponse"), h(BoutonPauseH, {key:2}), h(BoutonRelancerH, {key:3})];
   else if(s.phase === "reponse") actions = [s.tour === 1 ? h("button", Object.assign({key:1, className:"btn btn-vert"}, geste("c-q1-tour2", "tourSuivant")), "⏭️ Tour suivant") : h("button", Object.assign({key:1, className:"btn btn-or"}, geste(s.qi === 2 ? "c-q3-close" : s.qi === 1 ? "c-q2-close" : "c-q1-close", "cloreQuestion")), "🔒 Clore la question"), h(BoutonPauseH, {key:2}), h(BoutonRelancerH, {key:3})];
   else {
     var nr = nonRepondus();
     var rouvrir = nr ? h("button", Object.assign({key:2, className:"btn btn-ghost"}, fen("c-rouvrir-tous", "rouvrirTous", s.qi)), "🔓 Rouvrir pour tous")
                      : h("button", {key:2, className:"btn btn-ghost", disabled:true, title:"Tous les présents ont répondu à cette question : il n'y a personne à rouvrir. Une réponse donnée est définitive."}, "🔓 Rouvrir pour tous");
-    actions = !derniere ? [h("button", Object.assign({key:1, className:"btn btn-primary"}, geste(vaLancer, "lancerQuestion", suivante)), "▶️ Lancer Q" + (suivante + 1)), rouvrir]   // (relecteur n°64) après l'écart de Q3, la suite compte sans elle
+    actions = !derniere ? [papierH() ? null : h("button", Object.assign({key:1, className:"btn btn-primary"}, geste(vaLancer, "lancerQuestion", suivante)), "▶️ Lancer Q" + (suivante + 1)), rouvrir]   // (relecteur n°64) après l'écart de Q3, la suite compte sans elle
                         : [corrEnCours ? reprendreCorr : h("button", Object.assign({key:1, className:"btn btn-or"}, geste("c-estim", "lancerEstimation")), "📊 Lancer l'autoévaluation"), rouvrir];
   }
   // (8.0.10) « 🔓 Ouvrir aux élèves » vient en premier ; le geste d'après (« ▶️ Lancer Q1 », « ▶️ Reprendre »…) reste là, au second plan : le lancer ouvre aussi
@@ -16683,7 +16688,9 @@ function TelClose(){
     qi != null && h("div", {key:"q"}, TelQ(qi)),
     suiv != null && h("div", {key:"s", className:"tel-suiv"}, h("span", {style:{fontWeight:900, color:"var(--violet)"}}, "Suiv. Q" + (suiv + 1) + " : "), h("span", {className:"tel-suiv-e"}, EV.questions[suiv].enonce)),
     h("div", {key:"a", className:"tel-actions"},
-      suiv != null ? h("button", Object.assign({className:"tel-btn tb-primary tb-large"}, enDirect() ? geste(null, "lancerQuestion", suiv) : {"data-va":vaSuiv, "data-moment":momentDefaut(vaSuiv), "data-appareil":"tablette"}), "🚀 Lancer Q" + (suiv + 1))
+      /* (8.2.11, QCM-S17) une séance sur papier ne pose aucune question sur les tablettes : pas de « 🚀 Lancer Q… ». La même règle que la console et la
+         tablette, papierH() (c3-pilot.js) ; la console, elle, a son écran à part pendant la phase « papier » (c-papier-seance), sans ce bouton */
+      suiv != null ? papierH() ? null : h("button", Object.assign({className:"tel-btn tb-primary tb-large"}, enDirect() ? geste(null, "lancerQuestion", suiv) : {"data-va":vaSuiv, "data-moment":momentDefaut(vaSuiv), "data-appareil":"tablette"}), "🚀 Lancer Q" + (suiv + 1))
         : qi != null ? h("button", Object.assign({className:"tel-btn tb-or tb-large"}, geste("c-estim", "lancerEstimation")), "📊 Lancer l'autoévaluation") : null,
       qi == null ? null : sans.length ? h(TelGeste, {lib:"🔓 Rouvrir Q" + (qi + 1), cls:"tb-ghost tb-small", titre:"Rouvre la question " + (qi + 1) + " pour ceux qui n'ont pas répondu, après une confirmation. Une seule fois.",
           question:"🔓 Rouvrir la question " + (qi + 1) + " pour tous ?", corps:"Seuls ceux qui n'ont pas répondu la retrouvent, une seule fois : ici, " + sans.map(nomDe).join(", ") + ".", oui:"🔓 Rouvrir pour ceux qui n'ont pas répondu",
@@ -19261,7 +19268,7 @@ function declarationQCM(T){
   var types = {}; idsTypes(T).forEach(function(id){ types[id] = typePourDeclaration(T[id]); });
   var aides = {}; PAP_AIDES.forEach(function(a){ aides[a[0]] = a[1]; }); PAP_JAMAIS.forEach(function(a){ aides[a[0]] = a[1]; });
   return {
-    version:"8.2.10",
+    version:"8.2.11",
     deroule:["Tout se passe sur la tablette, deux élèves par tablette, chacun son tour ; la note est celle des clics.",
       "La réflexion : l'élève voit l'énoncé seul, sans rien écrire.",
       "Les étapes se dévoilent une par une sous l'énoncé, qui reste affiché en entier (le progressif immersif) ; chacune a son chrono, réglé dans le type. Une étape apparaît quand la précédente est validée, ou que son chrono est fini (elle compte alors « pas de réponse ») ; le temps gagné passe à l'étape suivante ; le tour de l'élève dure la somme des chronos de ses étapes. Les étapes faites se replient en une ligne grise ; rien n'annonce les étapes à venir.",
