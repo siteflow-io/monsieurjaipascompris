@@ -1742,3 +1742,6 @@ Les codes SITE-COURS-2a/2b/2c/2e ont servi une PREMIÈRE fois sous la conscience
 - Avant : 1.2, md5 `aa1697aa99bf11ae14531b0c6e6a047e`, blob `ecf91b4dd2f4`, commit `1d87d74`. Promu : 1.3, md5 `93cbd369ea948f022362a7f9476cbea6`, blob `45877856ff71`.
 - **Ce que revenir ferait** : le trait au doigt redeviendrait plus lent sur les tablettes anciennes. Les ardoises gardées dans les tablettes se relisent pareil (même forme). Rien dans la base.
 - Revenir : `git show 1d87d74:ardoise.html > ardoise.html`, pousser, vérifier le md5 en ligne `aa1697aa`.
+
+### POINT DE RETOUR — `evaluation-qcm.html` AVANT la 8.2.8 (05/12/2026, C17-QCM)
+- Avant : 8.2.7, md5 `6860ddf459db8d39e113cc0c57ece614`, blob `bdcef63f3b19`, copie au sas `SAUVEGARDES/evaluation-qcm-8.2.7-6860ddf4.html`. Promu : 8.2.8, md5 `8cf17aab…`, blob `369ceb3e6506`, commit `ce80ab1`.
