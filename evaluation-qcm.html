@@ -3984,7 +3984,7 @@ if(typeof window!=="undefined"&&window.addEventListener){
    etat « en_cours » / « terminee », evalSnapshot) sont lus tels quels, et tenus à jour à chaque passage. */
 
 /* La version de l'app (8.1.0-b) : la carte « ℹ️ Version » des Réglages l'affiche (c3-evals.js, etape2.js) ; la console du navigateur la lit aussi (QCM_VERSION). */
-var QCM_VERSION = "8.2.7";
+var QCM_VERSION = "8.2.8";
 
 /* ── La base : la configuration de la 7.7.1, telle quelle ── */
 var FIREBASE_CONFIG = {apiKey:"AIzaSyD2ZcVITz80UTUZWiWmTg13PGLyPNMV6MY",authDomain:"mjpc-hub.firebaseapp.com",databaseURL:"https://mjpc-hub-default-rtdb.europe-west1.firebasedatabase.app",projectId:"mjpc-hub",storageBucket:"mjpc-hub.firebasestorage.app",messagingSenderId:"1037162673483",appId:"1:1037162673483:web:19b61a10dd7a1c21d9a4ce"};
@@ -18908,7 +18908,15 @@ function cleMotsNF(mots){ var g = mots.filter(function(m){ return PETITS_NF.inde
 function cleNF(t){ t = String(t == null ? "" : t); var c = CLES_NF.v[t]; if(c) return c; if(CLES_NF.n > 4000){ CLES_NF.n = 0; CLES_NF.v = {}; } CLES_NF.n++; return (CLES_NF.v[t] = cleMotsNF(motsBrutsNF(t))); }
 // deux réponses que la comparaison confond (la liste sans doublon ; le vérificateur du collage) ; le nombre de mots d'une réponse, petits mots non comptés
 function memeNF(a, b){ return cleNF(a).cle === cleNF(b).cle; }
-function nbMotsNF(t){ return cleNF(t).mots; }
+/* (8.2.8) le nombre de mots d'une réponse : un compte à part, lu seulement par le vérificateur du collage. Un mot à traits d'union compte pour un seul mot
+   (« plus-que-parfait » : 1 ; « plus-que-parfait du subjonctif » : 2) : deux mots qui ne sont séparés que par un trait d'union font un seul mot. La comparaison
+   (cleNF : cle, d, f) et la recherche (chercherNF) ne changent pas : « plus que parf » trouve toujours « plus-que-parfait ». Les petits mots ne comptent pas. */
+function nbMotsNF(t){ t = String(t == null ? "" : t); var mots = motsBrutsNF(t), n = 0;
+  for(var i = 0; i < mots.length; i++){ var m = mots[i], compose = false;
+    if(i > 0 && /^[-\u2010\u2011]$/.test(t.slice(mots[i - 1].f[mots[i - 1].f.length - 1], m.debut))) continue;   // la suite d'un mot à traits d'union : déjà comptée
+    if(i + 1 < mots.length && /^[-\u2010\u2011]$/.test(t.slice(m.f[m.f.length - 1], mots[i + 1].debut))) compose = true;
+    if(compose || PETITS_NF.indexOf(m.c) < 0) n++; }
+  return n; }
 /* une faute de frappe : a (ce qui est écrit) est, à une lettre près (fausse, en trop, en moins, deux inversées), le début de b. Rend la longueur du début de b
    reconnu, 0 sinon (le début exact n'est pas une faute : 0). Une lettre fausse ou en trop qui est la DERNIÈRE écrite n'est pardonnée que si l'écrit couvre toute
    la réponse (« lequek » pour « lequel ») : sinon chaque nouvelle lettre serait pardonnée d'avance et la liste ne se resserrerait plus à chaque lettre
@@ -19094,7 +19102,7 @@ function verifierQuestionNF(q, i, Tev, permises, compValide){
    ev : {questions, types} (le JSON collé, ou l'évaluation telle que l'éditeur la tient). ══ */
 var CITATION_VALIDEE_NF = "Pour chaque étape déclarée citation : avant d'écrire le JSON, montre-moi la phrase de l'énoncé, la bonne réponse et les autres morceaux que tu proposes, et attends ma réponse. Ne produis jamais le JSON tant que je n'ai pas répondu sur les morceaux de chaque citation.";
 var RELIRE_AVANT_JSON_NF = "Avant d'écrire le JSON : relis tout ce que tu as préparé et confronte-le, règle par règle, à ce prompt et à mon cours. Puis donne-moi ton avis, en clair et en peu de lignes : ce que tu as produit correspond-il à mon cours et à mes demandes ? Dis ce qui te paraît fragile, et ce que tu proposes. Attends ma réponse. N'écris le JSON qu'ensuite.";
-var TERME_MOTS_NF = 3, LISTE_PROPRE_NF = 8, LISTE_LONGUE_NF = 60, ENCHAINEMENT_NF = [2, 5];
+var TERME_MOTS_NF = 5, LISTE_PROPRE_NF = 8, LISTE_LONGUE_NF = 60, ENCHAINEMENT_NF = [2, 5];
 // les mots d'un texte tels que la comparaison les lit, un par un, petits mots retirés (pluriel non compté)
 function motsClesNF(t){ return motsBrutsNF(t).filter(function(m){ return PETITS_NF.indexOf(m.c) < 0; }).map(function(m){ return cleNF(m.c).cle; }); }
 // a (une suite de mots) se retrouve, à la suite, dans b
@@ -19113,7 +19121,7 @@ function refusEtapeNF(q, x, r){ var o = [];
   if(!x.citation){
     if(bonnes.some(function(b){ return nbMotsNF(b) > TERME_MOTS_NF; })) o.push(r + "la bonne réponse est une phrase. Découpe-la en étapes d'un terme chacune, ou demande un terme.");
     var longs = propres.filter(function(t){ return nbMotsNF(t) > TERME_MOTS_NF && !bonnes.some(function(b){ return normT(b) === normT(t); }); });
-    if(longs.length) o.push(r + (longs.length > 1 ? longs.length + " réponses de la liste sont des phrases (" : "1 réponse de la liste est une phrase (") + citeNF(longs, 3) + "). Une réponse de la liste est un terme, comme la bonne réponse : trois mots au plus.");
+    if(longs.length) o.push(r + (longs.length > 1 ? longs.length + " réponses de la liste sont des phrases (" : "1 réponse de la liste est une phrase (") + citeNF(longs, 3) + "). Une réponse de la liste est un terme, comme la bonne réponse : " + TERME_MOTS_NF + " mots au plus.");
   }
   // le clavier de l'élève : les 26 lettres et les chiffres (les accents ne comptent pas : « é », « ñ » s'écrivent sans eux)
   propres.forEach(function(t){ var c = cleNF(t).cle.slice(0, OUVRE_NF), mauvais = c.split("").filter(function(ch){ return !/^[a-z0-9]$/.test(ch); });
@@ -19324,7 +19332,7 @@ function declarationQCM(T){
   var types = {}; idsTypes(T).forEach(function(id){ types[id] = typePourDeclaration(T[id]); });
   var aides = {}; PAP_AIDES.forEach(function(a){ aides[a[0]] = a[1]; }); PAP_JAMAIS.forEach(function(a){ aides[a[0]] = a[1]; });
   return {
-    version:"8.2.7",
+    version:"8.2.8",
     deroule:["Tout se passe sur la tablette, deux élèves par tablette, chacun son tour ; la note est celle des clics.",
       "La réflexion : l'élève voit l'énoncé seul, sans rien écrire.",
       "Les étapes se dévoilent une par une sous l'énoncé, qui reste affiché en entier (le progressif immersif) ; chacune a son chrono, réglé dans le type. Une étape apparaît quand la précédente est validée, ou que son chrono est fini (elle compte alors « pas de réponse ») ; le temps gagné passe à l'étape suivante ; le tour de l'élève dure la somme des chronos de ses étapes. Les étapes faites se replient en une ligne grise ; rien n'annonce les étapes à venir.",
@@ -19332,7 +19340,7 @@ function declarationQCM(T){
     formes:FORMES.reduce(function(o, f){ o[f[0]] = f[2]; return o; }, {}),
     menuLong:{ouverture:"La liste s'ouvre à la 4e lettre, ou dès que ce que l'élève a écrit est un terme entier de la liste (une réponse de 3 lettres comme « COD »).", liste:"La liste cachée est immense : les vrais termes et les faux termes y sont mêlés ; elle se resserre à chaque lettre, et l'élève y clique sa réponse.", clavier:"L'élève écrit lentement, avec le clavier de l'app, à l'écran : des lettres et des chiffres, pas de signes.", lettresMin:LETTRES_MIN, hasard:"Au hasard, environ 1 chance sur 20.",
       // (8.2.6, lot 2) le menu long par termes : ce que l'instance doit savoir, et ce que le collage refuse
-      terme:"Une réponse est un terme de la leçon : " + TERME_MOTS_NF + " mots au plus, sans compter les petits mots (le, la, les, l', un, une, des, du, de, d'). Les fausses réponses de la liste suivent la même règle.",
+      terme:"Une réponse est un terme de la leçon : " + TERME_MOTS_NF + " mots au plus, sans compter les petits mots (le, la, les, l', un, une, des, du, de, d'). Un mot à traits d'union (plus-que-parfait) compte pour un. Les fausses réponses de la liste suivent la même règle.",
       citation:"Une citation (la réponse est un groupe de mots de la phrase de l'énoncé) se déclare sur l'étape : « citation » vaut true. Ses fausses réponses sont d'autres morceaux de la même phrase.",   // (8.2.7, QCM-S14) plus de « six mots au plus », ni de « mot pour mot dans l'énoncé » : l'application ne les refuse plus
       comparaison:"L'élève n'écrit que le début de sa réponse. Seuls les lettres et les chiffres comptent : ni l'article, ni le pluriel, ni les accents, ni les majuscules, ni les signes. Deux réponses qui ne diffèrent que par eux sont la même réponse : fais des réponses qui se distinguent vite.",
       // (8.2.6-micro ; Paul, 26/11 11:38 et 29/11 19:54) 12 réponses par étape, 20 pour une évaluation en une séance ; l'app garde son refus à LISTE_PROPRE_NF
