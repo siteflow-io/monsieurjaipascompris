@@ -3223,7 +3223,7 @@ function mjpcEcrireRest(url,options,cb){
    (les 3 gestes, le geste conservatoire par app, ce qui ne peut pas arriver).
    RESTAURER LA VERSION PRÉCÉDENTE : docs/MJPC6-restauration.md (convention BUG).
    ═══════════════════════════════════════════════════════════════════════════ */
-var APP_VERSION="9.14.0-81";
+var APP_VERSION="9.14.0-82";
 var APP_VERSION_DATE="2026-10-01";
 // ── 11. Coffre : dérivation, chiffrement, empreinte (v1.3.0) ──
 // (Le canon porte deux sections « 8 » — dette de numérotation connue, non corrigée
@@ -20988,17 +20988,22 @@ const libDiapo = (di, h) => { const r = rangDe(di, h); return r ? 'diapo ' + r :
 
 /* ㊳ (C16) : la décision d'une diapo — la sienne (rangée sous son `eid`, quand Paul a décidé cette diapo seule à la fin de l'heure), sinon celle de son activité ;
    celle de l'activité ne l'emporte que si c'est un retrait en classe d'une heure plus récente (le menu de la diapo, « Retirer de l'heure ») */
-const decisionDe = e => { if (!e) return undefined; const D = S.decisions || {}; const a = e.eid != null ? D[e.eid] : undefined; if (!e.actId) return a; const b = D[e.actId]; if (!a) return b; if (!b) return a; return (b.moment === 'classe' && (+b.heure || 0) > (+a.heure || 0)) ? b : a; };
+const decisionDe = e => decisionDeDans(S.decisions, e);   /* C21 ENCART-2 : la règle est `decisionDeDans`, ici sur les décisions de la séance ouverte */
+const decisionDeDans = (D0, e) => { if (!e) return undefined; const D = D0 || {}; const a = e.eid != null ? D[e.eid] : undefined; if (!e.actId) return a; const b = D[e.actId]; if (!a) return b; if (!b) return a; return (b.moment === 'classe' && (+b.heure || 0) > (+a.heure || 0)) ? b : a; };
 
 const diaposDe = a => a.diapos.map(i => seance().ecrans[i]);
 
 /* C20 FINIE-1 (dette 38, Paul 25/11 : « je ne sais pas quand le site considère qu'une activité est finie ») : Paul l'a DITE finie, à la fin d'heure (le choix « Finie »,
    dr_finRangeeHtml : une décision { choix: 'finie', moment: 'fin', heure }, sur la diapo ou sur l'activité, comme les autres choix). LA seule lecture de ce dire : `finie`
    (l'état d'aujourd'hui) et `dr_recitFinieA` (à l'heure h : une décision d'une heure d'après ne compte pas). Rien ne change à la règle du dévoilement. */
-const dr_diteFinie = (e, h) => { const d = decisionDe(e); return !!(d && d.choix === 'finie' && (h == null || d.heure == null || +d.heure <= +h)); };
-const finie = (e, i) => { if (S.faiteOral && e.actId && S.faiteOral[e.actId]) return true; /* faite à l'oral (7.2) : ses diapos comptent finies */ if (dr_diteFinie(e)) return true; /* C20 FINIE-1 : dite finie par Paul */ const n = elements(e).length; return n ? (vuMax[K(i)] || 0) >= n : (e.blocs[0] && e.blocs[0].t === 'video' ? (S.videoPos[e.eid] || 0) >= e.blocs[0].duree : !!vuMax[K(i)] || J.some(x => x.type === 'diapo' && x.si === S.si && x.di === i)); };
+const dr_diteFinie = (e, h) => dr_diteFinieDans(S.decisions, e, h);
+const dr_diteFinieDans = (D, e, h) => { const d = decisionDeDans(D, e); return !!(d && d.choix === 'finie' && (h == null || d.heure == null || +d.heure <= +h)); };
+const finie = (e, i) => dr_finieDans({ S, vuMax, J }, e, i, K(i), S.si);
+/* C21 ENCART-2 (dette 91) : LA règle de `finie`, sur un état de classe donné — celui de la séance ouverte ({ S, vuMax, J } de la page), ou celui d'une séance d'avant relu au hub (`dr_lireJoue`) ; `cle` = la clé de la diapo dans `vuMax` (K(i) : « si|eid »), `si` = le rang de la séance */
+const dr_finieDans = (st, e, i, cle, si) => { const S0 = st.S || {}, vm = st.vuMax || {}; if (S0.faiteOral && e.actId && S0.faiteOral[e.actId]) return true; /* faite à l'oral (7.2) : ses diapos comptent finies */ if (dr_diteFinieDans(S0.decisions, e)) return true; /* C20 FINIE-1 : dite finie par Paul */ const n = elements(e).length; return n ? (vm[cle] || 0) >= n : (e.blocs[0] && e.blocs[0].t === 'video' ? ((S0.videoPos || {})[e.eid] || 0) >= e.blocs[0].duree : !!vm[cle] || (st.J || []).some(x => x.type === 'diapo' && x.si === si && x.di === i)); };
 
-const retiree = e => { const d = decisionDe(e); return !!(d && d.moment === 'classe'); };
+const retiree = e => retireeDans(S.decisions, e);
+const retireeDans = (D, e) => { const d = decisionDeDans(D, e); return !!(d && d.moment === 'classe'); };
 
 /* E1 (§12.33 bis, dette 13 · 76) : la question du bilan « sans réponse attendue » (§12.23 : reps vides ou absentes — l'import en pose une vide) n'a ni puce ni ligne sous elle,
    au tableau, au pilote, dans l'Atelier : sa réponse s'écrit dans la copie de la classe. Ailleurs, une ligne vide reste la place où l'on écrit. */
@@ -21477,7 +21482,7 @@ function pousser(et){ if (S.atelier) return; /* (p1) l'atelier ne pousse rien au
   if (av && av.si === et.si && av.di === et.di) {
     et.ecr.filter(x => !av.ecr.includes(x)).forEach(x => journal('ecrire', { si: et.si, di: et.di, k: x }));
     av.ecr.filter(x => !et.ecr.includes(x)).forEach(x => journal('ecrire-retire', { si: et.si, di: et.di, k: x }));   /* CK (NOTE-CH 19) : un retrait de « à recopier » est noté au journal — le récit ne garde pas la ligne démarquée */
-    Object.keys(et.reps || {}).forEach(bi => (et.reps[bi] || []).forEach((r, ri) => { const avR = ((av.reps || {})[bi] || [])[ri]; if (!avR && r.r) dr_repJournaliser(et.si, et.di, bi, ri, r); else if (avR && (avR.r !== r.r || avR.refo !== r.refo || avR.eleve !== r.eleve || avR.i !== r.i)) { const ev2 = dr_repJ(et.si, et.di, bi, ri); if (ev2) { ev2.txt = r.r; ev2.refo = r.refo; ev2.eleve = r.eleve; ev2.ini = r.i; } } /* C16 571 : déjà au journal (validée pendant un gel), jamais deux fois ; l'élève changé suit (avant : le texte et refo seuls) */ }));
+    Object.keys(et.reps || {}).forEach(bi => (et.reps[bi] || []).forEach((r, ri) => { const avR = ((av.reps || {})[bi] || [])[ri]; if (!avR && r.r && r.validee) dr_repJournaliser(et.si, et.di, bi, ri, r); /* C21 PETITES-1 (dette 12) : seule une réponse validée (Entrée, avec son élève : la règle de la case) entre au journal ici — avant, la première poussée d’une ligne neuve (à sa première lettre, ou au dégel quand elle est tapée pendant un gel) l’y mettait sans élève, et elle partait au hub */ else if (avR && (avR.r !== r.r || avR.refo !== r.refo || avR.eleve !== r.eleve || avR.i !== r.i)) { const ev2 = dr_repJ(et.si, et.di, bi, ri); if (ev2) { ev2.txt = r.r; ev2.refo = r.refo; ev2.eleve = r.eleve; ev2.ini = r.i; } } /* C16 571 : déjà au journal (validée pendant un gel), jamais deux fois ; l'élève changé suit (avant : le texte et refo seuls) */ }));
     if (av.page !== et.page && et.pages && et.pages.length > 1) journal('page', { si: et.si, di: et.di, p: (et.page || 0) + 1 });
     if ((av.encart || null) !== (et.encart || null)) journal(et.encart ? 'reserve-affichee' : 'reserve-retiree', { txt: et.encart || av.encart });
     if (JSON.stringify(av.doc || null) !== JSON.stringify(et.doc || null)) { if (et.doc && (!av.doc || av.doc.id !== et.doc.id)) journal('document', Object.assign({ id: et.doc.id, pos: et.doc.pos }, et.doc.deFeuille != null ? { titre: et.doc.titre, feuille: et.doc.feuille } : {}));   /* CO (point 8) : une fiche projetée hors des documents de la séance porte son titre au journal (le récit la nomme) */ else if (et.doc) journal('document-page', { id: et.doc.id, pos: et.doc.pos }); else journal('document-ferme', { id: av.doc.id }); }
@@ -21663,7 +21668,9 @@ function montrerSuite(){ const su = suitePourLaClasse(); if (!su || su.genre ===
 
 const diaposAct = a => seance().ecrans.map((e, i) => i).filter(i => seance().ecrans[i].actId === a.id);
  /* les diapos d'une activité, par identifiant (a0) */
-function notionsTravaillees(){ /* les notions travaillées : une activité qui les porte est finie (toutes ses diapos), ou un oral les a travaillées — voir une diapo ne suffit pas (7.1) */ const E = seance().ecrans; const t = {}; (dr_activites()/* E1 : lisait DATA.activites */[String(S.si)] || []).forEach(a => { const ds = diaposAct(a).filter(i => E[i] && E[i].role !== 'fin' && !retiree(E[i])); if (!ds.length) return; const toutes = ds.every(i => finie(E[i], i)); if (!toutes) return; const h = (J.find(x => x.type === 'diapo' && ds.includes(x.di)) || {}).h; ds.forEach(i => (E[i].comp || []).forEach(id => { t[id] = t[id] || { h, par: 'A' + a.num + ' · ' + a.titre }; })); }); Object.keys(S.notionsOral || {}).forEach(id => { t[id] = t[id] || S.notionsOral[id]; }); return t; }
+function notionsTravaillees(){ /* les notions travaillées : une activité qui les porte est finie (toutes ses diapos), ou un oral les a travaillées — voir une diapo ne suffit pas (7.1) */ const t = dr_notionsTravailleesDans({ S, vuMax, J }, seance().ecrans, dr_activites()/* E1 : lisait DATA.activites */[String(S.si)] || [], K, S.si); Object.keys(S.notionsOral || {}).forEach(id => { t[id] = t[id] || S.notionsOral[id]; }); return t; }
+/* C21 ENCART-2 (dette 91) : LA règle des notions travaillées par une activité finie, sur un état de classe donné (la séance ouverte, ou une séance d'avant relue au hub) ; `cleDe(i)` = la clé de la diapo i dans `st.vuMax` */
+function dr_notionsTravailleesDans(st, E, acts, cleDe, si){ const t = {}; const D = (st.S || {}).decisions; acts.forEach(a => { const ds = E.map((e, i) => i).filter(i => E[i] && E[i].actId === a.id && E[i].role !== 'fin' && !retireeDans(D, E[i])); if (!ds.length) return; const toutes = ds.every(i => dr_finieDans(st, E[i], i, cleDe(i), si)); if (!toutes) return; const h = ((st.J || []).find(x => x.type === 'diapo' && ds.includes(x.di)) || {}).h; ds.forEach(i => (E[i].comp || []).forEach(id => { t[id] = t[id] || { h, par: 'A' + a.num + ' · ' + a.titre }; })); }); return t; }
 
 /* C16 mandat AH2 (Paul 05/11 09:15 ; sa règle du 10/10) : UNE SEULE façon de nommer une notion ou une compétence de la diapo, jamais un code (avant : deux `libNotion`,
    celle de dr-classe.js, chargée après, servait et rendait le code d'une compétence). Pour Paul (l'Atelier, le pilotage, la Relecture) : libNotion — une notion
@@ -21677,7 +21684,22 @@ function dr_nommer(id, pour){ if (!dr_taxo().length) return '…'; const n = dr_
 function libNotion(id){ return dr_nommer(id, 'prof'); }
 function libNotionEleve(id){ return dr_nommer(id, 'eleve'); }
 
-function remobNonTravaillees(h){ /* ce que les activités de l'heure h remobilisent sans que ce soit travaillé (7.1) */ const E = seance().ecrans; const trav = notionsTravaillees(); const out = []; E.forEach((e, i) => { if (e.heure !== h || retiree(e)) return; (e.remob || []).forEach(id => { if (!trav[id] && !out.some(o => o.id === id && o.di === i)) { const a = actDe(e); const src = E.findIndex(z => (z.comp || []).includes(id)); const as = src >= 0 ? actDe(E[src]) : null; const dec = as ? S.decisions[as.id] : null; out.push({ id, lib: libNotion(id), di: i, act: e.act, a, source: as, sourceEtat: dec ? ({ reserve: 'en réserve', nonfait: 'non faite', terminer: 'partie à la maison', preparer: 'partie à la maison', suivante: 'reportée' }[dec.choix] || dec.choix) : (src >= 0 && E[src].heure < h ? 'non jouée' : 'à venir') }); } }); }); return out; }
+const DR_REMOB_ETAT = { reserve: 'en réserve', nonfait: 'non faite', terminer: 'partie à la maison', preparer: 'partie à la maison', suivante: 'reportée' };
+function remobNonTravaillees(h){ /* ce que les activités de l'heure h remobilisent sans que ce soit travaillé (7.1) */ const E = seance().ecrans; const trav = notionsTravaillees(); const av = dr_remobAvant(); const out = []; E.forEach((e, i) => { if (e.heure !== h || retiree(e)) return; (e.remob || []).forEach(id => { if (!trav[id] && !av.trav[id] && !out.some(o => o.id === id && o.di === i)) { const a = actDe(e); const src = E.findIndex(z => (z.comp || []).includes(id)); const as = src >= 0 ? actDe(E[src]) : null; const dec = as ? S.decisions[as.id] : null; out.push({ id, lib: libNotion(id), di: i, act: e.act, a, source: as, sourceEtat: dec ? (DR_REMOB_ETAT[dec.choix] || dec.choix) : (src >= 0 && E[src].heure < h ? 'non jouée' : 'à venir'), sourceAvant: src < 0 ? (av.source[id] || null) : null }); } }); }); return out; }   /* C21 ENCART-2 (dette 91, décision 75) : une notion travaillée dans une séance d'avant du chapitre (activité finie) n'est pas « non travaillée » ; l'activité qui la travaille se cherche dans cette séance, puis dans les séances d'avant (la plus proche d'abord) : `sourceAvant` = { titre, num, rang, seance, etat } — `source` reste celle de cette séance (« remettre » ne déplace qu'une activité de cette séance) */
+/* C21 ENCART-2 (dette 91) : les séances d'avant du chapitre pour la classe (les chemins de `dr_reactivationCheminsAutres`, dans l'`ordre`, celles d'avant celle-ci), relues au hub (`dr_lireJoue`, lecture seule) une fois par heure close ; `cb(true)` quand une lecture neuve arrive après l'appel */
+var DR_REMOB_AVANT = { cle: null, lu: false, seances: [] };
+function dr_remobAvantCle(){ try { return String(dr_cheminC()) + '#' + S.heure; } catch (e) { return null; } }
+function dr_remobAvantLire(cb){ const cle = dr_remobAvantCle(); if (!cle || DR_REMOB_AVANT.cle === cle) return; const moi = DR_REMOB_AVANT = { cle, lu: false, seances: [] };
+  let l = []; try { const c = dr_chapitre(); const od = sk => Number(((c && c.seances && c.seances[sk]) || {}).ordre) || 0; const k0 = String(dr_ctx().snum); l = (typeof dr_reactivationCheminsAutres === 'function' ? dr_reactivationCheminsAutres() : []).map(ch => ({ ch, sk: String(ch).split('/seances/')[1].split('/')[0] })).filter(x => od(x.sk) < od(k0)).sort((a, b) => od(b.sk) - od(a.sk)); } catch (e) { console.warn('[ENCART-2] les séances d’avant du chapitre ne se listent pas', e); }
+  let reste = l.length; if (!reste) { moi.lu = true; return; }   /* rien à relire (la première séance) : prêt tout de suite, sans redessin */
+  let dedans = true;   /* une réponse rendue pendant l'appel (lecture en mémoire) ne redessine pas l'écran en cours de dessin */
+  l.forEach((x, n) => dr_lireJoue((j, err) => { if (DR_REMOB_AVANT !== moi) return; if (err) console.warn('[ENCART-2] la séance d’avant ' + x.sk + ' ne se relit pas : l’encart ne compte que cette séance pour elle', err); moi.seances[n] = { sk: x.sk, si: dr_rangSeance(x.sk), j: j || null }; if (--reste === 0) { moi.lu = true; if (cb && !dedans) cb(true); } }, x.ch)); dedans = false; }
+function dr_remobAvantPret(){ return DR_REMOB_AVANT.cle === dr_remobAvantCle() && DR_REMOB_AVANT.lu; }
+function dr_remobAvant(){ const r = { trav: {}, source: {} }; if (!dr_remobAvantPret()) return r; const c = dr_chapitre();
+  DR_REMOB_AVANT.seances.forEach(x => { if (!x || !x.j) return; const T = dr_seances()[x.si]; const E = (Array.isArray(x.j.ecrans) && x.j.ecrans.length) ? x.j.ecrans : ((T && T.ecrans) || []); const acts = dr_activites()[String(x.si)] || []; const st = { S: x.j.S || {}, vuMax: x.j.vuMax || {}, J: (x.j.J || []).map(y => (y && y.eid != null) ? Object.assign({}, y, { si: x.si, di: E.findIndex(e => e && e.eid === y.eid) }) : y) };   /* `dr_lireJoue` (`dr_duHub`) refait `si` et `di` sur la séance ouverte : pour une séance d'avant, le rang se refait ici par l'`eid`, dans ses diapos à elle */
+    const t = dr_notionsTravailleesDans(st, E, acts, i => x.si + '|' + (E[i] && E[i].eid != null ? E[i].eid : i), x.si); Object.keys(t).forEach(id => { r.trav[id] = r.trav[id] || t[id]; });
+    const se = (c && c.seances && c.seances[x.sk]) || {}; E.forEach(e => (e && e.comp || []).forEach(id => { if (r.source[id]) return; const a = acts.find(z => z.id === e.actId); if (!a) return; const dec = (st.S.decisions || {})[a.id]; r.source[id] = { titre: a.titre || '', num: a.num, rang: dr_rangAffiche(x.si), seance: se.title || se.titre || '', etat: dec ? (DR_REMOB_ETAT[dec.choix] || dec.choix) : 'non jouée' }; })); });
+  return r; }
 
 function miseEnFormeLegere(t){ t = String(t || '').trim().replace(/\s+([,.!?:;»])/g, (m, p) => (/[?!:;»]/.test(p) ? ' ' + p : p)).replace(/([«])\s*/g, '$1 ').replace(/\s{2,}/g, ' '); t = t.replace(/\b(\w+)\s+\1\b/gi, '$1'); if (!t) return t; t = t.charAt(0) === t.charAt(0).toLowerCase() ? t.charAt(0).toUpperCase() + t.slice(1) : t; t = t.replace(/([.!?])\s+([a-zà-ÿ])/g, (m, p, c) => p + ' ' + c.toUpperCase()); if (!/[.!?»]$/.test(t)) t += '.'; return t; }
 
@@ -23685,7 +23707,7 @@ function t5(){ dr_palier('t5'); }
 
 const LIB_PALIER = { t5: 'le cahier de textes dans 5 minutes', t3: 'le cahier de textes dans 3 minutes', t1: 'le cahier de textes dans 1 minute', zero: 'c\'est l\'heure du cahier de textes' };
 
-const dureeDe = a => { if (S.durees && S.durees[a.id] != null) return S.durees[a.id]; const E = seance().ecrans; return a.diapos.filter(i => ordreHeure(S.heure).includes(i)).reduce((t, i) => t + (E[i].dur || 0), 0); };
+const dureeDe = (a, toutes) => { if (S.durees && S.durees[a.id] != null) return S.durees[a.id]; const E = seance().ecrans; const o = toutes ? null : ordreHeure(S.heure); return a.diapos.filter(i => !o || o.includes(i)).reduce((t, i) => t + (E[i].dur || 0), 0); };   /* C21 ENCART-2 (dette 89) : `toutes` = toutes les diapos de l'activité (sa durée prévue, où qu'elle se joue) ; sans lui, ses diapos de l'heure en cours, comme avant */
  /* (c) la durée d'une activité pour cette heure : la trame, ou ce que Paul a changé (la copie de classe) */
 function tempsActivite(a){ /* le temps passé sur ses diapos au journal, hors temps mis à part (1.3 bis) */ let passe = 0; const ev = J.filter(x => x.type === 'diapo' && x.h === S.heure); ev.forEach((x, k) => { const fin = k + 1 < ev.length ? ev[k + 1].t : now(); if (a.diapos.includes(x.di)) passe += fin - x.t; }); (S.coupures || []).forEach(c => { if (!c.compte && a.diapos.includes(c.di)) passe -= (c.fin - c.debut); }); return Math.max(0, Math.round(passe / 60000)); }
 
@@ -24191,16 +24213,18 @@ function clotureHtml(){ const versees = S.notesFil.filter(n => n.versee);
 $('bfin').onclick = () => { if (p8CopieDiffere()) S.cahierAvantClore = true; /* (p8-5) la liste du versement s'ouvre (sur ②) */ dr_cahierBouton(); };   /* C17 BH §1 : « ✎ Cahier de textes » — un clic = la préparation (le gel), sans passer par une séquence */
 
 // ───────── l'écran d'ouverture de l'heure suivante : où en est la classe (cadrage 1, 6.5-6.7 ; 0.3 du cadrage 4) ─────────
-function faisceauHtml(h){ /* 7.1 : pour chaque activité de l'heure qui remobilise une notion non travaillée, un faisceau de questions oui / non ; une notion à la fois */ const E = seance().ecrans; const liste = remobNonTravaillees(h).filter(r => !(S.faisceauFait || {})[h + ':' + r.id + ':' + r.di]); if (!liste.length) { S.faisceau = null; return ''; } const r = liste[0]; const f = S.faisceau && S.faisceau.h === h && S.faisceau.id === r.id && S.faisceau.di === r.di ? S.faisceau : (S.faisceau = { h, id: r.id, di: r.di, q: 1, reps: [] }); const src = r.source; const prevuSrc = src ? dureeDe(src) : 0; const prevuH = ordreHeure(h).filter(i => E[i].role !== 'fin').reduce((t, i) => t + (E[i].dur || 0), 0); const utiles = (dr_heureDe(h)/* E1 : lisait HEURES_SIM */ && dr_heureDe(h)/* E1 : lisait HEURES_SIM */.utiles) || 50; const depasse = Math.max(0, prevuH + prevuSrc - utiles);
-  const ctx = `<div class="ctx"><b>${dr_esc(r.act)}</b>${r.a ? ' (activité ' + r.a.num + ' de cette heure)' : ''} remobilise <b>« ${dr_esc(r.lib)} »</b> — <b>non travaillée</b>${src ? ' : « ' + dr_esc(src.titre) + ' » (activité ' + src.num + ' de l\'heure ' + (E[src.diapos[0]].heure) + ') est ' + dr_esc(r.sourceEtat) + '.' : '.'}</div>`;
+function faisceauHtml(h){ /* 7.1 : pour chaque activité de l'heure qui remobilise une notion non travaillée, un faisceau de questions oui / non ; une notion à la fois */ const E = seance().ecrans; if (!dr_remobAvantPret()) { dr_remobAvantLire(neuve => { if (neuve && $('ecran-fin').classList.contains('ouverture') && S.heure + 1 === h) ouvrirOuverture(); }); if (!dr_remobAvantPret()) { S.faisceau = null; return ''; } }   /* C21 ENCART-2 (dette 91) : l'encart attend la relecture des séances d'avant (une notion travaillée là n'a pas d'encart) — puis l'écran se redessine */
+  const liste = remobNonTravaillees(h).filter(r => !(S.faisceauFait || {})[h + ':' + r.id + ':' + r.di]); if (!liste.length) { S.faisceau = null; return ''; } const r = liste[0]; const f = S.faisceau && S.faisceau.h === h && S.faisceau.id === r.id && S.faisceau.di === r.di ? S.faisceau : (S.faisceau = { h, id: r.id, di: r.di, q: 1, reps: [] }); const src = r.source; const prevuSrc = src ? dureeDe(src, true) : 0;   /* C21 ENCART-2 (dette 89) : la durée prévue de l'activité qui travaille la notion (avant : ses diapos de l'heure close, « 0 min ») */ const prevuH = ordreHeure(h).filter(i => E[i].role !== 'fin').reduce((t, i) => t + (E[i].dur || 0), 0); const utiles = (dr_heureDe(h)/* E1 : lisait HEURES_SIM */ && dr_heureDe(h)/* E1 : lisait HEURES_SIM */.utiles) || 50; const depasse = Math.max(0, prevuH + prevuSrc - utiles);
+  /* C21 ENCART-70 (décision 70 de Paul : « il faut qu'on sache d'où ça vient précisément (quelle activité, quelle question, quelle séance) ») : l'activité par son titre, la diapo qui porte la notion (son titre, son n° dans la séance), la séance (son rang, son titre) */   /* C21 ENCART-2 (dette 90) : `num` est le n° de l'activité dans la séance — le texte dit « de la séance » (avant : « de cette heure », « de l'heure n ») ; (dette 91) l'activité qui la travaille dans une séance d'avant : « Séance N « titre », activité n » */
+  const ctx = `<div class="ctx">${r.a ? '<b>« ' + dr_esc(r.a.titre) + ' »</b> (activité ' + r.a.num + ' de la séance), diapo « ' + dr_esc(r.act) + ' »' : 'diapo <b>« ' + dr_esc(r.act) + ' »</b>'} (n° ${r.di + 1} de la séance) remobilise <b>« ${dr_esc(r.lib)} »</b> — <b>non travaillée</b>${src ? ' : « ' + dr_esc(src.titre) + ' » (activité ' + src.num + ' de la séance, heure ' + (E[src.diapos[0]].heure) + ') est ' + dr_esc(r.sourceEtat) + '.' : r.sourceAvant ? ' : « ' + dr_esc(r.sourceAvant.titre) + ' » (Séance ' + r.sourceAvant.rang + (r.sourceAvant.seance ? ' « ' + dr_esc(r.sourceAvant.seance) + ' »' : '') + ', activité ' + r.sourceAvant.num + ') est ' + dr_esc(r.sourceAvant.etat) + '.' : '.'}<div>Séance ${dr_rangAffiche(S.si)}${seance().titre ? ' « ' + dr_esc(seance().titre) + ' »' : ''}</div></div>`;
   const Q = { 1: 'Cette heure a-t-elle besoin de cette notion pour tenir ?', 2: src ? `As-tu le temps de jouer d'abord « ${dr_esc(src.titre)} » (${prevuSrc} min prévues${depasse ? ' — l\'heure dépasserait de ' + depasse + ' min' : ''}) ?` : 'As-tu le temps de jouer d\'abord l\'activité qui la travaille ?', 3: 'Peux-tu reprendre la notion toi-même, à l\'oral, en quelques minutes ?' };
-  const ENT = { 1: `Si <b>non</b> → on laisse tel quel (noté au journal). Si <b>oui</b> → question 2.`, 2: `Si <b>oui</b> → on remet « ${src ? dr_esc(src.titre) : 'l\'activité'} » avant, en tête de l'heure. Si <b>non</b> → question 3.`, 3: `Si <b>oui</b> → une reprise à l'oral avant « ${dr_esc(r.act)} » (une ligne dans l'ordre de l'heure). Si <b>non</b> → on décale « ${dr_esc(r.act)} » à l'heure suivante.` };
+  const ENT = { 1: `Si <b>non</b> → on laisse tel quel (noté au journal). Si <b>oui</b> → question 2.`, 2: `Si <b>oui</b> → on remet « ${src ? dr_esc(src.titre) : 'l\'activité'} » avant, en tête de l'heure. Si <b>non</b> → question 3.`, 3: `Si <b>oui</b> → une reprise à l'oral avant « ${dr_esc(r.act)} » (une ligne dans l'ordre de l'heure). Si <b>non</b> → on décale « ${dr_esc(r.a ? r.a.titre : r.act)} » à l'heure suivante.` };   /* C21 ENCART-70 : « Valider » décale l'activité entière (S.decisions[r.a.id]) : la phrase la nomme (avant : le titre de la diapo) */
   const fil = f.reps.map((x, k) => `<div class="fil">${k + 1} · ${Q[k + 1].replace(/<[^>]+>/g, '')} — <b>${x ? 'oui' : 'non'}</b></div>`).join('');
-  if (f.concl) { const LIB = { laisser: 'on laisse tel quel — l\'heure se joue comme prévu, en le sachant', remettre: `on remet « ${src ? dr_esc(src.titre) : ''} » avant, en tête de l'heure`, reprise: `une reprise à l'oral de « ${dr_esc(r.lib)} » avant « ${dr_esc(r.act)} »`, decaler: `on décale « ${dr_esc(r.act)} » à l'heure suivante` }; return `<div class="fais" id="fais"><h4>Ce que cette heure remobilise et qui n'a pas été travaillé — conclusion${liste.length > 1 ? ' (' + liste.length + ' notions, une à la fois)' : ''}</h4>${ctx}${fil}<div class="concl">Donc : <b>${LIB[f.concl]}</b>.</div><div class="rep"><button class="oui" id="fais-ok" title="Confirme : c'est noté au journal, l'ordre de l'heure se recalcule s'il y a lieu">C'est ça</button><button id="fais-re" title="Repart de la question 1">Recommencer</button></div></div>`; }
+  if (f.concl) { const LIB = { laisser: 'on laisse tel quel — l\'heure se joue comme prévu, en le sachant', remettre: `on remet « ${src ? dr_esc(src.titre) : ''} » avant, en tête de l'heure`, reprise: `une reprise à l'oral de « ${dr_esc(r.lib)} » avant « ${dr_esc(r.act)} »`, decaler: `on décale « ${dr_esc(r.a ? r.a.titre : r.act)} » à l'heure suivante` }; return `<div class="fais" id="fais"><h4>Ce que cette heure remobilise et qui n'a pas été travaillé — conclusion${liste.length > 1 ? ' (' + liste.length + ' notions, une à la fois)' : ''}</h4>${ctx}${fil}<div class="concl">Donc : <b>${LIB[f.concl]}</b>.</div><div class="rep"><button class="oui" id="fais-ok" title="Confirme : c'est noté au journal, l'ordre de l'heure se recalcule s'il y a lieu">Valider</button><button id="fais-re" title="Repart de la question 1">Recommencer</button></div></div>`; }
   return `<div class="fais" id="fais"><h4>Ce que cette heure remobilise et qui n'a pas été travaillé — question ${f.q} sur 3${liste.length > 1 ? ' (' + liste.length + ' notions, une à la fois)' : ''}</h4>${ctx}${fil}<div class="q">${f.q} · ${Q[f.q]}</div><div class="rep"><button class="oui" data-fais="1">Oui</button><button data-fais="0">Non</button></div><div class="concl">${ENT[f.q]}</div></div>`; }
 
-function brancherFaisceau(h){ const z = $('fais'); if (!z) return; z.querySelectorAll('[data-fais]').forEach(b => b.onclick = () => { const f = S.faisceau; const oui = b.dataset.fais === '1'; f.reps.push(oui); if (f.q === 1) { if (!oui) f.concl = 'laisser'; else f.q = 2; } else if (f.q === 2) { if (oui) f.concl = 'remettre'; else f.q = 3; } else { f.concl = oui ? 'reprise' : 'decaler'; } journal('faisceau-reponse', { h, notion: f.id, q: f.q, oui }); ouvrirOuverture(); });
-  const re = $('fais-re'); if (re) re.onclick = () => { S.faisceau.q = 1; S.faisceau.reps = []; delete S.faisceau.concl; journal('faisceau-recommence', { h }); ouvrirOuverture(); };
+function brancherFaisceau(h){ const z = $('fais'); if (!z) return; z.querySelectorAll('[data-fais]').forEach(b => b.onclick = () => { const f = S.faisceau; const oui = b.dataset.fais === '1'; f.reps.push(oui); if (f.q === 1) { if (!oui) f.concl = 'laisser'; else f.q = 2; } else if (f.q === 2) { if (oui) f.concl = 'remettre'; else f.q = 3; } else { f.concl = oui ? 'reprise' : 'decaler'; } ouvrirOuverture(); });   /* C21 ENCART-70 (décision 70 : « ne change rien sans un “Valider” explicite ») : une réponse reste dans l'encart ; plus de « faisceau-reponse » au journal (le journal partait au hub et aux autres appareils par vif) — les réponses partent avec la conclusion validée */
+  const re = $('fais-re'); if (re) re.onclick = () => { S.faisceau.q = 1; S.faisceau.reps = []; delete S.faisceau.concl; ouvrirOuverture(); };   /* C21 ENCART-70 : « Recommencer » n'écrit rien (avant : « faisceau-recommence » au journal) */
   const ok = $('fais-ok'); if (ok) ok.onclick = () => { const f = S.faisceau; const E = seance().ecrans; const r = remobNonTravaillees(h).find(x => x.id === f.id && x.di === f.di); S.faisceauFait = S.faisceauFait || {}; S.faisceauFait[h + ':' + f.id + ':' + f.di] = f.concl; if (f.concl === 'remettre' && r && r.source) { S.decisions[r.source.id] = { choix: 'suivante', heure: E[diaposAct(r.source)[0]].heure, t: now(), remob: true }; } if (f.concl === 'decaler' && r && r.a) { S.decisions[r.a.id] = { choix: 'suivante', heure: h, moment: 'classe', t: now(), remob: true }; } if (f.concl === 'reprise' && r) { S.reprisesPrevues = S.reprisesPrevues || {}; S.reprisesPrevues[h] = S.reprisesPrevues[h] || []; S.reprisesPrevues[h].push({ notion: f.id, lib: r.lib, avant: f.di, act: r.act }); } journal('faisceau-conclusion', { h, notion: f.id, lib: r ? r.lib : f.id, activite: r ? r.act : '', conclusion: f.concl, reponses: f.reps }); S.faisceau = null; ouvrirOuverture(); }; }
 
 function ouvrirOuverture(){ if (S.anim) { clearInterval(S.anim); S.anim = null; } if (!S.close) { /* 6.7 : le T-5 de l'heure non close se rattrape avant de lancer, jamais devant la classe */ S._rattrapage = true; ouvrirFin(true); return; } const h = S.heure + 1; if ($('fin').parentElement !== $('ecran-fin')) $('ecran-fin').appendChild($('fin')); $('droite').classList.remove('fin'); const sim = dr_heureDe(h)/* E1 : lisait HEURES_SIM */; const o = (S.ordres && S.ordres[h]) ? ordreHeure(h) : dr_ordreOuverture(h);   /* réveil n°8 (E4 ligne 138) : l'ouverture annonce l'ordre que le lancement jouera */ const E = seance().ecrans; const glissees = o.filter(i => glisseeDe(E[i], h)); const prevu = o.reduce((a, i) => a + E[i].dur, 0); const utileH = Math.max(0, dr_tempsUtile(((dr_heureJouee(h) || {}).debut || '08:00') + '-' + ((dr_heureJouee(h) || {}).fin || '08:51'), (dr_heureJouee(h) || {}).debut)); const debord = prevu - utileH; /* E2 — avant : 46 en dur */
@@ -24525,7 +24549,9 @@ function dr_copieAuto(vite){
 }
 function dr_journalAuto(vite){
   dr_minuterieBornee(DR_CL, 'jT', 900, () => { if (!dr_clPeutEcrire()) return;
-    dr_crAJour('j', () => { if (!dr_clPeutEcrire()) return; dr_ecrire(dr_cheminC() + '/journal', dr_journalHub(), 'Le journal de l’heure (' + AT_DR_COURS.classeNom + ')', () => {}); }); }, vite);   /* CR (617) : relu d'abord */
+    dr_crAJour('j', () => { if (!dr_clPeutEcrire()) return; const ch = dr_cheminC() + '/journal', jr = dr_journalHub(), em = ch + '|' + JSON.stringify(jr);
+      if (em === DR_CL.journalEcrit) return;   /* C21 LANCE-2 (dette 59) : le journal déjà pris par le hub ne repart pas tel quel (mesuré : au lancement, la veille de 1 s rappelait dr_copieAuto et le même journal partait une seconde fois) */
+      dr_ecrire(ch, jr, 'Le journal de l’heure (' + AT_DR_COURS.classeNom + ')', () => { DR_CL.journalEcrit = em; }); }); }, vite);   /* CR (617) : relu d'abord ; noté seulement quand le hub l'a pris (geste 7) */
 }
 function dr_etatAuto(vite){
   dr_minuterieBornee(DR_CL, 'eT', 900, () => { if (!dr_clPeutEcrire()) return; try { dr_heureLocaleEcrire(); } catch (e) {}
@@ -24830,6 +24856,7 @@ function dr_lancerNeuf(classeSlug, nom, creneau, debut, heure, c, suite){
     return; }
   /* §12.25 (2) : l'écran d'ouverture paraît aussi à l'heure 1, ou à une heure n sans état relu, quand E4 a quelque chose à réactiver — le même bouton ; sinon « Lancer » reste direct */
   if (!DR_CL.react.decide[heure] && !dr_reactDejaLa(heure) && !DR_CL.react.enCours && !(typeof DR_ENCH === 'object' && DR_ENCH.sansReact === heure)) {   /* C16 mandat V : la séance suivante dans cette heure part sans la question de la réactivation (la classe sort de la séance d'avant) */
+   if (!suite) DR_CL.suite = { classeSlug, nom, creneau, debut, heure, garder: false };   /* C21 RESTES-1 (dette 22) : la classe de la case, posée AVANT que la réactivation se prépare — dr_reactivationPreparer lit dr_cheminC (dr_ctx → dr_classeOuverte) ; sans elle, l'heure 1 ouverte depuis la case prenait AT_DR_COURS ou la prochaine case de la séance (dr_sourceSeance) : mesuré, la réactivation des 3 BERNACHE construite depuis l'heure des 3 ALBATROS (sonde-restes-1-22) ; le lancement la retire comme avant (plus bas) */
    DR_CL.react.enCours = true; dr_lanceEtape('react'); dr_reactPreparerAsync(heure, dr_lanceGarde(e => { DR_CL.react.enCours = false; dr_lanceEtape('react', 'fait'); if (e) { DR_CL.suite = (suite && DR_CL.suite) ? DR_CL.suite : { classeSlug, nom, creneau, debut, heure, garder: false }; dr_ouvertureLegere(heure); } else { DR_CL.react.decide[heure] = true; dr_lancerNeuf(classeSlug, nom, creneau, debut, heure, c, suite); } })); return; }
   const garder = suite && DR_CL.suite && DR_CL.suite.garder; DR_CL.suite = null;
   try { DR_CL.avantMem = (DR_CL.avantGen === DR_LANCE_GEN && DR_CL.avantMem0) ? DR_CL.avantMem0 : dr_annulInstantane(); } catch (e) { DR_CL.avantMem = null; }   /* §12.68 : la page telle qu'avant le lancement (CB : la photo de la première étape) */
@@ -26450,7 +26477,7 @@ function dr_annulerHeure(){
   try { dr_ongletClos(); } catch (e) {}
   /* 2. la page revient à avant le lancement */
   dr_annulPageRemettre(DR_CL.avantMem);
-  S.mur = null; S.gel = null; DR_CL.ouverte = null; DR_CL.avantMem = null; DR_CL.empreinteEcrite = null; dr_joueeOublier(H);
+  S.mur = null; S.gel = null; DR_CL.ouverte = null; DR_CL.avantMem = null; DR_CL.empreinteEcrite = null; DR_CL.journalEcrit = null; dr_joueeOublier(H);
   /* CU (SF1-06, SF2-08) : la boîte noire de CETTE heure quitte le navigateur avec elle (elle seule : sa clé est le chemin de l'heure) ; la page la lâche sans la regarder une dernière fois — avant : elle restait dans le stockage du navigateur */
   try { if (H) { if (typeof CQ_BN === 'object' && CQ_BN && CQ_BN.cur && CQ_BN.cur.H === H) CQ_BN.cur = null; localStorage.removeItem('mjpc_bn|' + H); } } catch (e) {}
   /* 3. le hub : la copie d'avant, la trace oubliée, le pointeur s'il est encore le nôtre, l'image du mode test */
@@ -26522,7 +26549,7 @@ function dr_lanceAnnuler(muet){ const L = DR_LANCE; if (!L || !L.attente || L.re
       if (av) { const x = { C: o.C, avant: av, cle }; dr_annulRemettre(x); setTimeout(() => dr_annulRemettre(x), 2500); } else if (o.H) dr_ecrire(o.H, null, 'Lancement annulé — sa trace est oubliée', () => {});
       try { dr_coursActifEffacerSi(sig); } catch (e) {} try { SES.actif = false; } catch (e) {} try { if (typeof dr_ttHeureFin === 'function') dr_ttHeureFin(); } catch (e) {}
       dr_joueeOublier(o.H); DR_CL.ouverte = L.ouverte0 || null; } } catch (e) {}
-  try { AT_DR_COURS = L.cours0; AT_DR_REGIME = L.regime0; } catch (e) {}
+  try { AT_DR_COURS = L.cours0; AT_DR_REGIME = L.regime0; if ('suite0' in L && DR_CL.react && DR_CL.react.enCours) DR_CL.suite = L.suite0; } catch (e) {}   /* C21 RESTES-1 : annulé pendant que la réactivation de l'heure 1 se prépare (enCours), la classe de la case posée pour elle s'en va avec le lancement ; ailleurs, rien ne change */
   dr_lanceBande(); if (!muet) try { atInfo('L’atelier est fermé pendant le lancement : l’heure n’est pas partie' + (n ? ' et ' + (n === 1 ? 'le ▶ gardé ne se fera pas' : 'les ' + n + ' ▶ gardés ne se feront pas') : '') + '. Relance-la depuis l’emploi du temps.'); } catch (e) {}
   return true; }
 document.addEventListener('click', ev => { try { if (DR_LANCE && DR_LANCE.attente && ev.target && ev.target.closest && ev.target.closest('button[onclick^="atelierFermer"]')) dr_lanceAnnuler(); } catch (e) {} }, true);
@@ -26559,7 +26586,7 @@ window.addEventListener('DOMContentLoaded', () => { try {
   if (typeof edtLancer === 'function' && !edtLancer._drLance) { const e0 = edtLancer; edtLancer = function(cle, preparer){ DR_LANCE_GEN++; if (preparer) return e0.apply(this, arguments);
       const f0 = window.edtFermer; let passe = false; if (typeof f0 === 'function') window.edtFermer = function(){ passe = true; return f0.apply(this, arguments); };
       try { return e0.apply(this, arguments); } finally { if (typeof f0 === 'function') window.edtFermer = f0;
-        if (passe) { if (DR_LANCE) clearInterval(DR_LANCE.tic); let av = false; try { av = !!(S.lancee && !S.close); } catch (e) {} DR_LANCE = { t0: Date.now(), attente: true, gardes: 0, avant: av, hou: false }; try { DR_LANCE.ouverte0 = DR_CL.ouverte; DR_LANCE.cours0 = AT_DR_COURS; DR_LANCE.regime0 = AT_DR_REGIME; } catch (e) {} dr_lanceBande(); DR_LANCE.tic = setInterval(dr_lanceTic, 250); } } };
+        if (passe) { if (DR_LANCE) clearInterval(DR_LANCE.tic); let av = false; try { av = !!(S.lancee && !S.close); } catch (e) {} DR_LANCE = { t0: Date.now(), attente: true, gardes: 0, avant: av, hou: false }; try { DR_LANCE.ouverte0 = DR_CL.ouverte; DR_LANCE.cours0 = AT_DR_COURS; DR_LANCE.regime0 = AT_DR_REGIME; DR_LANCE.suite0 = DR_CL.suite; } catch (e) {} dr_lanceBande(); DR_LANCE.tic = setInterval(dr_lanceTic, 250); } } };
     edtLancer._drLance = true; }
   /* CB (C17) : « ✕ Fermer » sans heure qui tourne — la page quitte la copie de la classe et revient à la photo d'avant le lancement, AVANT l'enregistrement de « Fermer » :
      (1) sur « Où en est la classe » (l'heure n > 1 n'est pas partie) ; (2) après « Clore » (l'heure est au hub : close, sa copie, son paquet ; en régime « prep », plus rien n'écrit
@@ -27318,7 +27345,7 @@ function dr_tabDemarrer(){
     setInterval(() => { try { if (window.opener && !window.opener.closed) window.opener.postMessage({ ici: true }, '*'); } catch (e) {} }, 3000);   /* le signe pour un pilote rechargé */
     return;
   }
-  sesTabChercherCours();
+  dr_tabCoursSuivre(); sesTabChercherCours();   /* LECT-2 : l’heure lancée suivie par le flux partagé */
   dr_tabAttendre(); setInterval(dr_tabAttendre, 30000);
   DR_TAB.liaisonT = setInterval(dr_tabVeilleLiaison, 1000);   /* C21 TEMOIN-TABLEAU-1 : la veille de vie du tableau distant (le point, le flux muet, la trace) */
 }
@@ -27332,13 +27359,19 @@ function dr_tabRetourAttente(){ dr_tabMinutRecevoir(null); dr_tabConsRecevoir(nu
    le « pilote présent » n'existe pas — sans scène neuve, l'image reste */
 /* E1 (§12.41) : le pointeur que suit le tableau distant — une heure lancée (`/site/cours_actif`, frais) prime ; sinon une répétition (`/site/repetition/pointeur`) */
 /* §12.66 (1) : puis le mode test (`/site/tableau_test/pointeur`) — il se suit comme une répétition (rien n'y est d'une classe ; retiré → l'horloge) */
-function dr_tabLirePointeur(cb){ const frais = x => x && x.ts && (Date.now() - x.ts) <= 4 * 3600 * 1000;
-  dr_tabLire('/site/cours_actif', c => { if (frais(c)) { cb(c); return; } if (c === undefined) { cb(undefined); return; }   /* C21 TEMOIN-TABLEAU-1 : la lecture de l'heure lancée en panne ne conclut rien (avant : un pointeur secondaire lu vide la faisait passer pour « retirée », et le pilote pour absent) */ dr_tabLire('/site/repetition/pointeur', r => { if (frais(r)) { cb(Object.assign({}, r, { repetition: true, chemin: '/site/repetition' })); return; }
+/* C21 LECT-2 (dette 33) : le tableau distant relisait `/site/cours_actif` chaque seconde (sesTabVeillePointeur) et toutes les 3 s (dr_tabPointeur) : 80 lectures par minute toute l'heure
+   (mesuré, CPU ×4), alors que l'onglet chef du même navigateur tient ce chemin (flux partagé, BB). Il s'y abonne (dr_sesEcouter, au rang de la scène : c'est ce que suit la classe) ; la veille
+   de chaque seconde prend la valeur reçue tant qu'elle dit une heure fraîche (`frais` : sans lecture). La présence du pilote (dr_tabPointeur, 3 s) lit toujours le hub : c'est aussi le filet
+   d'un chef qui ne donne plus de valeur (onglet gelé, FLUX-62), et sa lecture nourrit la même valeur. Une heure retirée (valeur non fraîche) : la lecture des trois pointeurs, comme avant. */
+function dr_tabCoursSuivre(){ if (DR_TAB.coursAbo || dr_tabLocal() || typeof dr_sesEcouter !== 'function') return; DR_TAB.coursAbo = { v: undefined }; dr_sesEcouter('/site/cours_actif', v => { if (v !== undefined) DR_TAB.coursAbo.v = v; }, 1000, 3); }
+function dr_tabLirePointeur(cb, lire){ const frais = x => x && x.ts && (Date.now() - x.ts) <= 4 * 3600 * 1000;
+  if (!lire && DR_TAB.coursAbo && frais(DR_TAB.coursAbo.v)) { cb(DR_TAB.coursAbo.v); return; }
+  dr_tabLire('/site/cours_actif', c => { if (c !== undefined && DR_TAB.coursAbo) DR_TAB.coursAbo.v = c; if (frais(c)) { cb(c); return; } if (c === undefined) { cb(undefined); return; }   /* C21 TEMOIN-TABLEAU-1 : la lecture de l'heure lancée en panne ne conclut rien (avant : un pointeur secondaire lu vide la faisait passer pour « retirée », et le pilote pour absent) */ dr_tabLire('/site/repetition/pointeur', r => { if (frais(r)) { cb(Object.assign({}, r, { repetition: true, chemin: '/site/repetition' })); return; }
     dr_tabLire('/site/tableau_test/pointeur', t => { if (frais(t)) cb(Object.assign({}, t, { repetition: true, test: true, chemin: '/site/tableau_test' })); else cb(c === undefined && r === undefined && t === undefined ? undefined : null); }); }); }); }
 function dr_tabPointeur(){
   dr_tabLirePointeur(c => { if (c === undefined) return;   /* lecture échouée : on ne conclut rien */
     const avant = DR_TAB.pilotePresent; DR_TAB.pilotePresent = !!(c && sesTabCle(c) === SES.tabPointeur);
-    if (!avant && DR_TAB.pilotePresent && DR_FLUX.val && SES.ctx) { try { dr_tabSceneRecue(DR_FLUX.val, SES.ctx); } catch (e) { console.warn('[tableau] scène rejouée', e); } } });   /* C21 TEMOIN-TABLEAU-1 : le pilote de nouveau présent — la dernière scène reçue par le flux pendant son absence est montrée (avant : perdue jusqu'au geste suivant) */
+    if (!avant && DR_TAB.pilotePresent && DR_FLUX.val && SES.ctx) { try { dr_tabSceneRecue(DR_FLUX.val, SES.ctx); } catch (e) { console.warn('[tableau] scène rejouée', e); } } }, true);   /* LECT-2 : lu au hub (le filet) */   /* C21 TEMOIN-TABLEAU-1 : le pilote de nouveau présent — la dernière scène reçue par le flux pendant son absence est montrée (avant : perdue jusqu'au geste suivant) */
 }
 /* la séance du chapitre (relance M2), lue par `dr_lire(B)` : ses `items` (les documents par référence d'E4) ; rangée en mémoire de la
    page tableau là où le socle la cherche (`chapitresData`), rien n'est écrit au hub */
@@ -28944,7 +28977,7 @@ function dr_sesFrais(x){ return !!(x && x.ts && (Date.now() - x.ts) <= 4 * 3600 
    connexions qui restent sont aux écritures et aux lectures). Le plus utile d'abord : l'état vivant de l'heure et la scène du tableau (3), la feuille
    affichée, l'appel ouvert, le QR (2), les annonces (1). Au-delà, l'abonnement se tient par une lecture espacée, une seule à la fois pour toute la page
    (elle ne prend jamais plus d'une connexion) ; une place qui se libère rouvre le flux du plus utile qui attend. */
-var DR_GARDE = { max: 4, ouverts: new Set(), attente: [], lect: 0, tourT: null, tourR: 0, tourN: 0, plafond: 30000 };
+var DR_GARDE = { max: 4, tout: 4, ouverts: new Set(), attente: [], lect: 0, tourT: null, tourR: 0, tourN: 0, plafond: 30000 };
 function dr_fluxDemander(h){ if (h.fini) return false; if (DR_GARDE.ouverts.has(h)) return true;
   if (DR_GARDE.ouverts.size >= DR_GARDE.max) { const bas = Array.from(DR_GARDE.ouverts).sort((a, b) => (a.prio || 0) - (b.prio || 0))[0];
     if (bas && (bas.prio || 0) < (h.prio || 0)) { DR_GARDE.ouverts.delete(bas); try { bas.evincer(); } catch (e) {} if (!bas.fini && DR_GARDE.attente.indexOf(bas) < 0) DR_GARDE.attente.push(bas); }
@@ -28952,6 +28985,14 @@ function dr_fluxDemander(h){ if (h.fini) return false; if (DR_GARDE.ouverts.has(
   DR_GARDE.attente = DR_GARDE.attente.filter(x => x !== h); DR_GARDE.ouverts.add(h); return true; }
 function dr_fluxRendre(h){ DR_GARDE.ouverts.delete(h); DR_GARDE.attente = DR_GARDE.attente.filter(x => x !== h && !x.fini);
   while (DR_GARDE.ouverts.size < DR_GARDE.max && DR_GARDE.attente.length) { DR_GARDE.attente.sort((a, b) => (b.prio || 0) - (a.prio || 0)); const x = DR_GARDE.attente.shift(); try { x.ouvrir(); } catch (e) {} } }
+/* C21 FLUX-62 (dette 62) : les QUATRE flux valent pour tout le navigateur, pas pour le seul chef. Le tableau distant (`?vue=tableau`) ouvre la scène par son propre gardien
+   (dr_tabFluxOuvrir) : avec les quatre du chef, cinq flux, une seule connexion restait aux lectures et aux écritures de tous les onglets (mesuré : écritures de 1,7 s en
+   médiane, 3,3 s au pire). Chaque onglet dit dans sa liste combien de flux il tient lui-même (n) ; le chef ne garde que ce qui reste (DR_GARDE.tout − la somme, 1 au moins) :
+   au-delà, le moins utile est fermé et se tient par la lecture espacée, comme tout abonnement sans place. */
+function dr_gardeAjuster(){
+  while (DR_GARDE.ouverts.size > DR_GARDE.max) { const bas = Array.from(DR_GARDE.ouverts).sort((a, b) => (a.prio || 0) - (b.prio || 0))[0]; DR_GARDE.ouverts.delete(bas);
+    try { bas.evincer(); } catch (e) { console.warn('[flux] évincer ' + bas.chemin, e); } if (!bas.fini && DR_GARDE.attente.indexOf(bas) < 0) DR_GARDE.attente.push(bas); }
+  while (DR_GARDE.ouverts.size < DR_GARDE.max && DR_GARDE.attente.length) { DR_GARDE.attente.sort((a, b) => (b.prio || 0) - (a.prio || 0)); const x = DR_GARDE.attente.shift(); try { x.ouvrir(); } catch (e) { console.warn('[flux] ouvrir ' + x.chemin, e); } } }
 /* C20 LECT-1 (dette 33, mesuré au pilotage, CPU ×4) : les abonnements SANS PLACE au gardien (ici `/site/cours_actif` et `/site/structure_maj`, derrière le vif,
    l'appel et les deux pointeurs) relisaient chacun à sa propre cadence (1,5 s) : 40 lectures par minute chacun, 80 à eux deux, toute l'heure. La file d'attente
    se relit maintenant à UNE cadence pour toute la page : un abonnement par tour, chacun son tour (la cadence : le plus court des replis de la file). Un abonnement
@@ -29011,20 +29052,23 @@ function dr_sesTaire(h){ if (!h) return; if (h.partage) { dr_partTaire(h); retur
 var DR_PART = { on: false, bc: null, id: 'p' + Math.random().toString(36).slice(2, 10), chef: false, abos: {}, vals: {}, listes: {}, tenus: {}, chefVu: 0, secours: false };
 function dr_partPoster(m){ try { DR_PART.bc.postMessage(m); } catch (e) {} }
 function dr_partMesChemins(){ const o = {}; Object.keys(DR_PART.abos).forEach(c => { o[c] = DR_PART.abos[c].prio; }); return o; }
-function dr_partListe(){ if (!DR_PART.on) return; dr_partPoster({ t: 'liste', id: DR_PART.id, chemins: dr_partMesChemins() }); if (DR_PART.chef) dr_partChefMaj(); }
+function dr_partMoi(){ return { t: 'liste', id: DR_PART.id, chemins: dr_partMesChemins(), n: DR_GARDE.ouverts.size }; }   /* C21 FLUX-62 : n, les flux que cet onglet tient lui-même (le tableau distant, un onglet en secours) */
+function dr_partListe(){ if (!DR_PART.on) return; dr_partPoster(dr_partMoi()); if (DR_PART.chef) dr_partChefMaj(); }
 function dr_partDonner(chemin, v){ DR_PART.vals[chemin] = v; const a = DR_PART.abos[chemin]; if (!a) return; a.hs.forEach(h => { if (h.fini || h.ici) return; h.recu = true; try { h.cb(v === undefined ? null : v); } catch (e) {} }); }
 function dr_partChefMaj(){ const now = Date.now(); const voulu = {}; Object.keys(DR_PART.listes).forEach(id => { const L = DR_PART.listes[id]; if (now - L.t > 6000) { delete DR_PART.listes[id]; return; } Object.keys(L.chemins).forEach(c => { voulu[c] = Math.max(voulu[c] || 0, L.chemins[c]); }); });
   const mien = dr_partMesChemins(); Object.keys(mien).forEach(c => { voulu[c] = Math.max(voulu[c] || 0, mien[c]); });
+  let autres = 0; Object.keys(DR_PART.listes).forEach(id => { autres += DR_PART.listes[id].n || 0; }); DR_GARDE.max = Math.max(1, DR_GARDE.tout - autres); dr_gardeAjuster();   /* C21 FLUX-62 */
   Object.keys(DR_PART.tenus).forEach(c => { if (!(c in voulu)) { dr_sesTaire(DR_PART.tenus[c].h); delete DR_PART.tenus[c]; } });
-  Object.keys(voulu).forEach(c => { if (DR_PART.tenus[c]) return; const T = DR_PART.tenus[c] = { h: null };
+  Object.keys(voulu).forEach(c => { const T0 = DR_PART.tenus[c]; if (T0) { if (T0.h && T0.h.prio !== voulu[c]) { const monte = voulu[c] > (T0.h.prio || 0); T0.h.prio = voulu[c]; if (monte) T0.h.ouvrir(); } return; }   /* C21 LECT-2 : la priorité d'un chemin déjà tenu suit les listes (avant : celle du premier onglet qui l'a demandé, pour toujours) */
+    const T = DR_PART.tenus[c] = { h: null };
     T.h = dr_sesEcouterIci(c, v => { DR_PART.vals[c] = v; dr_partPoster({ t: 'val', chemin: c, v: v === undefined ? null : v }); dr_partDonner(c, v); }, (DR_PART.abos[c] && DR_PART.abos[c].repli) || 1500, voulu[c]); }); }
 function dr_partRecu(m){ if (!m || typeof m !== 'object') return;
   if (m.t === 'val') { DR_PART.chefVu = Date.now(); DR_PART.sansReponse = 0; dr_partDonner(m.chemin, m.v); return; }
   if (m.t === 'chef') { DR_PART.chefVu = Date.now(); DR_PART.sansReponse = 0; if (DR_PART.secours) dr_partFinSecours(); return; }
-  if (m.t === 'qui') { dr_partPoster({ t: 'liste', id: DR_PART.id, chemins: dr_partMesChemins() }); return; }
+  if (m.t === 'qui') { dr_partPoster(dr_partMoi()); return; }
   if (!DR_PART.chef) return;
   if (m.t === 'liste') { dr_partPoster({ t: 'chef', id: DR_PART.id });   /* C21 GARDE-2 : le chef répond à chaque liste (un message, jamais ralenti comme une minuterie d'onglet caché) */
-    const avant = (DR_PART.listes[m.id] || {}).chemins || {}; DR_PART.listes[m.id] = { t: Date.now(), chemins: m.chemins || {} }; dr_partChefMaj();
+    const avant = (DR_PART.listes[m.id] || {}).chemins || {}; DR_PART.listes[m.id] = { t: Date.now(), chemins: m.chemins || {}, n: +m.n || 0 }; dr_partChefMaj();
     Object.keys(m.chemins || {}).forEach(c => { if (!(c in avant) && c in DR_PART.vals) dr_partPoster({ t: 'val', chemin: c, v: DR_PART.vals[c] }); }); return; }   /* un onglet qui arrive : la valeur que le chef tient déjà */
   if (m.t === 'adieu') { delete DR_PART.listes[m.id]; dr_partChefMaj(); } }
 /* le secours : aucun chef entendu depuis 6 s (verrou indisponible, onglet chef figé) — cet onglet reprend ses flux lui-même, par son gardien */
@@ -29034,7 +29078,7 @@ function dr_partInit(){ try {
   if (typeof BroadcastChannel !== 'function' || !(navigator.locks && navigator.locks.request) || /[?&]local=1(&|$)/.test(location.search)) return;   /* la fenêtre locale du tableau ne lit pas le hub */
   DR_PART.bc = new BroadcastChannel('mjpc-flux'); DR_PART.bc.onmessage = ev => dr_partRecu(ev.data); DR_PART.on = true; DR_PART.chefVu = Date.now();
   navigator.locks.request('mjpc-flux-chef', () => new Promise(() => { DR_PART.chef = true; DR_PART.chefVu = Date.now(); if (DR_PART.secours) dr_partFinSecours(); dr_partPoster({ t: 'qui' }); dr_partPoster({ t: 'chef', id: DR_PART.id }); dr_partChefMaj(); })).catch(() => {});
-  setInterval(() => { if (DR_PART.chef) { DR_PART.chefVu = Date.now(); dr_partPoster({ t: 'chef', id: DR_PART.id }); dr_partChefMaj(); } else { if (!DR_PART.secours && Object.keys(DR_PART.abos).length && DR_PART.sansReponse && Date.now() - DR_PART.sansReponse > 6000) dr_partSecours(); if (!DR_PART.sansReponse) DR_PART.sansReponse = Date.now(); dr_partPoster({ t: 'liste', id: DR_PART.id, chemins: dr_partMesChemins() }); } }, 2000);
+  setInterval(() => { if (DR_PART.chef) { DR_PART.chefVu = Date.now(); dr_partPoster({ t: 'chef', id: DR_PART.id }); dr_partChefMaj(); } else { if (!DR_PART.secours && Object.keys(DR_PART.abos).length && DR_PART.sansReponse && Date.now() - DR_PART.sansReponse > 6000) dr_partSecours(); if (!DR_PART.sansReponse) DR_PART.sansReponse = Date.now(); dr_partPoster(dr_partMoi()); } }, 2000);
   /* C21 GARDE-2 (dettes 62, 66) : le secours ne part plus de « aucun battement du chef depuis 6 s » — un onglet chef caché depuis 5 min ne bat plus qu'une fois par minute
      (Chrome ne réveille plus ses minuteries qu'une fois par minute, mesuré le 02/12 : écarts de 40 et 60 s) ; l'autre onglet passait en secours et rouvrait ses flux par-dessus
      ceux du chef (mesuré : 6 flux, chaque chemin deux fois, les 6 connexions de Chrome prises, plus rien d'autre ne part). Il part d'une LISTE SANS RÉPONSE depuis 6 s : le chef
@@ -29484,11 +29528,20 @@ function dr_sesDemander(msg, rejoindre, lancer, bulles){
 
 /* ═══ LE BANDEAU, PARTOUT : abonné aux annonces du hub (l'heure, l'essai), sur tout appareil où le professeur est connecté ═══ */
 function dr_sesVeilleDemarrer(){
-  if (DR_SES.annEc.length) return;
-  DR_SES.annEc.push(dr_sesEcouter('/site/cours_actif', v => { DR_SES.ann.heure = v; dr_sesBandeau(); }, 1500));
-  DR_SES.annEc.push(dr_sesEcouter(DR_TT.chemin + '/pointeur', v => { DR_SES.ann.essai = v; dr_sesBandeau(); }, 1500));
-  if (typeof DR_REP === 'object') DR_SES.annEc.push(dr_sesEcouter(DR_REP.chemin + '/pointeur', v => { DR_SES.ann.rep = v; dr_sesBandeau(); }, 1500));
-  setInterval(dr_sesBandeau, 1000);
+  if (DR_SES.annEc.length) return; DR_SES.annEc.push('veille');
+  dr_sesVeilleAjuster(); setInterval(() => { dr_sesVeilleAjuster(); dr_sesBandeau(); }, 1000);
+}
+/* C21 LECT-2 (dette 33) : pendant que CETTE page pilote, le bandeau se tait (dr_sesBandeau : « cette page pilote déjà ») — ses annonces étaient pourtant tenues toute l'heure, et sans place
+   au gardien (4 flux) elles se lisaient en boucle (mesuré, pilote seul, CPU ×4 : `repetition/pointeur` 18 lectures par minute, et elles prenaient les places de `structure_maj` et `tableau_vu`,
+   lus 18 et 5 fois par minute). Les annonces de l'essai et de la répétition sont lâchées le temps que la page pilote ; celle de l'heure aussi, une fois qu'elle dit l'heure de cette page
+   (`profHeureEnCours` la lit pour griser le panneau : elle garde la valeur de cette heure). La page ne pilote plus : elles reprennent, la première lecture tout de suite (dr_sesEcouter). */
+function dr_sesVeilleAjuster(){
+  const ici = !!(SES.actif || (typeof dr_heureTenue === 'function' && dr_heureTenue()) || DR_SES.ici); let mienne = false;
+  try { const m = ici && typeof dr_coursIci === 'function' ? dr_coursIci() : null; mienne = !!(m && dr_sesFrais(DR_SES.ann.heure) && _drSignatureCours(DR_SES.ann.heure) === _drSignatureCours(m)); } catch (e) { console.warn('[bandeau] l’heure de cette page', e); }
+  const A = DR_SES.annH = DR_SES.annH || {}; const ch = { heure: '/site/cours_actif', essai: DR_TT.chemin + '/pointeur', rep: typeof DR_REP === 'object' ? DR_REP.chemin + '/pointeur' : null };
+  Object.keys(ch).forEach(k => { if (!ch[k]) return; const veut = k === 'heure' ? !mienne : !ici;
+    if (veut && !A[k]) A[k] = dr_sesEcouter(ch[k], v => { if (A[k]) { DR_SES.ann[k] = v; dr_sesBandeau(); } }, 1500);
+    else if (!veut && A[k]) { dr_sesTaire(A[k]); A[k] = null; if (k !== 'heure') DR_SES.ann[k] = undefined; } });
 }
 function dr_sesBandeau(){
   try {
