@@ -3984,7 +3984,7 @@ if(typeof window!=="undefined"&&window.addEventListener){
    etat « en_cours » / « terminee », evalSnapshot) sont lus tels quels, et tenus à jour à chaque passage. */
 
 /* La version de l'app (8.1.0-b) : la carte « ℹ️ Version » des Réglages l'affiche (c3-evals.js, etape2.js) ; la console du navigateur la lit aussi (QCM_VERSION). */
-var QCM_VERSION = "8.2.8";
+var QCM_VERSION = "8.2.9";
 
 /* ── La base : la configuration de la 7.7.1, telle quelle ── */
 var FIREBASE_CONFIG = {apiKey:"AIzaSyD2ZcVITz80UTUZWiWmTg13PGLyPNMV6MY",authDomain:"mjpc-hub.firebaseapp.com",databaseURL:"https://mjpc-hub-default-rtdb.europe-west1.firebasedatabase.app",projectId:"mjpc-hub",storageBucket:"mjpc-hub.firebasestorage.app",messagingSenderId:"1037162673483",appId:"1:1037162673483:web:19b61a10dd7a1c21d9a4ce"};
@@ -6328,7 +6328,7 @@ function EcrPassage(e, qi, sec){
   return Page(badgeDe(e), EV.titre, h("div", {className:"eleve-q-zone"},
     QHead(qi), h("div", {className:"eleve-q-enonce"}, EV.questions[qi].enonce),
     h("div", {className:"eleve-pose-stylo"}, h("span", {className:"ic"}, "🖊️"), h("span", null, e.prenom + ", pose ton stylo.")),
-    h("div", {className:"passage"}, h("div", {className:"v"}, "Tu es prêt ? À toi dans " + (sec || 3) + " secondes"))));
+    h("div", {className:"passage"}, h("div", {className:"v"}, "Tu es prêt" + (e.sexe === "F" ? "e" : "") + " ? À toi dans " + (sec || 3) + " secondes"))));
 }
 function EcrReponse(e, qi, ordre, sel, chrono, ev){
   var q = (ev || EV).questions[qi];
@@ -7724,7 +7724,8 @@ function BtnCo(k, v, on, qi){
   var t = txtCo(k, v, qi);
   return h("button", {key:k, className:"co-btn " + k + (on ? " on" : "")}, EM_CO[k] + " ", k === "mal" ? t : Pz(t));
 }
-var REGLE_CO = "Un désaccord, c'est sérieux : tu n'en signales qu'un, celui dont tu es le plus sûr. Il se vérifie sur ta feuille.";
+// (8.2.9, QCM-S15) la règle s'accorde à l'élève qui la lit (« la plus sûre »)
+function regleCo(e){ return "Un désaccord, c'est sérieux : tu n'en signales qu'un, celui dont tu es l" + (e && e.sexe === "F" ? "a plus sûre" : "e plus sûr") + ". Il se vérifie sur ta feuille."; }
 var ENREG = "✅ Réponse enregistrée — tu peux encore la changer";
 // etape : "choix" (rien cliqué) | "question" (❌ ou 🤔 cliqué : il clique la question) | "une" (question cliquée : les autres ont disparu) | "okfait" (✅ cliqué)
 function EcrCoeval(e, etape, k, qChoisie){
@@ -7746,7 +7747,7 @@ function EcrCoeval(e, etape, k, qChoisie){
     if(cliquable) zone.push(h("div", {key:"p", className:"co-prompt"}, "👇 ", Pz("Clique la question où tu penses que " + v.prenom + " a " + (k === "peut" ? "peut-être " : "") + "mal lu ta feuille.")));
     zone.push(h("div", {key:"l", className:"co-liste" + (cliquable ? " cliquable" : "")}, lignes.map(function(l){ return h("div", {key:l.qi, className:"co-l"}, l.txt); })));
     // (complément 4, correction 8) la règle du désaccord, seule ici, reste à sa place de la v7 (points 513 et 533) ; elle ne part que là où elle suivait « ☝️ C'est ta seule question de désaccord. »
-    zone.push(h("div", {key:"r", className:"co-regle"}, "☝️ " + REGLE_CO));
+    zone.push(h("div", {key:"r", className:"co-regle"}, "☝️ " + regleCo(e)));
     if(!cliquable) zone.push(h("div", {key:"bs", className:"co-btns"}, ["ok", "peut", "mal"].map(function(x){ return BtnCo(x, v, etape === "okfait" && x === "ok"); })));
     if(etape === "okfait") zone.push(h("div", {key:"f", className:"eleve-feedback valide"}, ENREG));
     if(etape === "okfait") zone.push(h("div", {key:"w", className:"co-attente"}, "⏳ Attends ton bilan…"));
@@ -7911,7 +7912,7 @@ function EcrCoeval3(e, etape, k){
   if(etape === "choix" || etape === "okfait"){
     zone.push(h("div", {key:"t", className:"decl-titre co-titre"}, e.prenom + ", " + v.prenom + " a-t-" + il(v) + " bien lu ta feuille ?"));
     // (complément 4, correction 8) la règle du désaccord, seule ici, reste à sa place de la v7 (points 513 et 533) ; elle ne part que là où elle suivait « ☝️ C'est ta seule question de désaccord. »
-    zone.push(h("div", {key:"r", className:"co-regle"}, "☝️ " + REGLE_CO));
+    zone.push(h("div", {key:"r", className:"co-regle"}, "☝️ " + regleCo(e)));
     zone.push(h("div", {key:"bs", className:"co-btns"}, ["ok", "peut", "mal"].map(function(x){ return BtnCo(x, v, etape === "okfait" && x === "ok"); })));
     if(etape === "okfait"){
       zone.push(h("div", {key:"f", className:"eleve-feedback valide"}, ENREG));
@@ -7923,7 +7924,7 @@ function EcrCoeval3(e, etape, k){
       return h("div", {key:qi, className:"co-l"}, h("strong", null, "Question " + (qi+1)), " · " + tronque(q.enonce.replace(/^Sur ta copie, /, ""), 58));
     })));
     // (complément 4, correction 8) la règle du désaccord, seule ici, reste à sa place de la v7 (points 513 et 533) ; elle ne part que là où elle suivait « ☝️ C'est ta seule question de désaccord. »
-    zone.push(h("div", {key:"r", className:"co-regle"}, "☝️ " + REGLE_CO));
+    zone.push(h("div", {key:"r", className:"co-regle"}, "☝️ " + regleCo(e)));
     zone.push(h("div", {key:"a", className:"co-actions"}, h("button", {className:"btn btn-ghost"}, "↩️ Changer")));
   } else { // "ecrit" : la question 3, les autres ont disparu ; il clique ce qu'il avait écrit
     var q = EV3.questions[QI3], S = S3[e.cle];
@@ -10695,7 +10696,7 @@ function Coeval(p){
     zone.push(h("div", {key:"t", className:"decl-titre co-titre"}, e.prenom + ", " + v.prenom + " a-t-" + il(v) + " bien lu ta feuille ?"));
     if(daccord) zone.push(h("div", {key:"d", className:"eleve-feedback valide", style:{marginBottom:".6rem"}}, "Tu as cliqué ce que " + v.prenom + " avait lu : vous êtes d'accord."));
     // (complément 4, correction 8) la règle du désaccord, seule ici, reste à sa place de la v7 (points 513 et 533) ; elle ne part que là où elle suivait « ☝️ C'est ta seule question de désaccord. »
-    zone.push(h("div", {key:"r", className:"co-regle"}, "☝️ " + REGLE_CO));
+    zone.push(h("div", {key:"r", className:"co-regle"}, "☝️ " + regleCo(e)));
     zone.push(h("div", {key:"bs", className:"co-btns"}, ["ok", "peut", "mal"].map(btn)));
     if(k === "ok"){ zone.push(h("div", {key:"f", className:"eleve-feedback valide"}, ENREG)); zone.push(h("div", {key:"w", className:"co-attente"}, "⏳ " + e.prenom + ", attends ton bilan…")); }
   } else if(qc == null){
@@ -10705,7 +10706,7 @@ function Coeval(p){
       return h("button", Object.assign({key:i, className:"co-l co-lb"}, clic(cp + "q" + i, function(){ setQ(i); setEcrit(null); if(p.onCo) p.onCo(k, i, null); })), h("strong", null, "Question " + (i+1)), " · ", p.liste ? p.liste(q) : q.enonce);
     })));
     // (complément 4, correction 8) la règle du désaccord, seule ici, reste à sa place de la v7 (points 513 et 533) ; elle ne part que là où elle suivait « ☝️ C'est ta seule question de désaccord. »
-    zone.push(h("div", {key:"r", className:"co-regle"}, "☝️ " + REGLE_CO));
+    zone.push(h("div", {key:"r", className:"co-regle"}, "☝️ " + regleCo(e)));
     zone.push(h("div", {key:"a", className:"co-actions"}, h("button", Object.assign({className:"btn btn-ghost"}, clic(cp + "chk", function(){ setK(null); })), "↩️ Changer")));
   } else {
     var q = EVx.questions[qc], lu = luDe(qc);
@@ -19332,7 +19333,7 @@ function declarationQCM(T){
   var types = {}; idsTypes(T).forEach(function(id){ types[id] = typePourDeclaration(T[id]); });
   var aides = {}; PAP_AIDES.forEach(function(a){ aides[a[0]] = a[1]; }); PAP_JAMAIS.forEach(function(a){ aides[a[0]] = a[1]; });
   return {
-    version:"8.2.8",
+    version:"8.2.9",
     deroule:["Tout se passe sur la tablette, deux élèves par tablette, chacun son tour ; la note est celle des clics.",
       "La réflexion : l'élève voit l'énoncé seul, sans rien écrire.",
       "Les étapes se dévoilent une par une sous l'énoncé, qui reste affiché en entier (le progressif immersif) ; chacune a son chrono, réglé dans le type. Une étape apparaît quand la précédente est validée, ou que son chrono est fini (elle compte alors « pas de réponse ») ; le temps gagné passe à l'étape suivante ; le tour de l'élève dure la somme des chronos de ses étapes. Les étapes faites se replient en une ligne grise ; rien n'annonce les étapes à venir.",
@@ -19664,8 +19665,10 @@ if(typeof ECRANS_SOIR_V !== "undefined"){ ECRANS_SOIR_V["c-faux-termes"] = FauxT
    La séance ne joue ce déroulé que si son évaluation a une question au nouveau format (SCN.nf, src/live/base.js ; VERDICT 8.1.0-b, audit). */
 
 /* ── B1 · la liste à cocher du début : les lignes écrites par Paul (185, 252), mot pour mot, avec le prénom de l'élève et de son voisin ── */
-function baremeTexteNF(b){ var f = function(n){ return n > 0 ? "+" + n : n < 0 ? "−" + (-n) : "0"; };
-  return "Pas sûr : " + f(b.pasSur.juste) + " si juste, " + f(b.pasSur.faux) + " si faux. Assez sûr : " + f(b.assezSur.juste) + " ou " + f(b.assezSur.faux) + ". Sûr : " + f(b.sur.juste) + " ou " + f(b.sur.faux) + "."; }
+/* (8.2.9, QCM-S15) une phrase dite à « tu » s'accorde au sexe déclaré dans MJPC, lu là où les écrans le lisent déjà (e.sexe, posé par eleveH) ; non déclaré : le masculin */
+function accF(e){ return e && e.sexe === "F" ? "e" : ""; }
+function baremeTexteNF(b, e){ var f = function(n){ return n > 0 ? "+" + n : n < 0 ? "−" + (-n) : "0"; }, a = accF(e);
+  return "Pas sûr" + a + " : " + f(b.pasSur.juste) + " si juste, " + f(b.pasSur.faux) + " si faux. Assez sûr" + a + " : " + f(b.assezSur.juste) + " ou " + f(b.assezSur.faux) + ". Sûr" + a + " : " + f(b.sur.juste) + " ou " + f(b.sur.faux) + "."; }
 // les types de l'évaluation de la séance, dans l'ordre de ses questions (la copie gardée par l'évaluation)
 function typesDeLEvalNF(ev){ var o = [], vus = {}; ((ev && ev.questions) || []).forEach(function(q){ var t = nouveauFormat(q) ? typeDeQ(q, ev.types) : null; if(t && !vus[q.type]){ vus[q.type] = 1; o.push(t); } }); return o; }
 function LignesAttestNF(e, v, seul){
@@ -19677,7 +19680,7 @@ function LignesAttestNF(e, v, seul){
     // (complément A, 2 ; Paul, 26/11 : « Ce attention ne doit pas apparaître ») la ligne « Attention : la liste contient aussi des mots faux. » est retirée, sans remplacement
     "Ensuite, justifie ta réponse en répondant à la question « Pourquoi ? »"]
     : [e.prenom + ", pour chaque question, clique ta réponse."].concat(aRaison ? ["Ensuite, justifie ta réponse en répondant à la question « Pourquoi ? »"] : []);
-  if(aCert) l.push("Enfin, dis si tu es sûr de toi. " + baremeTexteNF(b));
+  if(aCert) l.push("Enfin, dis si tu es sûr" + accF(e) + " de toi. " + baremeTexteNF(b, e));
   // (seul sur sa tablette : personne n'y répond après lui) la même règle, sans le prénom d'un voisin qu'il n'a pas
   l.push(v && !seul && v.prenom !== e.prenom ? e.prenom + ", quand c'est le tour de " + v.prenom + ", ne regarde pas son écran. Une triche = une note inférieure à la moyenne"
     : e.prenom + ", ne regarde pas l'écran des autres. Une triche = une note inférieure à la moyenne");
@@ -19706,7 +19709,7 @@ function EcrReflexionNF(e, qi, chrono){
 function EcrPassageNF(e, qi, sec){
   return Page(badgeDe(e), EV.titre, h("div", {className:"eleve-q-zone", "data-nf":"passage"},
     QHeadNF(qi), h("div", {className:"eleve-q-enonce"}, EV.questions[qi].enonce),
-    h("div", {className:"passage"}, h("div", {className:"v"}, e.prenom + ", tu es prêt ? À toi dans " + (sec || 3) + " secondes"))));
+    h("div", {className:"passage"}, h("div", {className:"v"}, e.prenom + ", tu es prêt" + accF(e) + " ? À toi dans " + (sec || 3) + " secondes"))));
 }
 
 /* ── B3 · la chronologie des étapes d'un élève, tirée de la séance et de l'heure de la base (rien n'est gardé à part : un rechargement la retrouve) ──
@@ -19729,6 +19732,8 @@ function chronologieNF(etapes, rec, depuis, duree, maintenant){
   return out;
 }
 var CERT_NF = {pasSur:["🤔", "Pas sûr"], assezSur:["🙂", "Assez sûr"], sur:["😎", "Sûr"]};
+// (8.2.9) le mot d'une certitude, accordé à l'élève qui la dit (« Sûre ») ; sans élève, le mot de la table
+function certLibNF(c, e){ return CERT_NF[c][1] + accF(e); }
 function ptsNF(n){ return n > 0 ? "+" + n : n < 0 ? "−" + (-n) : "0"; }
 /* (8.2.6) les réponses d'un menu long que l'élève peut voir, dans l'ordre alphabétique : la longue liste (longueListeNF, c5-format.js) quand
    l'évaluation est donnée ; sans elle, les seuls termes de l'étape (la liste affichée d'emblée d'un élève à PAP reste celle de son étape).
@@ -19899,17 +19904,17 @@ function vueEtapesNF(o){
     if(c.etat === "sans") return h("div", {key:"f" + c.k, className:"nf-faite nf-sans", "data-etape-faite":c.k + 1}, h("span", {className:"nf-faite-l"}, "Étape " + (c.k + 1) + " : "), "pas de réponse");
     var ce = CERT_NF[r.cert];
     return h("div", {key:"f" + c.k, className:"nf-faite", "data-etape-faite":c.k + 1}, h("span", {className:"nf-faite-l"}, "Ta réponse à l'étape " + (c.k + 1) + " : "), h("span", {className:"nf-faite-r"}, reponseEnMotsNF(x, r)),
-      ce ? h("span", {className:"nf-faite-c"}, " · " + ce[0] + " " + ce[1]) : null); });
+      ce ? h("span", {className:"nf-faite-c"}, " · " + ce[0] + " " + certLibNF(r.cert, e)) : null); });
   var corps = null;
   if(xk){
     var reste = Math.max(0, Math.ceil(((o.chrono.filter(function(c){ return c.k === k; })[0] || {}).fin - o.maintenant) / 1000));
     var tete = h("div", {className:"nf-etape-tete"}, h("span", {className:"nf-etape-pill"}, "Étape " + (k + 1)), h("span", {className:"nf-etape-q"}, xk.question || (xk.forme === "menu long" ? Q_ECRIRE : Q_RAISON)),
       h("span", {className:"nf-chrono" + (reste <= 5 ? " urgent" : ""), "data-chrono-etape":reste}, "⏱ " + reste + " s"));
     var certitude = !o.repondu ? null : !o.cert.active ? h("div", {className:"nf-cert-boite"}, h("button", Object.assign({className:"btn btn-primary nf-valider"}, clic("NFV:" + cleE(e) + ":" + o.qi + ":" + k, function(){ o.valider(null); })), "Valider ma réponse"))
-      : h("div", {className:"nf-cert-boite", "data-certitude":"1"}, h("div", {className:"nf-cert-titre"}, e.prenom + ", es-tu sûr de toi ? Clique pour valider."),
+      : h("div", {className:"nf-cert-boite", "data-certitude":"1"}, h("div", {className:"nf-cert-titre"}, e.prenom + ", es-tu sûr" + accF(e) + " de toi ? Clique pour valider."),
         h("div", {className:"nf-cert"}, ["pasSur", "assezSur", "sur"].map(function(c){ var b = o.cert.bareme[c];
           return h("button", Object.assign({key:c, className:"eleve-choix-btn nf-cert-b", "data-cert":c}, clic("NFC:" + cleE(e) + ":" + o.qi + ":" + k + ":" + c, function(){ o.valider(c); })),
-            h("span", {className:"nf-cert-em"}, CERT_NF[c][0]), h("span", {className:"nf-cert-lib"}, CERT_NF[c][1]), h("span", {className:"nf-cert-pts"}, "juste " + ptsNF(b.juste) + " · faux " + ptsNF(b.faux))); })));
+            h("span", {className:"nf-cert-em"}, CERT_NF[c][0]), h("span", {className:"nf-cert-lib"}, certLibNF(c, e)), h("span", {className:"nf-cert-pts"}, "juste " + ptsNF(b.juste) + " · faux " + ptsNF(b.faux))); })));
     // (pap-14) les indices de l'étape, un par clic sur 💡 ; la consigne est écrite en clair
     var nbI = o.aideIndices && xk.indices ? xk.indices.length : 0, pris = Math.min(nbI, +o.r.indices || 0);
     var indices = nbI ? h("div", {className:"pap-indices", "data-indices":pris, "data-indices-sur":nbI},
@@ -19933,9 +19938,9 @@ function vueEtapesNF(o){
           return h("button", Object.assign({key:i, className:"eleve-choix-btn" + (on ? " selected" : ""), "data-choix-etape":i, "aria-pressed":on}, clic("NFR:" + cleE(e) + ":" + o.qi + ":" + k + ":" + i, function(){ o.basculerChoix(i); })), h("span", null, xk.choix[i])); })),
         /* (G1) la place de la certitude est gardée dès l'ouverture de l'étape : quand elle paraît, les choix ne bougent pas sous le doigt */
         h("div", {className:"nf-cert-place"}, certitude || (!o.cert.active ? h("div", {className:"nf-cert-boite nf-cert-fantome", "aria-hidden":"true"}, h("div", {className:"btn btn-primary nf-valider"}, "Valider ma réponse"))
-          : h("div", {className:"nf-cert-boite nf-cert-fantome", "aria-hidden":"true"}, h("div", {className:"nf-cert-titre"}, e.prenom + ", es-tu sûr de toi ? Clique pour valider."),
+          : h("div", {className:"nf-cert-boite nf-cert-fantome", "aria-hidden":"true"}, h("div", {className:"nf-cert-titre"}, e.prenom + ", es-tu sûr" + accF(e) + " de toi ? Clique pour valider."),
             h("div", {className:"nf-cert"}, ["pasSur", "assezSur", "sur"].map(function(c){ var b = o.cert.bareme[c];
-              return h("div", {key:c, className:"eleve-choix-btn nf-cert-b"}, h("span", {className:"nf-cert-em"}, CERT_NF[c][0]), h("span", {className:"nf-cert-lib"}, CERT_NF[c][1]), h("span", {className:"nf-cert-pts"}, "juste " + ptsNF(b.juste) + " · faux " + ptsNF(b.faux))); }))))));
+              return h("div", {key:c, className:"eleve-choix-btn nf-cert-b"}, h("span", {className:"nf-cert-em"}, CERT_NF[c][0]), h("span", {className:"nf-cert-lib"}, certLibNF(c, e)), h("span", {className:"nf-cert-pts"}, "juste " + ptsNF(b.juste) + " · faux " + ptsNF(b.faux))); }))))));
     }
   } else {
     var aucune = o.chrono.every(function(c){ return c.etat === "sans"; });
@@ -20004,7 +20009,8 @@ function plusieursBonnesNF(X){ return bonnesEtapeNF(X).length > 1; }
 function bonneEnMotsNF(X){ return bonnesEtapeNF(X).join(" ou "); }
 function reponseDeNF(X, n){ return !n || n.etat === "sans" ? "pas de réponse" : (reponseEnMotsNF(X, n.r || {}) || "pas de réponse"); }
 function pointsMotNF(n){ return ptsNF(n) + " point" + (Math.abs(n) > 1 ? "s" : ""); }
-function certMotNF(c){ return c && CERT_NF[c] ? CERT_NF[c][0] + " " + CERT_NF[c][1] : ""; }
+// (8.2.9) f : l'élève dont c'est la certitude est déclarée « F » (le mot s'écrit comme sur son bouton : « Sûre »)
+function certMotNF(c, f){ return c && CERT_NF[c] ? CERT_NF[c][0] + " " + CERT_NF[c][1] + (f ? "e" : "") : ""; }
 function etapesMotNF(qi){ var n = SCN.etapes(qi).length; return n + (n > 1 ? " étapes" : " étape"); }
 function notesEtapesNF(p, qi){ return SCN.etapes(qi, null, p).map(function(X, k){ return SCN.etapeNote(p, qi, k); }); }
 // les pastilles des étapes d'un élève (245) : la couleur de chaque étape, sa certitude, l'indice pris
@@ -20017,7 +20023,7 @@ function PastillesNF(p, qi, jusqua, ouvrir){
   /* (8.2.6, lot 3) un clic sur les carrés ouvre la fenêtre de la preuve, pour cet élève seul (ouvrir : le geste ; au pilotage et à la correction, ouvrirPreuveH) */
   if(ouvrir === undefined && enDirect() && typeof ouvrirPreuveH === "function") ouvrir = ouvrirPreuveH(p, qi);
   return h("span", Object.assign({className:"nf-pes" + (ouvrir ? " nf-pes-clic" : ""), "data-pastilles":p}, ouvrir ? Object.assign({role:"button", tabIndex:0, "data-ouvre-preuve":qi + 1}, ouvrir) : {}), E.map(function(X, k){ if(jusqua != null && k >= jusqua) return null; var n = SCN.etapeNote(p, qi, k) || {etat:"sans"};
-    var t = "Étape " + (k + 1) + " de " + pr + " : " + (n.etat === "sans" ? "pas de réponse" : (n.etat === "juste" ? "juste" : "fausse") + (n.cert ? ", " + CERT_NF[n.cert][1].toLowerCase() : "") + " (« " + reponseDeNF(X, n) + " »)") + (n.aide ? ", avec un indice" : "") + (n.comptee ? ", comptée juste par toi" : "") + "." + (ouvrir ? " Clique : ce que " + pr + " a écrit, ce que la liste montrait, ce qui est cliqué, les points." : "");
+    var t = "Étape " + (k + 1) + " de " + pr + " : " + (n.etat === "sans" ? "pas de réponse" : (n.etat === "juste" ? "juste" : "fausse") + (n.cert ? ", " + CERT_NF[n.cert][1].toLowerCase() + (sexeH(p) === "F" ? "e" : "") : "") + " (« " + reponseDeNF(X, n) + " »)") + (n.aide ? ", avec un indice" : "") + (n.comptee ? ", comptée juste par toi" : "") + "." + (ouvrir ? " Clique : ce que " + pr + " a écrit, ce que la liste montrait, ce qui est cliqué, les points." : "");
     return h("span", {key:k, className:"nf-pe nf-pe-" + n.etat, "data-pe":n.etat, "data-cert":n.cert || null, "data-aide":n.aide ? "1" : null, title:t}, n.etat === "sans" ? "∅" : n.cert ? CERT_NF[n.cert][0] : n.etat === "juste" ? "✓" : "✗", n.aide ? "💡" : ""); }));
 }
 
@@ -20025,8 +20031,8 @@ function PastillesNF(p, qi, jusqua, ouvrir){
 var LEG_NF = [["#22C55E", "étape juste"], ["#EF4444", "étape fausse"], ["#fff", "∅ pas de réponse", "2px dashed #94A3B8"], ["#EDE9FE", "🤔 pas sûr · 🙂 assez sûr · 😎 sûr : sa certitude"], ["#FEF3C7", "💡 un indice pris"]];
 /* (8.1.0, F5 ; Paul, 18/11) « ⏱ hors temps » : la réponse qu'un élève a cliquée après la fin du chrono. Gardée dans la séance, jamais comptée (l'étape vaut
    « pas de réponse », 0 point), montrée à Paul seul : sur la moitié de l'élève pendant l'évaluation, et dans sa fiche. liste : SCN.horsTempsNF, ou les essais de la fiche. */
-function horsTempsMotsNF(E, l){ var d = l[l.length - 1], X = E[d.etape] || E[0]; return {d:d, mots:(X && reponseEnMotsNF(X, d)) || "", cert:d.valide && d.cert ? certMotNF(d.cert) : ""}; }
-function HorsTempsNF(p, E, l, fiche, pr, il){ if(!l || !l.length) return null; var m = horsTempsMotsNF(E, l); pr = pr || prenomH(p); il = il || (sexeH(p) === "F" ? "elle" : "il");
+function horsTempsMotsNF(E, l, f){ var d = l[l.length - 1], X = E[d.etape] || E[0]; return {d:d, mots:(X && reponseEnMotsNF(X, d)) || "", cert:d.valide && d.cert ? certMotNF(d.cert, f) : ""}; }
+function HorsTempsNF(p, E, l, fiche, pr, il){ if(!l || !l.length) return null; pr = pr || prenomH(p); il = il || (sexeH(p) === "F" ? "elle" : "il"); var m = horsTempsMotsNF(E, l, il === "elle");   // (8.2.9) la certitude s'accorde à l'élève nommé
   /* (8.2.4, R1) « parti » : la réponse est arrivée à la base après « 🚫 Parti » (une tablette en retard sur la séance) ; même mention, mêmes gestes */
   var pa = m.d.refuse === "parti";
   var arr = m.d.refuse === "arrivee", quand = pa ? "la réponse est arrivée après son départ" + (m.d.recu ? ", à " + SCN.heureFr(m.d.recu, true) : "") : arr ? "sa tablette était coupée de la séance : la réponse est arrivée après la fin du temps" + (m.d.recu ? ", à " + SCN.heureFr(m.d.recu, true) : "") : "après la fin du chrono" + (m.d.ms ? ", à " + SCN.heureFr(m.d.ms, true) : "");
@@ -20093,7 +20099,7 @@ function LignesReponseNF(p, qi, o){   // les étapes d'un élève : sa réponse 
   return h("div", {className:"nf-rep", "data-reponse-de":p}, SCN.etapes(qi, null, p).map(function(X, k){ var n = SCN.etapeNote(p, qi, k) || {etat:"sans", pts:0};
     return h("div", {key:k, className:"nf-rep-l" + (o.revele ? " " + n.etat : ""), "data-etape-corr":k + 1, "data-etat":o.revele ? n.etat : null},
       h("div", {className:"nf-rep-q"}, h("span", {className:"nf-etape-pill"}, "Étape " + (k + 1)), " ", X.question || (X.forme === "menu long" ? Q_ECRIRE : Q_RAISON)),
-      h("div", {className:"nf-rep-r"}, h("span", {className:"nf-rep-lib"}, o.de ? "Sa réponse : " : "Ta réponse : "), h("b", null, reponseDeNF(X, n)), n.cert ? h("span", {className:"nf-rep-c"}, " · " + certMotNF(n.cert)) : null),
+      h("div", {className:"nf-rep-r"}, h("span", {className:"nf-rep-lib"}, o.de ? "Sa réponse : " : "Ta réponse : "), h("b", null, reponseDeNF(X, n)), n.cert ? h("span", {className:"nf-rep-c"}, " · " + certMotNF(n.cert, sexeH(p) === "F")) : null),
       o.revele && h("div", {className:"nf-rep-b"}, (n.juste ? "✅ " : "➡️ ") + (plusieursBonnesNF(X) ? "Les bonnes réponses : " : "La bonne réponse : "), h("b", null, bonneEnMotsNF(X)),
         h("span", {className:"nf-rep-p", "data-pts":n.pts}, pointsMotNF(n.pts)), n.aide && n.juste ? h("span", {className:"nf-aide-tag", "data-avec-aide":"1"}, "💡 réussi avec aide") : null,
         n.comptee ? h("span", {className:"nf-aide-tag", "data-comptee-juste":"1"}, "comptée juste par ton professeur") : null)); }));
@@ -20323,7 +20329,7 @@ function FicheQuestionsNFV(se, slug, r){
     var an = se.annulees.indexOf(qi) >= 0;
     return h("div", {key:qi, className:"fiche-nf-q" + (an ? " annulee" : ""), "data-annulee":an ? "1" : null}, h("div", {className:"fiche-nf-t"}, h("span", {className:"num"}, "Q" + (qi + 1)), " ", q.enonce, d ? carres(qi, E, d) : null, h("span", {className:"pts"}, an ? MARQUE_ANNULEE : d ? pointsMotNF(r.pts[qi]) : "pas encore corrigée")),
       HorsTempsNF(slug, E, horsTempsFicheNF(se, slug, qi), true, prenomEleveV(se, slug), ilElle(se, slug)),
-      d && E.map(function(X, k){ var n = d[k]; return h("div", {key:k, className:"fiche-nf-e " + n.etat}, "Étape " + (k + 1) + " · sa réponse : ", h("b", null, reponseDeNF(X, n)), n.cert ? " · " + certMotNF(n.cert) : "", plusieursBonnesNF(X) ? " · les bonnes réponses : " : " · la bonne réponse : ", h("b", null, bonneEnMotsNF(X)), an ? "" : " · " + pointsMotNF(n.pts),
+      d && E.map(function(X, k){ var n = d[k]; return h("div", {key:k, className:"fiche-nf-e " + n.etat}, "Étape " + (k + 1) + " · sa réponse : ", h("b", null, reponseDeNF(X, n)), n.cert ? " · " + certMotNF(n.cert, ilElle(se, slug) === "elle") : "", plusieursBonnesNF(X) ? " · les bonnes réponses : " : " · la bonne réponse : ", h("b", null, bonneEnMotsNF(X)), an ? "" : " · " + pointsMotNF(n.pts),
         n.aide ? h("span", {className:"nf-aide-tag"}, n.juste ? "💡 réussi avec aide" : "💡 un indice pris") : null,
         n.comptee ? h("span", {className:"nf-aide-tag", "data-comptee-juste":"1"}, "✔ comptée juste par toi") : null); })); }));
 }
@@ -20393,7 +20399,7 @@ function resumeEtapesNF(D, jusqua){
 function reussiesNF(D){ var N = D.E.length, j = D.d.filter(function(n){ return n.juste; }).length; return N < 2 ? null : j === N ? "Tu as réussi les " + N + " étapes." : "Tu as réussi " + plurNF(j, "étape", "étapes") + " sur " + N + "."; }
 function bonneCiteeNF(X){ return h("b", {"data-preuve-bonne":"1"}, bonnesEtapeNF(X).map(function(t){ return "« " + t + " »"; }).join(" ou ")); }
 // la phrase de la certitude et des points : le bouton cliqué s'écrit comme sur l'écran (« 😎 Sûr », « Valider ma réponse »)
-function certPreuveNF(D, n){ return D.ce.active ? (n.cert ? " Tu as cliqué « " + certMotNF(n.cert) + " » : " + pointsMotNF(n.pts) + "." : " " + pointsMotNF(n.pts).replace(/^./, function(c){ return c.toUpperCase(); }) + ".") : " Tu as cliqué « Valider ma réponse » : " + pointsMotNF(n.pts) + "."; }
+function certPreuveNF(D, n){ return D.ce.active ? (n.cert ? " Tu as cliqué « " + certMotNF(n.cert, sexeH(D.x) === "F") + " » : " + pointsMotNF(n.pts) + "." : " " + pointsMotNF(n.pts).replace(/^./, function(c){ return c.toUpperCase(); }) + ".") : " Tu as cliqué « Valider ma réponse » : " + pointsMotNF(n.pts) + "."; }
 // ce que l'élève avait écrit et ce que la liste lui montrait (une étape à menu long dont la preuve est gardée) ; sinon rien : l'écran ne dit rien de l'écrit
 function ecritPreuveNF(X, pv){
   if(!pv) return null;
