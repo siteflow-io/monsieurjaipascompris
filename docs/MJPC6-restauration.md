@@ -1749,3 +1749,6 @@ Les codes SITE-COURS-2a/2b/2c/2e ont servi une PREMIÈRE fois sous la conscience
 ### POINT DE RETOUR — `evaluation-qcm.html` AVANT la 8.2.9 (05/12/2026, C17-QCM)
 - Avant : 8.2.8, md5 `8cf17aab166859abedc4d74500a5c0c7`, blob `369ceb3e6506`, copie au sas `SAUVEGARDES/evaluation-qcm-8.2.8-8cf17aab.html`. Promu : 8.2.9, md5 `34fdbc04…`, blob `29537db6d29a`, commit `b544ace`.
 
+### POINT DE RETOUR — `evaluation-qcm.html` AVANT la 8.2.10 (05/12/2026, C17-QCM)
+- Avant : 8.2.9, md5 `34fdbc0471ce468459fe0ccb7132bb6d`, blob `29537db6d29a`, copie au sas `SAUVEGARDES/evaluation-qcm-8.2.9-34fdbc04.html`. Promu : 8.2.10, md5 `498ba2eb…`, blob `30f397c613f2`, commit `35885f3`.
+
