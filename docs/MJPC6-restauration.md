@@ -1752,3 +1752,7 @@ Les codes SITE-COURS-2a/2b/2c/2e ont servi une PREMIÈRE fois sous la conscience
 ### POINT DE RETOUR — `evaluation-qcm.html` AVANT la 8.2.10 (05/12/2026, C17-QCM)
 - Avant : 8.2.9, md5 `34fdbc0471ce468459fe0ccb7132bb6d`, blob `29537db6d29a`, copie au sas `SAUVEGARDES/evaluation-qcm-8.2.9-34fdbc04.html`. Promu : 8.2.10, md5 `498ba2eb…`, blob `30f397c613f2`, commit `35885f3`.
 
+### POINT DE RETOUR — `evaluation-qcm.html` AVANT la 8.2.11 (05/12/2026, C17-QCM)
+- Avant : 8.2.10, md5 `498ba2ebf6fdf91b21b9f713a2732434`, blob `30f397c613f2`, copie au sas `SAUVEGARDES/evaluation-qcm-8.2.10-498ba2eb.html`. Promu : 8.2.11, md5 `bafe077b…`, blob `bde3b934e1fd`, commit `6484d14`.
+- Pour retirer l'évaluation des 4e collée le 05/12 : il suffit de supprimer `qcm/evaluations/eval_1796507984142` (aucune séance n'a encore été jouée).
+
