@@ -1639,7 +1639,6 @@ body.vue-tableau{height:100vh;overflow:hidden}
 .co-btn.on.ok{background:#DCFCE7}
 .co-btn.on.peut{background:#FEF3C7}
 .co-btn.on.mal{background:#FEE2E2}
-.co-prompt{font-weight:900;color:var(--violet);text-align:center;margin:.6rem 0 .1rem;font-size:1.02rem}
 .co-seule{font-weight:900;color:#B91C1C;text-align:center;font-size:1.05rem;margin:.1rem 0 .5rem}
 .co-actions{display:flex;justify-content:center;gap:.6rem;margin-top:.3rem}
 .co-envoye{border-radius:14px;padding:1rem 1.1rem;font-weight:900;font-size:1.1rem;text-align:center;margin:.4rem 0 .6rem}
@@ -3984,7 +3983,7 @@ if(typeof window!=="undefined"&&window.addEventListener){
    etat « en_cours » / « terminee », evalSnapshot) sont lus tels quels, et tenus à jour à chaque passage. */
 
 /* La version de l'app (8.1.0-b) : la carte « ℹ️ Version » des Réglages l'affiche (c3-evals.js, etape2.js) ; la console du navigateur la lit aussi (QCM_VERSION). */
-var QCM_VERSION = "8.2.9";
+var QCM_VERSION = "8.2.10";
 
 /* ── La base : la configuration de la 7.7.1, telle quelle ── */
 var FIREBASE_CONFIG = {apiKey:"AIzaSyD2ZcVITz80UTUZWiWmTg13PGLyPNMV6MY",authDomain:"mjpc-hub.firebaseapp.com",databaseURL:"https://mjpc-hub-default-rtdb.europe-west1.firebasedatabase.app",projectId:"mjpc-hub",storageBucket:"mjpc-hub.firebasestorage.app",messagingSenderId:"1037162673483",appId:"1:1037162673483:web:19b61a10dd7a1c21d9a4ce"};
@@ -7711,7 +7710,6 @@ function EcrAttest2AB(e, coche){
 // Ce que le voisin a cliqué pour la feuille de chacun. Pour la scène, Julien a mal lu la question 1 de Michel :
 // la feuille de Michel dit Rome, Julien a lu Venise (le clic de Michel sur la tablette, qu'il n'a jamais vu).
 var LU = {J:[[2],[0],[0]], M:[[3],[0,1,2],"aucun"]};
-function luTexte(qi, x){ var q = EV.questions[qi]; return x === "aucun" ? "aucun de ces choix" : x.map(function(i){ return q.choix[i]; }).join(", "); }
 // Tour 614 : en suppositions, à la première personne, avec le prénom du voisin ; plus de « Envoyer » :
 // le choix est enregistré dès le clic, comme partout dans l'app, et se change jusqu'au bilan.
 function txtCo(k, v, qi){
@@ -7720,41 +7718,9 @@ function txtCo(k, v, qi){
   return "Je pense que " + v.prenom + " a " + peut + "mal lu ma feuille" + (qi == null ? ", à une question" : " à la question " + (qi+1));
 }
 var EM_CO = {ok:"✅", peut:"🤔", mal:"❌"};
-function BtnCo(k, v, on, qi){
-  var t = txtCo(k, v, qi);
-  return h("button", {key:k, className:"co-btn " + k + (on ? " on" : "")}, EM_CO[k] + " ", k === "mal" ? t : Pz(t));
-}
 // (8.2.9, QCM-S15) la règle s'accorde à l'élève qui la lit (« la plus sûre »)
 function regleCo(e){ return "Un désaccord, c'est sérieux : tu n'en signales qu'un, celui dont tu es l" + (e && e.sexe === "F" ? "a plus sûre" : "e plus sûr") + ". Il se vérifie sur ta feuille."; }
 var ENREG = "✅ Réponse enregistrée — tu peux encore la changer";
-// etape : "choix" (rien cliqué) | "question" (❌ ou 🤔 cliqué : il clique la question) | "une" (question cliquée : les autres ont disparu) | "okfait" (✅ cliqué)
-function EcrCoeval(e, etape, k, qChoisie){
-  var v = autreDe(e);
-  var lignes = EV.questions.map(function(q, qi){ return {qi:qi, txt:"Question " + (qi+1) + " · " + v.prenom + " a lu : " + luTexte(qi, LU[e.cle][qi])}; });
-  var zone = [];
-  zone.push(h("div", {key:"t", className:"decl-titre co-titre"}, e.prenom + ", " + v.prenom + " a-t-" + il(v) + " bien lu ta feuille ?"));
-  if(etape === "une"){
-    zone.push(h("div", {key:"b"}, BtnCo(k, v, true, qChoisie)));
-    zone.push(h("div", {key:"l", className:"co-liste"}, h("div", {className:"co-l choisie"}, lignes[qChoisie].txt)));
-    zone.push(h("div", {key:"seule", className:"co-seule"}, "☝️ C'est ta seule question de désaccord."));
-    // (778) la règle du désaccord n\'est dite qu\'une fois : « ☝️ C\'est ta seule question de désaccord. » reste
-    zone.push(h("div", {key:"f", className:"eleve-feedback valide"}, ENREG));
-    zone.push(h("div", {key:"a", className:"co-actions"}, h("button", {className:"btn btn-ghost"}, "↩️ Changer")));
-    zone.push(h("div", {key:"w", className:"co-attente"}, "⏳ Attends ton bilan…"));
-  } else {
-    var cliquable = etape === "question";
-    if(cliquable) zone.push(h("div", {key:"b"}, BtnCo(k, v, true)));
-    if(cliquable) zone.push(h("div", {key:"p", className:"co-prompt"}, "👇 ", Pz("Clique la question où tu penses que " + v.prenom + " a " + (k === "peut" ? "peut-être " : "") + "mal lu ta feuille.")));
-    zone.push(h("div", {key:"l", className:"co-liste" + (cliquable ? " cliquable" : "")}, lignes.map(function(l){ return h("div", {key:l.qi, className:"co-l"}, l.txt); })));
-    // (complément 4, correction 8) la règle du désaccord, seule ici, reste à sa place de la v7 (points 513 et 533) ; elle ne part que là où elle suivait « ☝️ C'est ta seule question de désaccord. »
-    zone.push(h("div", {key:"r", className:"co-regle"}, "☝️ " + regleCo(e)));
-    if(!cliquable) zone.push(h("div", {key:"bs", className:"co-btns"}, ["ok", "peut", "mal"].map(function(x){ return BtnCo(x, v, etape === "okfait" && x === "ok"); })));
-    if(etape === "okfait") zone.push(h("div", {key:"f", className:"eleve-feedback valide"}, ENREG));
-    if(etape === "okfait") zone.push(h("div", {key:"w", className:"co-attente"}, "⏳ Attends ton bilan…"));
-    if(cliquable) zone.push(h("div", {key:"a", className:"co-actions"}, h("button", {className:"btn btn-ghost"}, "↩️ Changer")));
-  }
-  return Page(badgeDe(e), "📝 Correction", h("div", {className:"eleve-q-zone"}, zone));
-}
 
 /* ── Ta console pendant la co-évaluation : l'alerte, le suivi, le bilan qui attend (515 à 517) ── */
 var CO = {Julien:"ok", Michel:"mal1", "Léa":"ok", Tom:"att", "Inès":"ok", Hugo:"ok", Manon:"ok", Nathan:"ok", "Chloé":"ok", Louis:"ok", Emma:"ok", Noah:"peut3",
@@ -7903,46 +7869,8 @@ function EcrCorrA3(e, dit){
       dit && h("div", {className:"eleve-feedback valide"}, ENREG),
       h("div", {className:"correction-resultat non-rep", style:{background:"rgba(106,76,224,.08)", color:"var(--violet)", borderColor:"var(--violet)", fontSize:"1rem"}}, "👀 Écoute le prof — la correction sera révélée."))));
 }
-/* La co-évaluation, sur l'évaluation de 3e. Tours 615 et 616 : d'abord les trois choix, sans liste ;
-   puis « … c'est laquelle ? » et les questions ; puis « Qu'avais-tu écrit sur ta feuille ? » et les choix de la question. */
 // (changement 6.4, relecteurs n°206, 207) un texte qui sert à décider se lit en entier : plus rien n'est tronqué
 function tronque(t, n){ return t; }
-function EcrCoeval3(e, etape, k){
-  var v = autreDe(e), zone = [];
-  if(etape === "choix" || etape === "okfait"){
-    zone.push(h("div", {key:"t", className:"decl-titre co-titre"}, e.prenom + ", " + v.prenom + " a-t-" + il(v) + " bien lu ta feuille ?"));
-    // (complément 4, correction 8) la règle du désaccord, seule ici, reste à sa place de la v7 (points 513 et 533) ; elle ne part que là où elle suivait « ☝️ C'est ta seule question de désaccord. »
-    zone.push(h("div", {key:"r", className:"co-regle"}, "☝️ " + regleCo(e)));
-    zone.push(h("div", {key:"bs", className:"co-btns"}, ["ok", "peut", "mal"].map(function(x){ return BtnCo(x, v, etape === "okfait" && x === "ok"); })));
-    if(etape === "okfait"){
-      zone.push(h("div", {key:"f", className:"eleve-feedback valide"}, ENREG));
-      zone.push(h("div", {key:"w", className:"co-attente"}, "⏳ Attends ton bilan…"));
-    }
-  } else if(etape === "laquelle"){
-    zone.push(h("div", {key:"t", className:"decl-titre co-titre co-" + k}, EM_CO[k] + " " + e.prenom + ", tu penses que " + v.prenom + " a " + (k === "peut" ? "peut-être " : "") + "mal lu ta feuille pour une question : c'est laquelle ?"));
-    zone.push(h("div", {key:"l", className:"co-liste cliquable serree"}, EV3.questions.map(function(q, qi){
-      return h("div", {key:qi, className:"co-l"}, h("strong", null, "Question " + (qi+1)), " · " + tronque(q.enonce.replace(/^Sur ta copie, /, ""), 58));
-    })));
-    // (complément 4, correction 8) la règle du désaccord, seule ici, reste à sa place de la v7 (points 513 et 533) ; elle ne part que là où elle suivait « ☝️ C'est ta seule question de désaccord. »
-    zone.push(h("div", {key:"r", className:"co-regle"}, "☝️ " + regleCo(e)));
-    zone.push(h("div", {key:"a", className:"co-actions"}, h("button", {className:"btn btn-ghost"}, "↩️ Changer")));
-  } else { // "ecrit" : la question 3, les autres ont disparu ; il clique ce qu'il avait écrit
-    var q = EV3.questions[QI3], S = S3[e.cle];
-    zone.push(h("div", {key:"q", className:"co-l choisie"}, EM_CO[k] + " Question 3 · " + tronque(q.enonce, 70)));
-    zone.push(h("div", {key:"seule", className:"co-seule"}, "☝️ C'est ta seule question de désaccord."));
-    zone.push(h("div", {key:"t", className:"decl-titre"}, "Qu'avais-tu écrit sur ta feuille ?"));
-    zone.push(h("div", {key:"c", className:"eleve-choix long"},
-      ORD3[e.cle].map(function(i){
-        return h("button", {key:i, className:"eleve-choix-btn" + (S.rechoix.indexOf(i) >= 0 ? " selected" : "")},
-          h("span", null, q.choix[i], S.lu.indexOf(i) >= 0 && h("span", {className:"tag-lu"}, Pz(v.prenom + " a lu"))));
-      }),
-      h("button", {className:"eleve-choix-btn aucun"}, "Ma feuille ne dit aucun de ces choix")));
-    // (778) la règle du désaccord n\'est dite qu\'une fois : « ☝️ C\'est ta seule question de désaccord. » reste
-    zone.push(h("div", {key:"f", className:"eleve-feedback valide"}, ENREG));
-    zone.push(h("div", {key:"a", className:"co-actions"}, h("button", {className:"btn btn-ghost"}, "↩️ Changer"), h("span", {className:"co-attente", style:{margin:0, alignSelf:"center"}}, "⏳ Attends ton bilan…")));
-  }
-  return Page(badgeDe(e), "📝 Correction", h("div", {className:"eleve-q-zone"}, zone));
-}
 /* Ta console et ton téléphone : l'alerte du cas ambigu */
 var CO3 = {Julien:"ok", Michel:"mal3", "Léa":"ok", Tom:"att", "Inès":"ok", Hugo:"ok", Manon:"ok", Nathan:"ok", "Chloé":"ok", Louis:"ok", Emma:"ok", Noah:"peut10",
   "Zoé":"ok", Sacha:"att", Jade:"peut9", Enzo:"ok", Lina:"ok", Malo:"ok", Anna:"ok", Rayan:"att", Clara:"ok", Camille:"ok", "Théo":"ok", Lou:"att"};
@@ -8061,9 +7989,9 @@ var SCENES_610 = [
   {id:"x610-4-attestation-1", vue:"tablette", render:function(){ return Tablette(EcrAttest1AB(J, true), EcrAttest1AB(M, false)); }},
   {id:"x610-5-attestation-2", vue:"tablette", render:function(){ return Tablette(EcrAttest2AB(J, true), EcrAttest2AB(M, false)); }},
   // La co-évaluation : Julien n'a encore rien cliqué ; Michel a cliqué « ❌ » : « c'est laquelle ? »
-  {id:"x610-6-coeval-laquelle", vue:"tablette", render:function(){ return Tablette(EcrCoeval3(J, "choix"), EcrCoeval3(M, "laquelle", "mal")); }},
+  {id:"x610-6-coeval-laquelle", vue:"tablette", render:null},   // (8.2.10) dessinée par etape3.js (refaire, Coeval3) : l'ancien écran EcrCoeval3 est retiré
   // Julien a cliqué « ✅ » ; Michel a cliqué la question 3, les autres ont disparu : « Qu'avais-tu écrit sur ta feuille ? »
-  {id:"x610-7-coeval-ecrit", vue:"tablette", render:function(){ return Tablette(EcrCoeval3(J, "okfait"), EcrCoeval3(M, "ecrit", "mal")); }},
+  {id:"x610-7-coeval-ecrit", vue:"tablette", render:null},   // (8.2.10) dessinée par etape3.js (refaire, Coeval3)
   // Ta console et ton téléphone : l'alerte du cas ambigu
   {id:"x610-8-console-alerte", vue:"console", render:PilotCoeval3},
   {id:"x610-9-telephone-alerte", vue:"telephone", render:TelCoeval3}
@@ -19333,7 +19261,7 @@ function declarationQCM(T){
   var types = {}; idsTypes(T).forEach(function(id){ types[id] = typePourDeclaration(T[id]); });
   var aides = {}; PAP_AIDES.forEach(function(a){ aides[a[0]] = a[1]; }); PAP_JAMAIS.forEach(function(a){ aides[a[0]] = a[1]; });
   return {
-    version:"8.2.9",
+    version:"8.2.10",
     deroule:["Tout se passe sur la tablette, deux élèves par tablette, chacun son tour ; la note est celle des clics.",
       "La réflexion : l'élève voit l'énoncé seul, sans rien écrire.",
       "Les étapes se dévoilent une par une sous l'énoncé, qui reste affiché en entier (le progressif immersif) ; chacune a son chrono, réglé dans le type. Une étape apparaît quand la précédente est validée, ou que son chrono est fini (elle compte alors « pas de réponse ») ; le temps gagné passe à l'étape suivante ; le tour de l'élève dure la somme des chronos de ses étapes. Les étapes faites se replient en une ligne grise ; rien n'annonce les étapes à venir.",
