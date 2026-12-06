@@ -1771,3 +1771,6 @@ Les codes SITE-COURS-2a/2b/2c/2e ont servi une PREMIÈRE fois sous la conscience
 - **Ce que revenir ferait** : les textes tapés en 1.6 reviendraient à l'interligne serré (leur champ `il` est ignoré par la 1.5 : leurs mots remonteraient d'environ 50 px sous leurs crochets) ; plus de point de départ ni de couloirs pour les flèches. Rien dans la base.
 - Revenir : `git show 1d98a27:ardoise.html > ardoise.html`, pousser, vérifier le md5 en ligne `41f3f56d`.
 
+### POINT DE RETOUR — `evaluation-qcm.html` AVANT la 8.2.13 (06/12/2026, C17-QCM)
+- Avant : 8.2.11, md5 `bafe077bb098cf53ea2b88ce559fe631`, blob `bde3b934e1fd`, copie au sas `SAUVEGARDES/evaluation-qcm-8.2.11-bafe077b.html`. Promu : 8.2.13, md5 `85104077…`, blob `61ecb17c807a`, commit `8238046`.
+
