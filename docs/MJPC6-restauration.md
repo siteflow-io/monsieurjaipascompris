@@ -1784,6 +1784,6 @@ Les codes SITE-COURS-2a/2b/2c/2e ont servi une PREMIÈRE fois sous la conscience
 
 ### POINT DE RETOUR — `ardoise.html` AVANT la 1.8 (06/12/2026)
 - Avant : 1.7, commit `aca9480`. Promu : 1.8, md5 `5d84cc826b85aec63279f2e23a738fc9`, blob `b50f72da161c`.
-- **Ce que revenir ferait** : plus d'aimant ni de pointillés ; les textes tapés en 1.8 reviendraient à l'écart serré (champ `es` ignoré par la 1.7 : leurs mots glisseraient sous leurs marques) ; un souligné avec pointillés serait écarté à la relecture si la 1.7 refuse le champ `pt` (elle ne le vérifie pas : il serait dessiné plein). Rien dans la base.
+- **Ce que revenir ferait** : plus d'aimant ni de pointillés ; les textes tapés en 1.8 reviendraient à l'écart serré (champ `es` ignoré par la 1.7 : leurs mots glisseraient sous leurs marques) ; un souligné avec pointillés serait dessiné plein (la 1.7 ignore le champ `pt`). Rien dans la base.
 - Revenir : `git show aca9480:ardoise.html > ardoise.html`, pousser, vérifier le md5 en ligne.
 
