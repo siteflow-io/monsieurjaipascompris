@@ -1579,6 +1579,8 @@ body.vue-telephone{height:auto!important;min-height:100vh;overflow:visible!impor
 .tel-liste-h{font-size:.64rem;font-weight:900;letter-spacing:.03em;opacity:.92;padding:.1rem .2rem .3rem}
 .tel-tab{display:grid;grid-template-columns:1.5rem 1fr 1fr;gap:.2rem;align-items:center;margin-bottom:.18rem}
 .tel-tab-n{font-size:.6rem;font-weight:900;opacity:.75}
+/* (8.2.12) les présents d'une séance sur papier : deux colonnes de noms, sans numéro de tablette */
+.tel-presents{display:grid;grid-template-columns:1fr 1fr;gap:.2rem}
 .tel-el{display:flex;justify-content:space-between;align-items:center;padding:.18rem .3rem;font-size:.67rem;border:1px solid rgba(255,255,255,.12);border-radius:6px;min-width:0}
 .tel-el.rouge{border-color:#FCA5A5;background:rgba(239,68,68,.28)}
 .tel-el .nm{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0}
@@ -3983,7 +3985,7 @@ if(typeof window!=="undefined"&&window.addEventListener){
    etat « en_cours » / « terminee », evalSnapshot) sont lus tels quels, et tenus à jour à chaque passage. */
 
 /* La version de l'app (8.1.0-b) : la carte « ℹ️ Version » des Réglages l'affiche (c3-evals.js, etape2.js) ; la console du navigateur la lit aussi (QCM_VERSION). */
-var QCM_VERSION = "8.2.11";
+var QCM_VERSION = "8.2.13";
 
 /* ── La base : la configuration de la 7.7.1, telle quelle ── */
 var FIREBASE_CONFIG = {apiKey:"AIzaSyD2ZcVITz80UTUZWiWmTg13PGLyPNMV6MY",authDomain:"mjpc-hub.firebaseapp.com",databaseURL:"https://mjpc-hub-default-rtdb.europe-west1.firebasedatabase.app",projectId:"mjpc-hub",storageBucket:"mjpc-hub.firebasestorage.app",messagingSenderId:"1037162673483",appId:"1:1037162673483:web:19b61a10dd7a1c21d9a4ce"};
@@ -5587,10 +5589,14 @@ var ACT = (function(){
   A.questionPrecedente = function(){ var x = e(), id = sid(); if(!id || x.qi == null) return Promise.resolve(); var o = SCN.ordreCorr(), i = o.indexOf(x.qi);
     if(i <= 0) return Promise.resolve(); return poserDeroule(id, {ph:"revele", qi:o[i - 1]}); };
   A.afficherBilan = function(){ var id = sid(); return id ? poserDeroule(id, {ph:"bilan"}, {bilanAffiche:LIVE.maintenant()}).then(function(){ return A.syncALire(id); }) : Promise.resolve(); };
+  /* (8.2.13, QCM-S18) l'endroit où reprendre appartient à deroule.reprise. Tant que « ▶️ Reprendre » n'a pas été cliqué (l'installation de la reprise :
+     « appel », « entree », « pret »), l'endroit noté à la pause d'avant y est encore : une nouvelle pause le garde tel quel, au lieu de noter la phase
+     de l'installation par-dessus (la 8.2.12 écrivait reprise:{ph:"pret"} : « ▶️ Reprendre » disparaissait, la question en cours était perdue) */
   A.finirAutreHeure = function(){ var x = e(), id = sid(); if(!id) return Promise.resolve(); var s = SCN.sess();
-    var rep = x.ph === "pause" ? x.reprise : {ph:x.ph, qi:x.qi, tour:x.tour, cote:x.cote, duree:x.duree, reste:x.duree, pour:x.pour}, maj = {};
+    var garde = x.ph === "pause" || (["appel", "entree", "pret"].indexOf(x.ph) >= 0 && !!x.reprise && !!x.reprise.ph);
+    var rep = garde ? x.reprise : {ph:x.ph, qi:x.qi, tour:x.tour, cote:x.cote, duree:x.duree, reste:x.duree, pour:x.pour}, maj = {}, r = rep || {};
     maj["/sessionActive/" + s.classeSlug] = null;
-    return poserDeroule(id, {ph:"pause", qi:x.qi, tour:x.tour, reprise:rep, autreHeure:LIVE.maintenant()}).then(function(){ return ecrireQCM(maj, "finirAutreHeure"); }); };
+    return poserDeroule(id, {ph:"pause", qi:garde ? r.qi : x.qi, tour:garde ? r.tour : x.tour, reprise:rep, autreHeure:LIVE.maintenant()}).then(function(){ return ecrireQCM(maj, "finirAutreHeure"); }); };
   // terminer : l'archive s'écrit avec les notes telles qu'elles sont ; les tablettes oublient leurs élèves ; la démo s'efface
   A.terminer = function(sidX){ var id = sidX || sid(); if(!id) return Promise.resolve(); var s = SCN.sess(id), maj = {}, now = LIVE.maintenant();
     A.syncALire(id); annulerCoupureSeance(id);   // (8.2.1, L5) la séance terminée ne reçoit plus l'heure de la coupure de cette console
@@ -16703,6 +16709,10 @@ function TelClose(){
 function telDuMoment(){
   var m = momH(), ph = m.ph === "pause" && m.pause ? m.pause.ph : m.ph;
   if(m.seance === "S3E") return TelCoeval3();
+  /* (8.2.13, QCM-S19, écran P2 de Paul) une séance finie à une autre heure (deroule.autreHeure) : son écran à elle, sans aucun bouton. Avant, le téléphone
+     resté ouvert dessinait la phase notée pour la reprise, avec ses boutons actifs. La pause d'un chrono (« ⏸️ Pause », sans autreHeure) ne change pas :
+     elle garde l'écran de sa question, avec « ▶️ Reprendre » */
+  if(enDirect() && m.ph === "pause" && (SCN.etat() || {}).autreHeure) return TelPause();
   // (reprise 5, point 1) pendant l'appel, la séance n'existe que pour la console : « Aucune séance active »
   if(enDirect() && ph === "appel" && typeof TelephoneSansSeance === "function") return TelephoneSansSeance();
   // (c-rouvrir-un) une question rouverte pour un seul élève : la classe reste à la question close (rien n'est annoncé)
@@ -16712,7 +16722,32 @@ function telDuMoment(){
   if(enDirect() && ph === "coeval") return TelCoevalH();
   if(enDirect() && (ph === "estim" || ph === "att2")) return TelEtapeH();
   if(ph === "revele" || ph === "coeval" || ph === "bilan") return TelCorrApres();
+  /* (8.2.12, choix B de Paul) une séance sur papier, hors de sa correction : son écran à elle, pas celui d'une séance sur tablettes entre deux
+     questions (« Phase : en attente », « Suiv. Q1 », les tablettes et leurs sabliers). La règle est celle de la console et de la tablette, papierH() */
+  if(papierH()) return TelPapier();
   return TelClose();
+}
+/* ── (8.2.12) Le téléphone pendant une séance sur papier : le bandeau, les présents (un nom ouvre sa fiche), « 🛑 Terminer la séance ».
+   La séance, sa phrase des présents et leur liste viennent de la console (seancePapierV, presentsTexteV, se.presents : c4-seances.js) : rien n'est recompté ici ── */
+function TelPapier(){ return h(TelPapierC, {key:"papier"}); }
+function TelPapierC(){
+  useV3();
+  var se = seancePapierV();
+  return TelCadre([
+    TelBandeau("📄 Séance sur papier en cours" + (se ? " — " + presentsTexteV(se) : ""), null),
+    h("div", {key:"l", className:"tel-liste"},
+      h("div", {className:"tel-liste-h", title:"Les présents de cette séance sur papier, les mêmes que sur ta console. Un clic sur un nom ouvre sa fiche, sans rien changer : c'est là que tu peux le marquer comme parti."}, "PRÉSENTS — clic sur un nom pour ouvrir sa fiche"),
+      !se ? h("div", {style:{fontSize:".7rem", padding:".1rem .2rem"}}, "Chargement…")
+      : h("div", {className:"tel-presents"}, se.presents.map(function(e){
+          return h("button", {key:e.slug, type:"button", className:"tel-el", "data-va":"p-eleve&eleve=" + encodeURIComponent(e.slug), title:"Ouvre la fiche " + deNom(e.nom) + "."}, h("span", {className:"nm"}, e.nom)); }))),
+    h("div", {key:"t"}, h(TelTerminer))]);
+}
+/* ── (8.2.13) Le téléphone pendant une séance finie à une autre heure : le bandeau et une phrase, aucun bouton (la séance se reprend sur la console) ── */
+function TelPause(){
+  return TelCadre([
+    TelBandeau("⏸️ Séance à reprendre" + (papierH() ? " — feuilles ramassées" : ""), null),
+    h("div", {key:"p", "data-tel-pause":"1", style:{background:"rgba(0,0,0,.35)", borderRadius:10, padding:".55rem .8rem", fontSize:".85rem", lineHeight:1.35}},
+      "Une séance finie à une autre heure garde son état exact. Pour la reprendre, clique « ▶️ Reprendre » sur ta console : l'appel s'ouvre.")]);
 }
 /* ── (QCM-2) en direct : le téléphone de l'appareil, et ses écrans hors des questions (l'estimation, la seconde attestation, la co-évaluation) ── */
 function EcranTelephone(){ return h(TelephoneC); }
@@ -19268,7 +19303,7 @@ function declarationQCM(T){
   var types = {}; idsTypes(T).forEach(function(id){ types[id] = typePourDeclaration(T[id]); });
   var aides = {}; PAP_AIDES.forEach(function(a){ aides[a[0]] = a[1]; }); PAP_JAMAIS.forEach(function(a){ aides[a[0]] = a[1]; });
   return {
-    version:"8.2.11",
+    version:"8.2.13",
     deroule:["Tout se passe sur la tablette, deux élèves par tablette, chacun son tour ; la note est celle des clics.",
       "La réflexion : l'élève voit l'énoncé seul, sans rien écrire.",
       "Les étapes se dévoilent une par une sous l'énoncé, qui reste affiché en entier (le progressif immersif) ; chacune a son chrono, réglé dans le type. Une étape apparaît quand la précédente est validée, ou que son chrono est fini (elle compte alors « pas de réponse ») ; le temps gagné passe à l'étape suivante ; le tour de l'élève dure la somme des chronos de ses étapes. Les étapes faites se replient en une ligne grise ; rien n'annonce les étapes à venir.",
