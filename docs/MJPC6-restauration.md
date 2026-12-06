@@ -1774,3 +1774,8 @@ Les codes SITE-COURS-2a/2b/2c/2e ont servi une PREMIÈRE fois sous la conscience
 ### POINT DE RETOUR — `evaluation-qcm.html` AVANT la 8.2.13 (06/12/2026, C17-QCM)
 - Avant : 8.2.11, md5 `bafe077bb098cf53ea2b88ce559fe631`, blob `bde3b934e1fd`, copie au sas `SAUVEGARDES/evaluation-qcm-8.2.11-bafe077b.html`. Promu : 8.2.13, md5 `85104077…`, blob `61ecb17c807a`, commit `8238046`.
 
+### POINT DE RETOUR — `ardoise.html` AVANT la 1.7 (06/12/2026)
+- Avant : 1.6, md5 `0317c66ce96fdd022378f156939df586`, blob `d308a65ac604`, commit `f40d636`. Promu : 1.7, md5 `f0e75c21ceef06ff26690da881df3eb7`, blob `b69acbeac733`.
+- **Ce que revenir ferait** : le bouton « Écrire » reviendrait ; les flèches redeviendraient toutes du même bleu (le champ `nu` est ignoré par la 1.6), avec le point de départ sur le mot. Rien dans la base.
+- Revenir : `git show f40d636:ardoise.html > ardoise.html`, pousser, vérifier le md5 en ligne `0317c66c`.
+
