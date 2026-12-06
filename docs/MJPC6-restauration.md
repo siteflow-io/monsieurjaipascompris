@@ -1761,3 +1761,8 @@ Les codes SITE-COURS-2a/2b/2c/2e ont servi une PREMIÈRE fois sous la conscience
 - **Ce que revenir ferait** : plus de lecture des mots (rien ne s'en sert encore) ; deux crochets côte à côte ne donneraient de nouveau qu'un crochet ; en mode Étiquette, un clic sur un souligné rouvrirait la phrase. Les ardoises gardées dans les tablettes se relisent pareil (une étiquette garde seulement un `sous` en plus, ignoré par la 1.3). Rien dans la base.
 - Revenir : `git show 8c1a37d:ardoise.html > ardoise.html`, pousser, vérifier le md5 en ligne `93cbd369`.
 
+### POINT DE RETOUR — `ardoise.html` AVANT la 1.5 (06/12/2026)
+- Avant : 1.4, md5 `2d57a09bf164ec37ceff55d055a17793`, blob `2f235a15732e`, commit `d04a8d4`. Promu : 1.5, md5 `41f3f56dffce3542deb08a59d1fc99cd`, blob `dc446891a3ca`.
+- **Ce que revenir ferait** : plus d'outil Flèche ; les flèches déjà posées dans les tablettes seraient écartées à la relecture (type inconnu de la 1.4), le reste de l'ardoise se relit pareil. Rien dans la base.
+- Revenir : `git show d04a8d4:ardoise.html > ardoise.html`, pousser, vérifier le md5 en ligne `2d57a09b`.
+
