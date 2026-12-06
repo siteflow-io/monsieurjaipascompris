@@ -1688,3 +1688,13 @@ Collée par l'écran « ➕ Nouvelle évaluation » de la 8.2.11, le JSON du sas
 
 ## 06/12/2026 08:15 — `ardoise.html` 1.7 en ligne (« promeus » de Paul 08:15)
 1.6 (`0317c66c`) → 1.7, md5 `f0e75c21ceef06ff26690da881df3eb7`, 61,791 o, blob `b69acbeac733`. Demandes de Paul après son essai de la 1.6 (06/12, 08:02). **Plus de dessin au doigt** (décidé le 06/12 : le dessin ne servait qu'à la flèche) : bouton « Écrire » retiré, l'ardoise s'ouvre sur Taper ; les traits des ardoises d'avant restent lus, déplaçables, effaçables. **Le point de départ** de la flèche se pose juste au-dessus de l'ovale, du cadre ou du mot (il cachait le point d'un i). **Nuances** : chaque flèche a sa nuance de bleu parmi 5 (`NUANCES`, gardée dans la flèche : `nu`), la première libre, pour distinguer les flèches à la correction. Banc par le geste 99/99 (le départ du banc rouvre une vraie ardoise d'avant écrite au doigt ; 34r et 34s neuves). Adresse : https://siteflow-io.github.io/monsieurjaipascompris/ardoise.html?v=1.7
+
+## 06/12/2026 18:05 — QCM 8.2.14 en ligne (C17-QCM, promeus de Paul 17:58)
+`evaluation-qcm.html` passe de la 8.2.13 (85104077) à la **8.2.14** : md5 `950d271d5638c28f74a937087a1be212`, blob `2922d3ac6723`, commit `720315c`. Côté sas : `code-qcm-8214` (ea6175a16), mandat `MANDAT-QCM-8214-REPRISE.md` et son complément. Dette QCM-S21 réglée.
+- **Une seule règle, `repriseAttendH` (`c3-pilot.js`).** Tant qu'une reprise attend son « ▶️ Reprendre », le téléphone affiche T2 : « ⏸️ Reprise — Q1, 1er tour », un seul bouton « ▶️ Reprendre », sans « Lancer Q… ».
+- **La console affiche C1.** Elle montre la carte « ⏸️ À reprendre — Q 1 / 3 · 1er tour » avec l'énoncé. Sa ligne d'état dit « clique sur « ▶️ Reprendre » », et la colonne des temps règle la question à reprendre (« pour Q1, à reprendre »).
+- **Les 13 phases où « Finir à une autre heure » est proposé sont jouées par le geste.**
+- **La réouverture pour tous (`rouvert`) est gardée** à la pause, à la reprise et à « Finir à une autre heure ».
+- **Bancs** : 8214-reprise 1081/1081 (rouge sur la 8.2.13) ; 8213-pauses 84/84 ; 8212-tel-papier 22/22 ; 8211-papier 30/30 ; 829-accords 65/65 ; 826-tablette 111/111 ; 828-mots 21/21 ; 826-collage 105/105 ; controles-app 34/34.
+- **En ligne** : md5 identique, aucune erreur, et l'évaluation d'analyse logique des 4e passe le vérificateur sans refus.
+
