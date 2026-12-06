@@ -1766,3 +1766,8 @@ Les codes SITE-COURS-2a/2b/2c/2e ont servi une PREMIÈRE fois sous la conscience
 - **Ce que revenir ferait** : plus d'outil Flèche ; les flèches déjà posées dans les tablettes seraient écartées à la relecture (type inconnu de la 1.4), le reste de l'ardoise se relit pareil. Rien dans la base.
 - Revenir : `git show d04a8d4:ardoise.html > ardoise.html`, pousser, vérifier le md5 en ligne `2d57a09b`.
 
+### POINT DE RETOUR — `ardoise.html` AVANT la 1.6 (06/12/2026)
+- Avant : 1.5, md5 `41f3f56dffce3542deb08a59d1fc99cd`, blob `dc446891a3ca`, commit `1d98a27`. Promu : 1.6, md5 `0317c66ce96fdd022378f156939df586`, blob `d308a65ac604`.
+- **Ce que revenir ferait** : les textes tapés en 1.6 reviendraient à l'interligne serré (leur champ `il` est ignoré par la 1.5 : leurs mots remonteraient d'environ 50 px sous leurs crochets) ; plus de point de départ ni de couloirs pour les flèches. Rien dans la base.
+- Revenir : `git show 1d98a27:ardoise.html > ardoise.html`, pousser, vérifier le md5 en ligne `41f3f56d`.
+
