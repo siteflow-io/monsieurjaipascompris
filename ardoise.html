@@ -7,6 +7,7 @@
 <title>Ardoise</title>
 <link rel="icon" href="data:,">
 <style>
+@font-face{font-family:'ArdoiseRoboto';font-style:normal;font-weight:400;font-display:swap;src:url(polices/roboto-latin-400-normal.woff2) format('woff2')}
 :root{color-scheme:light}
 *{box-sizing:border-box;margin:0;padding:0}
 html,body{height:100%;overflow:hidden;overscroll-behavior:none;touch-action:manipulation;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent}
@@ -97,7 +98,7 @@ button.inactif{opacity:.32}
 </div></div>
 <script>
 'use strict';
-const VERSION = 'ardoise 1.8 — 06/12/2026';
+const VERSION = 'ardoise 1.9 — 06/12/2026';
 const CLE = 'ardoise-v1';
 const COULEURS = {noir:'#000000', bleu:'#1E4FD8', vert:'#0B8A2E', rouge:'#E01B1B'};
 const TOUTES = ['noir','bleu','vert','rouge'];
@@ -133,7 +134,9 @@ function ecrireLigne(ctx, l, x, y, e) {
   if (!e) { ctx.fillText(l, x, y); return; }
   for (const m of l.split(/( )/)) { if (!m) continue; if (m === ' ') { x += ctx.measureText(' ').width + e; continue; } ctx.fillText(m, x, y); x += ctx.measureText(m).width; }
 }
-const POLICE = 'system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif';
+// La police de l'ardoise (1.9) : Roboto, chargée depuis le dépôt (polices/, licence OFL), la même sur la tablette et sur
+// l'ordi du tableau ; sans elle, l'ordi (Segoe UI) couperait les lignes autrement et les marques ne tomberaient plus sur leurs mots.
+const POLICE = '"ArdoiseRoboto",system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif';
 const EP = 3;          // épaisseur des traits (px)
 const TOL = 16;        // tolérance du doigt pour toucher un trait (px)
 const R_POIGNEE = 10, TOUCHE_POIGNEE = 24, R_CROIX = 15, MAX_HIST = 60;
@@ -739,6 +742,8 @@ function dimensionner() {
   redessinerBase(); redessinerSurcouche();
 }
 if (window.ResizeObserver) new ResizeObserver(dimensionner).observe(ardoise);
+// la police arrive après le premier dessin : on recoupe et on redessine (rien ne bouge si elle était déjà là)
+if (document.fonts && document.fonts.load) document.fonts.load('28px "ArdoiseRoboto"').then(() => { dimensionner(); if (edition) { const o = objs.find(q => q.id === edition.id); if (o) placerSaisie(o); } }).catch(() => {});
 else window.addEventListener('resize', dimensionner);
 
 charger(); dimensionner(); majBoutons();

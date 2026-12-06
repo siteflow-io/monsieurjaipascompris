@@ -1787,3 +1787,8 @@ Les codes SITE-COURS-2a/2b/2c/2e ont servi une PREMIÈRE fois sous la conscience
 - **Ce que revenir ferait** : plus d'aimant ni de pointillés ; les textes tapés en 1.8 reviendraient à l'écart serré (champ `es` ignoré par la 1.7 : leurs mots glisseraient sous leurs marques) ; un souligné avec pointillés serait dessiné plein (la 1.7 ignore le champ `pt`). Rien dans la base.
 - Revenir : `git show aca9480:ardoise.html > ardoise.html`, pousser, vérifier le md5 en ligne.
 
+### POINT DE RETOUR — `ardoise.html` AVANT la 1.9 (06/12/2026)
+- Avant : 1.8, md5 `5d84cc826b85aec63279f2e23a738fc9`, blob `b50f72da161c`, commit `c5b20cb`. Promu : 1.9, md5 `22698ce8d520e9a75e07da5982732013`, blob `5048e37a01bc` ; fichier neuf `polices/roboto-latin-400-normal.woff2` (md5 `4279528ce0e7dc28919e6f8ce5f0eaa5`).
+- **Ce que revenir ferait** : la police de l'appareil revient (Segoe UI sur l'ordi, Roboto sur les tablettes) ; le fichier de police peut rester, il n'est plus lu. Rien dans la base.
+- Revenir : `git show c5b20cb:ardoise.html > ardoise.html`, pousser, vérifier le md5 en ligne `5d84cc82`.
+
