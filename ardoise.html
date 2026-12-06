@@ -78,9 +78,10 @@ button.inactif{opacity:.32}
 <div class="voile" id="vAide"><div class="boite">
   <h2>Comment utiliser l'ardoise</h2>
   <p><b>Couleur</b> : clique sur une couleur avant de taper ou de tracer. Tout ce que tu fais ensuite prend cette couleur. Ce qui est déjà sur l'ardoise garde sa couleur. Pendant que tu tapes un texte, clique sur une couleur pour changer la couleur de ce texte. Les crochets se font en rouge, en vert ou en noir, et le cadre est toujours vert : une couleur pâle ne marche pas avec l'outil choisi.</p>
-  <p><b>Taper</b> : clique là où tu veux écrire, puis tape ton texte au clavier. Pour finir, clique ailleurs sur l'ardoise. Pour corriger un texte tapé, choisis Taper et clique dessus. Le cadre bleu montre toute la place de ton texte ; les lignes sont espacées d'avance, pour laisser la place aux flèches au-dessus et aux étiquettes en dessous. Pour aller à la ligne, appuie sur Entrée.</p>
-  <p><b>Souligner</b> : fais glisser ton doigt sous les mots.</p>
-  <p><b>Entourer</b>, <b>Crochets</b>, <b>Encadrer</b> : fais glisser ton doigt en diagonale, du début à la fin des mots.</p>
+  <p><b>Taper</b> : clique là où tu veux écrire, puis tape ton texte au clavier. Pour finir, clique ailleurs sur l'ardoise. Pour corriger un texte tapé, choisis Taper et clique dessus. Le cadre bleu montre toute la place de ton texte ; les lignes sont espacées d'avance, pour laisser la place aux flèches au-dessus et aux étiquettes en dessous. Pour aller à la ligne, appuie sur Entrée. L'ardoise écarte les mots, pour laisser la place aux crochets.</p>
+  <p><b>Souligner</b> : fais glisser ton doigt sous le mot ou les mots : le trait se pose tout seul sous les mots entiers. Pour un verbe à un temps composé, fais un seul geste sous tout le verbe (« n'avait jamais répondu »), puis clique sur l'adverbe (« jamais ») : sa part du trait passe en pointillés. Clique encore dessus pour remettre le trait plein.</p>
+  <p><b>Entourer</b>, <b>Crochets</b>, <b>Encadrer</b> : fais glisser ton doigt en diagonale, du début à la fin des mots : la forme se pose toute seule autour des mots entiers, même s'il y en a plusieurs (« parce que » : un seul ovale). Pour entourer « qu' » dans « qu'il », fais ton geste sur « qu' » seulement.</p>
+  <p>Si ton geste ne couvre aucun mot tapé, ou s'il va d'une ligne à l'autre, la marque reste là où ton doigt l'a posée : pour des crochets sur deux lignes, prends Ouvrant et Fermant.</p>
   <p><b>Ouvrant</b>, <b>Fermant</b> : un crochet seul, quand les mots continuent sur la ligne suivante. Fais glisser ton doigt de haut en bas devant le premier mot (Ouvrant), puis après le dernier mot (Fermant).</p>
   <p><b>Flèche</b> : pose ton doigt sur le premier mot (un point apparaît), puis fais-le glisser jusqu'à l'autre mot. L'ardoise trace la flèche : un arc si les deux mots sont sur la même ligne, sinon un chemin par la gauche. Chaque flèche a sa nuance de bleu, pour qu'on les distingue.</p>
   <p><b>Étiquette</b> : clique sous les mots que tu veux nommer, puis tape leur nom (par exemple « sujet »). Si tu cliques sur un trait (souligné, entouré, encadré ou entre crochets), l'étiquette se place juste dessous. Pour finir, clique ailleurs sur l'ardoise.</p>
@@ -96,7 +97,7 @@ button.inactif{opacity:.32}
 </div></div>
 <script>
 'use strict';
-const VERSION = 'ardoise 1.7 — 06/12/2026';
+const VERSION = 'ardoise 1.8 — 06/12/2026';
 const CLE = 'ardoise-v1';
 const COULEURS = {noir:'#000000', bleu:'#1E4FD8', vert:'#0B8A2E', rouge:'#E01B1B'};
 const TOUTES = ['noir','bleu','vert','rouge'];
@@ -104,8 +105,8 @@ const PERMISES = {taper:TOUTES, etiquette:TOUTES, souligner:TOUTES, entourer:TOU
 const AIDES = {
   taper:'Taper : clique là où tu veux écrire, puis tape ton texte.',
   etiquette:'Étiquette : clique sous les mots à nommer, puis tape leur nom.',
-  souligner:'Souligner : fais glisser ton doigt sous les mots.',
-  entourer:'Entourer : fais glisser ton doigt en diagonale sur le mot.',
+  souligner:'Souligner : fais glisser ton doigt sous le ou les mots. Clique sur un mot souligné pour mettre sa part en pointillés.',
+  entourer:'Entourer : fais glisser ton doigt en diagonale sur le ou les mots.',
   crochets:'Crochets : fais glisser ton doigt en diagonale sur les mots.',
   ouvrant:'Crochet ouvrant : fais glisser ton doigt de haut en bas, devant le premier mot.',
   fermant:'Crochet fermant : fais glisser ton doigt de haut en bas, après le dernier mot.',
@@ -122,6 +123,16 @@ const T_TEXTE = 28, T_ETIQ = 20, INTERLIGNE = 1.25, PAD_ETIQ = {x:10, y:5};
 // d'une flèche au-dessus des mots et d'une étiquette en dessous. Chaque texte garde le sien (`il`) : un texte tapé avant
 // la 1.6 n'en a pas et garde son interligne serré, pour que ses crochets, ovales et cadres restent sur ses mots.
 const LH_TEXTE = 135;
+// Écart entre les mots d'un texte tapé (1.8, Paul : « au moins deux ou trois espaces », pour qu'un crochet entre deux mots
+// ou devant un mot entouré soit clair) : chaque espace tapée s'élargit de ECART px. Gardé dans le texte (`es`) : un texte
+// tapé avant la 1.8 garde ses espaces serrées, pour que ses marques restent sur ses mots.
+const ECART = 28;
+const ecart = o => o.type === 'texte' && o.es ? ECART : 0;
+function largeurTexte(s, e) { return mesure.measureText(s).width + e * (s.split(' ').length - 1); }   // mesure.font déjà réglée
+function ecrireLigne(ctx, l, x, y, e) {
+  if (!e) { ctx.fillText(l, x, y); return; }
+  for (const m of l.split(/( )/)) { if (!m) continue; if (m === ' ') { x += ctx.measureText(' ').width + e; continue; } ctx.fillText(m, x, y); x += ctx.measureText(m).width; }
+}
 const POLICE = 'system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif';
 const EP = 3;          // épaisseur des traits (px)
 const TOL = 16;        // tolérance du doigt pour toucher un trait (px)
@@ -165,9 +176,9 @@ const interligne = o => o.type === 'etiquette' ? T_ETIQ * INTERLIGNE : (o.il || 
 function largeurMax(o) { return o.type === 'etiquette' ? Math.max(W - 16 - 2 * PAD_ETIQ.x, 80) : Math.max(W - (o.x || 0) - 8, 80); }
 // Les lignes affichées : coupées par le navigateur lui-même (une copie invisible de la zone de saisie),
 // pour que le texte posé sur l'ardoise passe à la ligne exactement là où il passait pendant la frappe.
-function lignesDe(txt, t, largeur) {
+function lignesDe(txt, t, largeur, e) {
   const res = [], r = document.createRange(), lh = t * INTERLIGNE;
-  miroir.style.font = t + 'px ' + POLICE; miroir.style.lineHeight = lh + 'px'; miroir.style.width = largeur + 'px';
+  miroir.style.font = t + 'px ' + POLICE; miroir.style.lineHeight = lh + 'px'; miroir.style.width = largeur + 'px'; miroir.style.wordSpacing = (e || 0) + 'px';
   for (const para of txt.split('\n')) {
     if (para === '') { res.push(''); continue; }
     miroir.textContent = para; const n = miroir.firstChild;
@@ -186,12 +197,12 @@ function lignesDe(txt, t, largeur) {
 }
 function lignes(o) {
   let l = cacheLignes.get(o); if (l) return l;
-  l = lignesDe(o.txt, taille(o), largeurMax(o)); cacheLignes.set(o, l); return l;
+  l = lignesDe(o.txt, taille(o), largeurMax(o), ecart(o)); cacheLignes.set(o, l); return l;
 }
 function dimTexte(o) {   // largeur et hauteur d'un texte ou d'une étiquette, sans sa position
   mesure.font = taille(o) + 'px ' + POLICE;
   const ls = lignes(o), p = marge(o); let w = 0;
-  for (const l of ls) w = Math.max(w, mesure.measureText(l.trimEnd()).width);
+  for (const l of ls) w = Math.max(w, largeurTexte(l.trimEnd(), ecart(o)));
   return {w:Math.max(w, taille(o) * 0.6) + 2 * p.x, h:ls.length * interligne(o) + 2 * p.y};
 }
 function boite(o) {
@@ -211,7 +222,7 @@ function boite(o) {
   cacheBoite.set(o, b); return b;
 }
 function segmentsCrochets(o) {
-  const b = Math.max(4, Math.min(14, o.w / 4, o.h / 2)), x2 = o.x + o.w, y2 = o.y + o.h;
+  const b = Math.max(4, Math.min(9, o.w / 4, o.h / 2)), x2 = o.x + o.w, y2 = o.y + o.h;
   return [[o.x + b, o.y, o.x, o.y], [o.x, o.y, o.x, y2], [o.x, y2, o.x + b, y2],
           [x2 - b, o.y, x2, o.y], [x2, o.y, x2, y2], [x2, y2, x2 - b, y2]];
 }
@@ -274,7 +285,7 @@ function translater(o, dx, dy) {
   const n = Object.assign({}, o);
   if (o.type === 'etiquette') delete n.sous;   // déplacée : c'est sa nouvelle place qui dira ce qu'elle nomme
   if (o.type === 'trait') n.pts = o.pts.map((v, i) => r1(v + (i % 2 ? dy : dx)));
-  else if (o.type === 'souligner' || o.type === 'fleche') { n.x1 = r1(o.x1 + dx); n.x2 = r1(o.x2 + dx); n.y1 = r1(o.y1 + dy); n.y2 = r1(o.y2 + dy); }
+  else if (o.type === 'souligner' || o.type === 'fleche') { n.x1 = r1(o.x1 + dx); n.x2 = r1(o.x2 + dx); n.y1 = r1(o.y1 + dy); n.y2 = r1(o.y2 + dy); if (o.pt) n.pt = o.pt.map(([a, z]) => [r1(a + dx), r1(z + dx)]); }
   else { n.x = r1(o.x + dx); n.y = r1(o.y + dy); }
   return n;
 }
@@ -388,7 +399,17 @@ function dessiner(ctx, o) {
   ctx.strokeStyle = ctx.fillStyle = COULEURS[o.c] || '#000'; ctx.lineWidth = EP; ctx.lineCap = 'round'; ctx.lineJoin = 'round';
   switch (o.type) {
     case 'trait': tracerTrait(ctx, o.pts); break;
-    case 'souligner': ctx.beginPath(); ctx.moveTo(o.x1, o.y1); ctx.lineTo(o.x2, o.y2); ctx.stroke(); break;
+    case 'souligner':
+      if (!o.pt || !o.pt.length) { ctx.beginPath(); ctx.moveTo(o.x1, o.y1); ctx.lineTo(o.x2, o.y2); ctx.stroke(); break; }
+      {   // un trait plein, avec des parts en pointillés (l'adverbe d'un verbe à un temps composé)
+        const xa = Math.min(o.x1, o.x2), xb = Math.max(o.x1, o.x2), y = o.y1, pts = o.pt.slice().sort((p, q) => p[0] - q[0]);
+        let x = xa;
+        const plein = (a, z) => { if (z - a < 0.5) return; ctx.setLineDash([]); ctx.beginPath(); ctx.moveTo(a, y); ctx.lineTo(z, y); ctx.stroke(); };
+        const points = (a, z) => { if (z - a < 0.5) return; ctx.setLineDash([0.1, EP * 2.2]); ctx.beginPath(); ctx.moveTo(a + EP, y); ctx.lineTo(z - EP, y); ctx.stroke(); ctx.setLineDash([]); };
+        for (const [a, z] of pts) { const a2 = Math.max(a, xa), z2 = Math.min(z, xb); if (z2 <= x) continue; plein(x, a2); points(Math.max(a2, x), z2); x = z2; }
+        plein(x, xb);
+      }
+      break;
     case 'fleche': dessinerFleche(ctx, o); break;
     case 'entourer': ctx.beginPath(); ctx.ellipse(o.x + o.w / 2, o.y + o.h / 2, Math.max(o.w / 2, 1), Math.max(o.h / 2, 1), 0, 0, Math.PI * 2); ctx.stroke(); break;
     case 'encadrer': ctx.lineJoin = 'miter'; ctx.strokeRect(o.x, o.y, o.w, o.h); break;
@@ -406,7 +427,7 @@ function dessiner(ctx, o) {
         ctx.fillStyle = '#fff'; ctx.fill(); ctx.lineWidth = 2; ctx.strokeStyle = col; ctx.stroke(); ctx.fillStyle = col;
       }
       ctx.font = taille(o) + 'px ' + POLICE; ctx.textBaseline = 'middle';
-      lignes(o).forEach((l, i) => ctx.fillText(l.trimEnd(), b.x + p.x, b.y + p.y + lh * i + lh / 2));
+      lignes(o).forEach((l, i) => ecrireLigne(ctx, l.trimEnd(), b.x + p.x, b.y + p.y + lh * i + lh / 2, ecart(o)));
       break;
     }
   }
@@ -468,6 +489,7 @@ const nombre = v => typeof v === 'number' && isFinite(v);
 function valide(o) {
   if (!o || typeof o !== 'object' || !COULEURS[o.c] || typeof o.id !== 'string') return false;
   if (o.type === 'trait') return Array.isArray(o.pts) && o.pts.length >= 2 && o.pts.length % 2 === 0 && o.pts.every(nombre);
+  if (o.type === 'souligner' && o.pt !== undefined && !(Array.isArray(o.pt) && o.pt.every(p => Array.isArray(p) && p.length === 2 && p.every(nombre)))) return false;
   if (o.type === 'souligner' || o.type === 'fleche') return [o.x1, o.y1, o.x2, o.y2].every(nombre);
   if (TEXTES.includes(o.type)) return typeof o.txt === 'string' && o.txt.trim() !== '' && [o.x, o.y].every(nombre);
   return FORMES.includes(o.type) && [o.x, o.y, o.w, o.h].every(nombre);
@@ -525,7 +547,7 @@ function placerSaisie(o) {
   const coupe = lignes(o).length > o.txt.split('\n').length;   // le texte passe à la ligne : la zone de saisie coupe à la même largeur
   // un texte tapé montre tout son cadre, jusqu'au bord droit de l'ardoise (comme une zone de texte de PowerPoint)
   st.left = b.x + 'px'; st.top = b.y + 'px'; st.width = (o.type === 'texte' ? largeurMax(o) : (coupe ? largeurMax(o) : b.w - 2 * p.x + 6) + 2 * p.x) + 'px'; st.height = b.h + 'px';
-  st.font = taille(o) + 'px ' + POLICE; st.lineHeight = interligne(o) + 'px';
+  st.font = taille(o) + 'px ' + POLICE; st.lineHeight = interligne(o) + 'px'; st.wordSpacing = ecart(o) + 'px';
   st.padding = (p.y - bord) + 'px ' + (p.x - bord) + 'px'; st.color = COULEURS[o.c]; st.borderColor = COULEURS[o.c];
 }
 function commencerEdition(o, avant, centre) {
@@ -536,7 +558,7 @@ function commencerEdition(o, avant, centre) {
   redessinerSurcouche(); majBoutons();
 }
 function creerTexte(g) {
-  const type = outil === 'etiquette' ? 'etiquette' : 'texte', avant = objs.slice(), d = dimTexte({type, txt:'', il:LH_TEXTE});
+  const type = outil === 'etiquette' ? 'etiquette' : 'texte', avant = objs.slice(), d = dimTexte({type, txt:'', il:LH_TEXTE, es:1});
   let centre = null, x = g.x, y;
   if (g.cible) { const bc = boite(g.cible); centre = bc.x + bc.w / 2; y = bc.y + bc.h + 10; }   // sous le trait cliqué
   else { y = g.y - d.h / 2; if (type === 'etiquette') centre = g.x; }
@@ -547,7 +569,7 @@ function creerTexte(g) {
     if (y === null) { toast('Il n\'y a pas la place d\'une ligne ici : clique plus haut ou plus bas.'); return; }
   }
   const o = {id:nid(), t:Date.now(), type, c:couleurDe(outil), txt:'', x:r1(x), y:r1(y)};
-  if (type === 'texte') o.il = LH_TEXTE;
+  if (type === 'texte') { o.il = LH_TEXTE; o.es = 1; }
   if (type === 'etiquette' && g.cible) o.sous = g.cible.id;   // l'élève a cliqué sur ce trait : l'étiquette le nomme (pour le récit)
   objs.push(o); commencerEdition(o, avant, centre);
 }
@@ -625,7 +647,10 @@ function finir(e) {
   switch (g.type) {
     // le geste posé n'est pas pris : sinon le geste suivant, commencé tout près (deux crochets côte à côte), tirait
     // son rond bleu au lieu de tracer (trouvé au banc de la lecture, 06/12/2026) ; le reprendre, c'est Déplacer
-    case 'creer': if (g.o && assezGrand(g.o)) { memoriser(); objs.push(g.o); dessiner(cb, g.o); enregistrer(); } break;
+    case 'creer':
+      if (g.o && assezGrand(g.o)) { const o = aimanter(g.o); memoriser(); objs.push(o); dessiner(cb, o); enregistrer(); }
+      else if (outil === 'souligner') basculerPointilles(g.x0, g.y0);
+      break;
     case 'deplacer': case 'poignee':
       if (g.o && g.o.type === 'texte' && g.o !== g.orig) {   // un texte déplacé se pose sur une ligne libre, jamais collé à un autre
         const b = boite(g.o), y = ligneLibre(b.y, b.h, g.o.id, b.y + b.h / 2);
@@ -741,9 +766,12 @@ function motsTapes() {
       const re = /\S+/g; let m;
       while ((m = re.exec(l))) {
         const net = m[0].replace(PONCT, ''); if (!net) continue;
-        const debut = m.index + m[0].indexOf(net);
-        const x0 = b.x + mesure.measureText(l.slice(0, debut)).width, x1 = x0 + mesure.measureText(net).width;
-        mots.push({mot:net, x0, x1, xc:(x0 + x1) / 2, mid:g.mid, bas:g.mid + t / 2, g, texte:o.id});
+        const debut = m.index + m[0].indexOf(net), e = ecart(o);
+        const x0 = b.x + largeurTexte(l.slice(0, debut), e), x1 = x0 + mesure.measureText(net).width;
+        const k = net.search(/['’]/);   // « qu'il » : deux mots, « qu' » et « il » (pour entourer « qu' » seul)
+        const xk = k > 0 && k < net.length - 1 ? x0 + mesure.measureText(net.slice(0, k + 1)).width : null;
+        const parts = xk === null ? [[net, x0, x1]] : [[net.slice(0, k + 1), x0, xk], [net.slice(k + 1), xk, x1]];
+        for (const [mot, a, z] of parts) mots.push({mot, x0:a, x1:z, xc:(a + z) / 2, mid:g.mid, bas:g.mid + t / 2, g, texte:o.id});
       }
     });
   }
@@ -756,9 +784,66 @@ function rangeeDe(rangees, y) {   // la ligne tapée où tombe une hauteur (à u
   for (const g of rangees) { const e = y < g.top ? g.top - y : y > g.bas ? y - g.bas : 0; if (e < d) { d = e; best = g; } }
   return best && d <= best.lh / 2 ? best : null;
 }
+/* ---------- l'aimant (1.8, 06/12/2026) ----------
+   Au doigt levé, la marque se pose sur les mots tapés que le geste couvre (Paul : « l'aimantage » ; mesuré le 06/12 :
+   marque posée net 136 fois sur 136 à 6 px d'imprécision). Mots entiers ; plusieurs mots d'une même ligne = une seule
+   marque (« avait écrit », « parce que ») ; sans mot tapé couvert, ou sur deux lignes, la marque reste où le doigt l'a
+   posée. Un crochet se pose au milieu de l'écart entre deux mots : deux crochets, ou un crochet et un ovale, ne se
+   touchent pas. */
+const PADC = 13;   // crochet : écart au mot (au plus la moitié de l'espace entre deux mots)
+function aimanter(o) {
+  const {mots} = motsTapes(); if (!mots.length) return o;
+  const n = Object.assign({}, o);
+  const ligne = ws => ws.length && ws.every(w => w.g === ws[0].g);
+  const ecarts = ws => {   // la place libre à gauche du premier mot et à droite du dernier, sur la même ligne
+    const i = mots.indexOf(ws[0]), j = mots.indexOf(ws[ws.length - 1]);
+    const g = i > 0 && mots[i - 1].g === ws[0].g ? ws[0].x0 - mots[i - 1].x1 : Infinity;
+    const d = j < mots.length - 1 && mots[j + 1].g === ws[0].g ? mots[j + 1].x0 - ws[ws.length - 1].x1 : Infinity;
+    return {g, d};
+  };
+  const padC = e => Math.max(2, Math.min(PADC, e / 2 - 1));
+  if (o.type === 'souligner') {
+    const xa = Math.min(o.x1, o.x2), xb = Math.max(o.x1, o.x2), y = (o.y1 + o.y2) / 2;
+    const ws = mots.filter(w => y >= w.mid && y <= w.mid + 1.25 * w.g.t && Math.min(xb, w.x1) - Math.max(xa, w.x0) >= 0.4 * (w.x1 - w.x0));
+    if (!ligne(ws)) return o;
+    const yl = r1(ws[0].mid + 0.62 * ws[0].g.t);
+    return Object.assign(n, {x1:r1(ws[0].x0 - 1), x2:r1(ws[ws.length - 1].x1 + 1), y1:yl, y2:yl});
+  }
+  if (o.type === 'entourer' || o.type === 'encadrer' || o.type === 'crochets') {
+    const dedans = w => o.type === 'entourer' ? ((w.xc - o.x - o.w / 2) / Math.max(o.w / 2, 1)) ** 2 + ((w.mid - o.y - o.h / 2) / Math.max(o.h / 2, 1)) ** 2 <= 1
+                                              : w.xc >= o.x && w.xc <= o.x + o.w && w.mid >= o.y && w.mid <= o.y + o.h;
+    const ws = mots.filter(dedans); if (!ligne(ws)) return o;
+    const x0 = ws[0].x0, x1 = ws[ws.length - 1].x1, mid = ws[0].mid, t = ws[0].g.t, e = ecarts(ws);
+    if (o.type === 'crochets') { const pg = padC(e.g), pd = padC(e.d); return Object.assign(n, {x:r1(x0 - pg), y:r1(mid - 0.85 * t), w:r1(x1 - x0 + pg + pd), h:r1(1.7 * t)}); }
+    const px = o.type === 'entourer' ? 5 : 4, py = o.type === 'entourer' ? 0.8 : 0.68;
+    const pg = Math.min(px, Math.max(0.5, e.g / 2 - 1)), pd = Math.min(px, Math.max(0.5, e.d / 2 - 1));   // « qu' » collé à « il » : l'ovale s'arrête à l'apostrophe
+    return Object.assign(n, {x:r1(x0 - pg), y:r1(mid - py * t), w:r1(x1 - x0 + pg + pd), h:r1(2 * py * t)});
+  }
+  if (SEULS.includes(o.type)) {
+    const ouv = o.type === 'ouvrant', xv = ouv ? o.x : o.x + o.w, yc = o.y + o.h / 2;
+    const ws = mots.filter(w => Math.abs(yc - w.mid) <= 0.9 * w.g.t); if (!ws.length) return o;
+    const bord = w => ouv ? w.x0 : w.x1, w = ws.reduce((a, b) => Math.abs(bord(b) - xv) < Math.abs(bord(a) - xv) ? b : a);
+    if (Math.abs(bord(w) - xv) > 40) return o;
+    const e = ecarts([w]), x = ouv ? w.x0 - padC(e.g) : w.x1 + padC(e.d) - DENT;
+    return Object.assign(n, {x:r1(x), y:r1(w.mid - 0.85 * w.g.t), h:r1(1.7 * w.g.t)});
+  }
+  return o;
+}
+function basculerPointilles(x, y) {   // un clic de Souligner sur un mot souligné : sa part du trait en pointillés, ou de nouveau pleine
+  const w = motsTapes().mots.find(w => x >= w.x0 - 3 && x <= w.x1 + 3 && y >= w.mid - 0.7 * w.g.t && y <= w.mid + 1.1 * w.g.t);
+  if (!w) return;
+  for (let i = objs.length - 1; i >= 0; i--) {
+    const s = objs[i];
+    if (s.type !== 'souligner' || s.y1 !== s.y2 || Math.abs(s.y1 - (w.mid + 0.62 * w.g.t)) > 0.4 * w.g.t || w.xc < Math.min(s.x1, s.x2) || w.xc > Math.max(s.x1, s.x2)) continue;
+    const pt = (s.pt || []).filter(([a, z]) => !(w.xc >= a && w.xc <= z)), n = Object.assign({}, s);
+    if (pt.length === (s.pt || []).length) pt.push([r1(w.x0 - 3), r1(w.x1 + 3)]);
+    if (pt.length) n.pt = pt; else delete n.pt;
+    memoriser(); objs[i] = n; redessinerBase(); enregistrer(); majBoutons(); return;
+  }
+}
 const apres = (w, g, x) => w.g.rang > g.rang || (w.g.rang === g.rang && w.xc > x);
 const avant = (w, g, x) => w.g.rang < g.rang || (w.g.rang === g.rang && w.xc < x);
-const cite = l => l.map(w => w.mot).join(' ');
+const cite = l => l.reduce((s, w, i) => s + (i && !/['’]$/.test(l[i - 1].mot) ? ' ' : '') + w.mot, '');   // « qu' » + « il » → « qu'il »
 function lecture() {
   const {mots, rangees} = motsTapes(), out = JSON.parse(JSON.stringify(objs)), par = {};
   out.forEach(c => { par[c.id] = c; });
@@ -767,11 +852,14 @@ function lecture() {
     if (TEXTES.includes(o.type)) { c.lignes = lignes(o).map(l => l.trimEnd()); continue; }
     if (o.type === 'souligner') {
       const xa = Math.min(o.x1, o.x2), xb = Math.max(o.x1, o.x2);
-      c.mots = cite(mots.filter(w => {
+      const sous = mots.filter(w => {
         if (Math.min(xb, w.x1) - Math.max(xa, w.x0) < (w.x1 - w.x0) / 2) return false;
         const y = o.x2 === o.x1 ? (o.y1 + o.y2) / 2 : o.y1 + (w.xc - o.x1) / (o.x2 - o.x1) * (o.y2 - o.y1);
         return y >= w.mid + 0.2 * w.g.t && y <= w.mid + 1.25 * w.g.t;
-      }));
+      });
+      const pt = o.pt || [], enPt = w => pt.some(([a, z]) => w.xc >= a && w.xc <= z);
+      c.mots = cite(sous.filter(w => !enPt(w)));
+      if (pt.length) c.pointilles = cite(sous.filter(enPt));
     } else if (o.type === 'entourer') {
       const rx = Math.max(o.w / 2, 1), ry = Math.max(o.h / 2, 1), cx = o.x + rx, cy = o.y + ry;
       c.mots = cite(mots.filter(w => ((w.xc - cx) / rx) ** 2 + ((w.mid - cy) / ry) ** 2 <= 1));

@@ -1782,3 +1782,8 @@ Les codes SITE-COURS-2a/2b/2c/2e ont servi une PREMIÈRE fois sous la conscience
 ### POINT DE RETOUR — `evaluation-qcm.html` AVANT la 8.2.14 (06/12/2026, C17-QCM)
 - Avant : 8.2.13, md5 `851040772033adf114fcb928cdf3478d`, blob `61ecb17c807a`, copie au sas `SAUVEGARDES/evaluation-qcm-8.2.13-85104077.html`. Promu : 8.2.14, md5 `950d271d…`, blob `2922d3ac6723`, commit `720315c`.
 
+### POINT DE RETOUR — `ardoise.html` AVANT la 1.8 (06/12/2026)
+- Avant : 1.7, commit `aca9480`. Promu : 1.8, md5 `5d84cc826b85aec63279f2e23a738fc9`, blob `b50f72da161c`.
+- **Ce que revenir ferait** : plus d'aimant ni de pointillés ; les textes tapés en 1.8 reviendraient à l'écart serré (champ `es` ignoré par la 1.7 : leurs mots glisseraient sous leurs marques) ; un souligné avec pointillés serait écarté à la relecture si la 1.7 refuse le champ `pt` (elle ne le vérifie pas : il serait dessiné plein). Rien dans la base.
+- Revenir : `git show aca9480:ardoise.html > ardoise.html`, pousser, vérifier le md5 en ligne.
+
