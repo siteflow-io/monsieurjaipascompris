@@ -96,7 +96,7 @@ button.inactif{opacity:.32}
 </div></div>
 <script>
 'use strict';
-const VERSION = 'ardoise 1.3 — 04/12/2026';
+const VERSION = 'ardoise 1.4 — 06/12/2026';
 const CLE = 'ardoise-v1';
 const COULEURS = {noir:'#000000', bleu:'#1E4FD8', vert:'#0B8A2E', rouge:'#E01B1B'};
 const TOUTES = ['noir','bleu','vert','rouge'];
@@ -246,6 +246,7 @@ function forme(t, x0, y0, x1, y1) {
 const assezGrand = o => o.type === 'souligner' ? Math.hypot(o.x2 - o.x1, o.y2 - o.y1) >= 12 : SEULS.includes(o.type) ? o.h >= 12 : Math.max(o.w, o.h) >= 12;
 function translater(o, dx, dy) {
   const n = Object.assign({}, o);
+  if (o.type === 'etiquette') delete n.sous;   // déplacée : c'est sa nouvelle place qui dira ce qu'elle nomme
   if (o.type === 'trait') n.pts = o.pts.map((v, i) => r1(v + (i % 2 ? dy : dx)));
   else if (o.type === 'souligner') { n.x1 = r1(o.x1 + dx); n.x2 = r1(o.x2 + dx); n.y1 = r1(o.y1 + dy); n.y2 = r1(o.y2 + dy); }
   else { n.x = r1(o.x + dx); n.y = r1(o.y + dy); }
@@ -437,6 +438,7 @@ function creerTexte(g) {
   if (centre != null) x = centre - d.w / 2;
   x = Math.min(Math.max(x, 0), Math.max(W - d.w, 0)); y = Math.min(Math.max(y, 0), Math.max(H - d.h, 0));
   const o = {id:nid(), t:Date.now(), type, c:couleurDe(outil), txt:'', x:r1(x), y:r1(y)};
+  if (type === 'etiquette' && g.cible) o.sous = g.cible.id;   // l'élève a cliqué sur ce trait : l'étiquette le nomme (pour le récit)
   objs.push(o); commencerEdition(o, avant, centre);
 }
 function majTexte(modif) {
@@ -469,7 +471,7 @@ surc.addEventListener('pointerdown', e => {
   const {x, y} = pos(e), pid = e.pointerId;
   if (edition) { terminerEdition(); geste = {type:'rien', pid}; return; }   // clic ailleurs : le texte tapé est fini
   const so = sel ? parId(sel) : null;
-  if (so && (outil === 'deplacer' || FORMES.includes(outil)) && commencerSurSel(so, x, y, pid)) { planifier(); return; }
+  if (so && outil === 'deplacer' && commencerSurSel(so, x, y, pid)) { planifier(); return; }
   if (outil === 'deplacer') {
     const o = dessus(x, y);
     if (o) { sel = o.id; geste = {type:'deplacer', pid, x0:x, y0:y, orig:o, o:o}; redessinerBase(o.id); }
@@ -478,8 +480,13 @@ surc.addEventListener('pointerdown', e => {
   }
   sel = null;
   if (outil === 'taper' || outil === 'etiquette') {
-    const t = dessusParmi(x, y, TEXTES);   // clic sur un texte ou une étiquette : on le corrige
-    geste = t ? {type:'editer', pid, id:t.id} : {type:'taper', pid, x, y, cible:outil === 'etiquette' ? dessusParmi(x, y, FORMES) : null};
+    // Taper : un clic sur un texte ou une étiquette le corrige. Étiquette : un clic sur une étiquette la corrige, un clic
+    // sur un trait pose l'étiquette dessous, et un clic sur la phrase tapée ne l'ouvre plus — sinon cliquer sur un
+    // souligné ou sous des crochets collés à la phrase ouvrait la phrase (trouvé au banc de la lecture, 06/12/2026).
+    let t = null, cible = null;
+    if (outil === 'taper') t = dessusParmi(x, y, TEXTES);
+    else { t = dessusParmi(x, y, ['etiquette']); if (!t) cible = dessusParmi(x, y, FORMES); }   // une phrase tapée se corrige avec Taper (comme le dit l'aide)
+    geste = t ? {type:'editer', pid, id:t.id} : {type:'taper', pid, x, y, cible};
     planifier(); return;
   }
   if (outil === 'ecrire') { geste = {type:'trait', pid, o:{id:nid(), t:Date.now(), type:'trait', c:couleurDe('ecrire'), pts:[r1(x), r1(y)]}}; encrer(geste); return; }
@@ -513,7 +520,9 @@ function finir(e) {
       const b = boite(g.o), m = EP + 4; cs.clearRect(b.x - m, b.y - m, b.w + 2 * m, b.h + 2 * m);
       majBoutons(); if (attenteSync) appliquerSync(); return;
     }
-    case 'creer': if (g.o && assezGrand(g.o)) { memoriser(); objs.push(g.o); sel = g.o.id; dessiner(cb, g.o); enregistrer(); } break;
+    // le geste posé n'est pas pris : sinon le geste suivant, commencé tout près (deux crochets côte à côte), tirait
+    // son rond bleu au lieu de tracer (trouvé au banc de la lecture, 06/12/2026) ; le reprendre, c'est Déplacer
+    case 'creer': if (g.o && assezGrand(g.o)) { memoriser(); objs.push(g.o); dessiner(cb, g.o); enregistrer(); } break;
     case 'deplacer': case 'poignee':
       if (g.o !== g.orig && JSON.stringify(g.o) !== JSON.stringify(g.orig)) {
         memoriser(); const i = objs.findIndex(o => o.id === g.orig.id); if (i >= 0) objs[i] = g.o; enregistrer();
@@ -601,7 +610,123 @@ if (window.ResizeObserver) new ResizeObserver(dimensionner).observe(ardoise);
 else window.addEventListener('resize', dimensionner);
 
 charger(); dimensionner(); majBoutons();
-window.ardoise = {version:VERSION, etat:() => ({outil, couleur, sel, hist:historique.length, objs:JSON.parse(JSON.stringify(objs)), boites:Object.fromEntries(objs.map(o => [o.id, boite(o)]))})};
+/* ---------- lecture des mots, pour le récit de MJPC (05-06/12/2026) ----------
+   L'élève pose ses traits où il veut : rien ne s'aimante aux mots, et le geste ne change pas. Au moment de l'envoi
+   seulement, l'ardoise lit sur quels mots TAPÉS tombe chaque geste, à la place qu'ils ont à ce moment-là
+   (Paul : « le récit doit être précis »). Un trait écrit au doigt ne couvre aucun mot. Règles fixées d'avance :
+   souligner = le trait couvre au moins la moitié du mot et passe sous lui (du bas des lettres à la moitié de
+   l'interligne suivant) ; entourer, encadrer, crochets = le centre du mot est dans la forme ; ouvrant / fermant =
+   appariés dans l'ordre de lecture, par couleur, le plus proche (crochets emboîtés compris), mots entre les deux,
+   même sur deux lignes ; étiquette = le trait sur lequel l'élève a cliqué pour la poser (tant qu'elle n'est pas
+   déplacée), sinon le geste juste au-dessus d'elle (à moins d'une ligne, sa largeur contenant le milieu de
+   l'étiquette), sinon le mot tapé juste au-dessus de son milieu. La ponctuation autour d'un mot n'est pas citée. */
+const PONCT = /^[.,;:!?…«»"“”()\[\]{}—–-]+|[.,;:!?…«»"“”()\[\]{}—–-]+$/g;
+function motsTapes() {
+  const mots = [], rangees = [];
+  for (const o of objs) {
+    if (o.type !== 'texte' || !o.txt.trim()) continue;
+    const b = boite(o), t = taille(o), lh = t * INTERLIGNE;
+    mesure.font = t + 'px ' + POLICE;
+    lignes(o).forEach((l, i) => {
+      const top = b.y + i * lh, g = {texte:o.id, top, bas:top + lh, mid:top + lh / 2, lh, t, x:b.x};
+      rangees.push(g);
+      const re = /\S+/g; let m;
+      while ((m = re.exec(l))) {
+        const net = m[0].replace(PONCT, ''); if (!net) continue;
+        const debut = m.index + m[0].indexOf(net);
+        const x0 = b.x + mesure.measureText(l.slice(0, debut)).width, x1 = x0 + mesure.measureText(net).width;
+        mots.push({mot:net, x0, x1, xc:(x0 + x1) / 2, mid:g.mid, bas:g.mid + t / 2, g, texte:o.id});
+      }
+    });
+  }
+  rangees.sort((a, b) => a.top - b.top || a.x - b.x).forEach((g, k) => { g.rang = k; });
+  mots.sort((a, b) => a.g.rang - b.g.rang || a.x0 - b.x0);
+  return {mots, rangees};
+}
+function rangeeDe(rangees, y) {   // la ligne tapée où tombe une hauteur (à une demi-ligne près), sinon null
+  let best = null, d = Infinity;
+  for (const g of rangees) { const e = y < g.top ? g.top - y : y > g.bas ? y - g.bas : 0; if (e < d) { d = e; best = g; } }
+  return best && d <= best.lh / 2 ? best : null;
+}
+const apres = (w, g, x) => w.g.rang > g.rang || (w.g.rang === g.rang && w.xc > x);
+const avant = (w, g, x) => w.g.rang < g.rang || (w.g.rang === g.rang && w.xc < x);
+const cite = l => l.map(w => w.mot).join(' ');
+function lecture() {
+  const {mots, rangees} = motsTapes(), out = JSON.parse(JSON.stringify(objs)), par = {};
+  out.forEach(c => { par[c.id] = c; });
+  for (const o of objs) {
+    const c = par[o.id];
+    if (TEXTES.includes(o.type)) { c.lignes = lignes(o).map(l => l.trimEnd()); continue; }
+    if (o.type === 'souligner') {
+      const xa = Math.min(o.x1, o.x2), xb = Math.max(o.x1, o.x2);
+      c.mots = cite(mots.filter(w => {
+        if (Math.min(xb, w.x1) - Math.max(xa, w.x0) < (w.x1 - w.x0) / 2) return false;
+        const y = o.x2 === o.x1 ? (o.y1 + o.y2) / 2 : o.y1 + (w.xc - o.x1) / (o.x2 - o.x1) * (o.y2 - o.y1);
+        return y >= w.mid + 0.2 * w.g.t && y <= w.g.bas + w.g.lh / 2;
+      }));
+    } else if (o.type === 'entourer') {
+      const rx = Math.max(o.w / 2, 1), ry = Math.max(o.h / 2, 1), cx = o.x + rx, cy = o.y + ry;
+      c.mots = cite(mots.filter(w => ((w.xc - cx) / rx) ** 2 + ((w.mid - cy) / ry) ** 2 <= 1));
+    } else if (o.type === 'encadrer' || o.type === 'crochets') {
+      c.mots = cite(mots.filter(w => w.xc >= o.x && w.xc <= o.x + o.w && w.mid >= o.y && w.mid <= o.y + o.h));
+    }
+  }
+  // crochets seuls : dans l'ordre de lecture, chaque fermant ferme l'ouvrant le plus proche encore ouvert, de même couleur
+  const seuls = [];
+  for (const o of objs) {
+    if (!SEULS.includes(o.type)) continue;
+    const xv = o.type === 'ouvrant' ? o.x : o.x + o.w, g = rangeeDe(rangees, o.y + o.h / 2);
+    par[o.id].mots = ''; par[o.id].paire = '';
+    if (g) seuls.push({o, xv, g});
+  }
+  seuls.sort((a, b) => a.g.rang - b.g.rang || a.xv - b.xv);
+  const piles = {};
+  for (const s of seuls) {
+    const p = piles[s.o.c] || (piles[s.o.c] = []);
+    if (s.o.type === 'ouvrant') { p.push(s); continue; }
+    const ouv = p.pop(); if (!ouv) continue;
+    const l = cite(mots.filter(w => apres(w, ouv.g, ouv.xv) && avant(w, s.g, s.xv)));
+    Object.assign(par[ouv.o.id], {paire:s.o.id, mots:l}); Object.assign(par[s.o.id], {paire:ouv.o.id, mots:l});
+    s.ferme = ouv;
+  }
+  for (const s of seuls) {   // crochet sans partenaire : jusqu'à la fin (ouvrant) ou depuis le début (fermant) de sa phrase
+    if (par[s.o.id].paire) continue;
+    const meme = mots.filter(w => w.texte === s.g.texte);
+    par[s.o.id].mots = cite(meme.filter(w => s.o.type === 'ouvrant' ? apres(w, s.g, s.xv) : avant(w, s.g, s.xv)));
+  }
+  // étiquettes : le geste juste au-dessus, sinon les mots tapés juste au-dessus
+  const LH = T_TEXTE * INTERLIGNE, gestes = [];
+  for (const o of objs) {
+    if (!FORMES.includes(o.type)) continue;
+    const b = boite(o); gestes.push({id:o.id, x0:b.x, x1:b.x + b.w, bas:b.y + b.h});
+  }
+  for (const s of seuls) {   // une paire ouvrant-fermant sur la même ligne compte aussi comme un seul geste, de l'un à l'autre
+    const f = seuls.find(t => t.ferme === s);
+    if (f && f.g === s.g) gestes.push({id:s.o.id, x0:s.xv, x1:f.xv, bas:Math.max(s.o.y + s.o.h, f.o.y + f.o.h)});
+  }
+  for (const o of objs) {
+    if (o.type !== 'etiquette') continue;
+    const b = boite(o), cx = b.x + b.w / 2, c = par[o.id];
+    // 1. posée en cliquant sur un trait (et jamais déplacée depuis) : elle nomme ce trait
+    if (o.sous && par[o.sous] && FORMES.includes(par[o.sous].type)) { c.sous = o.sous; c.motsSous = ''; continue; }
+    // 2. sinon, le geste juste au-dessus d'elle : le plus proche, à moins d'une ligne, dont la largeur contient son milieu
+    let best = null, d = Infinity;
+    for (const g of gestes) {
+      const e = b.y - g.bas; if (cx < g.x0 || cx > g.x1 || e < -b.h / 2 || e > LH) continue;
+      if (e < d - 0.5 || (Math.abs(e - d) <= 0.5 && g.x1 - g.x0 < best.x1 - best.x0)) { d = e; best = g; }
+    }
+    c.sous = best ? best.id : '';
+    if (best) { c.motsSous = ''; continue; }
+    // 3. sinon, le mot tapé juste au-dessus de son milieu
+    const dessus = mots.filter(w => b.y - w.bas >= -b.h / 2 && b.y - w.bas <= LH);
+    const proche = dessus.reduce((m, w) => Math.max(m, w.bas), -Infinity);
+    const ligne = dessus.filter(w => w.bas === proche).sort((p, q) => Math.abs(p.xc - cx) - Math.abs(q.xc - cx));
+    c.motsSous = ligne.length ? ligne[0].mot : '';
+  }
+  return out;
+}
+
+window.ardoise = {version:VERSION, etat:() => ({outil, couleur, sel, hist:historique.length, objs:JSON.parse(JSON.stringify(objs)), boites:Object.fromEntries(objs.map(o => [o.id, boite(o)]))}), lecture};
 </script>
 </body>
 </html>

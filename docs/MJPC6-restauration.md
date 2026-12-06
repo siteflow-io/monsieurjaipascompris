@@ -1756,3 +1756,8 @@ Les codes SITE-COURS-2a/2b/2c/2e ont servi une PREMIÈRE fois sous la conscience
 - Avant : 8.2.10, md5 `498ba2ebf6fdf91b21b9f713a2732434`, blob `30f397c613f2`, copie au sas `SAUVEGARDES/evaluation-qcm-8.2.10-498ba2eb.html`. Promu : 8.2.11, md5 `bafe077b…`, blob `bde3b934e1fd`, commit `6484d14`.
 - Pour retirer l'évaluation des 4e collée le 05/12 : il suffit de supprimer `qcm/evaluations/eval_1796507984142` (aucune séance n'a encore été jouée).
 
+### POINT DE RETOUR — `ardoise.html` AVANT la 1.4 (06/12/2026)
+- Avant : 1.3, md5 `93cbd369ea948f022362a7f9476cbea6`, blob `45877856ff71`, commit `8c1a37d`. Promu : 1.4, md5 `2d57a09bf164ec37ceff55d055a17793`, blob `2f235a15732e`.
+- **Ce que revenir ferait** : plus de lecture des mots (rien ne s'en sert encore) ; deux crochets côte à côte ne donneraient de nouveau qu'un crochet ; en mode Étiquette, un clic sur un souligné rouvrirait la phrase. Les ardoises gardées dans les tablettes se relisent pareil (une étiquette garde seulement un `sous` en plus, ignoré par la 1.3). Rien dans la base.
+- Revenir : `git show 8c1a37d:ardoise.html > ardoise.html`, pousser, vérifier le md5 en ligne `93cbd369`.
+
