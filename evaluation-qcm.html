@@ -3985,7 +3985,7 @@ if(typeof window!=="undefined"&&window.addEventListener){
    etat « en_cours » / « terminee », evalSnapshot) sont lus tels quels, et tenus à jour à chaque passage. */
 
 /* La version de l'app (8.1.0-b) : la carte « ℹ️ Version » des Réglages l'affiche (c3-evals.js, etape2.js) ; la console du navigateur la lit aussi (QCM_VERSION). */
-var QCM_VERSION = "8.2.13";
+var QCM_VERSION = "8.2.14";
 
 /* ── La base : la configuration de la 7.7.1, telle quelle ── */
 var FIREBASE_CONFIG = {apiKey:"AIzaSyD2ZcVITz80UTUZWiWmTg13PGLyPNMV6MY",authDomain:"mjpc-hub.firebaseapp.com",databaseURL:"https://mjpc-hub-default-rtdb.europe-west1.firebasedatabase.app",projectId:"mjpc-hub",storageBucket:"mjpc-hub.firebasestorage.app",messagingSenderId:"1037162673483",appId:"1:1037162673483:web:19b61a10dd7a1c21d9a4ce"};
@@ -5476,15 +5476,15 @@ var ACT = (function(){
   A.fixerTemps = function(qi, sorte, v){ var id = sid(); if(!id) return Promise.resolve(); var t = SCN.tempsDe(qi); return A.ajouterTemps(sorte, v - t[sorte], qi); };
   A.relancerChrono = function(){ var id = sid(); if(!id) return Promise.resolve(); var maj = {}; maj[cheminS(id, "deroule/depuis")] = LIVE.maintenant(); return ecrireQCM(maj, "relancer"); };
   A.pause = function(){ var x = e(), id = sid(); if(!id || x.ph === "pause") return Promise.resolve();
-    return poserDeroule(id, {ph:"pause", qi:x.qi, tour:x.tour, reprise:{ph:x.ph, qi:x.qi, tour:x.tour, cote:x.cote, duree:x.duree, reste:SCN.reste(x), pour:x.pour}}); };
+    return poserDeroule(id, {ph:"pause", qi:x.qi, tour:x.tour, reprise:{ph:x.ph, qi:x.qi, tour:x.tour, cote:x.cote, duree:x.duree, reste:SCN.reste(x), pour:x.pour, rouvert:x.rouvert || null}}); };   // (8.2.14) la réouverture pour tous (deroule.rouvert) est notée avec l'endroit : avant, la pause l'oubliait
   // « ▶️ Reprendre » : le tour gelé repart là où il en était. Une séance reprise à une autre heure (appel, entrée, puis « prêt ») : la phase
   // gelée recommence au début (« le tour en cours recommence au début, voile compris ») — B ou le passage d'un tour : le tour lui-même
   A.reprendre = function(){ var x = e(), id = sid(); if(!id || !x.reprise) return Promise.resolve(); var r = x.reprise;
-    if(x.ph === "pause" && !x.autreHeure) return poserDeroule(id, {ph:r.ph, qi:r.qi, tour:r.tour, cote:r.cote, duree:r.reste != null ? r.reste : r.duree, pour:r.pour});
+    if(x.ph === "pause" && !x.autreHeure) return poserDeroule(id, {ph:r.ph, qi:r.qi, tour:r.tour, cote:r.cote, duree:r.reste != null ? r.reste : r.duree, pour:r.pour, rouvert:r.rouvert || null});
     if(["pret", "entree", "pause"].indexOf(x.ph) < 0) return Promise.resolve();
     var ph = r.ph === "b" || r.ph === "passage" ? "reponse" : r.ph, t = r.qi != null ? SCN.tempsDe(r.qi) : {};
     var duree = ph === "reflexion" ? t.reflexion : ph === "reponse" || ph === "lecture" || ph === "rouvert" ? t.reponse : null;
-    return poserDeroule(id, {ph:ph, qi:r.qi, tour:r.tour, cote:r.cote || (r.qi != null && r.tour ? SCN.coteDuTour(r.qi, r.tour) : null), duree:duree, pour:r.pour}); };
+    return poserDeroule(id, {ph:ph, qi:r.qi, tour:r.tour, cote:r.cote || (r.qi != null && r.tour ? SCN.coteDuTour(r.qi, r.tour) : null), duree:duree, pour:r.pour, rouvert:r.rouvert || null}); };
   function liste(nom, qi, ajouter){ var id = sid(); var l = (nom === "ecartees" ? SCN.ecartees() : SCN.annulees()).filter(function(x){ return x !== qi; }); if(ajouter) l.push(qi);
     var maj = {}; maj[cheminS(id, nom)] = l.length ? l.sort(function(a, b){ return a - b; }) : null; return ecrireQCM(maj, nom); }
   A.ecarter = function(qi){ return sid() ? liste("ecartees", qi, true) : Promise.resolve(); };
@@ -5594,7 +5594,7 @@ var ACT = (function(){
      de l'installation par-dessus (la 8.2.12 écrivait reprise:{ph:"pret"} : « ▶️ Reprendre » disparaissait, la question en cours était perdue) */
   A.finirAutreHeure = function(){ var x = e(), id = sid(); if(!id) return Promise.resolve(); var s = SCN.sess();
     var garde = x.ph === "pause" || (["appel", "entree", "pret"].indexOf(x.ph) >= 0 && !!x.reprise && !!x.reprise.ph);
-    var rep = garde ? x.reprise : {ph:x.ph, qi:x.qi, tour:x.tour, cote:x.cote, duree:x.duree, reste:x.duree, pour:x.pour}, maj = {}, r = rep || {};
+    var rep = garde ? x.reprise : {ph:x.ph, qi:x.qi, tour:x.tour, cote:x.cote, duree:x.duree, reste:x.duree, pour:x.pour, rouvert:x.rouvert || null}, maj = {}, r = rep || {};
     maj["/sessionActive/" + s.classeSlug] = null;
     return poserDeroule(id, {ph:"pause", qi:garde ? r.qi : x.qi, tour:garde ? r.tour : x.tour, reprise:rep, autreHeure:LIVE.maintenant()}).then(function(){ return ecrireQCM(maj, "finirAutreHeure"); }); };
   // terminer : l'archive s'écrit avec les notes telles qu'elles sont ; les tablettes oublient leurs élèves ; la démo s'efface
@@ -12670,13 +12670,13 @@ function TempsCarteH(p){   // p : lbl, champ, qi, reste, actif, fini, sous
       [5, 10, 30].map(function(n){ return h("button", {key:n, className:"btn btn-ghost btn-sm t-plus", "data-local":"1", disabled:!!ferme,
         title:ferme || ("Ajoute " + n + " s au temps de " + (p.champ === "reflexion" ? "réflexion" : "réponse") + " de cette question" + (p.actif ? ", tout de suite au chrono en cours" : "") + ". La fin prévue suit."), onClick:function(){ tempsAjouter(p.qi, p.champ, n, p.actif); }}, "+" + n); })));
 }
-function ColonneTempsH(p){   // la réflexion et la réponse de la question en cours, et la fin prévue
-  var qi = p.qi;
+function ColonneTempsH(p){   // la réflexion et la réponse de la question en cours, et la fin prévue ; (8.2.14) p.reprendre : la question à reprendre, ses libellés le disent
+  var qi = p.qi, aR = p.reprendre ? "Q" + (qi + 1) + ", à reprendre" : null;
   var finiRef = p.phase !== "reflexion", finiRep = p.phase === null && p.close;
   return h(F, null,
     h("div", {className:"pilot-chronos-info"},
-      h(TempsCarteH, {lbl:"🧠 Réflexion", champ:"reflexion", qi:qi, reste:p.reste, actif:p.phase === "reflexion", fini:finiRef && p.qiPosee, sous:p.phase === "reflexion" ? "EN COURS" : "pour cette question"}),
-      h(TempsCarteH, {lbl:"✋ Réponse", champ:"reponse", qi:qi, reste:p.reste, actif:p.phase === "reponse", fini:finiRep, sous:p.phase === "reponse" ? (p.tour === 1 ? "1er tour" : "2e tour") + " · EN COURS" : "par tour"})),
+      h(TempsCarteH, {lbl:"🧠 Réflexion", champ:"reflexion", qi:qi, reste:p.reste, actif:p.phase === "reflexion", fini:finiRef && p.qiPosee, sous:p.phase === "reflexion" ? "EN COURS" : aR ? "pour " + aR : "pour cette question"}),
+      h(TempsCarteH, {lbl:"✋ Réponse", champ:"reponse", qi:qi, reste:p.reste, actif:p.phase === "reponse", fini:finiRep, sous:p.phase === "reponse" ? (p.tour === 1 ? "1er tour" : "2e tour") + " · EN COURS" : aR ? "par tour · " + aR : "par tour"})),
     h(FinPrevueC));
 }
 function TempsMiniH(p){
@@ -12707,6 +12707,18 @@ function poseesH(){ var o = {}; if(!enDirect()) return o; var s = SCN.sess() || 
 // la première question ni écartée ni déjà posée après qi (ou la première de l'évaluation)
 function suivanteQ(qi){ var ec = (momH().ecartees || []).map(Number), pose = poseesH();
   return toutesQ().filter(function(q){ return ec.indexOf(q) < 0 && !pose[q] && (qi == null || q > qi); })[0]; }
+/* (8.2.14, QCM-S21) une reprise attend son « ▶️ Reprendre » : l'endroit noté à la pause (deroule.reprise, lu par momH().reprise, jamais recompté ici).
+   Une seule règle, pour le bouton de la console, sa carte « ⏸️ À reprendre », sa ligne d'état, et le téléphone (TelClose). Avant, seul le bouton de la
+   console la lisait : le téléphone offrait « 🚀 Lancer Q2 », qui effaçait l'endroit noté et perdait la question interrompue */
+function repriseAttendH(){ if(!enDirect()) return null; var r = momH().reprise; return r && r.ph && ["avant", "appel", "entree", "pret"].indexOf(r.ph) < 0 ? r : null; }
+// l'endroit d'une reprise, dans les mots de la console pour chaque phase ; tel : la forme courte du téléphone (« Q1, 1er tour »), sinon celle de la carte (« Q 1 / 3 · 1er tour »)
+function lieuRepriseH(r, tel){
+  var q = r.qi != null && EV.questions[r.qi] ? +r.qi : null, hors = {estim:"autoévaluation", att2:"seconde attestation", coeval:"co-évaluation", bilan:"bilan"}[r.ph];
+  if(hors || q == null) return hors || "la séance";
+  if(r.ph === "lecture" || r.ph === "revele") return "correction, Q" + (q + 1) + (r.ph === "revele" ? " · révélée" : "");
+  var quoi = r.ph === "reflexion" ? "réflexion" : r.ph === "close" ? "question close" : r.ph === "rouvert" ? "rouverte pour un élève" : (r.tour === 2 ? "2e" : "1er") + " tour", n = numQH(q);
+  return tel ? "Q" + (q + 1) + ", " + quoi : "Q " + n.n + " / " + n.N + " · " + quoi;
+}
 // (point 15) plus rien à poser : les questions posées pas encore corrigées (ni écartées, ni annulées), que la correction lira. Corrigée : révélée en
 // classe, ou chaque feuille de la question (un élève qui y a répondu, ou dont la feuille a été lue) lue par Paul le soir (la note ne la dit plus « pas encore lue »)
 function aCorrigerH(){ var pose = poseesH(), m = momH(), ec = (m.ecartees || []).map(Number), an = (m.annulees || []).map(Number), rv = SCN.corrigeesAu(), s = SCN.sess() || {}, notes = {};
@@ -12735,8 +12747,11 @@ function Pilot(s){
   var qRep = corrEnCours ? SCN.ordreCorr().filter(function(q){ return SCN.corrigeesAu().indexOf(q) < 0; })[0] : null;
   if(qRep == null) corrEnCours = false;
   var reprendreCorr = corrEnCours ? h("button", Object.assign({key:1, className:"btn btn-or", "data-reprendre-corr":qRep, title:"La correction de cette séance avait commencé : l'estimation et la seconde attestation sont déjà faites, elles ne sont pas redemandées. Reprend la correction à la question " + numQH(qRep).n + ", la première pas encore révélée. Un voisin qui a déjà dit « juste » ou « fausse » n'a rien à recliquer : son jugement est gardé."}, geste(null, "lireQuestion", null)), "▶️ Reprendre la correction") : null;
+  // (QCM-2) une séance reprise à une autre heure : après l'appel et l'entrée, « ▶️ Reprendre » fait recommencer le moment gelé au début (ACT.reprendre)
+  var rep = s.phase === "idle" ? repriseAttendH() : null;
   var st, statusCls = s.phase;
   if(enDirect() && s.phase === "idle" && typeof SCN.ouvert === "function" && SCN.sid() && ["entree", "pret"].indexOf(((SCN.etat() || {}).ph)) >= 0 && !SCN.ouvert()) st = "📋 Annonce les binômes (à droite), puis clique sur « 🔓 Ouvrir aux élèves »";
+  else if(rep) st = "⏳ En attente — clique sur « ▶️ Reprendre »";   // (8.2.14) la reprise attend son « ▶️ Reprendre » : jamais « ▶️ Lancer Q… »
   else if(s.phase === "idle") st = plusRien ? (corrEnCours ? "✅ Plus de question à poser — reprends la correction à la question " + numQH(qRep).n : aCorr.length ? "✅ Plus de question à poser — lance l'autoévaluation, puis la correction" : "✅ Plus de question à poser — termine la séance")
     : "⏳ En attente — clique sur « ▶️ Lancer Q" + (enDirect() && suivante != null ? suivante + 1 : 1) + " »";
   else if(s.phase === "reflexion") st = "🧠 Phase RÉFLEXION en cours";
@@ -12746,12 +12761,10 @@ function Pilot(s){
   // (QCM-2) en direct, chaque bouton fait avancer la séance (ACT) ; dans la maquette, il mène à la scène qui le montre
   var vaLancer = suivante === 1 ? (Object.keys(s.ecartees || {}).length ? "t-q2-ecartee" : "t-q2-reflexion") : "t-q3-tour1";
   var q0 = suivanteQ(null); if(q0 == null) q0 = 0;
-  // (QCM-2) une séance reprise à une autre heure : après l'appel et l'entrée, « ▶️ Reprendre » fait recommencer le moment gelé au début (ACT.reprendre)
-  var rep = enDirect() ? momH().reprise : null;
   /* (8.0.10, Paul 10/11 21:08) après l'appel : le plan (les tablettes, à droite), Paul annonce les binômes, puis « 🔓 Ouvrir aux élèves » ; avant ce clic,
      aucune tablette n'accepte de code, et rien d'autre ne se lance */
   var fermeH = enDirect() && s.phase === "idle" && typeof SCN.ouvert === "function" && !!SCN.sid() && ["entree", "pret"].indexOf(((SCN.etat() || {}).ph)) >= 0 && !SCN.ouvert();
-  if(s.phase === "idle" && rep && rep.ph && ["avant", "appel", "entree", "pret"].indexOf(rep.ph) < 0) actions = [h("button", Object.assign({key:1, className:"btn btn-primary", title:BULLES["▶️ Reprendre"]}, geste("c-pret", "reprendre")), "▶️ Reprendre")];
+  if(rep) actions = [h("button", Object.assign({key:1, className:"btn btn-primary", title:BULLES["▶️ Reprendre"]}, geste("c-pret", "reprendre")), "▶️ Reprendre")];
   else if(plusRien) actions = [corrEnCours
       ? reprendreCorr
       : aCorr.length
@@ -12777,14 +12790,25 @@ function Pilot(s){
   var enCours = s.phase === "reflexion" || s.phase === "reponse";
   var qn = suivante == null ? null : EV.questions[suivante], tn = suivante == null ? null : tempsDe(suivante);
   var rangSuiv = suivante == null ? null : suivante + 1 - Object.keys(ec).filter(function(x){ return +x < suivante; }).length;
+  var repQ = rep && rep.qi != null ? EV.questions[rep.qi] || null : null, repTour = !!rep && ["reflexion", "passage", "reponse", "b", "rouvert"].indexOf(rep.ph) >= 0;
   var colG = h("div", null,
     typeof AidesArriveesH === "function" ? AidesArriveesH() : null,   // (8.1.0, E3) la clé entrée après le lancement
-    h("div", {className:"pilot-status " + statusCls, title:(typeof nfH === "function" && nfH()) && TITRES_STATUT[s.phase] ? TITRES_STATUT[s.phase].replace(" et rédigent leur réponse au stylo", "") : TITRES_STATUT[s.phase]}, st),
+    h("div", {className:"pilot-status " + statusCls, title:rep ? "La séance reprend là où elle s'était arrêtée : " + lieuRepriseH(rep) + ". Clique sur « ▶️ Reprendre »." : (typeof nfH === "function" && nfH()) && TITRES_STATUT[s.phase] ? TITRES_STATUT[s.phase].replace(" et rédigent leur réponse au stylo", "") : TITRES_STATUT[s.phase]}, st),
     // (K6) la même colonne d'une phase à l'autre de la question : le champ qu'on tape garde son curseur
-    !plusRien && h(ColonneTempsH, {key:"t" + s.qi, qi:s.qi == null ? (suivante == null ? 0 : suivante) : s.qi, phase:enCours ? s.phase : null, tour:s.tour, reste:s.chrono || 0, close:s.phase === "attente", qiPosee:s.qi != null}),
+    /* (8.2.14, complément) tant que la reprise attend son « ▶️ Reprendre » sur une question : la colonne règle cette question-là (la même règle,
+       repriseAttendH), comme elle le fera après le clic — la réflexion finie est fermée, sauf si c'est la réflexion qui recommence ; une question close a ses
+       deux temps fermés. Avant, la colonne réglait la question d'après : un « +5 » changeait la question 2 sous la carte « À reprendre — Q 1 » */
+    repQ && (repTour || rep.ph === "close") ? h(ColonneTempsH, {key:"tr" + rep.qi, qi:+rep.qi, phase:null, tour:rep.tour, reste:0, close:rep.ph === "close", qiPosee:rep.ph !== "reflexion", reprendre:true})
+    : !plusRien && h(ColonneTempsH, {key:"t" + s.qi, qi:s.qi == null ? (suivante == null ? 0 : suivante) : s.qi, phase:enCours ? s.phase : null, tour:s.tour, reste:s.chrono || 0, close:s.phase === "attente", qiPosee:s.qi != null}),
     s.qi != null && QCourante(s.qi),
     h("div", {className:"pilot-actions"}, actions),
-    qn && h("div", {className:"pilot-q-next-detail"},
+    /* (8.2.14, capture C1 de Paul) tant que la reprise attend son « ▶️ Reprendre » : la carte dit l'endroit à reprendre et l'énoncé de sa question,
+       pas la question d'après. Après le clic, la carte « 🔮 À venir » revient, comme avant */
+    rep ? h("div", {className:"pilot-q-next-detail", "data-a-reprendre":"1"},
+      h("div", {className:"label"}, "⏸️ À reprendre — " + lieuRepriseH(rep), InfoI("La séance s'était arrêtée ici. « ▶️ Reprendre » y ramène" + (repQ && repTour ? " : le tour en cours recommence au début, voile compris" : "") + ". Aucune autre question ne se lance avant ce clic.")),
+      repQ && h("div", {className:"enonce-next"}, repQ.enonce),
+      repQ && repTour && h("div", {style:{fontSize:".72rem", color:"var(--gris)", fontStyle:"italic"}}, "Difficulté " + NIV[repQ.niveau].label + " · réflexion " + tempsDe(rep.qi).reflexion + " s · réponse " + tempsDe(rep.qi).reponse + " s par tour · " + (nfH() ? etapesMotNF(rep.qi) : bonnesRep(repQ.bonnes.length))))
+    : qn && h("div", {className:"pilot-q-next-detail"},
       h("div", {className:"label"}, "🔮 À venir — Q " + rangSuiv + " / " + nbQ, InfoI("La question suivante, avec ses deux temps : ils se changent dans « 📋 Toutes les questions », à droite.")),
       h("div", {className:"enonce-next"}, qn.enonce),
       h("div", {style:{fontSize:".72rem", color:"var(--gris)", fontStyle:"italic"}}, "Difficulté " + NIV[qn.niveau].label + " · réflexion " + tn.reflexion + " s · réponse " + tn.reponse + " s par tour · " + (nfH() ? etapesMotNF(EV.questions.indexOf(qn)) : bonnesRep(qn.bonnes.length)))));
@@ -16688,6 +16712,15 @@ function TelClose(){
   var k = MO(), m = momH(), qi = m.qi, c = SCN.compteurs(k), sans = m.sansRep || [], suiv = enDirect() ? suivanteQ(qi) : qi + 1 < 3 ? qi + 1 : null;
   if(suiv === undefined) suiv = null;
   var modeDe = function(p){ return qi == null ? {mode:"rep"} : sans.indexOf(p) >= 0 ? {mode:"pasrep"} : {qi:qi, mode:"q"}; };
+  /* (8.2.14, QCM-S21, écran T2 de Paul) une reprise attend son « ▶️ Reprendre » (repriseAttendH, c3-pilot.js : la règle de la console) : le bandeau dit
+     l'endroit à reprendre, un seul gros bouton « ▶️ Reprendre » (le geste de la console, ACT.reprendre), ni « Suiv. », ni « 🚀 Lancer Q… », ni rangée
+     Q1…Qn. Avant, « 🚀 Lancer Q2 » restait actif : un clic effaçait l'endroit noté, et la question interrompue était perdue */
+  var rep = ["entree", "pret"].indexOf(m.ph) >= 0 ? repriseAttendH() : null;
+  if(rep) return TelCadre([
+    TelBandeau("⏸️ Reprise — " + lieuRepriseH(rep, true), null),
+    h("div", {key:"a", className:"tel-actions"}, h("button", Object.assign({className:"tel-btn tb-primary tb-large", title:"La séance reprend là où elle s'était arrêtée (" + lieuRepriseH(rep, true) + "), comme « ▶️ Reprendre » sur ta console. Aucune autre question ne se lance avant."}, geste(null, "reprendre")), "▶️ Reprendre")),
+    h("div", {key:"l"}, TelListe("TABLETTES — " + (c.repondu ? c.repondu[0] + " / " + c.repondu[1] : "0 / " + c.presents) + " ont répondu · clic sur un nom pour agir", modeDe)),
+    h("div", {key:"t"}, h(TelTerminer))]);
   var vaSuiv = suiv === 1 ? "t-q2-reflexion" : "t-q3-tour1";
   return TelCadre([
     TelBandeau(qi == null ? "Phase : en attente" : "Phase : question close — Q " + (c.question ? c.question[0] + "/" + c.question[1] : (qi + 1) + "/" + c.nbQ), null),
@@ -19303,7 +19336,7 @@ function declarationQCM(T){
   var types = {}; idsTypes(T).forEach(function(id){ types[id] = typePourDeclaration(T[id]); });
   var aides = {}; PAP_AIDES.forEach(function(a){ aides[a[0]] = a[1]; }); PAP_JAMAIS.forEach(function(a){ aides[a[0]] = a[1]; });
   return {
-    version:"8.2.13",
+    version:"8.2.14",
     deroule:["Tout se passe sur la tablette, deux élèves par tablette, chacun son tour ; la note est celle des clics.",
       "La réflexion : l'élève voit l'énoncé seul, sans rien écrire.",
       "Les étapes se dévoilent une par une sous l'énoncé, qui reste affiché en entier (le progressif immersif) ; chacune a son chrono, réglé dans le type. Une étape apparaît quand la précédente est validée, ou que son chrono est fini (elle compte alors « pas de réponse ») ; le temps gagné passe à l'étape suivante ; le tour de l'élève dure la somme des chronos de ses étapes. Les étapes faites se replient en une ligne grise ; rien n'annonce les étapes à venir.",
