@@ -622,7 +622,7 @@
 | « Préparer le sujet » (aucune fiche avec une phrase non lue) | `ruPreparer`, `ruPrepRendre`, `ruPrepValider`, `ruPrepCase` ; `ruPhrasesNonLues`, `ruFicheBloquee` |
 | l'identité d'une copie (id, clés, dates) et « Rattacher » | `idCopie`, `synchroniser` ; la zone « copie sans élève » du tableau de bord |
 | le JSON de la lettre de la Grande Guerre (à coller dans « Nouveau sujet ») | `LIVRAISONS/REDACTION/sujets/lettre-grande-guerre.json` (sas, main) ; celui de Dugain : `sujets/dugain.json` (sas, branche `redaction-universelle`) |
-| le prompt qui fait écrire un sujet à une IA | `MANDATS/REDACTION-UNIVERSELLE/PROMPT-REDACTION.md` (sas) |
+| le prompt qui fait écrire un sujet à une IA | dans l'app : « ＋ Nouvelle rédaction » → « Copier le prompt » (`ruPromptSujetCopier`, `ruPromptSujet` : `mjpcPromptComposer` avec `RU_PROMPT_SUJET_TACHE`, `MJPC_PROMPT_CADRAGE`, `RU_PROMPT_SUJET_FORMAT`, `ruPromptSujetCompetences`) ; ses sources : sas `MANDATS/REDACTION-UNIVERSELLE/maquette/grille-stickers.js` (C20-M1, complément 8) et le prompt rédaction 1.0, `MANDATS/REDACTION-UNIVERSELLE/PROMPT-REDACTION.md` (sas, branche `redaction-universelle`) |
 | le banc | `LIVRAISONS/REDACTION/banc/banc-ru.mjs` (sas, branche `redaction-universelle`), RU0-RU15 |
 | ce qui reste | `LIVRAISONS/REDACTION/NOTE.md` « Ce qui reste » ; 538 et 553 chez Paul ; l'accès depuis le portail (§12.32, E1) |
 | revenir en arrière | `docs/MJPC6-restauration.md`, point de retour du 27/10 : retirer `redaction.html` |
