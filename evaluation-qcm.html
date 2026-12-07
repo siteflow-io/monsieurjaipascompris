@@ -2714,6 +2714,26 @@ div[style*="justify-content: space-between"][style*="flex-wrap: wrap"] > :last-c
 /* (capture de c-fin-prevue) un temps à quatre chiffres (1800 s) se lit en entier dans son champ */
 .tm-l input{width:54px;-moz-appearance:textfield;appearance:textfield}
 .tm-l input::-webkit-inner-spin-button,.tm-l input::-webkit-outer-spin-button{-webkit-appearance:none;margin:0}
+/* (8.2.15) « 📝 Évaluations » : une couleur par niveau, celles de MJPC (index.html, --6e #fbbf24, --5e #fb923c, --4e #f87171, --3e #e879a0), même teinte
+   et même saturation, assombries jusqu'à se lire sur le fond de la carte (#F1F5F9) : contraste 5,2 à 5,8 sur la carte, 4,6 sur le titre du niveau.
+   Le fond du titre du niveau est la couleur de MJPC à 25 % sur le fond de la carte. « Sans chapitre » n'a pas de couleur : il reste comme avant, aligné. */
+.niv-groupe.niv-6e{--niv-fonce:#866102;--niv-clair:#F4E8C4}
+.niv-groupe.niv-5e{--niv-fonce:#A04A03;--niv-clair:#F4DCCA}
+.niv-groupe.niv-4e{--niv-fonce:#C10A0A;--niv-clair:#F3D4D7}
+.niv-groupe.niv-3e{--niv-fonce:#B82055;--niv-clair:#EFD6E3}
+.niv-groupe.niv-couleur{border-left:4px solid var(--niv-fonce);padding-left:.5rem}
+.niv-groupe.niv-sans-couleur{border-left:4px solid transparent;padding-left:.5rem}
+.niv-groupe.niv-couleur > .niv-titre{background:var(--niv-clair);color:var(--niv-fonce)}
+.niv-groupe.niv-couleur .eval-titre{color:var(--niv-fonce)}
+/* (8.2.15, QCM-P4) deux lignes par évaluation : « passée par … » finit la seconde */
+.eval-row .eval-passee{color:var(--gris);font-size:.8rem;margin-top:.3rem}
+.eval-pub-row > .eval-meta{margin-top:.3rem}
+/* (8.2.15, QCM-S6) le bandeau « La clé de chiffrement est mémorisée sur cet appareil. » : sa mise en forme, reprise telle quelle de correction_dictee.html */
+#mjpc-secu2-profbtn{position:fixed;left:10px;right:10px;bottom:10px;z-index:9500;display:flex;gap:10px;align-items:center;flex-wrap:wrap;background:#1c1830;color:#f0eadf;border:1px solid rgba(255,255,255,.25);border-radius:12px;padding:10px 14px;font-size:.92rem;box-shadow:0 6px 24px rgba(0,0,0,.45)}
+#mjpc-secu2-profbtn .mjpc-secu2-txt{flex:1;min-width:180px}
+#mjpc-secu2-profbtn .mjpc-secu2-b{min-height:44px;min-width:44px;border-radius:9px;border:1px solid rgba(255,255,255,.35);background:#2e2750;color:#fff;padding:8px 14px;cursor:pointer;font:inherit}
+#mjpc-secu2-profbtn .mjpc-secu2-b.sec{background:transparent;opacity:.85}
+@media (max-width:480px){#mjpc-secu2-profbtn{flex-direction:column;align-items:stretch}}
 
 </style>
 <style>
@@ -3985,7 +4005,7 @@ if(typeof window!=="undefined"&&window.addEventListener){
    etat « en_cours » / « terminee », evalSnapshot) sont lus tels quels, et tenus à jour à chaque passage. */
 
 /* La version de l'app (8.1.0-b) : la carte « ℹ️ Version » des Réglages l'affiche (c3-evals.js, etape2.js) ; la console du navigateur la lit aussi (QCM_VERSION). */
-var QCM_VERSION = "8.2.14";
+var QCM_VERSION = "8.2.15";
 
 /* ── La base : la configuration de la 7.7.1, telle quelle ── */
 var FIREBASE_CONFIG = {apiKey:"AIzaSyD2ZcVITz80UTUZWiWmTg13PGLyPNMV6MY",authDomain:"mjpc-hub.firebaseapp.com",databaseURL:"https://mjpc-hub-default-rtdb.europe-west1.firebasedatabase.app",projectId:"mjpc-hub",storageBucket:"mjpc-hub.firebasestorage.app",messagingSenderId:"1037162673483",appId:"1:1037162673483:web:19b61a10dd7a1c21d9a4ce"};
@@ -14792,25 +14812,46 @@ function CasePublieeV(e, pret, manques){
       style:{display:"inline-flex", alignItems:"center", gap:5, fontSize:".8rem", fontWeight:600, padding:"3px 9px", borderRadius:8, background:pub ? "rgba(39,103,73,0.08)" : "#f1f1f1", color:pub ? "#276749" : "#666", cursor:ferme ? "not-allowed" : "pointer", opacity:ferme ? .55 : 1}},
     h("input", {type:"checkbox", checked:pub, disabled:ferme, "data-local":"1", title:bulle, onChange:function(x){ publierEval(e.id, x.target.checked); }}), pub ? "publiée" : "non publiée");
 }
+/* (8.2.15, QCM-P3) le pliage des niveaux de « 📝 Évaluations », gardé dans le navigateur : {"5e":true, "4e":false…}, seulement les niveaux que Paul a touchés.
+   Le stockage peut refuser (navigation privée, stockage plein, texte abîmé) : l'erreur est dite à l'écran et dans la console, jamais avalée. */
+var CLE_PLIS_EV = "qcm_evals_niveaux_plies", PLIS_EV = {err:null};
+function lirePlisEv(){
+  var o = {};
+  try { var t = localStorage.getItem(CLE_PLIS_EV), x = t ? JSON.parse(t) : {};
+    if(!x || typeof x !== "object" || Array.isArray(x)) throw new Error("ce qui est gardé n'est pas une liste de niveaux");
+    Object.keys(x).forEach(function(k){ if(typeof x[k] === "boolean") o[k] = x[k]; }); PLIS_EV.err = null; }
+  catch(e){ PLIS_EV.err = "lecture : " + (e && e.message || e); console.error("QCM : le pliage des niveaux ne se lit pas dans le navigateur", e); }
+  return o;
+}
+function ecrirePlisEv(o){
+  try { localStorage.setItem(CLE_PLIS_EV, JSON.stringify(o)); PLIS_EV.err = null; return true; }
+  catch(e){ PLIS_EV.err = "écriture : " + (e && e.message || e); console.error("QCM : le pliage des niveaux ne s'écrit pas dans le navigateur", e); return false; }
+}
 function CarteEvaluationsV(){
   useV3();
   useEffect(function(){ remettreDemo(); });
-  var s1 = useState("date"), tri = s1[0], setTri = s1[1], s2 = useState({}), replies = s2[0], setReplies = s2[1];
+  var s1 = useState("date"), tri = s1[0], setTri = s1[1], s2 = useState(lirePlisEv), replies = s2[0], setReplies = s2[1], s3 = useState(PLIS_EV.err), errPlis = s3[0], setErrPlis = s3[1];
+  // (8.2.15, QCM-P3) le pliage d'un niveau est gardé dans le navigateur, niveau par niveau : il tient au retour dans la liste et au rechargement ;
+  // un autre onglet ouvert le reçoit aussitôt (« storage »), sans rechargement. Un niveau jamais touché n'y est pas : il reste comme avant (replié s'il est vide).
+  useEffect(function(){ function f(ev){ if(!ev || ev.key === CLE_PLIS_EV || ev.key == null){ setReplies(lirePlisEv()); setErrPlis(PLIS_EV.err); } }
+    window.addEventListener("storage", f); return function(){ window.removeEventListener("storage", f); }; }, []);
+  function plier(n, v){ var o = Object.assign({}, replies); o[n] = v; setReplies(o); ecrirePlisEv(o); setErrPlis(PLIS_EV.err); }
   var liste = evalsV();
   function cleTri(e){ return tri === "titre" ? e.titre : tri === "chapitre" ? (e.chapitre ? niveauDuChapitre(e.chapitre) + ("0" + (numeroDuChapitre(e.chapitre) || 99)).slice(-2) : "~") : ("000000000000000" + (e.createdAt || 0)).slice(-15); }
   function trie(l){ return l.slice().sort(function(a, b){ var x = cleTri(a), y = cleTri(b); return tri === "date" ? y.localeCompare(x) : x.localeCompare(y); }); }
   function ligne(e, cl){
     var manques = manquesV(e), pret = !manques.length, passees = passeesV(e.id), comps = competencesDe(e), obj = "&eval=" + encodeURIComponent(e.id);
+    // (8.2.15, QCM-P4) deux lignes : le titre (« Ch1. » devant, d'après l'ordre des chapitres de MJPC), puis la case et la prochaine chose à faire.
+    // Le chapitre entier, le nombre de questions, les compétences, « Créée le » et le détail de ce qui manque sont dans l'infobulle du titre.
+    var ch = chapEv(e), numCh = ch && ch.numero ? ch.numero : null;
+    var bulleTitre = ["📚 " + (ch ? ch.libelle : sansChapV(e) ? "sans chapitre pour l'instant" : "chapitre : —"), e.questions.length + " questions",
+      comps.length > 0 && "🧩 " + comps.length + " compétence" + (comps.length > 1 ? "s" : ""), e.cree && "Créée le " + e.cree].filter(Boolean).join(" · ") + "."
+      + (pret ? " Elle est prête à lancer." : " " + bulleACompleter(e.titre, manques, e));
     return h("div", {key:e.id + (cl || ""), className:"eval-row", "data-eval":e.id},
       h("div", null,
-        h("div", {className:"eval-titre"}, e.titre),
-        h("div", {className:"eval-meta"},
-          h("span", null, "📚 " + (e.chap || (sansChapV(e) ? "sans chapitre pour l'instant" : "chapitre : —"))),
-          h("span", null, e.questions.length + " questions"),
-          comps.length > 0 && h("span", null, "🧩 " + comps.length + " compétence" + (comps.length > 1 ? "s" : "")),
-          e.cree && h("span", null, "Créée le " + e.cree)),
+        h("div", {className:"eval-titre", "data-ch":numCh, title:bulleTitre}, numCh ? "Ch" + numCh + ". " + e.titre : e.titre),
         // (8.0.14) la case de correction dictée (coche-publiee-l15c) : publiée / non publiée, sur-le-champ ; publier attend « ✅ Prête à lancer »,
-        // la case grisée a sa raison à côté (ce qui manque)
+        // la case grisée a sa raison dans son infobulle (ce qui manque)
         h("div", {className:"eval-pub-row", style:{display:"flex", alignItems:"center", gap:".5rem", flexWrap:"wrap"}}, CasePublieeV(e, pret, manques),
           // (8.1.0-a, A4, capture 3) les faux termes : à valider avant le lancement ; le clic ouvre leur fenêtre
           (function(){ var st = sansTypeV(e), autres = st ? manques.filter(function(m){ return m !== "le type de chaque question"; }) : manques, nv = nbFauxAValider(e), nt = nbFaux(e), seul = nv > 0 && autres.length === 1;
@@ -14820,16 +14861,18 @@ function CarteEvaluationsV(){
               style:{border:"none", background:"none", padding:0, cursor:"pointer", fontWeight:700, fontSize:".85rem", color:nv || nm ? "#B91C1C" : "#6B7280"},
               title:(nv ? "Ouvre les faux termes de « " + e.titre + " » : chacun attend ton « ✓ garder » ou ton « ✕ retirer » ; aucun ne va aux élèves sans ton accord. Elle ne se lance qu'après." : nt ? "Ouvre les faux termes de « " + e.titre + " » : tous sont gardés ; tu peux encore en retirer ou en ajouter." : "Ouvre l'écran des faux termes de « " + e.titre + " ».") + (bulleCours ? " " + bulleCours : "")},
               "🕵️ " + (nv ? [nv + " faux terme" + (nv > 1 ? "s" : "") + " à valider"] : nt ? [nt + " faux terme" + (nt > 1 ? "s" : "") + " gardé" + (nt > 1 ? "s" : "")] : []).concat(nm ? [motsCoursTexteNF(nm)] : []).join(" · "));
-            // (8.2.0, J3) une évaluation sans type : sa marque, et ce qui lui manque d'autre
-            return h(F, null, st ? h("div", {className:"eval-etat manque", "data-sans-type":"1"}, SANS_TYPE) : null, pret ? h("div", {className:"eval-etat ok"}, "✅ Prête à lancer") : seul || !autres.length ? null
-               : h("div", {className:"eval-etat manque", "data-a-completer":manques.length, "data-publier-raison":publieeV(e) ? null : "1", title:bulleACompleter(e.titre, manques, e)}, "⚠️ À compléter avant de la lancer : " + listeFr(autres)), faux || null,
+            // (8.2.15, QCM-P4) une seule chose, la prochaine à faire : « sans type », sinon « À compléter », sinon les faux termes à valider, sinon « Prête à lancer ».
+            // « 🕵️ » reste partout où il était : c'est le seul chemin vers l'écran des faux termes, et l'infobulle de « À compléter » y renvoie.
+            return h(F, null, st ? h("div", {className:"eval-etat manque", "data-sans-type":"1", title:bulleACompleter(e.titre, manques, e)}, SANS_TYPE) : pret ? h("div", {className:"eval-etat ok"}, "✅ Prête à lancer") : seul || !autres.length ? null
+               : h("div", {className:"eval-etat manque", "data-a-completer":manques.length, "data-publier-raison":publieeV(e) ? null : "1", title:bulleACompleter(e.titre, manques, e)}, "⚠️ À compléter : " + listeFr(autres)), faux || null,
               // (8.2.6, lot 2) une évaluation que les règles du terme refuseraient au collage : elle se lance et s'enregistre comme avant, et porte sa marque
-              (function(){ var rr = refusDeLEvalV(e), nr = rr.length; return nr ? h("div", {className:"eval-etat manque", "data-a-revoir":nr, title:aRevoirBulleV(rr)}, "⚠️ " + aRevoirTexteV(nr)) : null; })()); })()),
-        DERNIER_ENREG.id === e.id && DERNIER_ENREG.ms > 0 && h("div", {className:"eval-meta", "data-enregistree":"1", style:{color:"#276749", fontWeight:600}, title:"« 💾 Enregistrer l'évaluation » : tout ce que tu as écrit dans l'éditeur est dans la base."}, "✔ Enregistrée à " + heureFr(DERNIER_ENREG.ms)),
-        sansChapV(e) && h("div", {className:"eval-etat manque", "data-sans-chapitre":"1", title:"Elle se lance sans chapitre ; ouvre l'éditeur pour la rattacher à son chapitre."}, "⚠️ Sans chapitre pour l'instant : pense à la rattacher plus tard."),
-        chapEv(e) && chapEv(e).absent && h("div", {className:"eval-etat manque", "data-chapitre-absent":"1", title:"Le chapitre enregistré avec cette évaluation n'est pas (ou plus) dans MJPC. Elle se lance quand même, avec les 28 compétences ; rien n'est changé tant que tu ne choisis pas son chapitre dans l'éditeur."}, "⚠️ Son chapitre n'est pas dans MJPC : elle se lance avec les 28 compétences ; ouvre l'éditeur pour la rattacher."),
-        (function(){ var t = texteLienMjpc(e.id, chapEv(e), sansChapV(e)); return t && h("div", {className:"eval-etat manque", "data-lien-mjpc":"1", title:TITRE_LIEN_MJPC}, "🔗 " + t); })(),
-        h("div", {className:"eval-passee"}, passees.length ? passees.map(function(x){ return "passée par " + nomClasseV(x.classe) + " le " + x.date; }).join(" · ") : "pas encore passée")),
+              (function(){ var rr = refusDeLEvalV(e), nr = rr.length; return nr ? h("div", {className:"eval-etat manque", "data-a-revoir":nr, title:aRevoirBulleV(rr)}, "⚠️ " + aRevoirTexteV(nr)) : null; })(),
+              passees.length ? h("span", {className:"eval-passee", title:"Les classes qui ont fini une séance de « " + e.titre + " », avec le jour. Leurs notes sont dans « Données »."}, passees.map(function(x){ return "passée par " + nomClasseV(x.classe) + " le " + x.date; }).join(" · ")) : null,
+              // les marques qui existaient déjà restent, à la suite : « ✔ Enregistrée à … », « Sans chapitre pour l'instant », « Son chapitre n'est pas dans MJPC », le lien MJPC
+              DERNIER_ENREG.id === e.id && DERNIER_ENREG.ms > 0 && h("div", {className:"eval-meta", "data-enregistree":"1", style:{color:"#276749", fontWeight:600}, title:"« 💾 Enregistrer l'évaluation » : tout ce que tu as écrit dans l'éditeur est dans la base."}, "✔ Enregistrée à " + heureFr(DERNIER_ENREG.ms)),
+              sansChapV(e) && h("div", {className:"eval-etat manque", "data-sans-chapitre":"1", title:"Elle se lance sans chapitre ; ouvre l'éditeur pour la rattacher à son chapitre."}, "⚠️ Sans chapitre pour l'instant : pense à la rattacher plus tard."),
+              chapEv(e) && chapEv(e).absent && h("div", {className:"eval-etat manque", "data-chapitre-absent":"1", title:"Le chapitre enregistré avec cette évaluation n'est pas (ou plus) dans MJPC. Elle se lance quand même, avec les 28 compétences ; rien n'est changé tant que tu ne choisis pas son chapitre dans l'éditeur."}, "⚠️ Son chapitre n'est pas dans MJPC : elle se lance avec les 28 compétences ; ouvre l'éditeur pour la rattacher."),
+              (function(){ var t = texteLienMjpc(e.id, chapEv(e), sansChapV(e)); return t && h("div", {className:"eval-etat manque", "data-lien-mjpc":"1", title:TITRE_LIEN_MJPC}, "🔗 " + t); })()); })())),
       h("div", {className:"eval-actions"},
         h("button", {className:"btn btn-sm " + (pret ? "btn-ghost" : "btn-primary"), "data-va":"x627-3-editeur" + obj, title:pret ? "Ouvre l'éditeur sur « " + e.titre + " » : énoncés, choix, temps, compétences, ce que chaque question vérifie. Une évaluation déjà passée garde ses notes." : "Ouvre l'éditeur sur « " + e.titre + " », pour compléter ce qui manque avant de pouvoir la lancer : " + listeFr(manques) + "."}, pret ? "✏️ Modifier" : "✏️ Compléter"),
         h("button", {className:"btn btn-sm btn-ghost", "data-va":"c-feuille" + obj, title:"Montre la feuille des énoncés seuls de « " + e.titre + " », avec les points, à imprimer pour la classe."}, "🖨️ Imprimer"),
@@ -14845,8 +14888,8 @@ function CarteEvaluationsV(){
       corps = Object.keys(cl).sort(function(a, b){ return a === "Pas encore passée" ? 1 : b === "Pas encore passée" ? -1 : a.localeCompare(b); }).map(function(c){
         return h("div", {key:c, className:"classe-groupe", "data-classe":c}, h("div", {className:"classe-titre", "data-classe":c}, c === "Pas encore passée" ? c : "👥 " + nomClasseV(c)), cl[c].map(function(e){ return ligne(e, c); })); });
     } else corps = l.map(function(e){ return ligne(e); });
-    return h("div", {key:n, className:"niv-groupe", "data-niveau-groupe":n},
-      h("button", {className:"niv-titre", "data-niveau":n, "data-local":"1", "aria-expanded":!rep, title:rep ? "Déplier ce niveau" : "Replier ce niveau", onClick:function(){ var o = Object.assign({}, replies); o[n] = !rep; setReplies(o); }},
+    return h("div", {key:n, className:"niv-groupe" + (NIVEAUX_EV.indexOf(n) >= 0 ? " niv-couleur niv-" + n : " niv-sans-couleur"), "data-niveau-groupe":n},
+      h("button", {className:"niv-titre", "data-niveau":n, "data-local":"1", "aria-expanded":!rep, title:(rep ? "Déplie " : "Replie ") + (n === "Sans chapitre" ? "les évaluations sans chapitre" : "les évaluations de " + n) + ". Ton choix est gardé sur cet appareil : tu le retrouves au retour dans cette liste, au rechargement et dans un autre onglet.", onClick:function(){ plier(n, !rep); }},
         (rep ? "▸ " : "▾ ") + n + " · " + (l.length ? l.length + " évaluation" + (l.length > 1 ? "s" : "") : "vide pour l'instant")),
       !rep && (l.length ? corps : h("div", {className:"niv-vide"}, "vide pour l'instant")));
   }
@@ -14860,6 +14903,9 @@ function CarteEvaluationsV(){
         h("button", {className:"btn btn-or btn-sm", "data-va":"c-reglages-prompt", title:"Ouvre le prompt de création d'éval, à copier dans l'instance qui écrit le JSON."}, "🤖 Prompt IA"),
         h("button", {className:"btn btn-primary btn-sm", "data-va":"c-collage", title:"Colle le JSON d'une nouvelle évaluation : l'app le vérifie avant de l'enregistrer."}, "➕ Nouvelle évaluation"))),
     h("p", {style:{opacity:.8, margin:".4rem 0 0"}}, "Prépare ici tes évaluations : rédaction, relecture, impression. Le lancement en classe se fait dans « Pilotage classe »."),
+    // (8.2.15, QCM-P3) le navigateur refuse de garder le pliage : c'est dit ici, et ça reste tant que le refus dure
+    errPlis && h("div", {className:"eval-etat manque", "data-plis-erreur":"1", title:"Le pliage d'un niveau se garde dans le stockage de ton navigateur. Ici il refuse (navigation privée, stockage plein ou bloqué) : tes niveaux se plient quand même, mais tout se redéplie au rechargement."},
+      "⚠️ Le pliage des niveaux n'est pas gardé sur cet appareil : ton navigateur refuse (" + errPlis + "). Il tient tant que cette page reste ouverte."),
     (function(){ var n = liste.filter(sansChapV).length; return n > 0 && h("div", {className:"fen-note", "data-sans-chapitre-tete":"1", style:{marginTop:".5rem", background:"#FFF4E0", border:"2px solid #F5A623", borderRadius:"10px", padding:".6rem .9rem", fontWeight:700}, title:"Les évaluations « Sans chapitre pour l'instant » se lancent ; ce message reste tant qu'une n'est pas rattachée à son chapitre."},
       "⚠️ " + n + " évaluation" + (n > 1 ? "s" : "") + " sans chapitre pour l'instant : pense à les rattacher plus tard."); })(),
     h("div", {className:"eval-row demo-eval", "data-eval":"demo"},
@@ -19336,7 +19382,7 @@ function declarationQCM(T){
   var types = {}; idsTypes(T).forEach(function(id){ types[id] = typePourDeclaration(T[id]); });
   var aides = {}; PAP_AIDES.forEach(function(a){ aides[a[0]] = a[1]; }); PAP_JAMAIS.forEach(function(a){ aides[a[0]] = a[1]; });
   return {
-    version:"8.2.14",
+    version:"8.2.15",
     deroule:["Tout se passe sur la tablette, deux élèves par tablette, chacun son tour ; la note est celle des clics.",
       "La réflexion : l'élève voit l'énoncé seul, sans rien écrire.",
       "Les étapes se dévoilent une par une sous l'énoncé, qui reste affiché en entier (le progressif immersif) ; chacune a son chrono, réglé dans le type. Une étape apparaît quand la précédente est validée, ou que son chrono est fini (elle compte alors « pas de réponse ») ; le temps gagné passe à l'étape suivante ; le tour de l'élève dure la somme des chronos de ses étapes. Les étapes faites se replient en une ligne grise ; rien n'annonce les étapes à venir.",
@@ -22644,6 +22690,18 @@ window.LISTE_SCENES = SCENES.map(function(s, i){ return {n:i + 1, id:s.id, vue:s
    Un redessin ne démonte rien : React garde l'élément qui a le focus, sa valeur et son curseur (règle du 04/10). Seul un changement
    d'écran démonte l'écran précédent. */
 var ECRAN_MONTE = null;
+/* (8.2.15, QCM-S6) le bandeau « La clé de chiffrement est mémorisée sur cet appareil. » part dès que la console du professeur s'ouvre (avant, seule l'entrée
+   d'un élève par son code le retirait). Le bloc partagé (M-SÉCU-2) n'est pas touché : il monte le bandeau après une lecture au hub, donc parfois après
+   l'ouverture de la console ; la veille le retire alors aussitôt. */
+var VEILLE_BANDEAU_CLE = null;
+function retirerBandeauCleConsole(){
+  if(typeof mjpcRetirerBoutonProf !== "function") return;
+  mjpcRetirerBoutonProf();
+  if(!VEILLE_BANDEAU_CLE && typeof MutationObserver === "function"){
+    VEILLE_BANDEAU_CLE = new MutationObserver(function(){ if(document.getElementById("mjpc-secu2-profbtn")) mjpcRetirerBoutonProf(); });
+    VEILLE_BANDEAU_CLE.observe(document.body, {childList:true});
+  }
+}
 function rendre(){
   var choix = PAGES.ecran(), id = choix.id, sc = SCENES.filter(function(s){ return s.id === id; })[0];
   var racine = document.getElementById("root");
@@ -22658,6 +22716,7 @@ function rendre(){
   try { ReactDOM.render(choix.render ? choix.render() : sc ? sc.render() : null, racine); }
   catch(e){ console.error("QCM : l'écran " + id + " ne se dessine pas", e); }
   if(typeof poserGestes === "function"){ poserGestes(); surveiller(); }
+  if(LIVE.appareil() === "console" && id !== "x-chargement") retirerBandeauCleConsole();
   window.SCENE_PRETE = id;
 }
 LIVE.abonner(rendre);
