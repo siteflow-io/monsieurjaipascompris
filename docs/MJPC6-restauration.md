@@ -1792,3 +1792,6 @@ Les codes SITE-COURS-2a/2b/2c/2e ont servi une PREMIÈRE fois sous la conscience
 - **Ce que revenir ferait** : la police de l'appareil revient (Segoe UI sur l'ordi, Roboto sur les tablettes) ; le fichier de police peut rester, il n'est plus lu. Rien dans la base.
 - Revenir : `git show c5b20cb:ardoise.html > ardoise.html`, pousser, vérifier le md5 en ligne `5d84cc82`.
 
+### POINT DE RETOUR — `evaluation-qcm.html` AVANT la 8.2.15 (07/12/2026, C17-QCM)
+- Avant : 8.2.14, md5 `950d271d5638c28f74a937087a1be212`, blob `2922d3ac6723`, copie au sas `SAUVEGARDES/evaluation-qcm-8.2.14-950d271d.html`. Promu : 8.2.15, md5 `a390fe86…`, blob `f3ce89261bee`, commit `1106792`.
+

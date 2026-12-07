@@ -1703,3 +1703,13 @@ Collée par l'écran « ➕ Nouvelle évaluation » de la 8.2.11, le JSON du sas
 
 ## 06/12/2026 22:20 — `ardoise.html` 1.9 en ligne (« promeus » de Paul 22:19)
 1.8 (`5d84cc82`) → 1.9, md5 `22698ce8d520e9a75e07da5982732013`, 70,445 o, blob `5048e37a01bc`. Premier pas vers l'envoi au tableau (contrat final accepté par C21 le 06/12, `MANDATS/POUR-C21/CONTRAT-ARDOISE-FINAL.md` au sas) : **la police de l'ardoise** est Roboto, chargée depuis le dépôt (`polices/roboto-latin-400-normal.woff2`, 21 884 o, md5 `4279528ce0e7dc28919e6f8ce5f0eaa5`, licence OFL dans `polices/LICENCE-Roboto-OFL.txt`), la même sur la tablette et sur l'ordi du tableau ; si le fichier n'arrive pas, la police de l'appareil comme avant. La police arrive après le premier dessin : l'ardoise recoupe et redessine. Écart Segoe UI / Roboto sur l'ordi de Paul : non mesuré (Chrome de Paul injoignable). Banc par le geste 115/115 (36a, 36b neuves ; 32g : sous la fin de « J'ai », le souligné se pose sous « ai », coupé à l'apostrophe depuis la 1.8). Adresse : https://siteflow-io.github.io/monsieurjaipascompris/ardoise.html?v=1.9
+
+## 07/12/2026 13:30 — QCM 8.2.15 en ligne (C17-QCM, promeus de Paul 13:24)
+`evaluation-qcm.html` passe de 8.2.14 (950d271d) à **8.2.15** : md5 `a390fe867dc5336f0b7db8449cd2ea21`, blob `f3ce89261bee`, commit `1106792`. Sas : `code-qcm-8215` (783d5dacd), mandat `MANDAT-QCM-8215-LISTE-DES-EVALUATIONS.md`, cadrage `CADRAGE-QCM-823-LISTE-ET-BANDEAU.md`.
+- **QCM-P3** : le pliage des niveaux est gardé dans le navigateur. Il tient au retour dans la liste, au rechargement et dans un second onglet.
+- **QCM-P4** : chaque évaluation tient sur deux lignes. Ligne 1 : « Ch1. » + le titre. Ligne 2 : « publiée », la prochaine chose à faire, « 🕵️ » si besoin, puis les marques existantes. Le reste passe dans l'infobulle du titre.
+- **Couleurs des niveaux**, celles de MJPC en plus foncé (contraste mesuré) : 6e `#866102`, 5e `#A04A03`, 4e `#C10A0A`, 3e `#B82055`.
+- **QCM-S6** : le bandeau « La clé de chiffrement est mémorisée sur cet appareil. » est retiré de la console. Sur la page de l'élève, il devient une barre sombre en bas.
+- **Bancs** : 8215-liste 93/93 (rouge 45/93 sur la 8.2.14) ; 8214-reprise 1081/1081 ; 8213-pauses 84/84 ; 8212-tel-papier 22/22 ; 8211-papier 30/30 ; 829-accords 65/65 ; 826-tablette 111/111 ; 828-mots 21/21 ; 826-collage 105/105 (un contrôle réécrit pour la nouvelle ligne) ; controles-app 34/34.
+- **En ligne** : md5 identique, aucune erreur, l'évaluation des 4e passe le vérificateur sans refus.
+
