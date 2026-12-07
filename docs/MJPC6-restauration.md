@@ -1795,3 +1795,8 @@ Les codes SITE-COURS-2a/2b/2c/2e ont servi une PREMIÈRE fois sous la conscience
 ### POINT DE RETOUR — `evaluation-qcm.html` AVANT la 8.2.15 (07/12/2026, C17-QCM)
 - Avant : 8.2.14, md5 `950d271d5638c28f74a937087a1be212`, blob `2922d3ac6723`, copie au sas `SAUVEGARDES/evaluation-qcm-8.2.14-950d271d.html`. Promu : 8.2.15, md5 `a390fe86…`, blob `f3ce89261bee`, commit `1106792`.
 
+
+### POINT DE RETOUR — `evaluation-qcm.html` AVANT la 8.2.16 (07/12/2026 22:04, C17-QCM)
+- Avant : 8.2.15, md5 `a390fe867dc5336f0b7db8449cd2ea21`, blob `f3ce89261bee`, commit `1106792`, copie au sas `SAUVEGARDES/evaluation-qcm-8.2.15-a390fe86.html`. Promu : 8.2.16, md5 `08ca37e8…`, blob `5b2f08426b5a`.
+- **Ce que revenir ferait** : les deux compétences d'autonomie redeviennent « atteintes » d'office ; les bilans repassent sur 20 en dur ; la bonus peut de nouveau dépasser le maximum. Les notes d'investissement et d'autonomie déjà écrites restent dans la base, non lues.
+- Revenir : `git show 1106792:evaluation-qcm.html > evaluation-qcm.html`, pousser, vérifier le md5 en ligne `a390fe86`.

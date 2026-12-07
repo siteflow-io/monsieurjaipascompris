@@ -1713,3 +1713,10 @@ Collée par l'écran « ➕ Nouvelle évaluation » de la 8.2.11, le JSON du sas
 - **Bancs** : 8215-liste 93/93 (rouge 45/93 sur la 8.2.14) ; 8214-reprise 1081/1081 ; 8213-pauses 84/84 ; 8212-tel-papier 22/22 ; 8211-papier 30/30 ; 829-accords 65/65 ; 826-tablette 111/111 ; 828-mots 21/21 ; 826-collage 105/105 (un contrôle réécrit pour la nouvelle ligne) ; controles-app 34/34.
 - **En ligne** : md5 identique, aucune erreur, l'évaluation des 4e passe le vérificateur sans refus.
 
+
+## 07/12/2026 22:04 — QCM 8.2.16 en ligne (C17-QCM, promeus de Paul 22:02)
+`evaluation-qcm.html` passe de 8.2.15 (a390fe86) à **8.2.16** : md5 `08ca37e862f9b2a91a4a3791563314ff`, blob `5b2f08426b5a`. Sas : `code-qcm-8216` (988d48d47), mandat `MANDAT-QCM-8216-INVESTISSEMENT-AUTONOMIE.md` (complément bonus compris), cadrage `CADRAGE-QCM-S10-INVESTISSEMENT-AUTONOMIE.md`.
+- **QCM-S10** : « S'investir dans son travail » et « Travailler seul et de façon responsable » se mesurent sur ce que l'élève fait de « es-tu sûr de toi ? », d'une évaluation à l'autre, et donnent une note sur 6 ; arrêt par Paul, fenêtre de fin à la console, seuils dans les Réglages ; le mot « cycle » n'est jamais écrit à l'élève.
+- **QCM-S22** : une seule règle de maîtrise (`regleQCM`) ; la note et chaque compétence sur l'échelle des Réglages (tranches d'École Directe), avec une phrase qui relie ce que l'élève a fait au niveau obtenu ; plus de « sur 20 » en dur dans les bilans, le tableau, la fiche, le CSV.
+- **QCM-S23** : les points d'une question bonus ne comptent que dans la note, plafonnée ; sa compétence se voit à part, « Pour aller plus loin », prise dans le référentiel du niveau, jamais celle d'une autre question (le vérificateur refuse sinon) ; règle 9 du prompt réécrite.
+- Banc court rejoué par C17-QCM sur le fichier final 08ca37e8 : 8216 77/77, 8215 92/92, 8214 1081/1081, 8213 84/84, 8212 22/22, 8211 30/30, 829 65/65, 826-tablette 111/111, 828 21/21, 826-collage 106/106, 822-q 40/40.
