@@ -1805,3 +1805,8 @@ Les codes SITE-COURS-2a/2b/2c/2e ont servi une PREMIÈRE fois sous la conscience
 - Avant : 8.2.15, md5 `a390fe867dc5336f0b7db8449cd2ea21`, blob `f3ce89261bee`, commit `1106792`, copie au sas `SAUVEGARDES/evaluation-qcm-8.2.15-a390fe86.html`. Promu : 8.2.16, md5 `08ca37e8…`, blob `5b2f08426b5a`.
 - **Ce que revenir ferait** : les deux compétences d'autonomie redeviennent « atteintes » d'office ; les bilans repassent sur 20 en dur ; la bonus peut de nouveau dépasser le maximum. Les notes d'investissement et d'autonomie déjà écrites restent dans la base, non lues.
 - Revenir : `git show 1106792:evaluation-qcm.html > evaluation-qcm.html`, pousser, vérifier le md5 en ligne `a390fe86`.
+
+### POINT DE RETOUR — `evaluation-qcm.html` AVANT la 8.2.17 (08/12/2026 12:10, C17-QCM)
+- Avant : 8.2.16, md5 `08ca37e862f9b2a91a4a3791563314ff`, blob `5b2f08426b5a`, commit `8824ef9`, copie au sas `SAUVEGARDES/evaluation-qcm-8.2.16-08ca37e8.html`. Promu : 8.2.17, md5 `46ccbb9d…`, blob `6b16670f193e`.
+- **Ce que revenir ferait** : « étape » redésigne les morceaux de question ; le 🕵️ redevient un texte sans bord. Aucune donnée n'a changé de forme : rien à réparer au hub.
+- Revenir : `git show 8824ef9:evaluation-qcm.html > evaluation-qcm.html`, pousser, vérifier le md5 en ligne `08ca37e8`.
