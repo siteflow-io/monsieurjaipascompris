@@ -794,11 +794,14 @@ const HUB_DEFAUT = 'https://mjpc-hub-default-rtdb.europe-west1.firebasedatabase.
 const HUB = (h => h && /^http:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/.test(h) ? h : HUB_DEFAUT)(PARAMS.get('hub'));
 const RACINE = PARAMS.has('test') ? '/site/tableau_test/ardoise' : PARAMS.has('repetition') ? '/site/repetition/ardoise' : '/site/ardoise';
 const CLE_ENVOI = 'ardoise-envoi', CLE_ARCHIVES = 'ardoise-archives';
+// C21 ARDOISE-SUITE (dette 127) : la version de ce fichier, la même que DR_ARD_VERSION de MJPC (dr-ardoise.js), qui l'écrit dans l'appel ;
+// une tablette qui lit un appel d'une autre version se recharge une fois avec ?v=<version> (un navigateur qui garde une vieille ardoise.html)
+const ARDOISE_VERSION = '2026-12-08', CLE_RECHARGE = 'ardoise-recharge';
 const ID_ARDOISE = (() => {
   try { let i = localStorage.getItem('ardoise-id'); if (!i) { i = 'a' + Date.now().toString(36) + Math.random().toString(36).slice(2, 8); localStorage.setItem('ardoise-id', i); } return i; }
   catch (err) { return 'a' + Date.now().toString(36) + Math.random().toString(36).slice(2, 8); }
 })();
-let appel = null, envoi = {vu:'', cle:'', groupe:'', envoye:false}, signale = '', ecartHub = 0, meilleurTrajet = Infinity, mesureT = 0;
+let appel = null, envoi = {vu:'', cle:'', groupe:'', envoye:false, pour:'', noeud:''}, signale = '', ecartHub = 0, meilleurTrajet = Infinity, mesureT = 0;
 let minuteEnvoi = 0, minuteChrono = 0, minuteSignal = 0, etatVu = '';
 try { Object.assign(envoi, JSON.parse(localStorage.getItem(CLE_ENVOI) || '{}')); } catch (err) { console.warn('Ardoise : état de l\'envoi illisible', err); }
 const garderEnvoi = () => { try { localStorage.setItem(CLE_ENVOI, JSON.stringify(envoi)); } catch (err) { console.warn('Ardoise : état de l\'envoi non gardé', err); } };
@@ -848,8 +851,8 @@ function mesurerHeure(ts, t0, t1) {   // règle de dr_hhEssai (MJPC) : le trajet
 }
 async function ecrireNoeud(avecObjs) {
   const a = appelValide(); if (!a) return false;
-  const corps = {v:'ardoise-2', groupe:envoi.groupe || '', ts:{'.sv':'timestamp'}, l:Math.round(W), h:Math.round(H)};
-  if (avecObjs) corps.objs = lecture();
+  const corps = {v:'ardoise-2', groupe:envoi.groupe || '', ts:{'.sv':'timestamp'}, l:Math.round(W), h:Math.round(H), tirage:+envoi.tirage || 0, libere:+envoi.libere || 0};   // 128, 129 : le pilote sait quel choix de groupe ce nœud porte
+  if (avecObjs) { corps.objs = lecture(); corps.envoi = {'.sv':'timestamp'}; }   // C21 ARDOISE-SUITE (dette 123) : le drapeau d'envoi survit au hub, qui efface une liste vide
   const t0 = Date.now();
   try {
     const r = await fetch(HUB + RACINE + '/' + seg(a.cle) + '/' + seg(a.n) + '/ardoises/' + seg(ID_ARDOISE) + '.json',
@@ -857,12 +860,13 @@ async function ecrireNoeud(avecObjs) {
     if (!r.ok) throw new Error('le hub répond ' + r.status);
     const rep = await r.json();
     if (rep && typeof rep.ts === 'number') mesurerHeure(rep.ts, t0, Date.now());
+    if (avecObjs && envoi.noeud !== a.cle + '/' + a.n) { envoi.noeud = a.cle + '/' + a.n; garderEnvoi(); }   // le nœud de cet appel porte l'ardoise : il la garde quand la tablette se signale de nouveau
     return true;
   } catch (err) { console.warn('Ardoise : écriture au hub impossible', err); return false; }
 }
 async function signaler() {   // la tablette se signale (sans ses éléments), trois fois pour mesurer l'heure du hub
   const a = appelValide(); if (!a) return; const id = a.cle + '/' + a.n; signale = id;
-  for (let i = 0; i < 3 && signale === id; i++) { if (!(await ecrireNoeud(envoi.envoye || enModif()))) break; await new Promise(r => setTimeout(r, 300)); }
+  for (let i = 0; i < 3 && signale === id; i++) { if (!(await ecrireNoeud(envoi.noeud === id || enModif()))) break; await new Promise(r => setTimeout(r, 300)); }
   clearTimeout(minuteSignal); minuteSignal = setTimeout(() => { if (signale === id && appelValide()) signaler(); }, 5 * 60 * 1000);
 }
 function nouvelAppel(id) {   // un nouvel appel : l'ardoise repart vide, la précédente est gardée dans la tablette (Paul, 06/12)
@@ -876,13 +880,30 @@ function nouvelAppel(id) {   // un nouvel appel : l'ardoise repart vide, la pré
     } catch (err) { console.error('Ardoise : ardoise précédente non gardée', err); toast('Attention : cette tablette n\'a pas pu garder l\'ardoise précédente.', 6000); return false; }
     objs = []; historique = []; sel = null; redessinerBase(); redessinerSurcouche(); enregistrer();
   }
-  envoi.vu = id; envoi.envoye = false; garderEnvoi(); return true;
+  envoi.vu = id; envoi.envoye = false; envoi.pour = ''; envoi.noeud = ''; envoi.tirage = null; envoi.libere = 0; garderEnvoi(); return true;
+}
+// C21 ARDOISE-SUITE (dette 127) : un appel d'une autre version que ce fichier : un seul rechargement par version (sessionStorage), sinon un mot en console
+let versionDite = '';
+function rechargerPourVersion(v) {
+  let deja = null; try { deja = sessionStorage.getItem(CLE_RECHARGE); } catch (err) { console.warn('Ardoise : garde du rechargement illisible', err); }
+  if (deja === v) { if (versionDite !== v) { versionDite = v; console.warn('Ardoise : MJPC attend la version ' + v + ', ce fichier est la ' + ARDOISE_VERSION + ' (déjà rechargé une fois pour elle)'); } return false; }
+  try { sessionStorage.setItem(CLE_RECHARGE, v); } catch (err) { console.warn('Ardoise : rechargement non gardé, pas de rechargement', err); return false; }
+  terminerEdition(); sauverMaintenant(true);   // l'ardoise est gardée dans la tablette (localStorage) avant de partir
+  const u = new URL(location.href); u.searchParams.set('v', v); location.replace(u.toString()); return true;
 }
 function suivreAppel() {
   const a = appelValide();
-  if (!a) { cacherGroupes(); majEtat(); return; }
+  if (!a) { if (envoi.envoye) { envoi.envoye = false; envoi.pour = ''; garderEnvoi(); } cacherGroupes(); majEtat(); return; }   // l'appel effacé : plus rien « au tableau » (124)
+  if (typeof a.version === 'string' && a.version && a.version !== ARDOISE_VERSION && rechargerPourVersion(a.version)) return;
   const id = a.cle + '/' + a.n;
   if (envoi.vu !== id && !nouvelAppel(id)) return;
+  // C21 ARDOISE-SUITE (dettes 128, 129) : Paul a refait les groupes (`tirage`) ou libéré cette tablette (`liberes/<id>`) : elle revient à « Choisissez votre groupe »,
+  // son ardoise reste ; elle se signalera de nouveau avec le groupe qu'elle prendra
+  { const tir = +a.tirage || 0, lib = +((a.liberes && typeof a.liberes === 'object' ? a.liberes : {})[ID_ARDOISE]) || 0;
+    if (envoi.groupe && envoi.cle === a.cle && ((envoi.tirage != null && +envoi.tirage !== tir) || (+envoi.libere || 0) < lib)) { envoi.groupe = ''; signale = ''; envoi.envoye = false; envoi.pour = ''; envoi.noeud = ''; }
+    if (!envoi.groupe) { envoi.tirage = tir; envoi.libere = lib; } else if (envoi.tirage == null) envoi.tirage = tir;   // un groupe gardé d'un appel précédent de la même heure : il vaut pour ce tirage-ci
+    garderEnvoi(); }
+  if (envoi.envoye && (envoi.pour !== id || a.choisi !== ID_ARDOISE)) { envoi.envoye = false; envoi.pour = ''; garderEnvoi(); }   // C21 ARDOISE-SUITE (dette 124) : « au tableau » ne vaut que pour cet appel, tant que la tablette est la choisie
   const g = monGroupe(a);
   if (!g) { montrerGroupes(a); majEtat(); return; }
   cacherGroupes();
@@ -919,7 +940,7 @@ function majEtat() {   // la bande, le décompte, les outils grisés, la flèche
   if (a && g) {
     if (a.etat === 'ouvert') txt = typeof a.consigne === 'string' ? a.consigne : '';
     else if (a.choisi === ID_ARDOISE && a.etat === 'modif') { txt = T('Je vous laisse corriger : ce que vous faites apparaît aussitôt au tableau.', 'Je te laisse corriger : ce que tu fais apparaît aussitôt au tableau.'); cls = 'modif'; }
-    else if (a.choisi === ID_ARDOISE && envoi.envoye) { txt = T('Votre ardoise est au tableau.', 'Ton ardoise est au tableau.'); cls = 'ok'; }
+    else if (a.choisi === ID_ARDOISE && envoi.envoye && envoi.pour === a.cle + '/' + a.n) { txt = T('Votre ardoise est au tableau.', 'Ton ardoise est au tableau.'); cls = 'ok'; }
     else if (a.choisi === ID_ARDOISE) { txt = T('Je choisis votre ardoise !', 'Je choisis ton ardoise !'); cls = 'ok'; fleche = true; }
     else txt = 'Le temps est fini : je choisis une ardoise à montrer au tableau.';
   } else if (a) txt = '';
@@ -928,20 +949,25 @@ function majEtat() {   // la bande, le décompte, les outils grisés, la flèche
   document.body.classList.toggle('fige', estFige());
   const f = document.getElementById('envoi'); f.classList.toggle('vu', fleche);
   document.getElementById('envoiTxt').textContent = T('Tirez vers le haut pour envoyer au tableau', 'Tire vers le haut pour envoyer au tableau');
-  const montrer = !!(a && g && a.etat === 'ouvert' && typeof a.fin === 'number');   // figé ou correction : le décompte n'a plus de sens
+  // C21 ARDOISE-SUITE (dette 126, décision 108) : le temps est celui du minuteur du pilotage (`minut`, écrit par MJPC quand Paul agit sur lui), plus une durée à la tablette ;
+  // pas de minuteur pour cette diapo : pas de temps. Figé ou correction : le décompte n'a plus de sens.
+  const mt = a && g && a.etat === 'ouvert' && a.minut && typeof a.minut === 'object' ? a.minut : null;
+  const court = !!(mt && mt.e === 'court' && typeof mt.f === 'number'), pause = !!(mt && mt.e === 'pause' && typeof mt.r === 'number');
+  const montrer = court || pause || !!(mt && mt.e === 'fini');
   chrono.style.display = montrer ? '' : 'none';
   clearTimeout(minuteChrono);
   if (montrer) {
-    const s = Math.max(0, Math.ceil((a.fin - (Date.now() + ecartHub)) / 1000));
+    const s = court ? Math.max(0, Math.ceil((mt.f - (Date.now() + ecartHub)) / 1000)) : pause ? Math.max(0, Math.ceil(mt.r / 1000)) : 0;
     chrono.textContent = Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0');
-    chrono.classList.toggle('fini', s === 0 || a.etat !== 'ouvert');
-    if (a.etat === 'ouvert' && s > 0) minuteChrono = setTimeout(majEtat, 250);
+    chrono.classList.toggle('fini', s === 0);
+    if (court && s > 0) minuteChrono = setTimeout(majEtat, 250);
   }
 }
 async function envoyerAuTableau() {
   const bande = document.getElementById('bandeMsg'); delete bande.dataset.ko;
   const ok = await ecrireNoeud(true);
-  if (ok) { envoi.envoye = true; garderEnvoi(); }
+  const a = appelValide();
+  if (ok) { if (a && a.choisi === ID_ARDOISE) { envoi.envoye = true; envoi.pour = a.cle + '/' + a.n; garderEnvoi(); } }
   else bande.dataset.ko = T('Pas envoyée : réessayez.', 'Pas envoyée : réessaie.');
   majEtat();
 }

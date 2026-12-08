@@ -3223,7 +3223,7 @@ function mjpcEcrireRest(url,options,cb){
    (les 3 gestes, le geste conservatoire par app, ce qui ne peut pas arriver).
    RESTAURER LA VERSION PRÉCÉDENTE : docs/MJPC6-restauration.md (convention BUG).
    ═══════════════════════════════════════════════════════════════════════════ */
-var APP_VERSION="9.14.0-85";
+var APP_VERSION="9.14.0-86";
 var APP_VERSION_DATE="2026-10-01";
 // ── 11. Coffre : dérivation, chiffrement, empreinte (v1.3.0) ──
 // (Le canon porte deux sections « 8 » — dette de numérotation connue, non corrigée
@@ -19546,6 +19546,7 @@ body.dr-ses-verif #dr-lance{display:none!important}
 .mur .ard-tableau{flex:1 1 auto;min-height:30cqh;background:#fff;position:relative}
 .mur.tableau .ard-zone .ard-tableau{flex:none;height:82cqh;min-height:0}   /* au tableau (§ 6.3) : la zone blanche seule, sur toute la place de la diapo sous son titre */
 .mur .ard-tableau iframe{position:absolute;inset:0;width:100%;height:100%;border:0;background:#fff}
+.mur .ard-tableau .ard-vide{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;z-index:1;pointer-events:none;color:#9ca3af;font-style:italic;font-size:6cqh}   /* C21 ARDOISE-SUITE (dette 123, Paul 08/12 07:2x) : une ardoise partie vide arrive avec « vide » */
 
 </style>
 <script>
@@ -22810,7 +22811,7 @@ function brancherDeclare(da){ const e = ecran(); if (!e) return; da.querySelecto
 /* ── (p6) la répétition ── */
 function lancerRepetition(depuis){ if (S.repetition) return; const cl = (depuis && depuis.classe && !(typeof DR_SES === 'object' && DR_SES && DR_SES.rejoindre)) ? depuis.classe : null;   /* C20 104-4 : « là où en est la classe » (dr_repDepuisClasse) ; rejoindre la répétition d'un autre appareil la joue telle qu'elle est */ if (typeof dr_changerDeClasse === 'function') dr_changerDeClasse('repetition'); /* CX : la répétition part de la trame, sans rien d'une classe relue */ const clone = x => JSON.parse(JSON.stringify(x)); S.repSnap = { S: clone(Object.fromEntries(Object.entries(S).filter(([k, v]) => !k.startsWith('_') && k !== 'repSnap' && typeof v !== 'function'))), vuMax: clone(vuMax), parDiapo: clone(parDiapo), Jlen: J.length, di: S.di /* C20 104-2a : plus la liste (ni `ecrans` ni `props`) — la répétition joue dans sa propre liste (dr_repListeOuvrir), la trame ne bouge pas */ }; if (cl) S.repSnap.J = J.slice();   /* C20 104-4 : le journal de la page, remis tel quel à l'arrêt (celui de la classe le remplace pendant la répétition) */ S.repetition = true; dr_repListeOuvrir(); S.repT0 = Date.now(); if (cl) dr_repPoserClasse(cl); S.atelier = false; document.body.classList.remove('vue-atelier'); $('ong-atelier').classList.remove('on'); voir('pilotage'); document.querySelector('.haut').classList.add('p8-rep'); $('rep-chrono').textContent = '00:00'; $('rep-ou').textContent = ''; $('rep-stop').onclick = arreterRepetition; /* (p8-5c) plus rien par-dessus l'entête : il change de classe */ S._repTick = setInterval(() => { const s2 = Math.round((Date.now() - S.repT0) / 1000); const c = $('rep-chrono'); if (c) dr_poseSi(c, 'textContent', String(Math.floor(s2 / 60)).padStart(2, '0') + ':' + String(s2 % 60).padStart(2, '0')); const o = $('rep-ou'); if (o) { const e = ecran(); const d = etatDiapo(); const c = dr_devoileCompte(e, d); dr_poseSi(o, 'textContent', '· diapo ' + (rangDe(S.di, e.heure) || '?') + ', dévoilée ' + c.fait + ' / ' + c.tot); }   /* DH : le même compte que le pilote */ }, 500);   /* §12.56 (1)(d) : seulement ce qui change */ dr_tout(); try { dr_repTableauDebut(); } catch (e) {} }
 
-function arreterRepetition(){ if (!S.repetition) return; clearInterval(S._repTick); try { dr_repTableauFin(); } catch (e) {} const snap = S.repSnap; const di = S.di; const murPart = S.murPart; /* (p8-5e) la hauteur des notes n'est pas du jeu : elle reste */ Object.keys(S).forEach(k => { if (!k.startsWith('_')) delete S[k]; }); Object.assign(S, snap.S); Object.keys(vuMax).forEach(k => delete vuMax[k]); Object.assign(vuMax, snap.vuMax); Object.keys(parDiapo).forEach(k => delete parDiapo[k]); Object.assign(parDiapo, snap.parDiapo); if (Array.isArray(snap.J)) { J.length = 0; snap.J.forEach(x => J.push(x)); } else J.length = snap.Jlen; DR_MEM.rep = null; /* (p8-4) ce qui a été écrit en répétition est oublié — C20 104-2a : avec sa liste ; la trame n'a pas bougé */ S.repetition = false; delete S.repSnap; S.di = di; if (murPart != null) S.murPart = murPart; document.querySelector('.haut').classList.remove('p8-rep'); /* (p8-5c) l'entête redevient normal */ { { const etM = S.mur; dr_auMur(etM, etM ? { et: etM, ecran: dr_ecranVu(dr_seances()[etM.si].ecrans[etM.di]), documents: dr_documents()[String(etM.si)] || [] } : null); } } /* E1 : le crochet d'E3 */ /* (p8-5h, 11) à l'arrêt, la fenêtre revient à ce qu'elle montrait avant la répétition (S.mur restauré, ses pages, sa page, sa police) ; rien avant → elle redevient vide — lisait { et: null, sortie: true } seulement */ try { dr_classe(); } catch (e) {} /* E4 (§12.38 (2)) : les élèves de la classe reviennent (la répétition jouait avec ceux de « CLASSE TEST ») */ voir('atelier'); }
+function arreterRepetition(){ if (!S.repetition) return; try { if (typeof dr_ardFinRacine === 'function') dr_ardFinRacine(dr_ardRacine()); } catch (e) { console.warn('[ARDOISE] fin de la répétition', e); }   /* C21 ARDOISE-SUITE (dette 125) : l'appel des ardoises de la répétition s'efface avec elle (sa racine, lue avant que S.repetition ne tombe) */ clearInterval(S._repTick); try { dr_repTableauFin(); } catch (e) {} const snap = S.repSnap; const di = S.di; const murPart = S.murPart; /* (p8-5e) la hauteur des notes n'est pas du jeu : elle reste */ Object.keys(S).forEach(k => { if (!k.startsWith('_')) delete S[k]; }); Object.assign(S, snap.S); Object.keys(vuMax).forEach(k => delete vuMax[k]); Object.assign(vuMax, snap.vuMax); Object.keys(parDiapo).forEach(k => delete parDiapo[k]); Object.assign(parDiapo, snap.parDiapo); if (Array.isArray(snap.J)) { J.length = 0; snap.J.forEach(x => J.push(x)); } else J.length = snap.Jlen; DR_MEM.rep = null; /* (p8-4) ce qui a été écrit en répétition est oublié — C20 104-2a : avec sa liste ; la trame n'a pas bougé */ S.repetition = false; delete S.repSnap; S.di = di; if (murPart != null) S.murPart = murPart; document.querySelector('.haut').classList.remove('p8-rep'); /* (p8-5c) l'entête redevient normal */ { { const etM = S.mur; dr_auMur(etM, etM ? { et: etM, ecran: dr_ecranVu(dr_seances()[etM.si].ecrans[etM.di]), documents: dr_documents()[String(etM.si)] || [] } : null); } } /* E1 : le crochet d'E3 */ /* (p8-5h, 11) à l'arrêt, la fenêtre revient à ce qu'elle montrait avant la répétition (S.mur restauré, ses pages, sa page, sa police) ; rien avant → elle redevient vide — lisait { et: null, sortie: true } seulement */ try { dr_classe(); } catch (e) {} /* E4 (§12.38 (2)) : les élèves de la classe reviennent (la répétition jouait avec ceux de « CLASSE TEST ») */ voir('atelier'); }
 /* ═══ C20 104-4 (décision 18 de Paul, 22/11 ; cadrage 104 § 5 n° 4, F6 ; SF2-07) — LA RÉPÉTITION LANCÉE DEPUIS LA CASE D'UNE CLASSE : CHOISIR À CHAQUE FOIS.
    « ✎ Préparer » (edtLancer) pose `ATVUES.depuisCase` (la classe, l'heure et le N de la case) ; « ▶ Jouer en avance » sur cette séance-là ouvre la petite question
    du site (atModaleChoix) aux deux mots de Paul : « depuis la trame » (la répétition d'avant, telle quelle) ou « là où en est la classe ». Sans case (l'Atelier
@@ -25336,7 +25337,7 @@ function dr_minuteurArret(){ const m = DR_CL.minut; if (m && m.etat !== 'pret') 
 function dr_minuteurFin(){ clearTimeout(DR_CL.minutFinT); DR_CL.minut = null; const t = document.getElementById('dr-minut-tab'); if (t) t.checked = false; dr_minuteurEnvoyer(); dr_minuteurAfficher(); dr_minuteurBoucle(); }
 /* l'envoi aux tableaux, aux gestes seulement : la fenêtre locale tout de suite, le tableau distant par la scène (sans attendre le débounce) ;
    en répétition et en mode test, la scène part par leur propre veille (250 ms), qui lit `dr_minuteurEtat` dans `dr_scene` */
-function dr_minuteurEnvoyer(){ dr_minutPosPoser(); try { if (typeof dr_tabPoste === 'function') dr_tabPoste({ minut: dr_minuteurEtat(), t: Date.now() }); } catch (e) {}   /* la fenêtre du tableau et « Ce que voit la classe » */
+function dr_minuteurEnvoyer(){ try { if (typeof dr_ardMinutEnvoyer === 'function') dr_ardMinutEnvoyer(); } catch (e) { console.warn('[ARDOISE] le minuteur aux tablettes', e); }   /* C21 ARDOISE-SUITE (dette 126) : le geste de Paul sur le minuteur part aussi aux tablettes */ dr_minutPosPoser(); try { if (typeof dr_tabPoste === 'function') dr_tabPoste({ minut: dr_minuteurEtat(), t: Date.now() }); } catch (e) {}   /* la fenêtre du tableau et « Ce que voit la classe » */
   try { if (typeof dr_sceneAuto === 'function') dr_sceneAuto(true); } catch (e) {}
   try { if (typeof dr_ttEmettre === 'function' && typeof DR_TT !== 'undefined' && DR_TT.sig) dr_ttEmettre(); } catch (e) {}
   try { if (typeof dr_repEmettre === 'function' && typeof DR_REP !== 'undefined' && DR_REP.sig) dr_repEmettre(); } catch (e) {} }
@@ -27355,7 +27356,7 @@ function dr_ttEmettre(){
 function dr_ttFin(){
   clearInterval(DR_TT.T); DR_TT.T = null; const sig = DR_TT.sig; DR_TT.sig = null; DR_TT.quoi = null; DR_TT.emis = ''; DR_TT.trame = '';
   if (!sig) return;
-  dr_ttLireHub(DR_TT.chemin + '/pointeur', c => { if (c && (c.ts + '|' + c.seance) === sig) { dr_ttEcrire('/pointeur', null, true); dr_ttEcrire('/scene', null, true); setTimeout(() => { dr_ttEcrire('/vif', null, true); dr_ttEcrire('/ecrans', null, true); }, 1500); } });   /* seulement s'il est encore le nôtre ; C16 (㉞) : l'état vivant de l'essai et sa copie aussi (1,5 s après : les autres pilotes ont lu « clos ») */
+  dr_ttLireHub(DR_TT.chemin + '/pointeur', c => { if (c && (c.ts + '|' + c.seance) === sig) { try { if (typeof dr_ardFinRacine === 'function') dr_ardFinRacine('/site/tableau_test/ardoise'); } catch (e) { console.warn('[ARDOISE] fin du mode test', e); }   /* C21 ARDOISE-SUITE (dette 125) */ dr_ttEcrire('/pointeur', null, true); dr_ttEcrire('/scene', null, true); setTimeout(() => { dr_ttEcrire('/vif', null, true); dr_ttEcrire('/ecrans', null, true); }, 1500); } });   /* seulement s'il est encore le nôtre ; C16 (㉞) : l'état vivant de l'essai et sa copie aussi (1,5 s après : les autres pilotes ont lu « clos ») */
 }
 /* l'heure lancée en mode test : son pointeur part avec celui du cours (`dr_coursEcrire`), il se retire à la clôture (`dr_coursFermer`) */
 function dr_ttHeureDebut(c){ if (!dr_ttOn() || !c) return; dr_ttDebut('heure', { niveau: c.niveau, chapitre: c.chapitre, seance: c.seance, classeSlug: c.classeSlug || '', classeNom: c.classeNom || '' }); }
@@ -27931,7 +27932,7 @@ function dr_grpRecit(di){ try { const G = dr_grpDe(parDiapo[K(di)]); if (!G || !
 
 /* ─── les gestes ─── */
 function dr_grpIci(eid){ try { if (typeof dr_estTableau === 'function' && dr_estTableau()) return null; if (S.atelier && !S.repetition) return null; const e = ecran(); if (!e || String(e.eid) !== String(eid)) return null; return e; } catch (x) { return null; } }
-function dr_grpPoser(e, G, quoi){ const d = etatDiapo(); d.groupes = G; journal('groupes', { eid: e.eid, quoi, groupes: G.length, eleves: G.reduce((t, g) => t + g.eleves.length, 0) }); dr_tout(); if (typeof dr_sauve === 'function') dr_sauve(); }
+function dr_grpPoser(e, G, quoi){ const d = etatDiapo(); d.groupes = G; journal('groupes', { eid: e.eid, quoi, groupes: G.length, eleves: G.reduce((t, g) => t + g.eleves.length, 0) }); dr_tout(); if (typeof dr_sauve === 'function') dr_sauve(); try { if (typeof dr_ardGroupesChanges === 'function') dr_ardGroupesChanges(); } catch (x) { console.warn('[ARDOISE] groupes refaits', x); } }   /* C21 ARDOISE-SUITE (dette 129) : un appel ouvert prend les nouveaux groupes */
 function dr_grpFaire(eid, quoi){ const e = dr_grpIci(eid); if (!e) return; const b = (e.blocs || []).find(x => x && x.t === 'groupes'); if (!b) return;
   const pres = ELEVES.filter(n => !absentA(n)); const slug = (dr_ctx() || {}).classeSlug;
   if (!pres.length) { if (typeof toast === 'function') toast('Aucun élève présent à l’appel.'); return; }
@@ -27977,6 +27978,9 @@ function dr_grpFormulaire(f){ const e = ecran(); if ((e.blocs || []).length) { f
    - LA SCÈNE (le tableau) porte l'ardoise montrée : et.ardoise = { l, h, objs, v } (§ 6.1 : le pilote recopie dans la scène).
    Racine : `/site/ardoise` (heure réelle), `/site/repetition/ardoise` (répétition), `/site/tableau_test/ardoise` (mode test, jamais le réel ; § 1.2).
    ═══════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════ */
+/* C21 ARDOISE-SUITE (dette 127) : la version d'ardoise.html que ce MJPC attend — la même constante qu'ARDOISE_VERSION dans ardoise.html ; écrite dans l'appel,
+   une tablette d'une autre version se recharge une fois avec ?v=<version> (une vieille ardoise.html gardée par le navigateur ne reste pas en classe) */
+var DR_ARD_VERSION = '2026-12-08';
 var DR_ARD = { racine: '', hA: null, hN: null, appel: null, noeuds: {}, suivi: '', file: Promise.resolve(true), prisEnvoye: {}, erreur: '', T: null, tic: null, ecoute: false };
 
 /* une liste relue du hub : tableau ou objet, places vides ignorées (geste 8) */
@@ -28014,6 +28018,7 @@ function dr_ardEcouter(){ if (!dr_ardPilote() || typeof dr_sesEcouter !== 'funct
   if (DR_ARD.hA && DR_ARD.racine === r) return; dr_ardTaire(); DR_ARD.racine = r;
   DR_ARD.hA = dr_sesEcouter(r + '/appel', v => { const a = (v && typeof v === 'object' && typeof v.cle === 'string' && v.n) ? v : null;
     DR_ARD.appel = a && a.cle === dr_ardCle() ? a : null;   /* un appel d'une autre heure (resté au hub) n'est pas le nôtre : rien n'y touche */
+    if (DR_ARD.grpAVerifier) { DR_ARD.grpAVerifier = false; dr_ardGroupesChanges(); }   /* 129 : des groupes refaits avant que l'appel ne soit relu */
     dr_ardSuivreNoeuds(); dr_ardPrendre(); dr_ardRedessiner(); }, 1500, 2); }
 function dr_ardSuivreNoeuds(){ const a = DR_ARD.appel; const ch = a ? DR_ARD.racine + '/' + encodeURIComponent(a.cle) + '/' + a.n + '/ardoises' : '';
   if (ch === DR_ARD.suivi) return; if (DR_ARD.hN) { try { dr_sesTaire(DR_ARD.hN); } catch (e) { console.warn('[ARDOISE] écoute', e); } } DR_ARD.hN = null; DR_ARD.noeuds = {}; DR_ARD.suivi = ch; DR_ARD.prisEnvoye = {};
@@ -28022,20 +28027,27 @@ function dr_ardSuivreNoeuds(){ const a = DR_ARD.appel; const ch = a ? DR_ARD.rac
 function dr_ardTaire(){ [DR_ARD.hA, DR_ARD.hN].forEach(h => { if (h) { try { dr_sesTaire(h); } catch (e) { console.warn('[ARDOISE] écoute', e); } } }); DR_ARD.hA = DR_ARD.hN = null; DR_ARD.ecoute = false; DR_ARD.appel = null; DR_ARD.noeuds = {}; DR_ARD.suivi = ''; DR_ARD.prisEnvoye = {}; }
 
 /* § 2.5 : `pris`, une fois par groupe, pour la première tablette qui s'est signalée avec ce groupe (au `ts` du hub) */
-function dr_ardPris(){ const a = DR_ARD.appel; if (!a || !dr_ardPilote()) return; const N = DR_ARD.noeuds; const P = (a.pris && typeof a.pris === 'object') ? a.pris : {};
+/* C21 ARDOISE-SUITE (dettes 128, 129) : les nœuds qui comptent pour cet appel — une tablette libérée par Paul (`liberes/<id>`, un compte) ou des groupes refaits
+   (`tirage`, un compte) : son nœud d'avant (qui dit encore l'ancien groupe) ne compte plus, jusqu'à ce qu'elle reprenne un groupe */
+function dr_ardActifs(a){ const N = DR_ARD.noeuds, Lb = (a && a.liberes && typeof a.liberes === 'object') ? a.liberes : {}, t = +(a && a.tirage) || 0; const o = {};
+  Object.keys(N).forEach(id => { const n = N[id]; if ((+n.tirage || 0) === t && (+n.libere || 0) >= (+Lb[id] || 0)) o[id] = n; }); return o; }
+function dr_ardPris(){ const a = DR_ARD.appel; if (!a || !dr_ardPilote()) return; const N = dr_ardActifs(a); const P = (a.pris && typeof a.pris === 'object') ? a.pris : {};
   dr_ardListe(a.groupes).forEach(g => { if (!g || !g.id || P[g.id] || DR_ARD.prisEnvoye[g.id]) return;
     const c = Object.keys(N).filter(id => N[id].groupe === g.id).sort((x, y) => (+N[x].ts || Infinity) - (+N[y].ts || Infinity)); if (!c.length) return;
     DR_ARD.prisEnvoye[g.id] = c[0]; dr_ardEcrire('PATCH', '/pris', { [g.id]: c[0] }).then(ok => { if (!ok) delete DR_ARD.prisEnvoye[g.id]; }); }); }
 
 /* le nœud d'un groupe : celui que `pris` lui donne (sinon la première tablette qui l'a pris) */
-function dr_ardIdDe(a, g){ const p = a && a.pris && typeof a.pris === 'object' ? a.pris[g.id] : null; if (p) return p; const N = DR_ARD.noeuds;
+function dr_ardIdDe(a, g){ const p = a && a.pris && typeof a.pris === 'object' ? a.pris[g.id] : null; if (p) return p; const N = dr_ardActifs(a);
   const c = Object.keys(N).filter(id => N[id].groupe === g.id).sort((x, y) => (+N[x].ts || Infinity) - (+N[y].ts || Infinity)); return c[0] || ''; }
 function dr_ardObjs(n){ return n && n.objs != null ? dr_ardListe(n.objs).filter(o => o && typeof o === 'object') : null; }
+/* C21 ARDOISE-SUITE (dette 123) : une ardoise est arrivée quand la tablette l'a envoyée — son drapeau `envoi` (le `ts` du hub, posé à chaque écriture qui porte ses
+   éléments), ou des éléments (une tablette d'avant le drapeau). Le hub efface une liste vide (geste 8) : une ardoise vide envoyée n'a pas d'`objs`, mais son `envoi`. */
+function dr_ardEnvoyee(n){ return !!(n && (typeof n.envoi === 'number' || (dr_ardObjs(n) || []).length)); }
 function dr_ardVersion(o){ const s = JSON.stringify(o || []); let h = 0; for (let i = 0; i < s.length; i++) h = (h * 31 + s.charCodeAt(i)) | 0; return s.length + '.' + (h >>> 0).toString(36); }
 
 /* ─── ce qui arrive au hub : l'ardoise montrée (l'envoyée, puis la corrigée), la participation (§ 7.1, 7.2) — dans la copie de la classe ─── */
 function dr_ardDiDe(eid){ try { return seance().ecrans.findIndex(e => e && String(e.eid) === String(eid)); } catch (e) { return -1; } }
-function dr_ardPrendre(){ const a = DR_ARD.appel; if (!a || !a.choisi || !dr_ardPilote() || S.repetition) return; const n = DR_ARD.noeuds[a.choisi]; const objs = dr_ardObjs(n); if (!objs || !objs.length) return;
+function dr_ardPrendre(){ const a = DR_ARD.appel; if (!a || !a.choisi || !dr_ardPilote() || S.repetition) return; const n = DR_ARD.noeuds[a.choisi]; if (!dr_ardEnvoyee(n)) return; const objs = dr_ardObjs(n) || [];
   const di = dr_ardDiDe(a.eid); if (di < 0) return; const k = K(di); const d = parDiapo[k] || (parDiapo[k] = { nDev: 0, nObj: 0, lum: [], ecr: [], reps: {}, tailles: {}, textes: {}, fsBloc: {} });
   const A = d.ardoise = (d.ardoise && typeof d.ardoise === 'object') ? d.ardoise : {}; A.montrees = dr_ardListe(A.montrees); A.n = a.n;
   let m = A.montrees.find(x => x && x.n === a.n && x.id === a.choisi); const G = dr_ardListe(a.groupes); const gi = G.findIndex(g => g && g.id === n.groupe); const g = G[gi] || { id: n.groupe, eleves: [] };
@@ -28050,8 +28062,21 @@ function dr_ardParticipation(m, di){ try { const e = seance().ecrans[di]; let n 
     if (n && typeof participation === 'function') participation(); } catch (x) { console.warn('[ARDOISE] participation', x); } }
 
 /* la scène (§ 6.1) : l'ardoise choisie et arrivée, pour la diapo montrée */
-function dr_ardScene(e){ try { const a = DR_ARD.appel; if (!a || !e || String(a.eid) !== String(e.eid) || !a.choisi || a.etat === 'ouvert') return null; const n = DR_ARD.noeuds[a.choisi]; const objs = dr_ardObjs(n); if (!objs || !objs.length) return null;
+function dr_ardScene(e){ try { const a = DR_ARD.appel; if (!a || !e || String(a.eid) !== String(e.eid) || !a.choisi || a.etat === 'ouvert') return null; const n = DR_ARD.noeuds[a.choisi]; if (!dr_ardEnvoyee(n)) return null; const objs = dr_ardObjs(n) || [];
     return { l: +n.l || 0, h: +n.h || 0, objs, v: dr_ardVersion(objs) }; } catch (x) { console.warn('[ARDOISE] scène', x); return null; } }
+
+/* C21 ARDOISE-SUITE (dette 126, décision 108 : « ce temps devrait être plutôt le chrono habituel du pilotage ») : le temps des tablettes est LE minuteur du pilotage
+   (DR_CL.minut, le ⏱ sous la diapo : Paul le règle, le lance, le met en pause, l'arrête), tel qu'il est au pilotage ; il part dans l'appel (`minut`) seulement
+   quand Paul agit sur lui (dr_minuteurEnvoyer, dr-classe.js), jamais à la seconde : { d, e: 'court', f } (f : la fin, à l'heure du hub) · { d, e: 'pause', r } · { d, e: 'fini' }.
+   Sans minuteur : pas de `minut`, et les tablettes n'affichent aucun temps. La durée du bloc (« La durée », à l'Atelier) ne fait plus que `fin` (§ 2.2 :
+   un appel resté au hub se périme une heure après) : elle n'est plus montrée aux tablettes. */
+function dr_ardMinut(a){ try { const m = typeof DR_CL === 'object' && DR_CL ? DR_CL.minut : null; if (!a || !m) return null;   /* le minuteur tel que Paul le voit, où qu'il ait été lancé (il continue d'une diapo à l'autre) */
+    if (m.etat === 'court' && typeof m.fin === 'number') return { d: +m.duree || 0, e: 'court', f: Math.round(m.hm ? m.fin : m.fin + (DR_ARD.ecart || 0)) };
+    if (m.etat === 'pause') return { d: +m.duree || 0, e: 'pause', r: Math.max(0, Math.round(m.reste || 0)) };
+    if (m.etat === 'fini') return { d: +m.duree || 0, e: 'fini' };
+    return null; } catch (x) { console.warn('[ARDOISE] le minuteur', x); return null; } }
+function dr_ardMinutEnvoyer(){ const a = DR_ARD.appel; if (!a || !dr_ardPilote()) return; const v = dr_ardMinut(a), k = JSON.stringify(v);
+  if (k === JSON.stringify(a.minut || null) || k === DR_ARD.minutEnvoye) return; DR_ARD.minutEnvoye = k; dr_ardEcrire('PATCH', '', { minut: v }).then(ok => { if (!ok) DR_ARD.minutEnvoye = ''; }); }
 
 /* ─── les gestes du pilote (ouvrir, figer, choisir, corriger, refermer) ─── */
 function dr_ardIci(eid){ if (!dr_ardPilote()) return null; try { const e = ecran(); if (!e || String(e.eid) !== String(eid)) return null; return e; } catch (x) { return null; } }
@@ -28060,7 +28085,8 @@ function dr_ardOuvrir(eid){ const e = dr_ardIci(eid); if (!e) return; const b = 
   const cle = dr_ardCle(); if (!cle) return; dr_ardEcouter(); try { if (typeof dr_hhVoir === 'function') dr_hhVoir(); } catch (x) { console.warn('[ARDOISE] heure du hub', x); }
   let n = 0; Object.keys(parDiapo).forEach(k => { const A = parDiapo[k] && parDiapo[k].ardoise; if (A && A.cle === cle && +A.n > n) n = +A.n; }); if (DR_ARD.appel && DR_ARD.appel.cle === cle && +DR_ARD.appel.n > n) n = +DR_ARD.appel.n; n++;
   const d = etatDiapo(); d.ardoise = Object.assign({}, d.ardoise && typeof d.ardoise === 'object' ? d.ardoise : {}, { cle, n }); d.ardoise.montrees = dr_ardListe(d.ardoise.montrees);
-  const appel = { cle, n, eid: e.eid, etat: 'ouvert', fin: Math.round(dr_ardMaintenant() + dr_ardMin(b) * 60000), choisi: '', consigne: dr_ardConsigne(e, b), groupes: G, pris: {}, ts: { '.sv': 'timestamp' } };
+  const appel = { cle, n, eid: e.eid, etat: 'ouvert', fin: Math.round(dr_ardMaintenant() + dr_ardMin(b) * 60000), choisi: '', consigne: dr_ardConsigne(e, b), groupes: G, pris: {}, version: DR_ARD_VERSION, ts: { '.sv': 'timestamp' } };
+  { const mi = dr_ardMinut({ eid: e.eid }); if (mi) appel.minut = mi; DR_ARD.minutEnvoye = JSON.stringify(mi); }   /* 126 : le minuteur qui court déjà */
   journal('ardoise', { eid: e.eid, n, quoi: 'ouvert', groupes: G.length }); if (typeof dr_sauve === 'function') dr_sauve();
   const min = dr_ardMin(b); const t0 = Date.now();
   dr_ardEcrire('PUT', '', appel).then(r => { if (!r || typeof r !== 'object' || typeof r.ts !== 'number') return; DR_ARD.ecart = r.ts - Math.round((t0 + Date.now()) / 2);   /* § 2.2 : `fin` à l'heure du hub — le `ts` que le hub vient de poser fait foi ; corrigé si l'estimation d'avant l'écriture s'en écarte */
@@ -28068,15 +28094,32 @@ function dr_ardOuvrir(eid){ const e = dr_ardIci(eid); if (!e) return; const b = 
   dr_ardRedessiner(); }
 function dr_ardGeste(eid, act, gid){ const e = dr_ardIci(eid); const a = DR_ARD.appel; if (!e || !a || String(a.eid) !== String(e.eid)) return;
   if (act === 'figer') { dr_ardPrendre(); journal('ardoise', { eid: a.eid, n: a.n, quoi: a.etat === 'modif' ? 'corrige' : 'fige' }); dr_ardEcrire('PATCH', '', { etat: 'fige' }); return; }
-  if (act === 'modif') { const n = DR_ARD.noeuds[a.choisi]; if (a.etat !== 'fige' || !a.choisi || !(dr_ardObjs(n) || []).length) return; journal('ardoise', { eid: a.eid, n: a.n, quoi: 'modif' }); dr_ardEcrire('PATCH', '', { etat: 'modif' }); return; }
+  if (act === 'modif') { const n = DR_ARD.noeuds[a.choisi]; if (a.etat !== 'fige' || !a.choisi || !dr_ardEnvoyee(n)) return; journal('ardoise', { eid: a.eid, n: a.n, quoi: 'modif' }); dr_ardEcrire('PATCH', '', { etat: 'modif' }); return; }
   if (act === 'autre') { if (a.etat === 'ouvert') return; dr_ardPrendre(); journal('ardoise', { eid: a.eid, n: a.n, quoi: 'autre' }); dr_ardEcrire('PATCH', '', a.etat === 'modif' ? { etat: 'fige', choisi: '' } : { choisi: '' }); return; }
+  if (act === 'liberer') { if (a.etat !== 'ouvert') return; const g = dr_ardListe(a.groupes).find(x => x && x.id === gid); if (!g) return; const id = dr_ardIdDe(a, g); if (!id) return;   /* 128 : pendant le travail, la tablette d'un groupe rendue libre */
+    const k = (+((a.liberes && typeof a.liberes === 'object' ? a.liberes : {})[id]) || 0) + 1; delete DR_ARD.prisEnvoye[g.id]; journal('ardoise', { eid: a.eid, n: a.n, quoi: 'libere', groupe: dr_ardListe(a.groupes).indexOf(g) + 1 });
+    dr_ardEcrire('PATCH', '/liberes', { [id]: k }); dr_ardEcrire('PATCH', '/pris', { [g.id]: null }); return; }
   if (act === 'choisir') { if (a.etat === 'ouvert') return; const g = dr_ardListe(a.groupes).find(x => x && x.id === gid); if (!g) return; const id = dr_ardIdDe(a, g); if (!id || id === a.choisi) return;
     dr_ardPrendre(); journal('ardoise', { eid: a.eid, n: a.n, quoi: 'choisi', groupe: dr_ardListe(a.groupes).indexOf(g) + 1 }); dr_ardEcrire('PATCH', '', a.etat === 'modif' ? { etat: 'fige', choisi: id } : { choisi: id }); } }
+/* C21 ARDOISE-SUITE (dette 129, choix c de Paul) : les groupes de « Faire des groupes » refaits (mélangés, déplacés) pendant un appel de cette heure : l'appel prend les
+   nouveaux groupes (`groupes` réécrit, `pris` et `choisi` vidés, `tirage` + 1) et chaque tablette revient à « Choisissez votre groupe » ; rien n'est effacé sur les tablettes.
+   Appelée par dr_grpPoser (dr-groupes.js), le seul geste qui pose des groupes ; l'appel pas encore relu (pilote rechargé) : vérifié à sa lecture. */
+function dr_ardGroupesChanges(){ try { if (!dr_ardPilote()) return; const a = DR_ARD.appel; if (!a) { if (!DR_ARD.hA) { DR_ARD.grpAVerifier = true; dr_ardEcouter(); } return; }
+    const di = dr_ardDiDe(a.eid); if (di < 0) return; const G = dr_ardGroupes(di); if (!G.length) return; const f = L => dr_ardListe(L).map(g => [String(g && g.id), dr_ardListe(g && g.eleves)]);
+    if (JSON.stringify(f(G)) === JSON.stringify(f(a.groupes))) return; DR_ARD.prisEnvoye = {}; journal('ardoise', { eid: a.eid, n: a.n, quoi: 'groupes', groupes: G.length });
+    dr_ardEcrire('PATCH', '', { groupes: G, pris: null, choisi: '', tirage: (+a.tirage || 0) + 1 }); } catch (x) { console.warn('[ARDOISE] groupes refaits', x); } }
+
 /* la clôture de l'heure (et « Annuler cette heure ») : le pilote efface l'appel de son heure, rien d'autre (§ 1.3 ; réponse de C21 à la question 4) */
 function dr_ardClore(){ try { const r = DR_ARD.racine || dr_ardRacine(), cle = dr_ardCle(); const a = DR_ARD.appel;
     if (a && a.cle === cle) { dr_ardPrendre(); dr_ardEcrire('DELETE', '', undefined, r); journal('ardoise', { eid: a.eid, n: a.n, quoi: 'efface' }); }
     else if (!a && cle && typeof fetch === 'function') { fetch(FIREBASE_BASE + r + '/appel.json').then(x => x.ok ? x.json() : null).then(v => { if (v && v.cle === cle) dr_ardEcrire('DELETE', '', undefined, r); }).catch(x => console.warn('[ARDOISE] clôture : l’appel n’a pas pu être relu', x)); }
     setTimeout(dr_ardTaire, 0); } catch (x) { console.warn('[ARDOISE] clôture', x); } }
+/* C21 ARDOISE-SUITE (dette 125) : la fin d'une répétition ou d'une session du mode test efface l'appel de SA racine (`/site/repetition/ardoise`, `/site/tableau_test/ardoise`),
+   jamais celui de l'heure réelle (`/site/ardoise` est refusé ici). Une session à la fois (mandat Q) : l'appel de cette racine est celui de la session qui finit.
+   Appelée par arreterRepetition (dr-atelier.js, avant que S.repetition ne tombe), dr_ttFin (dr-tableau.js : la session du mode test qui était encore la nôtre) ;
+   « L'arrêter et prendre le tableau » (dr_sesArreterTenant) efface le même chemin. Un rechargement n'appelle rien de cela. */
+function dr_ardFinRacine(r){ try { if (r !== '/site/repetition/ardoise' && r !== '/site/tableau_test/ardoise') return; const a = DR_ARD.racine === r ? DR_ARD.appel : null;
+    dr_ardEcrire('DELETE', '', undefined, r); if (a) journal('ardoise', { eid: a.eid, n: a.n, quoi: 'efface' }); if (DR_ARD.racine === r) setTimeout(dr_ardTaire, 0); } catch (x) { console.warn('[ARDOISE] fin de la répétition ou du mode test', x); } }
 
 /* ─── le dessin ─── */
 function dr_ardRedessiner(){ clearTimeout(DR_ARD.T); DR_ARD.T = setTimeout(() => { try { if (typeof dr_tout === 'function' && document.querySelector('#mur .ard-zone')) dr_tout(); else if (typeof dr_tout === 'function' && DR_ARD.appel && DR_ARD.appel.choisi) dr_tout(); } catch (e) { console.warn('[ARDOISE] dessin', e); } }, 200); }
@@ -28084,9 +28127,9 @@ function dr_ardReste(a){ const s = Math.max(0, Math.round(((+a.fin || 0) - dr_ar
 /* l'état d'une carte (les mots acceptés par Paul le 07/12, « Ok pas mal ») */
 function dr_ardEtatCarte(a, g){ const id = dr_ardIdDe(a, g); const n = id ? DR_ARD.noeuds[id] : null;
   if (a.etat === 'ouvert') return n ? { m: 'tablette prise · écrit', c: 'prise' } : { m: 'pas encore de tablette', c: 'sans' };
-  if (id && a.choisi === id) return (dr_ardObjs(n) || []).length ? { m: 'arrivée · au tableau', c: 'arrivee' } : { m: 'en attente de l’ardoise…', c: 'attente' };
+  if (id && a.choisi === id) return dr_ardEnvoyee(n) ? { m: (dr_ardObjs(n) || []).length ? 'arrivée · au tableau' : 'arrivée · vide', c: 'arrivee' }   /* 123 (Paul, 08/12 07:2x : « arrive avec "vide" ») */ : { m: 'en attente de l’ardoise…', c: 'attente' };
   return n ? { m: 'prête', c: 'prete' } : { m: 'pas de tablette', c: 'sans' }; }
-function dr_ardCadre(et){ return et && et.ardoise && et.ardoise.objs ? '<div class="ard-tableau"><iframe class="ard-voir" src="ardoise.html?voir" title="L’ardoise au tableau" data-ard-v="' + dr_esc(et.ardoise.v || '') + '"></iframe></div>' : ''; }
+function dr_ardCadre(et){ return et && et.ardoise && (et.ardoise.objs || +et.ardoise.l > 0) ? '<div class="ard-tableau">' + (dr_ardListe(et.ardoise.objs).length ? '' : '<div class="ard-vide">vide</div>') + '<iframe class="ard-voir" src="ardoise.html?voir" title="L’ardoise au tableau" data-ard-v="' + dr_esc(et.ardoise.v || '') + '"></iframe></div>' : ''; }
 function dr_ardHtml(b, bi, e, et){ let h = '<div class="ard-zone" data-bloc="' + bi + '" data-ard-eid="' + dr_esc(e && e.eid) + '"' + (et.pilote && !et.atelier ? ' data-ard-pilote="1"' : '') + '>';
   if (et.atelier && !(typeof S === 'object' && S && S.repetition)) { return h + '<div class="ard-t">Ardoise</div><div class="ard-cons">' + dr_esc(dr_ardConsigne(e, b) || '—') + '</div><div class="ard-regl">' + dr_ardMin(b) + ' min</div></div>'; }
   if (!et.pilote) return h + dr_ardCadre(et) + '</div>';   /* au tableau : la zone blanche seule, sans outils (§ 6.3) */
@@ -28095,15 +28138,15 @@ function dr_ardHtml(b, bi, e, et){ let h = '<div class="ard-zone" data-bloc="' +
   if (!a) { const G = dr_ardGroupes(S.di); h += '<div class="ard-regl">' + dr_esc(dr_ardConsigne(e, b)) + ' · ' + dr_ardMin(b) + ' min · <button class="btn ard-btn" data-ard-act="ouvrir"' + (G.length ? '' : ' disabled') + ' title="Écrit l’appel au hub : les tablettes montrent la consigne et le temps, chaque groupe prend sa tablette">Ouvrir les ardoises</button></div>';
     if (!G.length) h += '<div class="ard-aide">Aucun groupe formé : fais d’abord les groupes.</div>';
     return h + (DR_ARD.erreur ? '<div class="ard-err">' + dr_esc(DR_ARD.erreur) + '</div>' : '') + '</div>'; }
-  const G = dr_ardListe(a.groupes); const ch = a.choisi ? G.findIndex(g => dr_ardIdDe(a, g) === a.choisi) : -1; const arrivee = ch >= 0 && (dr_ardObjs(DR_ARD.noeuds[a.choisi]) || []).length > 0;
+  const G = dr_ardListe(a.groupes); const ch = a.choisi ? G.findIndex(g => dr_ardIdDe(a, g) === a.choisi) : -1; const arrivee = ch >= 0 && dr_ardEnvoyee(DR_ARD.noeuds[a.choisi]);
   let aide = ''; if (a.etat !== 'ouvert') aide = arrivee ? 'Ardoise du Groupe ' + (ch + 1) + ' au tableau.' : 'Temps fini — clique sur un groupe pour montrer son ardoise au tableau.';
   const bts = []; if (a.etat === 'ouvert' || a.etat === 'modif') bts.push('<button class="btn ard-btn" data-ard-act="figer">⏸ Temps fini</button>');
   if (a.etat === 'fige' && arrivee) bts.push('<button class="btn ard-btn" data-ard-act="modif">✎ Corriger en direct</button>');
   if (a.etat !== 'ouvert' && a.choisi) bts.push('<button class="btn ard-btn" data-ard-act="autre">Choisir une autre ardoise</button>');
-  h += '<div class="ard-regl">' + dr_esc(a.consigne || '') + (a.etat === 'ouvert' ? ' · <span class="ard-reste" data-fin="' + (+a.fin || 0) + '">' + dr_ardReste(a) + '</span>' : '') + ' ' + bts.join(' ') + '</div>';
+  h += '<div class="ard-regl">' + dr_esc(a.consigne || '') /* décision 109 (Paul, 08/12 09:1x) : plus de décompte de « La durée » ici, seul le chrono du pilotage (le minuteur ⏱) */ + ' ' + bts.join(' ') + '</div>';
   if (aide) h += '<div class="ard-aide">' + dr_esc(aide) + '</div>'; if (DR_ARD.erreur) h += '<div class="ard-err">' + dr_esc(DR_ARD.erreur) + '</div>';
   const C = typeof P8_COUL !== 'undefined' ? P8_COUL : ['#2f6fe0'];
-  h += '<div class="ard-cartes">' + G.map((g, gi) => { const s = dr_ardEtatCarte(a, g); return '<div class="ard-carte ard-' + s.c + (gi === ch ? ' ard-choisie' : '') + '" data-ard-g="' + dr_esc(g.id) + '" style="border-color:' + C[gi % C.length] + '"><div class="ard-num" style="background:' + C[gi % C.length] + '">Groupe ' + (gi + 1) + '</div><div class="ard-el">' + dr_ardListe(g.eleves).map(dr_esc).join(' · ') + '</div><div class="ard-etat">' + dr_esc(s.m) + '</div></div>'; }).join('') + '</div>';
+  h += '<div class="ard-cartes">' + G.map((g, gi) => { const s = dr_ardEtatCarte(a, g); return '<div class="ard-carte ard-' + s.c + (gi === ch ? ' ard-choisie' : '') + '" data-ard-g="' + dr_esc(g.id) + '"' + (a.etat === 'ouvert' && dr_ardIdDe(a, g) ? ' title="Libère la tablette de ce groupe : elle revient à « Choisissez votre groupe », le groupe redevient libre"' : '') + ' style="border-color:' + C[gi % C.length] + '"><div class="ard-num" style="background:' + C[gi % C.length] + '">Groupe ' + (gi + 1) + '</div><div class="ard-el">' + dr_ardListe(g.eleves).map(dr_esc).join(' · ') + '</div><div class="ard-etat">' + dr_esc(s.m) + '</div></div>'; }).join('') + '</div>';
   return h + dr_ardCadre(et) + '</div>'; }
 
 /* le tableau (§ 6.2) : ardoise.html?voir annonce « ardoise-prete » ; MJPC lui répond « ardoise-montrer », et le renvoie à chaque nouvelle version. Même origine, des deux côtés. */
@@ -28117,7 +28160,7 @@ window.addEventListener('message', ev => { const m = ev.data; if (!m || typeof m
 document.addEventListener('click', ev => { const t = ev.target; if (!t || !t.closest) return; const z = t.closest('.ard-zone[data-ard-pilote]'); if (!z) return;
   const bt = t.closest('[data-ard-act]'), c = t.closest('.ard-carte[data-ard-g]'); if (!bt && !c) return; ev.preventDefault(); ev.stopPropagation();
   if (bt) { if (bt.dataset.ardAct === 'ouvrir') dr_ardOuvrir(z.dataset.ardEid); else dr_ardGeste(z.dataset.ardEid, bt.dataset.ardAct); return; }
-  dr_ardGeste(z.dataset.ardEid, 'choisir', c.dataset.ardG); }, true);
+  dr_ardGeste(z.dataset.ardEid, DR_ARD.appel && DR_ARD.appel.etat === 'ouvert' ? 'liberer' : 'choisir', c.dataset.ardG); }, true);   /* 128 : pendant le travail, le clic libère ; après « ⏸ Temps fini », il choisit */
 /* le décompte du pilote (un affichage : le figé vient du geste de Paul, § 2.2) */
 DR_ARD.tic = setInterval(() => { document.querySelectorAll('#mur .ard-reste[data-fin]').forEach(x => { const t = dr_ardReste({ fin: +x.dataset.fin }); if (x.textContent !== t) x.textContent = t; }); }, 1000);
 
@@ -28135,7 +28178,7 @@ function dr_ardMarque(o, tous){ const q = s => '« ' + dr_esc(String(s)) + ' »'
   if (o.type === 'fleche') return 'flèche' + (o.de ? ' de ' + q(o.de) : '') + (o.vers ? ' vers ' + q(o.vers) : '');
   return ''; }
 function dr_ardRecitMarques(objs){ const T = dr_ardDerniers(objs); return T.filter(o => o.type !== 'texte' && o.type !== 'trait').map(o => dr_ardMarque(o, T)).filter(Boolean); }
-function dr_ardRecit(di){ try { const A = (parDiapo[K(di)] || {}).ardoise; const M = dr_ardListe(A && A.montrees).filter(m => m && m.envoyee); if (!M.length) return '';
+function dr_ardRecit(di){ try { const A = (parDiapo[K(di)] || {}).ardoise; const M = dr_ardListe(A && A.montrees).filter(m => m && (m.envoyee || m.t)); if (!M.length) return '';   /* une ardoise vide montrée : le hub a effacé `envoyee` (123) */
     return M.map(m => { const T = dr_ardDerniers(m.envoyee); const ph = T.filter(o => o.type === 'texte').map(dr_ardPhrase).filter(Boolean);
       let s = 'ardoise montrée : <b>groupe ' + (+m.groupe || '?') + '</b>' + (dr_ardListe(m.eleves).length ? ' (' + dr_ardListe(m.eleves).map(dr_esc).join(', ') + ')' : '') + (ph.length ? ', « ' + ph.map(dr_esc).join(' » ; « ') + ' »' : '');
       const mq = dr_ardRecitMarques(m.envoyee); if (mq.length) s += ' : ' + mq.join(', ');
@@ -30315,12 +30358,12 @@ function dr_sesReprendreTenant(h){ try { if (SES._reprise) sesRepriseRetirer(); 
   if (h.sorte === 'heure' && dr_sesTest()) { try { M8_TEST = false; sessionStorage.removeItem('mjpc_m8_test'); } catch (e) {} try { atInfo('Cet appareil quitte le mode test pour reprendre la vraie heure.'); } catch (e) {} }   /* la vraie heure se reprend hors du mode test (sinon : un essai qui la copie) */
   DR_SES.qPasse = Date.now();   /* cette reprise-là n'est pas refusée (dr_reprendre ci-dessous) */
   if (h.sorte === 'heure') dr_reprendreCours(h.p); else if (h.sorte === 'essai') dr_sesReprendreEssai(h.p); else dr_sesReprendreRepetition(h.p); }
-function dr_sesArreterTenant(h, lancer){
+function dr_sesArreterTenant(h, lancer, garderArdoise){   /* garderArdoise : l'arrêt d'une répétition quittée par un rechargement (Paul, 08/12 08:1x : « je recharge mais les tablettes gardent leur ardoise ») */
   const p = h.p, sig = h.sorte + '|' + p.ts + '|' + p.seance; DR_SES.closVu[sig] = true;
   dr_sesLireHub(h.base + '/pointeur', c => {   /* seulement si c'est encore elle qui tient le tableau */
     const fini = () => { try { if (SES._reprise) sesRepriseRetirer(); } catch (e) {} lancer(); };
     if (!(c && c.ts === p.ts && String(c.seance) === String(p.seance))) { fini(); return; }
-    Promise.all([dr_sesPoserHub(h.base + '/vif', { close: true, par: DR_SES.id, ts: Date.now() + 1, sig, sorte: h.sorte }), dr_sesPoserHub(h.base + '/pointeur', null), dr_sesPoserHub(h.base + '/scene', null)]).then(fini, fini); });   /* l'appareil qui la jouait, s'il est là, s'arrête (dr_sesClosAilleurs) */
+    Promise.all([dr_sesPoserHub(h.base + '/vif', { close: true, par: DR_SES.id, ts: Date.now() + 1, sig, sorte: h.sorte }), dr_sesPoserHub(h.base + '/pointeur', null), dr_sesPoserHub(h.base + '/scene', null)].concat(garderArdoise ? [] : [dr_sesPoserHub(h.base + '/ardoise/appel', null)])).then(fini, fini);   /* C21 ARDOISE-SUITE (dette 125) : l'appel des ardoises de la session arrêtée (répétition ou essai : jamais une vraie heure) */ });   /* l'appareil qui la jouait, s'il est là, s'arrête (dr_sesClosAilleurs) */
 }
 /* MANDAT AK (dette 16 ; C16, 08/11) : SUR UN RÉSEAU LENT, LE LANCEMENT ATTEND LA RÉPONSE DU HUB, ET LE DIT. Avant (Q) : le hub ne répondait pas en
    2,5 s, le lancement partait sans vérifier — deux sessions pouvaient tenir le tableau. Ici : rien ne part avant la réponse. Au bout de 1,5 s (comme
@@ -30817,7 +30860,7 @@ function dr_sesRepQuitteeRetirer(essai){
   dr_sesLireHub(r.base + '/pointeur', c => {   /* le hub d'abord : sans réponse (réseau coupé), la note reste, et on réessaie (20 s, cinq fois, puis à la prochaine ouverture) */
     if (c === undefined) { const n = (+essai || 0) + 1; console.warn('[DG] répétition quittée : le hub ne répond pas, nouvel essai dans 20 s (' + n + '/5)'); if (n < 5) setTimeout(() => dr_sesRepQuitteeRetirer(n), 20000); return; }
     oublier(); if (!(c && c.ts === ts && String(c.seance) === seance)) return;   /* plus la sienne : rien à retirer */
-    dr_sesArreterTenant({ sorte: 'repetition', test: !!r.test, base: r.base, p: { ts, seance } }, () => { try { console.info('[DG] répétition quittée : son pointeur est retiré (' + r.base + ')'); } catch (e) {} }); });
+    dr_sesArreterTenant({ sorte: 'repetition', test: !!r.test, base: r.base, p: { ts, seance } }, () => { try { console.info('[DG] répétition quittée : son pointeur est retiré (' + r.base + ')'); } catch (e) {} }, true); });   /* C21 ARDOISE-SUITE : un rechargement n'efface jamais l'appel des ardoises (Paul, 08/12 08:1x) */
 }
 if (document.readyState === 'complete') setTimeout(dr_sesRepQuitteeRetirer, 0); else window.addEventListener('load', () => setTimeout(dr_sesRepQuitteeRetirer, 0));
 
