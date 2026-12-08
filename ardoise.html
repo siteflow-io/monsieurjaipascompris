@@ -13,7 +13,7 @@
 html,body{height:100%;overflow:hidden;overscroll-behavior:none;touch-action:manipulation;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent}
 body{position:fixed;inset:0;display:flex;flex-direction:column;font-family:system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif;background:#fff;color:#222}
 /* le coin en haut à droite reste libre : la croix de l'app des tablettes s'y pose */
-#barre{display:flex;flex-wrap:wrap;align-items:center;gap:3px;padding:5px 72px 5px 8px;background:#f3f4f6;border-bottom:1px solid #c9ccd3}
+#barre{display:flex;flex-wrap:wrap;align-items:center;gap:3px;padding:5px 72px 5px 8px;background:#f3f4f6;border-bottom:0}
 .groupe{display:flex;gap:3px;align-items:center;flex-wrap:wrap}
 .sep{width:1px;height:46px;background:#c9ccd3;margin:0 4px}
 .espace{flex:1}
@@ -29,8 +29,22 @@ button.inactif{opacity:.32}
 #miroir{position:absolute;left:-10000px;top:0;visibility:hidden;white-space:pre-wrap;overflow-wrap:break-word;word-break:normal;padding:0;border:0;margin:0}
 #saisie{position:absolute;display:none;margin:0;resize:none;overflow:hidden;white-space:pre-wrap;overflow-wrap:break-word;word-break:normal;background:transparent;border:0;border-radius:0;outline:2px dashed #3b6fd6;outline-offset:5px;z-index:5;touch-action:auto;-webkit-user-select:text;user-select:text}
 #saisie.etiquette{background:#fff;border:2px solid;border-radius:8px}
-#toast{position:fixed;left:50%;bottom:26px;transform:translateX(-50%);background:#222;color:#fff;padding:12px 20px;border-radius:12px;font-size:19px;opacity:0;transition:opacity .2s;pointer-events:none;max-width:92vw;text-align:center;z-index:20}
-#toast.vu{opacity:.93}
+/* la bande des consignes (2.0) : une deuxième ligne de la barre grise, toujours là ; on ne peut jamais y écrire */
+#bande{flex:none;display:flex;align-items:center;gap:16px;min-height:48px;padding:4px 84px 4px 14px;background:#f3f4f6;border-bottom:2px solid #9ca3af;font-size:20px;line-height:1.25;color:#1f2937}
+#bandeMsg{flex:1}#bandeMsg.ok{color:#0B8A2E;font-weight:700}#bandeMsg.ko{color:#E01B1B;font-weight:700}#bandeMsg.modif{color:#9a6700;font-weight:700}
+#toast{flex:1;display:none;font-weight:600}#toast.vu{display:block}#bande.toast #bandeMsg{display:none}
+#chrono{font-weight:700;font-size:28px;font-variant-numeric:tabular-nums;background:#1E4FD8;color:#fff;padding:1px 16px;border-radius:12px}#chrono.fini{background:#6b7280}
+body.fige #outils,body.fige #couleurs,body.fige #bAnnuler,body.fige #bEffacer{opacity:.3;pointer-events:none}
+#envoi{position:absolute;left:50%;bottom:22px;transform:translate(-50%,0);display:none;flex-direction:column;align-items:center;gap:10px;z-index:6}#envoi.vu{display:flex}
+#envoiTxt{font-size:24px;font-weight:700;color:#1E4FD8;background:#fff;padding:6px 16px;border-radius:12px;box-shadow:0 2px 10px #0002}
+#envoiPiste{width:10px;height:140px;border-radius:5px;background:repeating-linear-gradient(#93c5fd 0 12px,transparent 12px 22px)}
+#envoiRond{width:108px;height:108px;border-radius:54px;background:#1E4FD8;box-shadow:0 6px 18px #1e4fd855;display:flex;align-items:center;justify-content:center;touch-action:none;cursor:grab}
+#vGroupes{background:#fff}#vGroupes .boite{max-width:none;width:calc(100% - 80px);box-shadow:none;text-align:center}#vGroupes h2{font-size:34px;margin:0}
+#gListe{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:18px;margin-top:18px}
+#gListe button{display:block;height:auto;min-height:130px;font-size:24px;padding:16px 20px;border:3px solid #1E4FD8;background:#eef2ff;border-radius:18px;text-align:left;line-height:1.4}
+#gListe button b{display:block;font-size:27px;color:#1E4FD8}#gListe button.pris{opacity:.45;border-color:#9ca3af;background:#f3f4f6}#gListe button i{display:block;font-style:normal;font-size:19px;color:#6b7280}
+#gMsg{color:#E01B1B;font-weight:700;font-size:20px;min-height:1px}
+body.voir #barre,body.voir #bande{display:none}
 .voile{position:fixed;inset:0;background:rgba(0,0,0,.38);display:none;align-items:center;justify-content:center;z-index:30}
 .voile.vu{display:flex}
 .boite{touch-action:pan-y;background:#fff;border-radius:16px;padding:22px 26px;max-width:min(620px,94vw);max-height:92vh;overflow:auto;font-size:18px;line-height:1.5}
@@ -73,9 +87,11 @@ button.inactif{opacity:.32}
     <button id="bEffacer" title="Tout effacer (demande confirmation ; « Annuler » le rattrape)."><svg viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 8h22M12 8V5h8v3M8 8l1.5 19h13L24 8M13 13v10M19 13v10"/></svg>Tout effacer</button>
   </div>
 </div>
+<div id="bande"><span id="bandeMsg"></span><span id="toast"></span><span id="chrono" style="display:none"></span></div>
 <div id="ardoise"><canvas id="base"></canvas><canvas id="surcouche"></canvas><textarea id="saisie" wrap="soft" rows="1" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false"></textarea></div>
-<div id="toast"></div>
+<div class="voile" id="vGroupes"><div class="boite"><h2>Choisissez votre groupe</h2><p id="gMsg"></p><div id="gListe"></div></div></div>
 <div id="miroir" aria-hidden="true"></div>
+<div id="envoi"><div id="envoiTxt"></div><div id="envoiPiste"></div><div id="envoiRond" title="Tirer vers le haut : l'ardoise part au tableau (écrite au hub, que le tableau montre)."><svg width="62" height="62" viewBox="0 0 32 32" fill="none" stroke="#fff" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round"><path d="M16 26V6"/><path d="M7 14l9-9 9 9"/></svg></div></div>
 <div class="voile" id="vAide"><div class="boite">
   <h2>Comment utiliser l'ardoise</h2>
   <p><b>Couleur</b> : clique sur une couleur avant de taper ou de tracer. Tout ce que tu fais ensuite prend cette couleur. Ce qui est déjà sur l'ardoise garde sa couleur. Pendant que tu tapes un texte, clique sur une couleur pour changer la couleur de ce texte. Les crochets se font en rouge, en vert ou en noir, et le cadre est toujours vert : une couleur pâle ne marche pas avec l'outil choisi.</p>
@@ -98,7 +114,9 @@ button.inactif{opacity:.32}
 </div></div>
 <script>
 'use strict';
-const VERSION = 'ardoise 1.9 — 06/12/2026';
+const VERSION = 'ardoise 2.0 — 07/12/2026';
+const PARAMS = new URLSearchParams(location.search), VOIR = PARAMS.has('voir');   // ?voir : l'ardoise montrée au tableau (lecture seule)
+let vue = null;   // au tableau : la taille de la zone blanche de la tablette ({l, h}), à l'échelle de laquelle on dessine
 const CLE = 'ardoise-v1';
 const COULEURS = {noir:'#000000', bleu:'#1E4FD8', vert:'#0B8A2E', rouge:'#E01B1B'};
 const TOUTES = ['noir','bleu','vert','rouge'];
@@ -116,6 +134,20 @@ const AIDES = {
   deplacer:'Déplacer : clique sur un trait, puis fais-le glisser.',
   gomme:'Gomme : passe ton doigt sur un trait pour l\'effacer.'
 };
+const AIDES_VOUS = {   // pendant un appel, pour un groupe : « vous » (un élève seul : « tu », comme hors appel)
+  taper:'Taper : cliquez là où vous voulez écrire, puis tapez votre texte.',
+  etiquette:'Étiquette : cliquez sous les mots à nommer, puis tapez leur nom.',
+  souligner:'Souligner : faites glisser votre doigt sous le ou les mots. Cliquez sur un mot souligné pour mettre sa part en pointillés.',
+  entourer:'Entourer : faites glisser votre doigt en diagonale sur le ou les mots.',
+  crochets:'Crochets : faites glisser votre doigt en diagonale sur les mots.',
+  ouvrant:'Crochet ouvrant : faites glisser votre doigt de haut en bas, devant le premier mot.',
+  fermant:'Crochet fermant : faites glisser votre doigt de haut en bas, après le dernier mot.',
+  encadrer:'Encadrer : faites glisser votre doigt en diagonale sur les mots.',
+  fleche:'Flèche : faites glisser votre doigt d\'un mot jusqu\'à un autre.',
+  deplacer:'Déplacer : cliquez sur un trait, puis faites-le glisser.',
+  gomme:'Gomme : passez votre doigt sur un trait pour l\'effacer.'
+};
+const aide = o => (typeof appelValide === 'function' && appelValide() && monGroupe(appelValide()) && !seul(monGroupe(appelValide())) ? AIDES_VOUS : AIDES)[o] || '';
 const FORMES = ['souligner','entourer','crochets','encadrer','ouvrant','fermant','fleche'];
 const SEULS = ['ouvrant','fermant'], DENT = 10;   // crochet seul : largeur de ses dents
 const TEXTES = ['texte','etiquette'];
@@ -166,10 +198,11 @@ function distSeg(px, py, ax, ay, bx, by) {
   return Math.hypot(ax + t * dx - px, ay + t * dy - py);
 }
 let minuteToast = 0;
-function toast(txt, ms) {
-  const el = document.getElementById('toast'); el.textContent = txt; el.classList.add('vu');
-  clearTimeout(minuteToast); minuteToast = setTimeout(() => el.classList.remove('vu'), ms || 2600);
+function toast(txt, ms) {   // un message passager : il prend la place de la consigne dans la bande, puis elle revient
+  const el = document.getElementById('toast'), b = document.getElementById('bande'); el.textContent = txt; el.classList.add('vu'); b.classList.add('toast');
+  clearTimeout(minuteToast); minuteToast = setTimeout(cacherToast, ms || 2600);
 }
+function cacherToast() { clearTimeout(minuteToast); document.getElementById('toast').classList.remove('vu'); document.getElementById('bande').classList.remove('toast'); }
 
 /* ---------- géométrie des objets ---------- */
 const taille = o => o.type === 'etiquette' ? T_ETIQ : T_TEXTE;
@@ -478,9 +511,9 @@ const memeListe = (a, b) => a.length === b.length && a.every((o, i) => o === b[i
 // Enregistrer : chaque geste est gardé un quart de seconde après, jamais pendant un tracé (l'écriture dans la tablette
 // prenait du temps au moment où le doigt se lève, juste avant le trait suivant). Page cachée ou fermée : gardé aussitôt.
 let minuteSauve = 0, sauveEnAttente = false;
-function enregistrer() { sauveEnAttente = true; clearTimeout(minuteSauve); minuteSauve = setTimeout(sauverMaintenant, 250); }
+function enregistrer() { sauveEnAttente = true; clearTimeout(minuteSauve); minuteSauve = setTimeout(sauverMaintenant, 250); if (enModif()) envoiDiffere(); }
 function sauverMaintenant(force) {
-  if (!sauveEnAttente) return;
+  if (!sauveEnAttente || VOIR) return;
   if (geste && force !== true) { minuteSauve = setTimeout(sauverMaintenant, 250); return; }
   sauveEnAttente = false; clearTimeout(minuteSauve);
   try { localStorage.setItem(CLE, JSON.stringify({v:1, maj:Date.now(), objs:objs.filter(o => !TEXTES.includes(o.type) || o.txt.trim() !== '')})); }
@@ -513,7 +546,7 @@ function appliquerSync() {
   if (sel && !parId(sel)) sel = null;
   redessinerBase(); redessinerSurcouche(); majBoutons();
 }
-window.addEventListener('storage', e => { if (e.key !== CLE && e.key !== null) return; if (geste || edition) { attenteSync = true; return; } appliquerSync(); });
+window.addEventListener('storage', e => { if (VOIR || (e.key !== CLE && e.key !== null)) return; if (geste || edition) { attenteSync = true; return; } appliquerSync(); });
 
 /* ---------- gestes ---------- */
 function dessus(x, y) { for (let i = objs.length - 1; i >= 0; i--) if (touche(objs[i], x, y, TOL + 2)) return objs[i]; return null; }
@@ -603,6 +636,8 @@ saisie.addEventListener('keydown', e => {
 
 surc.addEventListener('pointerdown', e => {
   if (geste) return;                                   // un seul doigt à la fois (la paume ou un 2e doigt sont ignorés)
+  if (VOIR) return;                                    // au tableau : rien ne se touche
+  if (estFige()) { e.preventDefault(); return; }        // le temps est fini : on ne travaille plus (sauf si M. Meney rouvre)
   if (e.pointerType === 'mouse' && e.button !== 0) return;
   e.preventDefault();
   try { surc.setPointerCapture(e.pointerId); } catch (err) { console.warn('Ardoise : capture du doigt refusée', err); }
@@ -702,9 +737,10 @@ function majBoutons() {
   });
   document.getElementById('bAnnuler').classList.toggle('inactif', !historique.length);
   document.getElementById('bEffacer').classList.toggle('inactif', !objs.length);
+  if (typeof majEtat === 'function' && !VOIR) majEtat();
 }
 document.querySelectorAll('[data-outil]').forEach(b => appui(b, () => {
-  terminerEdition(); outil = b.dataset.outil; sel = null; majBoutons(); redessinerSurcouche(); toast(AIDES[outil]);
+  terminerEdition(); outil = b.dataset.outil; sel = null; majBoutons(); redessinerSurcouche(); toast(aide(outil));
 }));
 document.querySelectorAll('[data-couleur]').forEach(b => appui(b, () => {
   const c = b.dataset.couleur, p = PERMISES[outil];
@@ -735,10 +771,11 @@ document.getElementById('version').textContent = VERSION;
 /* ---------- taille de l'écran ---------- */
 function dimensionner() {
   const r = ardoise.getBoundingClientRect(), dpr = window.devicePixelRatio || 1;
-  W = r.width; H = r.height; rect = surc.getBoundingClientRect();
+  let k = 1, ox = 0, oy = 0; W = r.width; H = r.height; rect = surc.getBoundingClientRect();
+  if (VOIR && vue) { k = Math.min(r.width / vue.l, r.height / vue.h); ox = (r.width - vue.l * k) / 2; oy = (r.height - vue.h * k) / 2; W = vue.l; H = vue.h; }   // au tableau : la zone de la tablette, agrandie
   cacheBoite = new WeakMap(); cacheLignes = new WeakMap();   // la largeur a pu changer (tablette tournée) : les textes se recoupent
-  for (const c of [base, surc]) { c.width = Math.round(W * dpr); c.height = Math.round(H * dpr); }
-  cb.setTransform(dpr, 0, 0, dpr, 0, 0); cs.setTransform(dpr, 0, 0, dpr, 0, 0);
+  for (const c of [base, surc]) { c.width = Math.round(r.width * dpr); c.height = Math.round(r.height * dpr); }
+  cb.setTransform(dpr * k, 0, 0, dpr * k, dpr * ox, dpr * oy); cs.setTransform(dpr * k, 0, 0, dpr * k, dpr * ox, dpr * oy);
   redessinerBase(); redessinerSurcouche();
 }
 if (window.ResizeObserver) new ResizeObserver(dimensionner).observe(ardoise);
@@ -746,7 +783,199 @@ if (window.ResizeObserver) new ResizeObserver(dimensionner).observe(ardoise);
 if (document.fonts && document.fonts.load) document.fonts.load('28px "ArdoiseRoboto"').then(() => { dimensionner(); if (edition) { const o = objs.find(q => q.id === edition.id); if (o) placerSaisie(o); } }).catch(() => {});
 else window.addEventListener('resize', dimensionner);
 
-charger(); dimensionner(); majBoutons();
+
+/* ---------- l'envoi au tableau (2.0, 07/12/2026) ----------
+   Contrat : MANDATS/POUR-C21/CONTRAT-ARDOISE-FINAL.md au sas (accepté par C21 le 06/12). La tablette écoute UN appel,
+   écrit par le pilotage seul (`<racine>/appel`) ; elle n'écrit que son propre nœud (`<racine>/<cle>/<n>/ardoises/<id>`),
+   en entier à chaque fois. Le figé vient de `etat`, jamais de la montre de la tablette ; le décompte suit l'heure du hub,
+   mesurée sur le propre nœud de la tablette. Sans appel, ou sans hub (wifi coupé), c'est l'ardoise de tous les jours. */
+const HUB_DEFAUT = 'https://mjpc-hub-default-rtdb.europe-west1.firebasedatabase.app';   // le hub de MJPC (FIREBASE_BASE d'index.html) : C21, 07/12, l'ancien hub dictee-5e-ch4 n'entendait jamais l'appel
+// un faux hub sur l'ordi même, pour le banc seulement : jamais une autre adresse
+const HUB = (h => h && /^http:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/.test(h) ? h : HUB_DEFAUT)(PARAMS.get('hub'));
+const RACINE = PARAMS.has('test') ? '/site/tableau_test/ardoise' : PARAMS.has('repetition') ? '/site/repetition/ardoise' : '/site/ardoise';
+const CLE_ENVOI = 'ardoise-envoi', CLE_ARCHIVES = 'ardoise-archives';
+const ID_ARDOISE = (() => {
+  try { let i = localStorage.getItem('ardoise-id'); if (!i) { i = 'a' + Date.now().toString(36) + Math.random().toString(36).slice(2, 8); localStorage.setItem('ardoise-id', i); } return i; }
+  catch (err) { return 'a' + Date.now().toString(36) + Math.random().toString(36).slice(2, 8); }
+})();
+let appel = null, envoi = {vu:'', cle:'', groupe:'', envoye:false}, signale = '', ecartHub = 0, meilleurTrajet = Infinity, mesureT = 0;
+let minuteEnvoi = 0, minuteChrono = 0, minuteSignal = 0, etatVu = '';
+try { Object.assign(envoi, JSON.parse(localStorage.getItem(CLE_ENVOI) || '{}')); } catch (err) { console.warn('Ardoise : état de l\'envoi illisible', err); }
+const garderEnvoi = () => { try { localStorage.setItem(CLE_ENVOI, JSON.stringify(envoi)); } catch (err) { console.warn('Ardoise : état de l\'envoi non gardé', err); } };
+const seg = s => encodeURIComponent(String(s));
+// un appel d'une autre heure (son temps fini depuis plus d'une heure, à l'heure du hub) ne compte pas : les tablettes
+// passent d'une classe à l'autre, et un appel resté au hub ne doit jamais bloquer l'ardoise de la classe suivante
+const PERIME = 60 * 60 * 1000;
+const appelValide = () => appel && typeof appel === 'object' && typeof appel.cle === 'string' && appel.cle && appel.n && ['ouvert', 'fige', 'modif'].includes(appel.etat)
+  && !(typeof appel.fin === 'number' && Date.now() + ecartHub > appel.fin + PERIME) ? appel : null;
+const groupes = a => Array.isArray(a.groupes) ? a.groupes.filter(g => g && g.id) : (a.groupes && typeof a.groupes === 'object' ? Object.values(a.groupes).filter(g => g && g.id) : []);
+const prisPar = (a, g) => a.pris && typeof a.pris === 'object' ? a.pris[g] : undefined;
+function monGroupe(a) {   // le groupe de la tablette pour cette heure, s'il tient toujours
+  if (envoi.cle !== a.cle) return null;
+  const gs = groupes(a);
+  if (!gs.length) return {id:'', eleves:[]};
+  const g = gs.find(x => x.id === envoi.groupe); if (!g) return null;
+  const p = prisPar(a, g.id); return p && p !== ID_ARDOISE ? null : g;
+}
+const seul = g => g && Array.isArray(g.eleves) && g.eleves.length === 1;   // un élève seul : « tu » ; un groupe : « vous »
+const T = (vous, tu) => seul(monGroupe(appelValide() || {}) ) ? tu : vous;
+const estFige = () => { const a = appelValide(); if (!a || !monGroupe(a)) return !!a; if (a.etat === 'ouvert') return false; return !(a.etat === 'modif' && a.choisi === ID_ARDOISE); };
+const enModif = () => { const a = appelValide(); return !!(a && a.etat === 'modif' && a.choisi === ID_ARDOISE && monGroupe(a)); };
+
+function ecouterAppel() {
+  if (VOIR || !window.EventSource) return;
+  const es = new EventSource(HUB + RACINE + '/appel.json');
+  const poser = (path, data, fusion) => {
+    const ch = path.split('/').filter(Boolean);
+    if (!ch.length) appel = fusion && appel && typeof appel === 'object' ? Object.assign({}, appel, data) : data;
+    else {
+      appel = appel && typeof appel === 'object' ? JSON.parse(JSON.stringify(appel)) : {};
+      let n = appel; for (const p of ch.slice(0, -1)) { if (!n[p] || typeof n[p] !== 'object') n[p] = {}; n = n[p]; }
+      const k = ch[ch.length - 1];
+      if (fusion && data && typeof data === 'object') n[k] = Object.assign({}, n[k] || {}, data); else if (data === null) delete n[k]; else n[k] = data;
+    }
+    suivreAppel();
+  };
+  es.addEventListener('put', e => { try { const d = JSON.parse(e.data); poser(d.path, d.data, false); } catch (err) { console.warn('Ardoise : appel illisible', err); } });
+  es.addEventListener('patch', e => { try { const d = JSON.parse(e.data); poser(d.path, d.data, true); } catch (err) { console.warn('Ardoise : appel illisible', err); } });
+  es.addEventListener('cancel', () => console.warn('Ardoise : le hub refuse l\'écoute de l\'appel'));
+  // wifi coupé : le navigateur réessaie seul ; un refus du hub ferme l'écoute : on la rouvre 10 s plus tard
+  es.onerror = () => { if (es.readyState === 2) setTimeout(ecouterAppel, 10000); };
+}
+function mesurerHeure(ts, t0, t1) {   // règle de dr_hhEssai (MJPC) : le trajet le plus court, remesuré après 5 minutes
+  const trajet = t1 - t0, ecart = ts - (t0 + t1) / 2;
+  if (trajet <= meilleurTrajet + 1000 || Date.now() - mesureT > 5 * 60 * 1000) { ecartHub = ecart; meilleurTrajet = Math.min(meilleurTrajet, trajet); mesureT = Date.now(); }
+}
+async function ecrireNoeud(avecObjs) {
+  const a = appelValide(); if (!a) return false;
+  const corps = {v:'ardoise-2', groupe:envoi.groupe || '', ts:{'.sv':'timestamp'}, l:Math.round(W), h:Math.round(H)};
+  if (avecObjs) corps.objs = lecture();
+  const t0 = Date.now();
+  try {
+    const r = await fetch(HUB + RACINE + '/' + seg(a.cle) + '/' + seg(a.n) + '/ardoises/' + seg(ID_ARDOISE) + '.json',
+                          {method:'PUT', headers:{'Content-Type':'application/json'}, body:JSON.stringify(corps)});
+    if (!r.ok) throw new Error('le hub répond ' + r.status);
+    const rep = await r.json();
+    if (rep && typeof rep.ts === 'number') mesurerHeure(rep.ts, t0, Date.now());
+    return true;
+  } catch (err) { console.warn('Ardoise : écriture au hub impossible', err); return false; }
+}
+async function signaler() {   // la tablette se signale (sans ses éléments), trois fois pour mesurer l'heure du hub
+  const a = appelValide(); if (!a) return; const id = a.cle + '/' + a.n; signale = id;
+  for (let i = 0; i < 3 && signale === id; i++) { if (!(await ecrireNoeud(envoi.envoye || enModif()))) break; await new Promise(r => setTimeout(r, 300)); }
+  clearTimeout(minuteSignal); minuteSignal = setTimeout(() => { if (signale === id && appelValide()) signaler(); }, 5 * 60 * 1000);
+}
+function nouvelAppel(id) {   // un nouvel appel : l'ardoise repart vide, la précédente est gardée dans la tablette (Paul, 06/12)
+  terminerEdition();
+  if (objs.length) {
+    try {
+      const arch = JSON.parse(localStorage.getItem(CLE_ARCHIVES) || '[]');
+      arch.push({quand:Date.now(), avant:envoi.vu || 'ardoise libre', objs:objs.filter(o => !TEXTES.includes(o.type) || o.txt.trim() !== '')});
+      while (arch.length > 12) arch.shift();
+      localStorage.setItem(CLE_ARCHIVES, JSON.stringify(arch));
+    } catch (err) { console.error('Ardoise : ardoise précédente non gardée', err); toast('Attention : cette tablette n\'a pas pu garder l\'ardoise précédente.', 6000); return false; }
+    objs = []; historique = []; sel = null; redessinerBase(); redessinerSurcouche(); enregistrer();
+  }
+  envoi.vu = id; envoi.envoye = false; garderEnvoi(); return true;
+}
+function suivreAppel() {
+  const a = appelValide();
+  if (!a) { cacherGroupes(); majEtat(); return; }
+  const id = a.cle + '/' + a.n;
+  if (envoi.vu !== id && !nouvelAppel(id)) return;
+  const g = monGroupe(a);
+  if (!g) { montrerGroupes(a); majEtat(); return; }
+  cacherGroupes();
+  if (signale !== id) signaler();
+  const etat = a.etat + '|' + (a.choisi || '');
+  if (etat !== etatVu) {
+    etatVu = etat; cacherToast();   // ce que dit M. Meney passe avant la consigne d'un outil
+    if (estFige()) { terminerEdition(); }
+    if (enModif()) ecrireNoeud(true);
+  }
+  majEtat();
+}
+function montrerGroupes(a) {
+  const v = document.getElementById('vGroupes'), liste = document.getElementById('gListe'), msg = document.getElementById('gMsg');
+  terminerEdition();
+  const ancien = envoi.cle === a.cle && envoi.groupe && prisPar(a, envoi.groupe) && prisPar(a, envoi.groupe) !== ID_ARDOISE;
+  msg.textContent = ancien ? 'Ce groupe est déjà pris sur une autre tablette : choisissez le vôtre.' : '';
+  liste.textContent = '';
+  groupes(a).forEach((g, i) => {
+    const b = document.createElement('button'), p = prisPar(a, g.id), pris = p && p !== ID_ARDOISE;
+    b.className = 'groupeBtn' + (pris ? ' pris' : ''); b.dataset.groupe = g.id;
+    b.innerHTML = '<b></b><span></span>' + (pris ? '<i>déjà choisi sur une autre tablette</i>' : '');
+    b.querySelector('b').textContent = g.nom || ('Groupe ' + (i + 1));
+    b.querySelector('span').textContent = (Array.isArray(g.eleves) ? g.eleves : []).join(' · ');
+    if (!pris) appui(b, () => { envoi.cle = a.cle; envoi.groupe = g.id; garderEnvoi(); suivreAppel(); });
+    liste.appendChild(b);
+  });
+  v.classList.add('vu');
+}
+function cacherGroupes() { document.getElementById('vGroupes').classList.remove('vu'); }
+function majEtat() {   // la bande, le décompte, les outils grisés, la flèche
+  const a = appelValide(), g = a && monGroupe(a), bande = document.getElementById('bandeMsg'), chrono = document.getElementById('chrono');
+  let txt = aide(outil), cls = '', fleche = false;
+  if (a && g) {
+    if (a.etat === 'ouvert') txt = typeof a.consigne === 'string' ? a.consigne : '';
+    else if (a.choisi === ID_ARDOISE && a.etat === 'modif') { txt = T('Je vous laisse corriger : ce que vous faites apparaît aussitôt au tableau.', 'Je te laisse corriger : ce que tu fais apparaît aussitôt au tableau.'); cls = 'modif'; }
+    else if (a.choisi === ID_ARDOISE && envoi.envoye) { txt = T('Votre ardoise est au tableau.', 'Ton ardoise est au tableau.'); cls = 'ok'; }
+    else if (a.choisi === ID_ARDOISE) { txt = T('Je choisis votre ardoise !', 'Je choisis ton ardoise !'); cls = 'ok'; fleche = true; }
+    else txt = 'Le temps est fini : je choisis une ardoise à montrer au tableau.';
+  } else if (a) txt = '';
+  if (bande.dataset.ko && fleche) { txt = bande.dataset.ko; cls = 'ko'; }
+  bande.textContent = txt; bande.className = cls;
+  document.body.classList.toggle('fige', estFige());
+  const f = document.getElementById('envoi'); f.classList.toggle('vu', fleche);
+  document.getElementById('envoiTxt').textContent = T('Tirez vers le haut pour envoyer au tableau', 'Tire vers le haut pour envoyer au tableau');
+  const montrer = !!(a && g && a.etat === 'ouvert' && typeof a.fin === 'number');   // figé ou correction : le décompte n'a plus de sens
+  chrono.style.display = montrer ? '' : 'none';
+  clearTimeout(minuteChrono);
+  if (montrer) {
+    const s = Math.max(0, Math.ceil((a.fin - (Date.now() + ecartHub)) / 1000));
+    chrono.textContent = Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0');
+    chrono.classList.toggle('fini', s === 0 || a.etat !== 'ouvert');
+    if (a.etat === 'ouvert' && s > 0) minuteChrono = setTimeout(majEtat, 250);
+  }
+}
+async function envoyerAuTableau() {
+  const bande = document.getElementById('bandeMsg'); delete bande.dataset.ko;
+  const ok = await ecrireNoeud(true);
+  if (ok) { envoi.envoye = true; garderEnvoi(); }
+  else bande.dataset.ko = T('Pas envoyée : réessayez.', 'Pas envoyée : réessaie.');
+  majEtat();
+}
+function envoiDiffere() {   // correction en direct : réécrite au plus toutes les 300 ms, jamais pendant un geste
+  clearTimeout(minuteEnvoi);
+  minuteEnvoi = setTimeout(function go() { if (geste || edition) { minuteEnvoi = setTimeout(go, 300); return; } if (enModif()) ecrireNoeud(true); }, 300);
+}
+(function flecheATirer() {   // la flèche à tirer vers le haut
+  const f = document.getElementById('envoi'), rond = document.getElementById('envoiRond'); let pid = null, y0 = 0, dy = 0;
+  const placer = () => { f.style.transform = 'translate(-50%,' + dy + 'px)'; };
+  rond.addEventListener('pointerdown', e => { e.preventDefault(); pid = e.pointerId; y0 = e.clientY; dy = 0; try { rond.setPointerCapture(pid); } catch (err) { console.warn('Ardoise : capture du doigt refusée', err); } });
+  rond.addEventListener('pointermove', e => { if (e.pointerId !== pid) return; dy = Math.min(0, e.clientY - y0); placer(); });
+  const fin = e => {
+    if (e.pointerId !== pid) return; pid = null;
+    const tire = -dy >= Math.min(140, H * 0.25); dy = 0; placer();
+    if (tire) envoyerAuTableau();
+  };
+  rond.addEventListener('pointerup', fin); rond.addEventListener('pointercancel', e => { if (e.pointerId === pid) { pid = null; dy = 0; placer(); } });
+})();
+// au tableau : `ardoise.html?voir`, sans hub, dans le bloc « page » de MJPC ; les éléments arrivent par postMessage
+window.addEventListener('message', e => {
+  if (!VOIR || e.origin !== location.origin || !e.data || e.data.type !== 'ardoise-montrer') return;
+  const d = e.data;
+  if (!(d.l > 0 && d.h > 0)) return;
+  vue = {l:d.l, h:d.h}; objs = (Array.isArray(d.objs) ? d.objs : []).filter(valide); dimensionner();
+});
+function demarrerEnvoi() {
+  if (VOIR) { if (window.parent !== window) window.parent.postMessage({type:'ardoise-prete', v:'ardoise-2'}, location.origin); return; }
+  majEtat(); ecouterAppel();
+  setInterval(() => { if (appel) suivreAppel(); }, 60 * 1000);   // un appel qui vieillit pendant que la tablette est ouverte
+}
+
+if (VOIR) document.body.classList.add('voir'); else charger();
+dimensionner(); majBoutons(); demarrerEnvoi();
 /* ---------- lecture des mots, pour le récit de MJPC (05-06/12/2026) ----------
    L'élève pose ses traits où il veut : rien ne s'aimante aux mots, et le geste ne change pas. Au moment de l'envoi
    seulement, l'ardoise lit sur quels mots TAPÉS tombe chaque geste, à la place qu'ils ont à ce moment-là
