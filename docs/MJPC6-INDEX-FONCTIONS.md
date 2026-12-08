@@ -3083,3 +3083,109 @@
 ## Ajout du 02/12/2026 — les mots du cours (MJPC 9.14.0-72, C17-QCM, section Taxonomie)
 Famille `_taxoMots*` (index.html, section Taxonomie du Panneau prof) : lecture sûre de `/taxonomie/termes/<domaine>`, bloc « 📖 Les mots du cours », brouillon gardé sur l'appareil (`mjpc_taxo_mots`), écriture d'un seul domaine par `_taxoEcrire('/termes/'+id)`, écoute sans rechargement. Fonctions : _taxoMotsALEcran _taxoMotsAppliquer _taxoMotsApresLecture _taxoMotsBrouillon _taxoMotsBrouillonPoser _taxoMotsBrouillons _taxoMotsBrut _taxoMotsCompte _taxoMotsCompteBloc _taxoMotsDe _taxoMotsEcouter _taxoMotsEtat _taxoMotsEtatVue _taxoMotsFoyer _taxoMotsFusion _taxoMotsGarder _taxoMotsHeure _taxoMotsHtml _taxoMotsIdentiques _taxoMotsK _taxoMotsLignes _taxoMotsListe _taxoMotsMemes _taxoMotsNettoyer _taxoMotsPoser _taxoMotsRecu _taxoMotsSure _taxoMotsTexte _taxoMotsTrier 
 QCM 8.2.7 (`evaluation-qcm.html`, sources au sas `code-qcm-827`) : `motsCoursNF` (lecture sûre de `taxonomie/termes`, `c5-format.js`), `longueListeNF` (ajoute les mots du cours), `manquesNF` (« N mots du cours à trancher »), `PHRASES_MANQUE` (`c3-evals.js`, l'infobulle de « ⚠️ À compléter »).
+
+
+## Ajout du 08/12/2026 — `redaction.html` 1.4.33-RU (M1, C20-étude) : les 98 fonctions nouvelles
+
+> Fichier `redaction.html` (pas `index.html`). Ligne = ligne dans `redaction.html` 1.4.33-RU (md5 `a58639bdb819e42f06a38bba9fa5ba59`). Sources au sas, branche `c20-dettes-ru-M1` : `MANDATS/REDACTION-UNIVERSELLE/maquette/` (recopie.js, eleve.js, grille-stickers.js, scan.js…) ; rapports `LIVRAISON-C20-M1-*.md`.
+
+| fonction | arguments | ligne | ce qu'elle fait (commentaire du code) |
+|---|---|---|---|
+| `rcAjoutsVus` | l, t | 9282 | les jetons de t (ta recopie) que l'IA n'a pas vus, ou null |
+| `rcArretDecision` | k, a | 10055 |  |
+| `rcBandeCaseValider` |  | 10135 |  |
+| `rcBandeChampsGarder` | B, a | 10175 |  |
+| `rcBandeChoixClavier` | ev | 10122 |  |
+| `rcBandeChoixRendre` | B, a | 10115 |  |
+| `rcBandeFPerdue` | B, a, ctx, carte, touches | 8911 |  |
+| `rcBandeNoteVoir` |  | 10182 |  |
+| `rcBandeType` | t | 10089 |  |
+| `rcBandeTypesRendre` | B, a, code | 10063 |  |
+| `rcCadres` | k | 9618 |  |
+| `rcCleLire` | c | 9228 |  |
+| `rcCleSuitSesMots` | c | 8774 |  |
+| `rcCompetencesLangue` |  | 8672 |  |
+| `rcConstructionsSur` | k, a | 9971 |  |
+| `rcCouperUnMot` | A, B, g, entiere | 9254 |  |
+| `rcDejaBloc` | T, lettre, mot, fautif, ou, se | 9951 |  |
+| `rcDejaMarque` | B, a, ch | 9943 |  |
+| `rcDejaMarqueB` | B, a | 10001 |  |
+| `rcDejaMarqueF` | B, a | 9965 |  |
+| `rcEcartsAjouts` | a, b, l, AJ | 9293 |  |
+| `rcEntreeChoix` | ch, dm | 10007 |  |
+| `rcEstFaute` | a | 10057 |  |
+| `rcFPerdueDecider` | k, a, v, m | 8896 |  |
+| `rcFPerdueG` | a, m | 8893 |  |
+| `rcFPerdueMot` | B, a | 8892 |  |
+| `rcFPerduesArrets` | k | 8887 |  |
+| `rcFSous` | k, a | 9960 |  |
+| `rcFauteDeLigature` | m | 9185 |  |
+| `rcFauteDuMot` | k, id, m, sauf | 9926 |  |
+| `rcFautesDessus` | B, a | 9935 |  |
+| `rcLettreM` | g | 10059 |  |
+| `rcLettreSurFauteDuMot` | B, a, t, m | 10018 |  |
+| `rcLettresSeules` | T | 9252 |  |
+| `rcLibelleM` | g | 10060 |  |
+| `rcMemeMot` | a, b | 9184 |  |
+| `rcMemePlace` | mm, de, a, de2, a2 | 8748 |  |
+| `rcMemesMots` | t | 8761 |  |
+| `rcMots` | t | 8747 |  |
+| `rcMotsAJour` | l | 8770 |  |
+| `rcMotsBase` | l, defaut | 8769 |  |
+| `rcMotsSuivre` | k, pid, id, o | 8775 |  |
+| `rcNoteB` | tout | 10005 |  |
+| `rcNoteF` | mot | 9922 |  |
+| `rcNoteUneFaute` | mot, ann | 9921 |  |
+| `rcOublierArret` | k, pid, id, cle, garderPourquo | 10082 |  |
+| `rcPairesUnites` | X, TX, Y, TY | 9276 | les unités de X qui répondent à une unité de Y (r[i] = j, sinon -1) : un mot avec un mot, un signe avec un signe, les plus proches ensemble |
+| `rcPassagesEntiers` | l, b, segsBruts | 9232 |  |
+| `rcPassagesLettres` | segsBruts, typeDe | 9238 |  |
+| `rcPhotoPrete` | pid | 9331 |  |
+| `rcPhraseSegs` | k, a, b, W | 9393 |  |
+| `rcPhraseSuivre` | k, PH, id, base, nouveau, quan | 8850 |  |
+| `rcPhraseTexteSuivre` | k, id | 8872 |  |
+| `rcPhraseTraverse` | k, ph, id | 8866 |  |
+| `rcPlusieursSuivre` | o, types, m, n | 9308 |  |
+| `rcPourquoiBilan` | P | 9177 |  |
+| `rcPourquoiBrancher` | B, a | 10164 |  |
+| `rcPourquoiComposer` | t, code, c, sansParenthese | 9153 | la phrase de l'élève n'a pas de parenthèse (l'exemple de Paul, point 43) |
+| `rcPourquoiDe` | a | 10159 |  |
+| `rcPourquoiDonneMot` | e, g | 9160 |  |
+| `rcPourquoiEcrire` | k, a, champ, v | 10166 |  |
+| `rcPourquoiHtml` | B, a, code | 10160 |  |
+| `rcPourquoiLire` | L, texte, A, types | 9163 |  |
+| `rcPrenom` | k | 10053 |  |
+| `rcProches` | x, y | 9253 |  |
+| `rcReunieDans` | k, a | 9977 |  |
+| `rcReuniesSuivre` | k, id, map | 9999 |  |
+| `rcReunionDefaire` | k, e | 9993 |  |
+| `rcReunirConstructions` | k, a | 9984 |  |
+| `rcSansLigature` | t | 9183 |  |
+| `rcSuivreFautes` | anc, nouv, mmE, mmC, sauf | 8755 |  |
+| `rcTypeFauteChanger` | k, x, t | 10009 |  |
+| `rcTypesAJour` | l | 10085 |  |
+| `rcUnites` | T, de, a | 9245 | les mots d'un écart : « j ’ ai » et « peut - être » font un mot ; chaque signe est à part |
+| `ruPromptSujet` | taxo | 12128 |  |
+| `ruPromptSujetCompetences` | taxo | 12124 |  |
+| `ruPromptSujetCopier` |  | 12132 |  |
+| `ruPromptSujetLire` |  | 12130 |  |
+| `ruPromptSujetMsg` | ok, html | 12131 |  |
+| `stBandeRemarque` | B, a, ctx, carte, touches | 11998 |  |
+| `stDire` | k, st, texte | 11952 |  |
+| `stRqARevoir` | k, e | 11948 |  |
+| `stRqArrets` | k | 11957 |  |
+| `stRqCleFaute` | st | 12032 |  |
+| `stRqDecider` | k, i, v | 11941 | la dernière décidée : la relecture est faite |
+| `stRqDecisionE` | e, r | 11936 |  |
+| `stRqDejaMarque` | B, a | 12035 |  |
+| `stRqEnFaute` | k, i, t, de, a | 12044 |  |
+| `stRqFauteDecider` | k, a, v | 12046 |  |
+| `stRqFauteEleve` | k, mk | 12069 |  |
+| `stRqFautesGardees` | k | 12063 |  |
+| `stRqFin` | k | 11940 |  |
+| `stRqLangue` | r, mots | 11869 |  |
+| `stRqPasRefaiteCar` | k, x, Rl | 11972 |  |
+| `stRqPasRefaitePhrase` | k, a | 11986 |  |
+| `stRqPlaceOublier` | k, e | 12041 |  |
+| `stRqTitreEleve` | st | 12065 |  |
+| `stRqVivante` | k, e | 11937 | « ✕ Retirer » était déjà un geste de Paul |

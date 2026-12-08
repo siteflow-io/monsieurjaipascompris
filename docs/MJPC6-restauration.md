@@ -1810,3 +1810,9 @@ Les codes SITE-COURS-2a/2b/2c/2e ont servi une PREMIÈRE fois sous la conscience
 - Avant : 8.2.16, md5 `08ca37e862f9b2a91a4a3791563314ff`, blob `5b2f08426b5a`, commit `8824ef9`, copie au sas `SAUVEGARDES/evaluation-qcm-8.2.16-08ca37e8.html`. Promu : 8.2.17, md5 `46ccbb9d…`, blob `6b16670f193e`.
 - **Ce que revenir ferait** : « étape » redésigne les morceaux de question ; le 🕵️ redevient un texte sans bord. Aucune donnée n'a changé de forme : rien à réparer au hub.
 - Revenir : `git show 8824ef9:evaluation-qcm.html > evaluation-qcm.html`, pousser, vérifier le md5 en ligne `08ca37e8`.
+
+
+### POINT DE RETOUR — `redaction.html` AVANT 1.4.33-RU (08/12/2026 13:25, C20-étude, « Promeus » de Paul)
+- Avant : 1.4.32.3-micro, md5 `6fcdf7eaad85c1c73b2eb6ed83492720`, blob `048178cfeaf6`, commit `76a0e85` ; copie au sas `SAUVEGARDES/redaction-1.4.32.3-avant-1.4.33-RU-2026-12-08.html`.
+- Après : 1.4.33-RU, md5 `a58639bdb819e42f06a38bba9fa5ba59`, blob `e2b424534692`, commit `fcc7059` ; assemblé par la conscience depuis le sas `c20-dettes-ru-M1` `de957e9` (identique au candidat audité) ; vérifié en ligne bit à bit à 13:27.
+- Revenir ferait perdre : la bande au canon de la dictée (arrêt sur chaque faute de l'IA et chaque remarque, types sous la carte, case remplie, B/U/R, deux phrases du pourquoi, « Déjà marqué », une seule Construction, règle unique quand Paul corrige sa recopie), le cadre calé sur les mots entiers, la garde « rien ne s'écrit sans la photo », le bouton « Copier le prompt ». Les copies corrigées sous 1.4.33-RU restent lisibles par 1.4.32.3 (aucune note ne bouge) ; les décisions prises sur les remarques dans la bande, je ne sais pas si 1.4.32.3 les relit toutes : non mesuré.
