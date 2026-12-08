@@ -1792,6 +1792,11 @@ Les codes SITE-COURS-2a/2b/2c/2e ont servi une PREMIÈRE fois sous la conscience
 - **Ce que revenir ferait** : la police de l'appareil revient (Segoe UI sur l'ordi, Roboto sur les tablettes) ; le fichier de police peut rester, il n'est plus lu. Rien dans la base.
 - Revenir : `git show c5b20cb:ardoise.html > ardoise.html`, pousser, vérifier le md5 en ligne `5d84cc82`.
 
+### POINT DE RETOUR — `ardoise.html` AVANT la 2.0 (08/12/2026)
+- Avant : 1.9, md5 `22698ce8d520e9a75e07da5982732013`, blob `5048e37a01bc`, commit `4b81b89`. Promu : 2.0, md5 `3a3b923d7634ac28ff4728b0bb2c86b6`, commit `0de3b9f` (avec MJPC 9.14.0-85).
+- **Ce que revenir ferait** : plus de deuxième ligne grise (la bulle noire revient), plus d'écoute de l'appel : les tablettes ne choisissent plus de groupe, ne se figent plus, ne peuvent plus envoyer au tableau. Le pilotage de MJPC continuerait d'écrire l'appel sans que personne l'entende. Rien à défaire dans la base (les nœuds `site/ardoise/…` restent, inoffensifs).
+- Revenir : `git show 4b81b89:ardoise.html > ardoise.html`, pousser, vérifier le md5 en ligne `22698ce8`.
+
 ### POINT DE RETOUR — `evaluation-qcm.html` AVANT la 8.2.15 (07/12/2026, C17-QCM)
 - Avant : 8.2.14, md5 `950d271d5638c28f74a937087a1be212`, blob `2922d3ac6723`, copie au sas `SAUVEGARDES/evaluation-qcm-8.2.14-950d271d.html`. Promu : 8.2.15, md5 `a390fe86…`, blob `f3ce89261bee`, commit `1106792`.
 
