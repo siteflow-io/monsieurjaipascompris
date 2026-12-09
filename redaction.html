@@ -2350,7 +2350,7 @@ if(typeof window!=="undefined"&&window.addEventListener){
 /* ═══ fin M-SÉCU-2 ═══ */
 
 // ── DÉCLARATION DE L'APP (redaction) ──
-var APP_VERSION = "1.4.34-RU";
+var APP_VERSION = "1.4.35-RU";
 var MJPC_APP = { id: "redaction", nom: "Rédaction universelle", contenant: "aucun" };
 var MJPC_MANIFESTE = { notions: [], noeuds: ["redactions", "redactions_communes"] };
 var MJPC_PURGE = { preserver: ["redactions", "redactions_communes"], purger: [] };
@@ -6729,6 +6729,10 @@ body.sc-ouvert #toast{z-index:990}   /* les messages de l'appli se lisent par-de
 .rc-page-titre{grid-column:1/-1;font:600 13px system-ui;color:#7a6a55;margin:0 0 -10px}
 .rc-ia-etat{font-size:14px;font-weight:650;color:#2f5a1f;background:#eef6e6;border:1px solid #b9d6a4;border-radius:6px;padding:3px 9px;margin-left:6px}
 .rc-ia-etat:empty{display:none}
+/* [C20 R1-g] la ligne du flux : une rangée à elle, de hauteur fixe (deux lignes de texte), avec « La phrase », « La bande », « La photo » ; quand son texte change, l'en-tête ne bouge pas */
+.rc-outils-2{flex:1 1 100%;display:flex;align-items:center;gap:7px;min-width:0}
+.rc-outils-2 .rc-ia-etat{flex:1 1 0;min-width:0;height:44px;box-sizing:border-box;margin-left:0;display:flex;align-items:center;overflow:hidden;line-height:1.3}
+.rc-outils-2 .rc-ia-etat:empty{display:flex;visibility:hidden}
 .rc-ia{position:fixed;inset:0;z-index:970;display:flex;align-items:center;justify-content:center;background:#2b252066}
 .rc-ia[hidden]{display:none}
 .rc-ia-c{display:flex;flex-direction:column;gap:8px;width:min(760px,94vw);padding:16px;border-radius:8px;background:#fffdf8;box-shadow:0 8px 30px #0004}
@@ -7302,7 +7306,20 @@ function scLignesConnues(cv) {   // sur la copie de l'appli, les lignes sont à 
   const W = 420, H = Math.round(W * SC_F.H / SC_F.W), c = document.createElement("canvas"); c.width = W; c.height = H; const x = c.getContext("2d"); x.drawImage(cv, 0, 0, W, H);
   const d = x.getImageData(0, 0, W, H).data, k = W / SC_F.W; const res = [], seuil = scSeuilEncre(d, W, k);
   for (let i = 0; i < SC_F.n; i++) { const yb = SC_F.l0 + i * SC_F.pas; const ya = Math.round((yb - 6.5) * k), yz = Math.round((yb - 0.6) * k), xa = Math.round((SC_F.marge + 1) * k), xz = Math.round(SC_F.droite * k);
-    let n = 0, t = 0, g = -1, dr = -1; for (let yy = ya; yy < yz; yy++) for (let xx = xa; xx < xz; xx++) { const o = (yy * W + xx) * 4, r = d[o], gg = d[o + 1], bb = d[o + 2]; t++; if ((r + gg + bb) / 3 < seuil && !(r > gg + 30 && r > bb + 30)) { n++; if (g < 0 || xx < g) g = xx; if (xx > dr) dr = xx; } }
+    const compter = sb => { let n = 0, t = 0, g = -1, dr = -1; for (let yy = ya; yy < yz; yy++) for (let xx = xa; xx < xz; xx++) { const o = (yy * W + xx) * 4, r = d[o], gg = d[o + 1], bb = d[o + 2]; t++; if ((r + gg + bb) / 3 < sb && !(r > gg + 30 && r > bb + 30)) { n++; if (g < 0 || xx < g) g = xx; if (xx > dr) dr = xx; } } return { n, t, g, dr }; };
+    let c = compter(seuil);
+    /* [C20 R1-h] (Paul, 09/12/2026 : une dette « énorme » ; sur la page 1 d'une copie de 3 Franklin, 5 lignes trouvées sur 18) : une page où l'élève a écrit avec deux encres.
+       Mesuré (le code de la prod, la page réduite par le navigateur comme ici) : deux lignes d'une encre foncée (gris 93 à 106) mettent plus du quart des points de la page
+       sous 150 ; scSeuilEncre garde donc 150 pour toute la page, et les autres lignes, d'une encre pâle (l'aplat du copieur, gris 156), ne sont jamais vues. Ce n'est pas
+       l'en-tête imprimé : scSeuilEncre ne lit que les 30 bandes des lignes, de 36 à 195 mm. Une page restée à 150 : une bande qui n'y est pas écrite, et dont l'encre est
+       pâle (moins du quart de ses points sous 180 sont sous 150), se relit au gris de sa propre encre (le 5e centile de ses points sous 200) plus 20, borné entre 150 et 180,
+       comme scSeuilEncre le fait pour une page pâle partout. Une bande déjà écrite à 150 ne change pas. Mesuré sur le vrai paquet (116 pages) : 3 pages changent, 16 lignes
+       trouvées en plus, toutes écrites (regardées une à une : 14 sur la page de la dette, qui passe de 4 à 18 lignes, exactement ses 18 lignes écrites ; « sérieux. » ; « 9) ») ;
+       les 29 pages blanches restent blanches ; les 24 pages des faux paquets v7 (A3 et A4) ne changent pas. */
+    if (seuil === 150 && !(c.n / c.t > 0.004)) { let c150 = 0, c180 = 0; const gr = [];
+      for (let yy = ya; yy < yz; yy++) for (let xx = xa; xx < xz; xx++) { const o = (yy * W + xx) * 4, r = d[o], gg = d[o + 1], bb = d[o + 2], l = (r + gg + bb) / 3; if (r > gg + 30 && r > bb + 30) continue; if (l < 150) c150++; if (l < 180) c180++; if (l < 200) gr.push(l); }
+      if (c180 && c150 * 4 < c180) { gr.sort((u, v) => u - v); const sb = Math.min(180, Math.max(150, Math.round(gr[Math.floor(0.05 * (gr.length - 1))] + 20))), c2 = compter(sb); if (c2.n / c2.t > 0.004) c = c2; } }
+    const { n, t, g, dr } = c;
     res.push({ y: +((yb - 3) / SC_F.H).toFixed(4), x0: g >= 0 ? +(g / W).toFixed(4) : SC_F.marge / SC_F.W, x1: dr >= 0 ? +(dr / W).toFixed(4) : SC_F.droite / SC_F.W, ecrite: n / t > 0.004 }); }
   let der = -1; res.forEach((l, i) => { if (l.ecrite) der = i; });
   return Object.assign({ n: res.filter(l => l.ecrite).length, pas: +(SC_F.pas / SC_F.H).toFixed(4), l: res.slice(0, Math.max(der + 1, 1)), reperes: true }, seuil !== 150 ? { encre: seuil } : {});
@@ -7334,6 +7351,18 @@ function scPageUn(cv, H) {   // H : l'homographie de la page, ou (M5-A3-1) une f
   return n ? noir / n : 0;
 }
 const SC_PAGE_UN = 0.6;
+/* [C20 R1-c] une page de la feuille v7 (point 66 ; pour la marge de la recopie, rcMargePage) : sur la page redressée, les chiffres imprimés du numéro d'ordre (dizaine 0 à 3,
+   unité 0 à 9) et de PAGE (1 à 6) sont à leur place, et les blancs entre les chiffres du numéro sont blancs ; une copie vierge de l'appli d'avant (ses quatre coins, sans en-tête)
+   n'en a aucun. Mesuré : les 116 pages du vrai paquet du 09/12 et les 24 pages des faux paquets v7 (A3 et A4) le sont (au moins 19 chiffres sur 20, 10 blancs sur 12) ;
+   les 2 pages de la copie de l'appli d'avant (paquet-reperes.pdf, un nom écrit dans l'en-tête) ne le sont pas (au plus 1 chiffre) */
+const SC_V7_NUM = [62, 69.2, 76.4, 83.6, 105, 111.6, 118.2, 124.8, 131.4, 138, 144.6, 151.2, 157.8, 164.4], SC_V7_PAGE = [141, 147.6, 154.2, 160.8, 167.4, 174];
+function scEstV7(cv) {
+  const P = cv.width / SC_F.W, W = cv.width, d = cv.getContext("2d").getImageData(0, 0, W, Math.min(cv.height, Math.round(26 * P))).data;
+  const part = (cx, cy, rx, ry) => { let s = 0, t = 0; for (let y = cy - ry; y <= cy + ry + 1e-9; y += 0.2) for (let x = cx - rx; x <= cx + rx + 1e-9; x += 0.2) { const o = (Math.round(y * P) * W + Math.round(x * P)) * 4; t++; if ((d[o] + d[o + 1] + d[o + 2]) / 3 < 170) s++; } return s / t; };
+  const ch = SC_V7_NUM.map(x => [x, 20.81]).concat(SC_V7_PAGE.map(x => [x, 8.01])).filter(([x, y]) => { const v = part(x, y, 0.9, 1.3); return v >= 0.06 && v <= 0.75; }).length;
+  let blancs = 0; for (let i = 0; i < SC_V7_NUM.length - 1; i++) { if (i === 3) continue; if (part((SC_V7_NUM[i] + SC_V7_NUM[i + 1]) / 2, 20.81, 0.4, 0.6) < 0.03) blancs++; }
+  return ch >= 18 && blancs >= 9;
+}
 /* une image A3 debout (le scanner la rend en portrait : les deux pages l'une au-dessus de l'autre, couchées) : à mi-hauteur, au bord gauche et au bord droit,
    les carrés des deux pages près du pli ; une page A4 n'a là que sa marge blanche. Un coup d'œil sur l'image réduite (la part de points noirs des deux bandes) */
 function scA3Debout(cv) {
@@ -8178,15 +8207,79 @@ function rcListe(v) { return Array.isArray(v) ? v.slice() : Object.values(v || {
 function rcBorne(v, a, b) { return Math.max(a, Math.min(b, Number(v) || 0)); }
 /* [C14 1.4.6] (Paul 15:18, page 2 de la copie sans trait rouge) : depuis que les pages défilent à la suite, la page d'une copie peut se préparer
    avant que sa photo soit prête ; elle restait alors sans marge. Dès que la photo est là, la marge (et le bord droit) se trouvent, une fois. */
+/* [C20 R1-c] (la conscience C20, 09/12/2026, dette levée par Paul en recopiant le vrai paquet du 09/12) : sur la feuille v7 (point 66), les élèves écrivent collés à la
+   marge imprimée, et parfois dessus (les numéros de questions, « 3- », « 4-a) ») ; le trait rouge de l'appli, posé sur la marge imprimée (35 mm), et les poignées de
+   gauche (1,7 mm avant) tombaient sur leurs premières lettres.
+   [C20 R1-c'] (la conscience, à l'audit : un trait qui « se cale sur le trait » de la marge, pas au bord du papier) : sur une page v7 (scEstV7 : son gabarit connu), le trait
+   rouge se cale 1 mm à gauche de l'encre de l'élève la plus à gauche de la page (rcEncreAGauche : ses premières lettres, ses numéros écrits dans la marge), jamais plus
+   à droite que la marge imprimée (35 mm), jamais plus à gauche que 5 mm ; le départ des lignes 1,7 mm avant, comme avant. Mesuré sur les 87 pages écrites du vrai paquet
+   (1 837 lignes) : l'encre de l'élève commençait sous le trait ou les poignées sur 426 lignes ; avec ce trait, sur 2 lignes d'une seule page (un « I » écrit sur le bord
+   même du papier, de 0 à 3 mm) ; le trait est à 35 mm sur 2 pages, entre 30 et 35 mm sur 48, entre 10 et 30 mm sur 35 (des numéros dans la marge), sous 10 mm sur 2.
+   Seulement pour une page neuve dans la recopie (RC.neufs) : une page que tu as déjà recopiée garde son trait, ses lignes et ses poignées. Une page qui n'est pas v7
+   (une photo, une copie vierge de l'appli d'avant) : la marge rouge trouvée sur la photo, comme avant. */
+/* l'encre de l'élève la plus à gauche d'une page redressée (mm), de 29 à 269 mm de haut, dans les 60 premiers mm : gris sous 175, pas le rouge ; pas une colonne d'encre
+   sur plus du quart de la hauteur (le pli, le bord, la marge imprimée), ni une poussière (moins de 20 points à 6 points par mm), ni un trait horizontal fin (la réglure :
+   plus de 4 mm de long, moins de 1 mm de haut), ni un trait d'un cheveu (le bord d'une autre feuille : 0,35 mm de large au plus, ou 25 fois plus haut que large, sur 3 mm
+   au moins) ; null si la page n'en a pas */
+function rcEncreAGauche(cv) {
+  const P = cv.width / SC_F.W, W = Math.round(60 * P), Y0 = Math.round(28 * P), Y1 = Math.min(cv.height, Math.round(269 * P)), h = Y1 - Y0; if (h <= 0) return null;
+  const px = cv.getContext("2d").getImageData(0, Y0, W, h).data, enc = new Uint8Array(W * h), col = new Float32Array(W);
+  for (let i = 0; i < W * h; i++) { const r = px[i * 4], g = px[i * 4 + 1], b = px[i * 4 + 2]; if ((r + g + b) / 3 < 175 && !(r > g + 30 && r > b + 30)) { enc[i] = 1; col[i % W]++; } }
+  const ligne = new Uint8Array(W); for (let x = 0; x < W; x++) if (Math.max(col[x], x ? col[x - 1] : 0, x < W - 1 ? col[x + 1] : 0) > 0.25 * h) ligne[x] = 1;
+  for (let i = 0; i < W * h; i++) if (ligne[i % W]) enc[i] = 0;
+  const lab = new Int32Array(W * h), pile = [], k2 = (P / 6) * (P / 6), ya = Math.round((29 - 28) * P); let id = 0, min = null;
+  for (let s0 = 0; s0 < W * h; s0++) { if (!enc[s0] || lab[s0]) continue; id++; lab[s0] = id; pile.push(s0); let n = 0, x0 = W, x1 = 0, y0 = h, y1 = 0, gx = W;
+    while (pile.length) { const q = pile.pop(), y = (q / W) | 0, x = q - y * W; n++; if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y; if (y >= ya && x < gx) gx = x;
+      for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) { const yy = y + dy, xx = x + dx; if (yy < 0 || yy >= h || xx < 0 || xx >= W) continue; const v = yy * W + xx; if (enc[v] && !lab[v]) { lab[v] = id; pile.push(v); } } }
+    const lw = (x1 - x0 + 1) / P, lh = (y1 - y0 + 1) / P;
+    if (n < 20 * k2 || (lw > 4 && lh < 1) || (lh >= 3 && (lw <= 0.35 || lw / lh < 0.04)) || (lw >= 2 && lh <= 0.35)) continue;
+    if (gx < W && (min === null || gx / P < min)) min = gx / P; }
+  return min;
+}
+function rcMargePage(pid, cv) {
+  const p = SC.pages[pid];
+  if (RC.neufs && RC.neufs[pid] && p && p.lignes && p.lignes.reperes && typeof scEstV7 === "function" && scEstV7(cv)) {
+    const g = rcEncreAGauche(cv), t = Math.min(SC_F.marge, Math.max(5, g == null ? SC_F.marge : g - 1)) / SC_F.W, f = () => t; f.v7 = true; return f; }
+  return rcMargeRouge(cv);
+}
+function rcMargeObjet(marge) { return marge ? Object.assign({ xh: rcBorne(marge(0), 0.01, 0.6), xb: rcBorne(marge(1), 0.01, 0.6) }, marge.v7 ? { v7: true } : {}) : { xh: 0.15, xb: 0.15, absente: true }; }   // [C20 R1-c'] la marge d'une page v7 le dit (v7)
 function rcMargeTardive(pid, d) {
   const im = SC.imgs[pid]; if (!d || d.marge || !im || !im.el.complete || !im.el.naturalWidth) return;
   const cv = document.createElement("canvas"); cv.width = im.w; cv.height = im.h; cv.getContext("2d").drawImage(im.el, 0, 0);
-  const marge = rcMargeRouge(cv), bord = rcBordDroit(cv), auto = v => Math.abs(v * 1e4 - Math.round(v * 1e4)) < 1e-6;
+  const marge = rcMargePage(pid, cv), bord = rcBordDroit(cv), auto = v => Math.abs(v * 1e4 - Math.round(v * 1e4)) < 1e-6;
   RC.sansMarge = RC.sansMarge || {}; RC.sansMarge[pid] = !marge;
-  d.marge = marge ? { xh: rcBorne(marge(0), 0.01, 0.6), xb: rcBorne(marge(1), 0.01, 0.6) } : { xh: 0.15, xb: 0.15, absente: true };
+  d.marge = rcMargeObjet(marge);
   d.ordre.forEach(id => { const l = d.lignes[id]; if (!l || l.recale) return;
     if (marge && auto(l.x0)) l.x0 = rcBorne(marge((l.y0 + l.y1) / 2) - 0.008, 0, 0.97);
     if (bord && auto(l.x1)) l.x1 = bord; });
+  if (marge && marge.v7) rcLignesCourtes(d, cv, bord, marge);   // [C20 R1-e] une page v7 neuve : ses lignes courtes
+}
+/* [C20 R1-e] (dette vue en recopiant dans l'appli en ligne, 1.4.34 : « Entrée peut sauter une ligne ») : la recopie d'une page de la feuille ne crée une ligne que là où
+   l'import voit assez d'encre (scLignesConnues : plus de 0,4 % de la bande, encre sous 150, à partir de 36 mm) ; une ligne courte (« 11. », « 9) », « II ) », « 8- »),
+   à l'encre pâle ou écrite dans la marge, n'existait donc pas dans la recopie, et Entrée passait à la ligne d'après (en tête de page : la première ligne manquait).
+   Sur une page v7 neuve, chaque réglure où l'élève a écrit, même peu, devient une ligne : de l'encre (sous 180, pas le rouge) dans le bas du corps des lettres
+   (2,8 à 0,6 mm au-dessus de la réglure), de 11 à 200 mm ; pas les traits verticaux (une colonne d'encre continue sur plus de 20 mm : le pli du livret, le bord du papier ; la marge imprimée, à 0,7 mm près),
+   ni les poussières (des traits de moins de 12 points, à 6 points par mm), ni un trait d'une ligne voisine (qui monte à plus de 7,5 mm au-dessus de la réglure, ou descend à plus de 3 mm au-dessous) ;
+   au moins 20 points en tout. Une marque qui n'est pas de l'écriture (une croix) donne une ligne vide : elle ne compte pas tant que tu n'y écris rien, Entrée y passe. */
+function rcLignesCourtes(d, cv, bord, marge) {
+  const P = cv.width / SC_F.W, W = cv.width, px = cv.getContext("2d").getImageData(0, 0, W, cv.height).data, k2 = (P / 6) * (P / 6);
+  const xa = Math.round(11 * P), xz = Math.round(200 * P), ya = Math.round(28 * P), yz = Math.min(cv.height, Math.round(270 * P));
+  const ma = Math.round((SC_F.marge - 0.7) * P), mz = Math.round((SC_F.marge + 0.7) * P);   // la marge imprimée (35 mm), rose sur la feuille, grise par endroits sur la photocopie
+  const encre = (x, y) => { if (x >= ma && x <= mz) return false; const o = (y * W + x) * 4, r = px[o], g = px[o + 1], b = px[o + 2]; return (r + g + b) / 3 < 180 && !(r > g + 30 && r > b + 30); };
+  const vert = new Uint8Array(W); for (let x = xa; x < xz; x++) { let run = 0, best = 0; for (let y = ya; y < yz; y++) { if (encre(x, y)) { if (++run > best) best = run; } else run = 0; } if (best > 20 * P) vert[x] = 1; }
+  const pasH = SC_F.pas / SC_F.H, deja = d.ordre.map(id => (d.lignes[id].y0 + d.lignes[id].y1) / 2);
+  for (let i = 0; i < SC_F.n; i++) { const yb = SC_F.l0 + i * SC_F.pas, yl = +((yb - 3) / SC_F.H).toFixed(4); if (deja.some(y => Math.abs(y - yl) < 0.5 * pasH)) continue;
+    /* l'encre lue de 10 mm au-dessus à 6 mm au-dessous de la réglure : un trait qui descend de la ligne d'au-dessus (il monte plus haut que 7,5 mm) ou qui monte de la ligne
+       d'en dessous (un grand chiffre entouré, une majuscule : il descend plus bas que 3 mm sous la réglure) n'est pas une ligne courte ; seule compte son encre dans le bas du corps des lettres */
+    const y0 = Math.round((yb - 10) * P), y1 = Math.min(cv.height, Math.round((yb + 6) * P)), yc = Math.round((yb - 2.8) * P) - y0, yd = Math.round((yb - 0.6) * P) - y0, yh = Math.round((yb - 7.5) * P) - y0, yv = Math.round((yb + 3) * P) - y0, w = xz - xa, h = y1 - y0, z = new Uint8Array(w * h), vu = new Uint8Array(w * h);
+    for (let y = y0; y < y1; y++) for (let x = xa; x < xz; x++) if (!vert[x] && encre(x, y)) z[(y - y0) * w + x - xa] = 1;
+    let tot = 0; const pile = [];
+    for (let s0 = 0; s0 < w * h; s0++) { if (!z[s0] || vu[s0]) continue; let n = 0, haut = h, bas = 0; vu[s0] = 1; pile.push(s0);
+      while (pile.length) { const q = pile.pop(), y = (q / w) | 0, x = q - y * w; if (y >= yc && y < yd) n++; if (y < haut) haut = y; if (y > bas) bas = y; for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) { const yy = y + dy, xx = x + dx; if (yy < 0 || yy >= h || xx < 0 || xx >= w) continue; const v = yy * w + xx; if (z[v] && !vu[v]) { vu[v] = 1; pile.push(v); } } }
+      if (n >= 12 * k2 && haut >= yh && bas <= yv) tot += n; }
+    if (tot < 20 * k2) continue;
+    const id = scId("ligne"); d.lignes[id] = { id, x0: rcBorne(marge(yl) - 0.008, 0, 0.97), x1: bord || SC_F.droite / SC_F.W, y0: yl, y1: yl, texte: "", courte: true }; d.ordre.push(id); }   // [C20 R1-f''] une ligne courte le dit (courte)
+  rcTrier(d);
 }
 function rcDocument(pid) {
   if (RC.documents[pid]) { const d = RC.documents[pid]; if (!d.marge) rcMargeTardive(pid, d); return d; }
@@ -8198,23 +8291,23 @@ function rcDocument(pid) {
     const im = SC.imgs[pid];
     if (im && im.el.complete && im.el.naturalWidth) {
       const cv = document.createElement("canvas"); cv.width = im.w; cv.height = im.h; cv.getContext("2d").drawImage(im.el, 0, 0);
-      const marge = rcMargeRouge(cv), bord = rcBordDroit(cv), auto = v => Math.abs(v * 1e4 - Math.round(v * 1e4)) < 1e-6;
+      const marge = rcMargePage(pid, cv), bord = rcBordDroit(cv), auto = v => Math.abs(v * 1e4 - Math.round(v * 1e4)) < 1e-6;
       if (!d.marge) {
         RC.sansMarge = RC.sansMarge || {}; RC.sansMarge[pid] = !marge;
-        d.marge = marge ? { xh: rcBorne(marge(0), 0.01, 0.6), xb: rcBorne(marge(1), 0.01, 0.6) } : { xh: 0.15, xb: 0.15, absente: true };
+        d.marge = rcMargeObjet(marge);
         d.ordre.forEach(id => { const l = d.lignes[id]; if (l.recale) return;
           if (marge && auto(l.x0)) l.x0 = rcBorne(marge((l.y0 + l.y1) / 2) - 0.008, 0, 0.97);
           if (bord && auto(l.x1)) l.x1 = bord; });
       }
     }
   } else {
-    d = { schema: 1, lignes: {}, ordre: [] };
+    d = { schema: 1, lignes: {}, ordre: [] }; RC.neufs = RC.neufs || {}; RC.neufs[pid] = true;   // [C20 R1-c] une page neuve dans la recopie
     const p = SC.pages[pid], im = SC.imgs[pid]; let L = (p && p.lignes && p.lignes.l) || [], marge = null, bord = null;
     if (im && im.el.complete && im.el.naturalWidth && !(p.lignes && p.lignes.reperes)) {
       const cv = document.createElement("canvas"); cv.width = im.w; cv.height = im.h; cv.getContext("2d").drawImage(im.el, 0, 0);
       const trouvees = scLignes(cv, { recopie: true }); if (trouvees.fiable !== false) L = trouvees.l || [];
       marge = rcMargeRouge(cv); bord = rcBordDroit(cv); RC.sansMarge = RC.sansMarge || {}; RC.sansMarge[pid] = !marge;
-      d.marge = marge ? { xh: rcBorne(marge(0), 0.01, 0.6), xb: rcBorne(marge(1), 0.01, 0.6) } : { xh: 0.15, xb: 0.15, absente: true };
+      d.marge = rcMargeObjet(marge);
     }
     L.filter(l => l.ecrite !== false).forEach(l => { const id = scId("ligne"), yl = rcBorne(l.y, 0, 1); d.ordre.push(id); d.lignes[id] = {
       id, x0: marge ? rcBorne(marge(yl) - 0.008, 0, 0.97) : rcBorne(l.x0, 0, 0.97), x1: bord ? bord : rcBorne(l.x1, 0.03, 1),
@@ -8295,11 +8388,11 @@ function rcInterface() {
     '<button id="rcPlus" class="sc-btn" title="Agrandir ensemble la photo et la feuille.">＋</button>',
     '<button id="rcExportIA" class="sc-btn" title="Télécharger un fichier pour l’IA : ta consigne, puis tes copies recopiées, numérotées, sans aucun nom. Donne-le à l’IA, elle te rend le même fichier corrigé.">⇪ Exporter pour l’IA</button>',
     '<button id="rcRenvoyerIA" class="sc-btn" hidden title="Un retour de l’IA s’est perdu : redonne-lui les copies qui attendent encore leur retour, dans un nouveau fichier (8 au plus par clic). Rien n’est effacé.">↻ Renvoyer les copies en attente</button>',
-    '<button id="rcImportIA" class="sc-btn" title="Coller ou choisir le retour de l’IA. L’app vérifie que toutes les lignes correspondent avant de rien changer.">⇩ Charger le corrigé de l’IA</button><button id="rcFluxOuvrir" class="sc-btn" title="Le flux de la classe : pour chaque copie, ce qui est recopié, envoyé à l’IA, chargé, et où en est la bande, avec l’heure de chaque étape.">📋 Le flux</button><span id="rcIAEtat" class="rc-ia-etat"></span>',
+    '<button id="rcImportIA" class="sc-btn" title="Coller ou choisir le retour de l’IA. L’app vérifie que toutes les lignes correspondent avant de rien changer.">⇩ Charger le corrigé de l’IA</button><button id="rcFluxOuvrir" class="sc-btn" title="Le flux de la classe : pour chaque copie, ce qui est recopié, envoyé à l’IA, chargé, et où en est la bande, avec l’heure de chaque étape.">📋 Le flux</button><div class="rc-outils-2"><span id="rcIAEtat" class="rc-ia-etat"></span>',
     '<button id="rcPhraseOuvrir" class="sc-btn" title="La fin de la recopie de cette copie : surligne la phrase qui t’a marqué (clic sur son premier mot, puis sur son dernier), ou coche « Pas de phrase ». Elle passe en or sur la copie de l’élève. Le flux ne coche « recopiée » qu’après.">★ La phrase qui m’a marqué</button>',
     '<button id="rcBandeOuvrir" class="sc-btn" title="La bande de cette copie : elle s’arrête à chaque faute, à chaque sticker et à chaque remarque proposés par l’IA. Entrée ou Espace : oui ; N : non ; une lettre : le type de la faute. Au bout, Entrée passe à la bande de la copie suivante qui a quelque chose à revoir. Échap : revenir à la recopie.">▶ La bande</button>',
     '<button id="rcPhotoOuvrir" class="sc-btn" title="Les outils de la photo de cette page, des gestes rares : la remplacer, la tourner, la retoucher, changer l’ordre des pages, retirer les photos de ce navigateur.">📷 La photo</button>',
-    '<button id="rcCharger" class="sc-btn" hidden title="Remettre le paquet dans ce navigateur ; les lignes et le texte déjà gardés restent en place.">Charger le paquet</button></div>',
+    '<button id="rcCharger" class="sc-btn" hidden title="Remettre le paquet dans ce navigateur ; les lignes et le texte déjà gardés restent en place.">Charger le paquet</button></div></div>',
     '<div class="rc-apercu"><div><b id="rcLigneTitre"></b><span>Recale les poignées vertes, puis recopie sans corriger.<br>Entrée : ligne suivante · ↑ ↓ : changer de ligne.</span></div>',
     '<div class="rc-zoom-bande-c"><span class="rc-zoom-boutons"><button id="rcZoomMoins" class="sc-btn" title="Revenir d\'un cran : à ×1, la ligne en grand va de la marge rouge au bord de la copie.">−</button><b id="rcZoomCran">×1</b><button id="rcZoomPlus" class="sc-btn" title="Grossir la ligne en grand d\'un cran : elle prend toute la largeur, la photo et tes lignes ne bougent pas.">+</button></span><canvas id="rcAgrandie" aria-label="La ligne manuscrite en grand"></canvas></div></div>',
     '<div id="rcDefile" class="rc-defile"><div id="rcPages" class="rc-pages"></div></div>',
@@ -8606,19 +8699,29 @@ function rcAgrandir() {
   /* [C14 1.4.14] (Paul 01/11 09:22 : « à gauche elle est alignée sur le bord de l'image et non sur le bord de la ligne rouge. Or, c'est bien lui la limite. Si l'élève
      a écrit quelque chose dans la marge, je le verrai de toute façon sur la photo tout à gauche ») : ×1, la bande va de la marge rouge au bord de la copie, sur toute
      sa largeur ; au-dessus : plus grand, la ligne entière centrée dans toute la largeur de l'écran. (Avant : ×1 à l'échelle et à la place de la feuille, C14 31/10 07:47.) */
-  const yM = (l.y0 + l.y1) / 2, m = d.marge && !d.marge.absente ? rcBorne(rcMargeX(d, yM), 0, 0.6) : Math.max(0, l.x0 - 0.01);
+  /* [C20 R1-d] (la conscience C20, 09/12/2026, à l'audit de R1 : Paul a demandé la ligne en grand « plus large en hauteur », pas une écriture plus petite) : sur une page v7
+     dont le trait rouge est calé à gauche de l'écriture (R1-c', marge.v7), la ligne en grand garde le départ et l'échelle d'avant, la marge imprimée de la feuille (35 mm) :
+     à ×1 comme à ×2 et ×3, l'écriture a exactement la taille d'avant ; seul le cadre grandit en hauteur (R1-b). Ce que l'élève écrit à gauche de la marge imprimée se voit
+     sur la photo, que le trait rouge ne recouvre plus (Paul, 01/11 09:22 : « je le verrai de toute façon sur la photo tout à gauche »). */
+  const v7 = !!(d.marge && !d.marge.absente && d.marge.v7);
+  const yM = (l.y0 + l.y1) / 2, m = v7 ? SC_F.marge / SC_F.W : d.marge && !d.marge.absente ? rcBorne(rcMargeX(d, yM), 0, 0.6) : Math.max(0, l.x0 - 0.01);
   const r = Math.min(1, Math.max.apply(null, d.ordre.filter(id => d.lignes[id]).map(id => d.lignes[id].x1).concat([l.x1])) + 0.01), large = Math.max(1, (r - m) * im.w);
   const b = Math.min(r, l.x1 + 0.01), utile = Math.max(1, (b - m) * im.w);   // au-dessus de ×1 aussi, la ligne commence à la marge rouge
   const kb = (Math.min(w, fr.width) - 8) / large, kPlein = (w - 16) / utile, k = z > 1 ? Math.min(kb * z, kPlein) : kb;
   RC.zoomPlein = z > 1 && kb * z >= kPlein - 1e-9;
   const gauche = z > 1 ? (w - utile * k) / 2 - m * im.w * k : 4 - m * im.w * k;
-  const demi = Math.max(0.012, Math.min(0.035, pas * 0.55)) * im.h, dh = 2 * demi * k, dy = (h - dh) / 2, N = 60;
+  /* [C20 R1-b] (Paul, 09/12/2026 : la ligne en grand « coupe le bas des lettres, les virgules et les jambages ») : la découpe va de 0,625 interligne au-dessus de la ligne
+     à 1,0625 au-dessous, au lieu de 0,55 de part et d'autre. Sur la feuille de l'appli (la ligne à 3 mm au-dessus de sa réglure), c'est de la réglure d'au-dessus jusqu'à
+     5,5 mm sous la réglure : la réglure d'en dessous reste 2,5 mm plus bas, la ligne d'en dessous n'est jamais prise en entier. Mesuré sur les 87 pages écrites du vrai
+     paquet du 09/12 (1 674 lignes) : un jambage ou une virgule de la ligne coupés au bas, 1 318 lignes avant, 16 après ; une hampe coupée en haut, 159 avant, 77 après
+     (sans compter les traits qui rejoignent les lettres de la ligne voisine). Les bornes d'avant (0,012 et 0,035 de la hauteur pour 0,55 interligne) restent. */
+  const fp = Math.max(0.012 / 0.55, Math.min(0.035 / 0.55, pas)), haut = 0.625 * fp * im.h, bas = 1.0625 * fp * im.h, dh = (haut + bas) * k, dy = (h - dh) / 2, N = 60;
   const voulu = Math.max(76, Math.min(320, Math.ceil(dh + 12))); if (voulu !== h) { RC.hBande = voulu; return rcAgrandir(); }
   const zm = RC.ui.querySelector("#rcZoomCran"); if (zm) zm.textContent = "×" + String(z).replace(".", ",");
   const zp = RC.ui.querySelector("#rcZoomPlus"); if (zp) { zp.disabled = RC.zoomPlein || z >= RC_CRANS[RC_CRANS.length - 1]; zp.title = zp.disabled ? "La ligne remplit déjà toute la largeur : plus grand, elle ne serait plus entière." : "Grossir la ligne en grand d'un cran : elle prend toute la largeur, la photo et tes lignes ne bougent pas."; }
   const zmo = RC.ui.querySelector("#rcZoomMoins"); if (zmo) zmo.disabled = z <= 1;
   const yl = u => (l.y0 + (l.y1 - l.y0) * (u - l.x0) / ((l.x1 - l.x0) || 1)) * im.h;
-  for (let i = 0; i < N; i++) { const u = (i + 0.5) / N, sx = i * im.w / N, sw = im.w / N + 1; x.drawImage(im.el, sx, yl(u) - demi, sw, 2 * demi, gauche + sx * k, dy, sw * k, dh); }
+  for (let i = 0; i < N; i++) { const u = (i + 0.5) / N, sx = i * im.w / N, sw = im.w / N + 1; x.drawImage(im.el, sx, yl(u) - haut, sw, haut + bas, gauche + sx * k, dy, sw * k, dh); }
   RC.bande = { gauche, largeur: im.w * k, hauteur: dh, pas: pas * im.h * k, debut: m, fin: z > 1 ? b : r };
 }
 function rcGarder() {
@@ -8636,7 +8739,7 @@ function rcAjouter() {
   const d = rcDocument(RC.page), i = d.ordre.indexOf(RC.ligne), a = d.lignes[RC.ligne], b = d.lignes[d.ordre[i + 1]];
   const pas = SC.pages[RC.page].lignes && SC.pages[RC.page].lignes.pas || 0.03;
   const y = a ? b ? (a.y0 + b.y0) / 2 : a.y0 + pas : 0.18;
-  const id = scId("ligne"); d.lignes[id] = { id, x0: a ? a.x0 : 0.14, x1: a ? a.x1 : 0.91, y0: rcBorne(y, 0.01, 0.98), y1: rcBorne(y + (a ? a.y1 - a.y0 : 0), 0.01, 0.98), texte: "" };
+  const id = scId("ligne"); d.lignes[id] = { id, x0: a ? a.x0 : 0.14, x1: a ? a.x1 : 0.91, y0: rcBorne(y, 0.01, 0.98), y1: rcBorne(y + (a ? a.y1 - a.y0 : 0), 0.01, 0.98), texte: "", ajout: true };   // [C20 R1-f] une ligne ajoutée à la main
   d.ordre.splice(i + 1, 0, id); RC.annule.push({ type: "ajout", id }); RC.ligne = id;
   rcRapprocherLignes(); rcMettreEnPage(); rcSelectionner(id, true, true); rcGarder();
 }
@@ -8748,13 +8851,14 @@ function rcPageVoisine(sens) {
   if (sens < 0 && d.ordre.length) { rcSelectionner(d.ordre[d.ordre.length - 1], true, true); const c = RC.ui.querySelector('.rc-saisie[data-ligne="' + CSS.escape(RC.ligne) + '"]'); if (c) { c.focus(); const n = c.value.length; c.setSelectionRange(n, n); } }
   return true;
 }
-/* 1.3.2 (Paul 08:20) : les guillemets tapés deviennent français, « avec leurs espaces insécables » */
+/* 1.3.2 (Paul 08:20) : les guillemets tapés deviennent français, « avec leurs espaces insécables »
+   [C20 R1-a] (Paul, 09/12/2026 : « je ne peux jamais utiliser le guillemet fermant sans avoir au préalable mis un guillemet ouvrant juste avant, il faut le fonctionnement
+   normal des guillemets français ») : avant, l'appli comptait les « et les » de la seule ligne en cours ; une citation ouverte sur une ligne d'avant se refermait donc par «.
+   Comme dans un traitement de texte, c'est le signe juste avant qui décide : en début de ligne, après une espace, ou après ( [ — ' ’, le guillemet ouvre (« suivi d'une
+   espace insécable) ; après tout autre signe (une lettre, un point…), il ferme (une espace insécable, puis ») */
 function rcGuillemet(input) {
-  const a = input.selectionStart, b = input.selectionEnd, avant = input.value.slice(0, a);
-  const ouvre = (avant.match(/«/g) || []).length <= (avant.match(/»/g) || []).length;
-  let ins = ouvre ? "«\u00a0" : "\u00a0»", debut = a;
-  if (!ouvre && /[ \u00a0]$/.test(avant)) { debut = a - 1; ins = "\u00a0»"; }
-  input.setRangeText(ins, debut, b, "end"); input.dispatchEvent(new Event("input", { bubbles: true }));
+  const a = input.selectionStart, b = input.selectionEnd, p = input.value.slice(0, a).slice(-1), ouvre = !p || /[\s(\[—'’]/.test(p);
+  input.setRangeText(ouvre ? "«\u00a0" : "\u00a0»", a, b, "end"); input.dispatchEvent(new Event("input", { bubbles: true }));
 }
 /* 1.4.0 (C14, Paul 31/10 : décisions 182, 186, 187 ; consigne validée à 10:16) : l'export pour l'IA, son retour vérifié, les fautes proposées */
 // emprunté tel quel à correction_dictee.html (ligne 1290), seul le nom change — DISPOSITIF règle 27
@@ -8798,10 +8902,27 @@ function rcLignesEcrites(k) {
 /* [C14 632] (Paul 02/11 06:59 ; « ok pour 628 à 633 », 07:21) : l'IA ne voyait pas les paragraphes (elle ne reçoit que le texte des lignes).
    Une ligne commence un paragraphe quand une ligne est sautée avant elle (plus d'une fois et demie l'écart habituel de la page), quand elle est en retrait
    sur la ligne d'avant, ou quand la ligne d'avant s'arrête tôt sur une fin de phrase ; « ¶ Paragraphe » le pose ou l'enlève à la main (l.par : true, false). */
+const RC_REPERE = /^\s*[(\[]?\s*(\d{1,2}[a-hA-H]?|[IVXivx]{1,4}|[a-hA-H])\s*(?:[).\-–:°\/]|$)/, RC_REPERE_SEUL = /^\s*[(\[]?\s*(\d{1,2}[a-hA-H]?|[IVXivx]{1,4}|[a-hA-H])\s*[).\-–:°\/]?\s*$/;   // [C20 R1-f''] un repère de réponse : « 11. », « 9- », « b) », « II », « 4a) »
 function rcParagraphes(k) {
   const P = new Set(), L = rcLignesEcrites(k), parPage = {}; L.forEach(x => { (parPage[x.pid] = parPage[x.pid] || []).push(x); });
   const med = a => { const b = a.filter(v => isFinite(v)).sort((u, v) => u - v); return b.length ? b[Math.floor(b.length / 2)] : null; };
-  Object.values(parPage).forEach(G => { const yc = G.map(x => ((x.l.y0 || 0) + (x.l.y1 || 0)) / 2), m = G.length >= 4 ? med(yc.slice(1).map((y, i) => y - yc[i])) : null, x1m = med(G.map(x => x.l.x1));
+  /* [C20 R1-f] (dette vue en recopiant dans l'appli en ligne, 1.4.34 : l'appli mettait d'elle-même un ¶ sur un ajout écrit au-dessus d'une ligne et sur une ligne seulement
+     décalée) : une ligne ajoutée par « ＋ Une ligne » n'est jamais un début de paragraphe deviné, et la ligne qui la suit se compare à la ligne d'avant l'ajout ; sur une page
+     v7 neuve (marge.v7, R1-c'), la ligne sautée se compte en réglures (une ligne décalée de moins d'une demi-interligne reste sur sa réglure),
+     toujours au-delà d'une fois et demie l'écart habituel de la page (une copie écrite une ligne sur deux n'a pas un ¶ par ligne). « ¶ Paragraphe » décide toujours. */
+  /* [C20 R1-f''] (la conscience, à l'audit : « un ¶ appartient à sa ligne : il ne bouge jamais quand on tape sur une autre ») : la cause, mesurée sur le vrai paquet du 09/12 :
+     le ¶ deviné n'est gardé nulle part, il se recalcule sur les seules lignes écrites ; quand Paul tape sur une ligne courte posée dans le blanc qui sépare deux paragraphes
+     (une flèche, un « a) » ou un mot écrits au-dessus de la ligne suivante : il recopie un ajout sur sa propre ligne), ce blanc disparaît du calcul, et la ligne d'après perd
+     son ¶ sans que rien ne se voie (3 ¶ sur 271). Une ligne courte (posée par rcLignesCourtes, R1-e) ne compte donc pas dans le calcul, et ne prend aucun ¶ deviné, quand
+     elle est un ajout : ce que Paul y tape n'est pas un repère de réponse (« Elles », « ↱ », « […] »), ou elle n'est qu'un repère (« a) ») serré entre deux lignes écrites
+     sur les réglures voisines. Un repère après un blanc (« 11. », « II », « 9- ») reste le début de sa réponse. Mesuré sur les 87 pages, Paul tapant toutes les lignes
+     écrites et les 4 ajouts : 271 ¶, 0 glissé, 0 perdu, 0 faux. « ¶ Paragraphe » décide toujours. */
+  const docDe = pid => (RC.copie === k && RC.documents[pid]) || (((((state.copies[k] || {}).scan || {}).recopie || {}).pages || {})[pid]);
+  Object.values(parPage).forEach(G0 => { const dd = docDe(G0[0].pid), v7 = !!(dd && dd.marge && !dd.marge.absente && dd.marge.v7); let G = G0.filter(x => !x.l.ajout);
+    if (v7) { const rg = G.map(x => Math.round((((x.l.y0 || 0) + (x.l.y1 || 0)) / 2 * SC_F.H + 3 - SC_F.l0) / SC_F.pas));
+      G = G.filter((x, i) => { if (!x.l.courte) return true; const t = x.l.texte || "", serre = i > 0 && i < G.length - 1 && rg[i] - rg[i - 1] === 1 && rg[i + 1] - rg[i] === 1;
+        return RC_REPERE.test(t) && !(serre && RC_REPERE_SEUL.test(t)); }); }
+    const yc = G.map(x => { const y = ((x.l.y0 || 0) + (x.l.y1 || 0)) / 2; return v7 ? Math.round((y * SC_F.H + 3 - SC_F.l0) / SC_F.pas) : y; }), m = G.length >= 4 ? med(yc.slice(1).map((y, i) => y - yc[i])) : null, x1m = med(G.map(x => x.l.x1));
     G.forEach((x, i) => { const pr = G[i - 1]; if (!pr) return;
       const saut = m && yc[i] - yc[i - 1] > 1.5 * m, retrait = isFinite(x.l.x0) && isFinite(pr.l.x0) && x.l.x0 - pr.l.x0 > 0.035,
         court = x1m != null && isFinite(pr.l.x1) && pr.l.x1 < x1m - 0.15 && /[.!?…»]\s*$/.test(pr.l.texte || "");
@@ -9607,6 +9728,10 @@ function rcEtatIA() {
   }
   const rpI = rcReprise(RC.copie), ici2 = rpI && !rcEnAttente(RC.copie) ? "cette copie a changé depuis son retour : " + rcRepriseTexte(rpI) + ", à renvoyer" : "";   // [C14 1.4.28] (C14 71)
   e.textContent = [g ? "⇪ L’export attend : " + g : "", flux, c.changees ? c.changees + " changée" + (c.changees > 1 ? "s" : "") + " depuis leur retour" : "", c.aFaire && !g ? c.aFaire + " à exporter (" + c.envois + " envoi" + (c.envois > 1 ? "s" : "") + " de " + RC_PAQUET_IA + " au plus)" : "", c.attente ? c.attente + " en attente de leur retour" : "", ici, ici2].filter(Boolean).join(" · ");
+  /* [C20 R1-g] (dette vue en recopiant dans l'appli en ligne, 1.4.34 : « l'en-tête passe de 2 à 3 rangées selon l'état du flux, et la bande descend ») : la ligne du flux a sa
+     rangée à elle, de hauteur fixe (deux lignes de texte), avec « La phrase », « La bande » et « La photo » (recopie.css, .rc-outils-2) : quand son texte change, rien ne bouge
+     dessous. Le texte reste entier : s'il ne tient pas en deux lignes, il se resserre ; il est aussi tout entier dans son infobulle. */
+  e.style.fontSize = ""; e.title = e.textContent; for (let f = 13.5; f >= 9 && e.scrollHeight > e.clientHeight + 1; f -= 0.5) e.style.fontSize = f + "px";
   if (RC.fluxOuvert) rcFluxRendre();
 }
 /* 1.4.1 (C14, Paul 31/10 : 181, 183, 186, 187) : la bande des fautes. Elle s'arrête à chaque faute proposée par le corrigé de l'IA.
@@ -11140,7 +11265,7 @@ RU_AIDES.recopie = { ou: "Recopier", l: [
   ["les poignées vertes", "recale la ligne sur la photo (ses deux bouts), puis tape ce que l'élève a écrit, sans corriger"],
   ["Entrée · ↑ ↓", "la ligne suivante · changer de ligne ; à la dernière ligne, Entrée ouvre « ★ La phrase qui m'a marqué »"],
   ["⌫ au début d'une ligne", "remonter à la fin de la ligne d'avant"],
-  ["« (guillemet droit)", "s'écrit en guillemets français, « » selon la place"],
+  ["« (guillemet droit)", "s'écrit en guillemets français, « » selon la place : il ouvre en début de ligne, après une espace ou après ( [ — ' ; après une lettre ou un signe, il ferme, même si la citation a commencé sur une ligne d'avant"],   /* [C20 R1-a] */
   ["Ctrl + Z", "dans le champ : annuler la frappe ; hors du champ : annuler le dernier ajout, retrait ou recalage"],
   ["＋ Une ligne · − Cette ligne", "ajouter une ligne après celle en cours · retirer celle en cours"],
   ["« en-tête de la lettre »", "la ligne vide juste au-dessus de la lettre, tant qu'aucune date n'est recopiée : recopie-y la date et le lieu que l'élève a écrits, s'il y en a, sinon l'IA dira qu'ils manquent"],
