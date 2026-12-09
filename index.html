@@ -3223,7 +3223,7 @@ function mjpcEcrireRest(url,options,cb){
    (les 3 gestes, le geste conservatoire par app, ce qui ne peut pas arriver).
    RESTAURER LA VERSION PRÉCÉDENTE : docs/MJPC6-restauration.md (convention BUG).
    ═══════════════════════════════════════════════════════════════════════════ */
-var APP_VERSION="9.14.0-90";
+var APP_VERSION="9.14.0-91";
 var APP_VERSION_DATE="2026-10-01";
 // ── 11. Coffre : dérivation, chiffrement, empreinte (v1.3.0) ──
 // (Le canon porte deux sections « 8 » — dette de numérotation connue, non corrigée
@@ -34230,8 +34230,9 @@ function edtProjeter(isoDebut,nbJours){
   for(var j=-edtAv;j<nbJours;j++){
     var iso=edtPlusJour(isoDebut,j);
     var off=edtJourSansCours(iso);
-    var cases=edtCasesDuJour(iso).slice();
+    var cases=edtCasesDuJour(iso).slice(), edtMasque={};
     edtHeuresAjoutees(iso).forEach(function(a){
+      if(a.ajoutee)edtMasque[a.creneau]=true;   /* C21 EDT-AJOUT-2 (décision 114, Paul 09/12) : une heure AJOUTÉE sur un créneau hors MJPC (concertation, X français) masque l'étiquette hors MJPC de ce créneau */
       var deja=false;
       cases.forEach(function(x){ if(x&&x.creneau===a.creneau&&x.classeMjpc===a.classe)deja=true; });
       if(!deja)cases.push({jour:edtNomDuJour(iso),creneau:a.creneau,semaine:'AB',
@@ -34248,6 +34249,9 @@ function edtProjeter(isoDebut,nbJours){
                   ne peut pas exister, et la couleur non plus. */
                essai:!!c.fictif};
       if(off){ cel.nature='horsTemps'; cel.libelle=off.libelle||off.motif; cellules[cle]=cel; continue; }
+      /* C21 EDT-AJOUT-2 : la case ne montre alors QUE l'heure ajoutée (correction de Paul, 09/12) — la cellule hors MJPC n'est pas projetée, la grille n'est pas touchée ;
+         « ↶ Annuler cette décision » retire l'heure ajoutée, et l'étiquette revient. Un jour sans cours (`off`, au-dessus) reste dit tel quel. */
+      if(c.mjpc===false&&edtMasque[c.creneau])continue;
       if(c.mjpc===false){ cel.nature='horsMjpc'; cellules[cle]=cel; continue; }
       if(!cel.classeMjpc){ cel.nature='nonImportee'; cellules[cle]=cel; continue; }
       var nom=cel.classeMjpc;
@@ -35215,14 +35219,20 @@ function edtConfirmerAjout(cle,cible,nomClasse){
 }
 /* C21 EDT-AJOUT-1 (décision 57, Paul, 30/11 : « un clic droit sur une case vide d'emploi du temps doit permettre de créer une séance à cet endroit là,
    pour une classe donnée ») : LA CASE VIDE de la semaine = une case de la grille (`.edt-case`, data-iso + data-creneau, un créneau de AT_EDT) qui ne
-   porte aucune case de classe (`.edt-clic`) — ni cours, ni décision, ni « hors MJPC ». Elle n'ouvre le menu que si le chemin existant (edtCreneauxOu)
+   porte aucune case de classe (`.edt-clic`) — ni cours, ni décision (EDT-AJOUT-2 : une case « hors MJPC » seule compte comme vide). Elle n'ouvre le menu que si le chemin existant (edtCreneauxOu)
    l'aurait proposée comme « créneau libre » : pas un jour passé ou sans cours (edtRefusDepot), pas un créneau d'aujourd'hui déjà fini.
    Le menu : toutes les classes de Paul (edtClassesDuHub, non archivées), celles qui ont cours ce jour-là (edtCasesDuJour) en premier — décidé par Paul,
    30/11 07:3x. Le titre : « Ajouter une heure ici, de 8h00 à 8h55 le 16/09, pour… » (Paul, 01/12 06:2x). Le choix → edtConfirmerAjout → edtAjouterHeurePour. Une case pleine : rien ne change. */
 function edtCaseVideCible(t){
   if(!t||!t.closest||EDT_VUE.mode!=='semaine')return null;
-  var z=t.closest('#edt-ecran .edt-case'); if(!z||z.querySelector('.edt-clic'))return null;
+  var z=t.closest('#edt-ecran .edt-case'); if(!z)return null;
   var iso=z.getAttribute('data-iso'), cr=z.getAttribute('data-creneau'); if(!iso||!cr)return null;
+  /* C21 EDT-AJOUT-2 (décision 114, dette 142) : une case qui ne porte que des cases hors MJPC (concertation, X français : nature `horsMjpc`) est un créneau
+     libre comme une case vide. Les cellules de la case sont lues dans la projection peinte (EDT_VUE.cellules, celle que la semaine dessine) ; une case de
+     classe (cours, décision, heure ajoutée) ou un jour sans cours reste refusé. */
+  if(z.querySelector('.edt-clic')){ var cel=EDT_VUE.cellules||{}, autre=false, hors=false;
+    Object.keys(cel).forEach(function(k){ var c=cel[k]; if(!c||c.iso!==iso||c.creneau!==cr)return; if(c.nature==='horsMjpc')hors=true; else autre=true; });
+    if(autre||!hors)return null; }
   if(edtRefusDepot({classeMjpc:'',classe:''},{iso:iso,creneau:cr}))return null;
   if(iso===edtAujourdhui()&&(String(cr).split('-')[1]||'')<=edtHeureCourante())return null;
   return {iso:iso,creneau:cr};
