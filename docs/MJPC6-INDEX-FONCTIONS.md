@@ -3189,3 +3189,17 @@ QCM 8.2.7 (`evaluation-qcm.html`, sources au sas `code-qcm-827`) : `motsCoursNF`
 | `stRqPlaceOublier` | k, e | 12041 |  |
 | `stRqTitreEleve` | st | 12065 |  |
 | `stRqVivante` | k, e | 11937 | « ✕ Retirer » était déjà un geste de Paul |
+
+
+## Ajout du 09/12/2026 — `redaction.html` 1.4.34-RU (M5-A3, C20-étude) : les 8 fonctions nouvelles
+
+| Fonction | Arguments | Ligne | Note |
+|---|---|---|---|
+| `scMemeSource` | a, b | 7318 |  |
+| `scFormePage` | H, cv | 7320 |  |
+| `scPageUn` | cv, H | 7329 |  |
+| `scA3Debout` | cv | 7339 |  |
+| `scA3` | cv, relire | 7346 |  |
+| `scDeuxPages` | cv | 7370 |  |
+| `scUneMoitie` | cv, P, V | 7358 |  |
+| `scSeuilEncre` | d, W, k | 7294 |  |

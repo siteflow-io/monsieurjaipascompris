@@ -1816,3 +1816,8 @@ Les codes SITE-COURS-2a/2b/2c/2e ont servi une PREMIÈRE fois sous la conscience
 - Avant : 1.4.32.3-micro, md5 `6fcdf7eaad85c1c73b2eb6ed83492720`, blob `048178cfeaf6`, commit `76a0e85` ; copie au sas `SAUVEGARDES/redaction-1.4.32.3-avant-1.4.33-RU-2026-12-08.html`.
 - Après : 1.4.33-RU, md5 `a58639bdb819e42f06a38bba9fa5ba59`, blob `e2b424534692`, commit `fcc7059` ; assemblé par la conscience depuis le sas `c20-dettes-ru-M1` `de957e9` (identique au candidat audité) ; vérifié en ligne bit à bit à 13:27.
 - Revenir ferait perdre : la bande au canon de la dictée (arrêt sur chaque faute de l'IA et chaque remarque, types sous la carte, case remplie, B/U/R, deux phrases du pourquoi, « Déjà marqué », une seule Construction, règle unique quand Paul corrige sa recopie), le cadre calé sur les mots entiers, la garde « rien ne s'écrit sans la photo », le bouton « Copier le prompt ». Les copies corrigées sous 1.4.33-RU restent lisibles par 1.4.32.3 (aucune note ne bouge) ; les décisions prises sur les remarques dans la bande, je ne sais pas si 1.4.32.3 les relit toutes : non mesuré.
+
+### POINT DE RETOUR — `redaction.html` AVANT 1.4.34-RU (09/12/2026 15:58, C20-étude, « promeus » de Paul)
+- Avant : 1.4.33-RU, md5 `a58639bdb819e42f06a38bba9fa5ba59`, blob `e2b424534692`, commit `fcc7059` ; copie au sas `SAUVEGARDES/redaction-1.4.33-RU-avant-1.4.34-RU-2026-12-09.html`.
+- Après : 1.4.34-RU, md5 `7517416e0dd42fdeac2eb6bbbb712239`, blob `f83160a5a9b3`, commit `d5f8a9f` ; assemblé par la conscience depuis le sas `c20-m5-a3` `7e90963` (identique au candidat audité).
+- Revenir : remettre la copie du sas à la place de `redaction.html`. Les pages chargées en A3 avec la 1.4.34 gardent leur identité (source.m) ; la 1.4.33 les lit comme des pages A4.
