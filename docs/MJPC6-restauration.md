@@ -1821,3 +1821,8 @@ Les codes SITE-COURS-2a/2b/2c/2e ont servi une PREMIÈRE fois sous la conscience
 - Avant : 1.4.33-RU, md5 `a58639bdb819e42f06a38bba9fa5ba59`, blob `e2b424534692`, commit `fcc7059` ; copie au sas `SAUVEGARDES/redaction-1.4.33-RU-avant-1.4.34-RU-2026-12-09.html`.
 - Après : 1.4.34-RU, md5 `7517416e0dd42fdeac2eb6bbbb712239`, blob `f83160a5a9b3`, commit `d5f8a9f` ; assemblé par la conscience depuis le sas `c20-m5-a3` `7e90963` (identique au candidat audité).
 - Revenir : remettre la copie du sas à la place de `redaction.html`. Les pages chargées en A3 avec la 1.4.34 gardent leur identité (source.m) ; la 1.4.33 les lit comme des pages A4.
+
+### POINT DE RETOUR — `redaction.html` AVANT 1.4.35-RU (09/12/2026 22:17, C20-étude, « promeus » de Paul)
+- Avant : 1.4.34-RU, md5 `7517416e0dd42fdeac2eb6bbbb712239`, blob `f83160a`, commit `d5f8a9f` ; copie au sas `SAUVEGARDES/redaction-1.4.34-RU-avant-1.4.35-RU-2026-12-09.html`.
+- Après : 1.4.35-RU, md5 `82913972ecaae4ced0adfc6e9f23c35d`, blob `996feb1c9381`, commit `ba23298` ; assemblé depuis le sas `c20-m5-ronds` `6d8d8d4`.
+- Revenir : remettre la copie du sas. Les pages chargées avec la 1.4.35 gardent leurs lignes avec la 1.4.34.

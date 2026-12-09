@@ -3203,3 +3203,11 @@ QCM 8.2.7 (`evaluation-qcm.html`, sources au sas `code-qcm-827`) : `motsCoursNF`
 | `scDeuxPages` | cv | 7370 |  |
 | `scUneMoitie` | cv, P, V | 7358 |  |
 | `scSeuilEncre` | d, W, k | 7294 |  |
+
+## Ajout du 09/12/2026 — `redaction.html` 1.4.35-RU (R1, C20-étude)
+| Fonction | Rôle |
+|---|---|
+| `scEstV7` | la page est-elle une feuille v7 (gabarit connu) |
+| `rcMargePage`, `rcMargeObjet` | le trait rouge d'une page v7 neuve |
+| `rcEncreAGauche` | l'écriture la plus à gauche de la page (place du trait) |
+| `rcLignesCourtes` | les lignes courtes qu'Entrée ne saute plus ; un ajout ne compte pas pour deviner les ¶ |
