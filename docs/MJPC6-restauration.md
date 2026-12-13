@@ -1836,3 +1836,8 @@ Les codes SITE-COURS-2a/2b/2c/2e ont servi une PREMIÈRE fois sous la conscience
 - Avant : 1.4.36-RU, md5 `16a8e7d566176ae55d2b844830b9d47f` (`etude-de-texte.js` `b89bc948…`), commit `065c801` ; copie au sas `SAUVEGARDES/redaction-1.4.36-RU-avant-1.4.37-RU-2026-12-13.html`.
 - Après : 1.4.37-RU, md5 `8c0ce1ca174144bb62aaeb2341accc09` (`etude-de-texte.js` `bde63bda…`), commit `886aa1a` ; assemblés depuis le sas `c20-p1-paquet` (`1f76749`).
 - Revenir : remettre les deux fichiers d'avant ensemble (`git show 065c801:<fichier>`). Les pages déplacées avec la 1.4.37 restent chez leur nouvel élève.
+
+### POINT DE RETOUR — `correction_dictee.html` AVANT promotion 6.7.0-L19 (13/12/2026, conscience C21)
+- blob `3b9c4e98719d` (commit `789c8fb7bbb2`) · 1 014 115 o · md5 `a4f2c28329f2020f1afc5d4f09bdd014` · 6.7.0-L18
+- **Motif** : l'écran de fin calculé par `computeNote`, la case « Regagner des points », le lancement en 3 étapes — sas `code-dictee-l19` `f0b955a`. Promu : 1 031 634 o, md5 `9a057a6d732988175a924f405041fe87` (commit `91a7f6e4eed0`, blob `5636a8420933`). **Données** : nouvelles clés de `config` (`regain`, `regainDecideLe`), que L18 ignore.
+- **Restauration en cas de `BUG`** : le blob `3b9c4e98719d` → remis sur `correction_dictee.html`, puis bit à bit contre le md5 ci-dessus. **Ce que revenir ferait perdre** : l'écran de fin recalcule de nouveau à part (trois chiffres possibles pour une copie) ; plus de case « Regagner des points » (le module tourne toujours) ; le lancement sans étapes ni verrou.

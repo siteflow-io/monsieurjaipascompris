@@ -1154,3 +1154,14 @@
 | l'onglet « Étude de texte » (1.4.36-RU) : sujets prêts, genre, « Préparer le sujet », la Q10 en réécriture, la rangée « Réponse à la question » | `etude-de-texte.js` (à côté de `redaction.html`) ; dans `redaction.html` : `ruEstEtude`, `ruGenreOnglet` ; mandat et rapport : sas, `MANDATS/ETUDE-TEXTE/MANDAT-ETUDE-13-12.md`, branche `c20-etude`, `LIVRAISON-C20-ETUDE-E1.md` ; sujets : sas `MANDATS/ETUDE-TEXTE/sujets/` |
 | le rangement des feuilles (1.4.37-RU) : une feuille à un seul élève, l'arrêt, le signalement, le transfert d'une page | `redaction.html` : `scFeuilles`, `scSoeurs`, `scArretFeuille`, `scSignalFeuilles`, `scTransferer` ; mandats et rapport : sas `MANDATS/REDACTION-UNIVERSELLE/MANDAT-P1-PAQUET-13-12.md`, `MANDAT-P1-DETTES-13-12.md`, branche `c20-p1-paquet`, `LIVRAISON-C20-P1.md` |
 | le découpage des scans A3 en deux pages, l'ordre du livret, la page 1 reconnue à ses cases, le seuil d'encre propre à chaque page (1.4.34-RU, M5-A3) | `redaction.html` : `scA3`, `scA3Debout`, `scDeuxPages`, `scUneMoitie`, `scFormePage`, `scPageUn`, `scMemeSource`, `scSeuilEncre`, `SC_CASES_P1`, `SC_PAGE_UN` (index des fonctions, ajout du 09/12) ; mandat : sas `MANDATS/REDACTION-UNIVERSELLE/MANDAT-DETTES-RU-05-12.md` (points 62, 66, 71) ; rapport et bancs : sas, branche `c20-m5-a3`, `LIVRAISON-C20-M5-A3.md`, `banc/m5-a3.mjs` |
+
+## AJOUTS DU 13/12/2026 — PROMOTION `correction_dictee.html` 6.7.0-L19 (conscience C21)
+
+| Quoi | Où |
+|---|---|
+| le tableau « Détail de ta note », la phrase à recopier | `correction_dictee.html` : `tableauNote` (appelle `computeNote`), `nErreursARetrouver`, `phraseARecopier` |
+| la case « Regagner des points », les réglages d'une dictée | `reglagesDicteeL19` (une seule lecture), `regainFigeL19`, `TEXTES_REGAIN_L19` |
+| le lancement en 3 étapes, le verrou pendant l'heure | `ReglagesLancementL19`, `ecrireConfigL19`, `verrouHeureL19` |
+| le mandat, l'audit, les captures, le code et les bancs | sas : `MANDATS/MANDAT-DICTEE-L19-LANCEMENT-REGAIN-TABLEAU.md` ; branches `audit-dictee-l19`, `captures-dictee-l19`, `code-dictee-l19` (`LIVRAISONS/DICTEE-CORRECTION/L19-1` à `L19-3`, `L19/VERDICT.md`) |
+| ce qui reste à faire | sas : `LIVRAISONS/DICTEE-CORRECTION/L19/RESTE-A-FAIRE-POUR-LA-CONSCIENCE.md` ; registre : « CE QUI RESTE APRÈS L19 » |
+| revenir à 6.7.0-L18 | `docs/MJPC6-restauration.md`, point de retour du 13/12 (blob `3b9c4e98719d`) |
