@@ -3223,7 +3223,7 @@ function mjpcEcrireRest(url,options,cb){
    (les 3 gestes, le geste conservatoire par app, ce qui ne peut pas arriver).
    RESTAURER LA VERSION PRÉCÉDENTE : docs/MJPC6-restauration.md (convention BUG).
    ═══════════════════════════════════════════════════════════════════════════ */
-var APP_VERSION="9.14.0-93";
+var APP_VERSION="9.14.0-94";
 var APP_VERSION_DATE="2026-10-01";
 // ── 11. Coffre : dérivation, chiffrement, empreinte (v1.3.0) ──
 // (Le canon porte deux sections « 8 » — dette de numérotation connue, non corrigée
@@ -3619,8 +3619,9 @@ var MJPC_PURGE = {
   // nœuds de conception ajoutés en M8, pour que la purge de rentrée les VOIE.
   // /taxonomie : propriétaire = manifeste dédié « taxonomie » (preserver vérifié
   // au hub le 19/07) ; index CO-ÉCRIT via l'éditeur M8bis — rien à déclarer ici.
-  preserver: ["site","site/annonces","site/config","site/atelier"],   // chapitres publiés par niveau + annonces + réglages : conception pure
-  purger:    ["eleves_index","codes","eleves"]   // index élèves + codes personnels : nouvelles classes → nouveaux codes à la rentrée
+  // [C21 ID-147 · dette 147] les identifiants des élèves (/eleves, /eleves_index) ne sont plus purgés : ils sont gardés, comme la conception.
+  preserver: ["site","site/annonces","site/config","site/atelier","eleves_index","eleves"],   // chapitres publiés par niveau + annonces + réglages : conception pure ; identifiants des élèves
+  purger:    ["codes"]   // codes personnels : nouvelles classes → nouveaux codes à la rentrée
 };
 function publierManifesteREST(){
   try{
@@ -5047,14 +5048,26 @@ function loginAsProf(){
   verifierAlerteRegles();   /* M8-IDENTITÉ : l'alerte J+29 vivait dans activateAdmin, disparu — elle vit à la connexion prof */
   if(ADMIN_MODE)_initOutilsProf();
   try{ edtArriveeProf(); }catch(e){}   /* [EDT] porte n°1 — l'arrivée du professeur, par-dessus l'accueil */
+  if(_classesLoaded)setTimeout(eleveUuidsAssurer,0);   /* [C21 ID-147] les classes lues avant la connexion du professeur */
 }
 
-function ensureEleveUuid(eleve){
+/* [C21 ID-147 · dette 147] La lecture d'un chemin du hub pour l'identifiant de l'élève. `limite` : en ms (0 ou absente : sans limite,
+   la connexion de l'élève comme avant). Un refus ou une panne rejette avec son verdict (socle §9) : jamais « il n'existe pas ». */
+function eleveUuidLire(url,limite){
+  var quand=Date.now(),ac=(limite&&typeof AbortController==='function')?new AbortController():null,T=ac?setTimeout(function(){ac.abort();},limite):null;
+  var panne=function(){clearTimeout(T);var e=new Error('pas de liaison');e.mjpcIssue={etat:MJPC_ISSUE.PANNE,status:0,url:url,quand:quand};throw e;};
+  return fetch(url,ac?{signal:ac.signal}:undefined).then(function(r){
+    if(!r.ok){clearTimeout(T);var e=new Error('lecture refus\u00e9e');e.mjpcIssue={etat:MJPC_ISSUE.REFUSEE,status:r.status,url:url,quand:quand};throw e;}
+    return r.json().then(function(v){clearTimeout(T);return v;},panne);
+  },panne);
+}
+function ensureEleveUuid(eleve,limite){
   // Lookup ou création de l'UUID dans /eleves/ + index par slug
   var slug=sanMJPC(eleve.nom+' '+eleve.prenom);   /* canon (accents décomposés) — l'ancienne normalisation locale produisait cl_ment_noe etc. */
+  var urlI=FIREBASE_BASE+'/eleves_index/'+slug+'.json';
   /* M-ÉCHECS-1 : la panne de LECTURE ne vaut plus « il n'existe pas » — avant,
      un hub muet faisait créer un DEUXIÈME uuid au même élève, en silence. */
-  return fetch(FIREBASE_BASE+'/eleves_index/'+slug+'.json').then(function(r){if(!r.ok)throw new Error('lecture refus\u00e9e');return r.json()}).then(function(existingUuid){
+  return eleveUuidLire(urlI,limite).then(function(existingUuid){
     if(existingUuid&&typeof existingUuid==='string'){
       eleve.uuid=existingUuid;
       return eleve;
@@ -5062,13 +5075,60 @@ function ensureEleveUuid(eleve){
     // Création nouveau UUID
     var newUuid=(crypto&&crypto.randomUUID)?crypto.randomUUID():('u-'+Date.now()+'-'+Math.random().toString(36).slice(2,10));
     var record={uuid:newUuid,nom:eleve.nom||'',prenom:eleve.prenom||'',nom_complet_origine:eleve.display||(eleve.nom+' '+eleve.prenom),inscriptions:[{annee:_anneeScolaire(),niveau:eleve.niveau||'',classe_slug:(eleve.classe||'').toLowerCase().replace(/[^a-z0-9]+/g,'_')}],cree_le:Date.now()};
-    return Promise.all([
-      mjpcFetchOk(FIREBASE_BASE+'/eleves/'+newUuid+'.json',{method:'PUT',headers:{'Content-Type':'application/json'},body:JSON.stringify(record)}),
-      mjpcFetchOk(FIREBASE_BASE+'/eleves_index/'+slug+'.json',{method:'PUT',headers:{'Content-Type':'application/json'},body:JSON.stringify(newUuid)})
-    ]).then(function(){eleve.uuid=newUuid;return eleve;});
+    /* [C21 ID-147] Une écriture après l'autre : la fiche, puis l'index, puis l'index RELU. Un uuid déjà posé n'est jamais écrasé :
+       si un autre onglet (ou un élève qui se connecte) a posé le sien entre-temps, la relecture le rend et c'est lui qu'on garde
+       (la fiche écrite ici reste sans index : rien ne lit /eleves/<uuid>). Un index qui ne porte rien après l'écriture : la panne, dite.
+       En mode test, l'écriture va au magasin (mjpcFetchOk) : la relecture du vrai hub n'aurait pas de sens, elle n'est pas faite. */
+    var test=(typeof m8TestOn==='function'&&m8TestOn());
+    return mjpcFetchOk(FIREBASE_BASE+'/eleves/'+newUuid+'.json',{method:'PUT',headers:{'Content-Type':'application/json'},body:JSON.stringify(record)})
+      .then(function(){return mjpcFetchOk(urlI,{method:'PUT',headers:{'Content-Type':'application/json'},body:JSON.stringify(newUuid)});})
+      .then(function(){return test?newUuid:eleveUuidLire(urlI,limite);})
+      .then(function(lu){
+        if(lu&&typeof lu==='string'){eleve.uuid=lu;return eleve;}
+        var e=new Error('relecture : l\u2019index ne porte pas l\u2019identifiant');e.mjpcIssue={etat:MJPC_ISSUE.PANNE,status:0,url:urlI,quand:Date.now()};throw e;
+      });
     /* M-ÉCHECS-1 : plus de repli silencieux — un uuid jamais écrit au hub rendait
        invisibles toutes les données rattachées ensuite. L'échec remonte à l'écran. */
   });
+}
+
+/* [C21 ID-147 · dette 147] CHAQUE ÉLÈVE INSCRIT DANS UNE CLASSE A SON IDENTIFIANT. Avant, l'uuid n'était créé qu'à la connexion d'un élève
+   avec son code (_loginEleveFound) : 4 élèves en avaient un. Ici, côté professeur, au chargement des classes (loadClasses, et à la connexion
+   du professeur si les classes sont déjà là) et après un import de liste : l'index /eleves_index est lu UNE fois ; chaque élève d'une classe
+   active (ni archivée, ni interne « _… » ; les classes de l'écran « Classes ») dont le nom (sanMJPC, la clé de toutes ses traces) n'y est pas
+   reçoit le sien par ensureEleveUuid, la seule fonction qui le crée. Un élève à la fois (une connexion au hub), chaque lecture limitée
+   (EUA.limite), chaque écriture limitée par le transport du professeur (cqEnvoyer) ; puis l'index relu une fois et comparé.
+   Rien si tout existe déjà (une lecture, aucune écriture). Rien en mode test, ni pendant une heure de classe (le chargement suivant reprend).
+   Un refus, une panne ou une relecture fausse : le bandeau des échecs, avec « Réessayer ». Les traces ne bougent pas : elles restent rangées
+   par le nom ; l'index relie le nom à l'identifiant. Deux élèves de même nom (même clé) ont donc le même identifiant, comme leurs traces. */
+var EUA={enCours:false,encore:false,limite:20000,bilan:null};
+function eleveUuidsAssurer(){
+  if(!cqProf()||(typeof m8TestOn==='function'&&m8TestOn())||!_classesLoaded)return;
+  if(EUA.enCours){EUA.encore=true;return;}
+  if(typeof chsEnHeure==='function'&&chsEnHeure())return;
+  EUA.enCours=true;EUA.encore=false;
+  var urlT=FIREBASE_BASE+'/eleves_index.json',faits={},n=0,t0=Date.now();
+  var arreter=function(){return !cqProf()||(typeof m8TestOn==='function'&&m8TestOn())||(typeof chsEnHeure==='function'&&chsEnHeure());};
+  eleveUuidLire(urlT,EUA.limite).then(function(idx){
+    idx=(idx&&typeof idx==='object')?idx:{};
+    var aFaire=[],vu={};
+    Object.keys(classesData||{}).forEach(function(k){var c=classesData[k];if(!c||typeof c!=='object'||c.archivee||_estClasseInterne(k))return;
+      extractEleves(c,[]).forEach(function(nom){var s=sanMJPC(nom+' ');if(!s||vu[s])return;vu[s]=1;if(typeof idx[s]==='string'&&idx[s])return;aFaire.push({nom:nom,k:k,c:c,s:s});});});
+    return aFaire.reduce(function(ch,x){return ch.then(function(arret){
+      if(arret||arreter())return true;
+      return ensureEleveUuid({is_prof:false,nom:x.nom,prenom:'',classe:x.k,niveau:x.c.niveau||'',code:'',display:x.nom,uuid:''},EUA.limite).then(function(ev){faits[x.s]=ev.uuid;n++;return false;});
+    });},Promise.resolve(false)).then(function(arret){
+      if(!n)return {arret:!!arret,aFaire:aFaire.length};
+      return eleveUuidLire(urlT,EUA.limite).then(function(idx2){idx2=(idx2&&typeof idx2==='object')?idx2:{};
+        var ko=Object.keys(faits).filter(function(s){return idx2[s]!==faits[s];});
+        if(ko.length){var e=new Error('relecture : '+ko.length+' identifiant(s) absents ou diff\u00e9rents');e.mjpcIssue={etat:MJPC_ISSUE.PANNE,status:0,url:urlT,quand:Date.now()};throw e;}
+        return {arret:!!arret,aFaire:aFaire.length};});
+    });
+  }).then(function(r){EUA.bilan={ok:true,poses:n,aFaire:r.aFaire,arret:r.arret,ms:Date.now()-t0};},function(err){
+    EUA.bilan={ok:false,poses:n,erreur:String(err&&err.message||err),ms:Date.now()-t0};
+    console.warn('[ID-147] identifiants des \u00e9l\u00e8ves : '+EUA.bilan.erreur+' ('+n+' pos\u00e9s avant)');
+    mjpcSignalerIssue((err&&err.mjpcIssue)||{etat:MJPC_ISSUE.PANNE,status:0,url:urlT,quand:Date.now()},{retenter:function(){eleveUuidsAssurer();}});
+  }).then(function(){EUA.enCours=false;if(EUA.encore)eleveUuidsAssurer();});
 }
 
 function notifyConnection(eleve){
@@ -5769,7 +5829,7 @@ function _importEleves(slug){
   if(added===0){alert('Ces \u00e9l\u00e8ves sont d\u00e9j\u00e0 pr\u00e9sents.');showProfSection('eleves');return;}
   if(!classesData[slug]||typeof classesData[slug]!=='object')classesData[slug]={};
   classesData[slug].eleves=merged;
-  mjpcPutJson(FIREBASE_BASE+'/classes/'+slug+'/eleves.json',merged,'Import des \u00e9l\u00e8ves',null);
+  mjpcPutJson(FIREBASE_BASE+'/classes/'+slug+'/eleves.json',merged,'Import des \u00e9l\u00e8ves',function(){eleveUuidsAssurer();});   /* [C21 ID-147] les élèves ajoutés reçoivent leur identifiant */
   showProfSection('eleves');
 }
 /* ══ [ELEVE-1 ①] IMPORTER LA LISTE D'UNE CLASSE (cadrage 6 · 2.1, 2.2, 2.3, 2.6, 2.7 ; capture T283)
@@ -6430,7 +6490,7 @@ var HUB_NODE_LABELS={
   plan_de_travail:'Plans de travail', results:'Résultats QCM',
   classes_amenages:'Élèves à dispositif aménagé', presence:'Présence (temps réel)',
   intent:'Intentions', locks:'Verrous (temporaires)', students_sim:'Élèves (simulation)',
-  eleves:'Profils UUID (abandonnés)', eleves_index:'Index UUID (abandonné)'
+  eleves:'Profils UUID', eleves_index:'Index UUID'   /* [C21 ID-147] plus « abandonnés » : chaque élève inscrit y a son identifiant */
 };
 function _nodeLabel(k){return HUB_NODE_LABELS[k]||k;}
 function _kindLabel(k){return k==='export'?'Sauvegarde':(k==='archive-avant-import'?'Archive (avant import)':(k==='import'?'Import':k));}
@@ -7976,6 +8036,7 @@ function loadClasses(callback){
     .then(function(val){
       classesData=_m8Superposer('/classes',val||{});   /* [ELEVE-1 ① — complément] */
       _classesLoaded=true;
+      setTimeout(eleveUuidsAssurer,0);   /* [C21 ID-147] côté professeur : chaque élève reçoit son identifiant (après le rappel, sans le retenir) */
       if(callback)callback();
     });
 }
