@@ -28,7 +28,9 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Rédaction</title>
+<title>Rédaction et étude de texte</title>
+<script src="etude-de-texte.js?v=1.4.36-RU"></script>
+<style>/* [C20-étude, audit des captures] « ＋ Nouvelle rédaction / étude de texte » : les boutons restent entiers et visibles, ce qui est au-dessus défile */ #modalNouveau .modal-actions{position:sticky;bottom:-24px;margin:4px -24px -24px;padding:10px 24px 24px;background:#fff;z-index:1}</style>
 <style>
   :root {
     --beige: #f5f1ea;
@@ -1284,9 +1286,10 @@
 <!-- LA LISTE DES SUJETS (sans id dans l'adresse) -->
 <div class="ru-ecran hidden rp" id="ruSujets">
   <div class="rp-page">
-    <div class="rp-carte rp-tete"><div><h1>Rédaction</h1><p>Corrige les rédactions avec ta grille : chaque fiche se compose de phrases que tu as lues.</p></div><span class="rp-version" title="Version de l’application">v<span id="ruVersion"></span></span></div>
-    <div class="rp-carte"><h2>Mes rédactions</h2><div id="ruListe"></div></div>
-    <div class="rp-actions"><button class="rp-prim" onclick="ruNouveauSujet()" title="Coller le JSON du sujet préparé avec Claude (le « prompt rédaction »), le vérifier, choisir la classe, créer">＋ Nouvelle rédaction</button></div>
+    <div class="rp-carte rp-tete"><div><h1>Rédaction et étude de texte</h1><p id="ruAccueilSous">Corrige les rédactions avec ta grille : chaque fiche se compose de phrases que tu as lues.</p></div><span class="rp-version" title="Version de l’application">v<span id="ruVersion"></span></span></div>
+    <div class="rp-onglets" role="tablist"><button class="rp-onglet" id="ruOngletRedaction" role="tab" onclick="ruGenreAller('redaction')" title="Les sujets de rédaction : leur grille, leurs copies.">Rédaction</button><button class="rp-onglet" id="ruOngletEtude" role="tab" onclick="ruGenreAller('etude')" title="Les sujets d’étude de texte : leurs questions, leurs copies.">Étude de texte</button></div><p id="ruOngletPourquoi" class="ru-msg ko" hidden></p>
+    <div class="rp-carte"><h2 id="ruListeTitre">Mes rédactions</h2><div id="ruListe"></div></div>
+    <div class="rp-actions"><button class="rp-prim" id="ruNvBouton" onclick="ruNouveauSujet()" title="Coller le JSON du sujet préparé avec Claude (le « prompt rédaction »), le vérifier, choisir la classe, créer">＋ Nouvelle rédaction</button></div>
     <div class="rp-carte rp-test"><div class="rp-test-t"><span>🧪 Mode test</span><button class="rp-lien" id="ruTestBtn" onclick="ruModeTestCarte()">Ouvrir ▾</button></div>
       <div id="ruTestCorps" hidden><p>Le mode test laisse tout essayer — corriger, préparer, créer — sans rien envoyer au site ; ce qui est fait s’efface en fermant la page. Le bandeau violet le rappelle.</p><button onclick="ruModeTestBasculer()" id="ruTestBascule">Entrer en mode test</button></div></div>
   </div>
@@ -1327,9 +1330,9 @@
     <div id="ruNvInv" class="ru-inv"></div>
     <div id="ruNvClasseZone" hidden><label for="ruNvClasse">La classe de cette rédaction</label> <select id="ruNvClasse" title="Une rédaction est pour une classe ; pour une autre classe, tu la dupliqueras (⧉)"></select></div>
     <div class="modal-actions">
-      <button id="ruNvPrompt" onclick="ruPromptSujetCopier()" title="Copie le « prompt rédaction », à coller dans une conversation avec Claude : il cadre d’abord le sujet avec toi, un point à la fois ; quand tu lui écris « produis le JSON », il donne le JSON, à coller ici, puis « Vérifier ». Le prompt lit les compétences de la taxonomie du site ; rien n’est écrit au site.">Copier le prompt</button>
+      <button id="ruNvPrompt" onclick="RU.nvEtude ? etPromptCopier() : ruPromptSujetCopier()" title="Copie le « prompt rédaction », à coller dans une conversation avec Claude : il cadre d’abord le sujet avec toi, un point à la fois ; quand tu lui écris « produis le JSON », il donne le JSON, à coller ici, puis « Vérifier ». Le prompt lit les compétences de la taxonomie du site ; rien n’est écrit au site.">Copier le prompt</button>
       <button onclick="fermerModale('modalNouveau')" title="Fermer sans rien créer">Annuler</button>
-      <button onclick="ruVerifierNouveau()" title="Lire la réponse et dire ce qui ne va pas, sans rien écrire">Vérifier</button>
+      <button onclick="RU.nvEtude ? etVerifierNouveau() : ruVerifierNouveau()" title="Lire la réponse et dire ce qui ne va pas, sans rien écrire">Vérifier</button>
       <button class="primary" id="ruNvCreer" onclick="ruCreerNouveau()" disabled>Créer</button>
     </div>
   </div>
@@ -1340,6 +1343,9 @@
     <h2>✏️ La rédaction</h2>
     <label>Le titre <input type="text" id="ruCrTitre" style="width:100%" title="Le titre de la rédaction, tel qu’il paraît en tête des fiches"></label>
     <label style="display:block;margin-top:10px;">La classe <select id="ruCrClasse" title="La classe de cette rédaction"></select></label>
+    <div id="ruCrGenreZone" hidden><label style="display:block;margin-top:10px;">Le genre <select id="ruCrGenre" title="Rédaction : la grille et ses stickers. Étude de texte : des questions, chacune avec ses critères et ses erreurs. Changer le genre ne retire rien du sujet."><option value="redaction">Rédaction</option><option value="etude">Étude de texte</option></select></label>
+    <label id="ruCrModeleZone" style="display:block;margin-top:10px;" hidden>Les questions <select id="ruCrModele" title="Les questions de cette étude de texte : un sujet prêt, ou celles que le sujet a déjà. Tu les relis une à une dans « Préparer le sujet »."></select></label>
+    <p id="ruCrGenreNote" class="ru-msg"></p></div>
     <p id="ruCrNote" class="ru-msg"></p>
     <div class="modal-actions">
       <button onclick="fermerModale('modalCrayon')" title="Fermer sans rien changer">Annuler</button>
@@ -1560,6 +1566,7 @@ const CONSIGNES_PAR_VARIANTE = {}; // [variante][critère][échelon]
 function normaliserSujet(cfg) {
   const c = JSON.parse(JSON.stringify(cfg || {}));
   if (Array.isArray(c.enonce)) c.enonce = c.enonce.join("\n\n");
+  if (c.genre === "etude" && !Array.isArray(c.variantes) && !Array.isArray(c.criteres)) c.variantes = [];   // [C20-étude E1]
   if (!Array.isArray(c.variantes) && Array.isArray(c.criteres)) {
     c.variantes = [{ id: "unique", libelle: c.titre || "", total: c.total, compteur: c.compteur || null, criteres: c.criteres }];
     delete c.criteres; delete c.compteur;
@@ -2350,7 +2357,7 @@ if(typeof window!=="undefined"&&window.addEventListener){
 /* ═══ fin M-SÉCU-2 ═══ */
 
 // ── DÉCLARATION DE L'APP (redaction) ──
-var APP_VERSION = "1.4.35-RU";
+var APP_VERSION = "1.4.36-RU";
 var MJPC_APP = { id: "redaction", nom: "Rédaction universelle", contenant: "aucun" };
 var MJPC_MANIFESTE = { notions: [], noeuds: ["redactions", "redactions_communes"] };
 var MJPC_PURGE = { preserver: ["redactions", "redactions_communes"], purger: [] };
@@ -2517,7 +2524,8 @@ function ruPorte() {
   b.onclick = () => { m.textContent = "Vérification…"; mjpcVerifierProf(ch.value).then(r => { if (r && r.ok) { mjpcOuvrirSessionProfParDefaut(); return; } m.textContent = mjpcMessageRefusEleve(r && r.voie) || "Ce code n'ouvre pas l'espace professeur."; }); };
   ch.onkeydown = e => { if (e.key === "Enter") b.click(); };
 }
-function ruAdresse(o) { const p = new URLSearchParams(); p.set("mode", "prof"); Object.keys(o).forEach(k => { if (o[k] != null && o[k] !== "") p.set(k, o[k]); }); if (RU.test) p.set("test", "1"); return location.pathname + "?" + p.toString(); }
+function ruAdresse(o) { if (o && !o.id && !o.onglet && typeof SUJET === "object" && SUJET && SUJET.genre === "etude") o = Object.assign({ onglet: "etude" }, o);   /* [C20-étude E1] d’une étude, le retour aux sujets se fait dans son onglet */
+  const p = new URLSearchParams(); p.set("mode", "prof"); Object.keys(o).forEach(k => { if (o[k] != null && o[k] !== "") p.set(k, o[k]); }); if (RU.test) p.set("test", "1"); return location.pathname + "?" + p.toString(); }
 function ruChoisirClasse(obligatoire) {
   const sel = document.getElementById("ruClasseSel"); const ks = ruClassesProposees();
   sel.innerHTML = ks.map(k => `<option value="${escapeAttr(k)}"${k === RU.classe ? " selected" : ""}>${escapeHtml((RU.classes[k] && RU.classes[k].nom) || k)} — ${extractEleves(RU.classes[k], []).length} élèves</option>`).join("");
@@ -2585,7 +2593,7 @@ function ruDemarrer() {
   return Promise.all([ruLire(["redactions", cle, "config"]), ruLire(["classes"])]); }).then(([cfg, cl]) => {
     if (!cfg) { ruListeSujets(); toast("Ce sujet n'existe pas (ou plus) au site."); return; }
     appliquerSujet(cfg); RU.classes = cl || {}; RU.cfgRange = JSON.stringify(cfg) === JSON.stringify(SUJET);
-    if (ruParam("vue") === "preparer" && typeof ruPreparer === "function") { ruPreparer(); return; }
+    if (ruParam("vue") === "preparer" && typeof ruPreparer === "function") { if (ruEstEtude(SUJET) && !ruEtudeFermee()) etPreparer(); else ruPreparer(); return; }
     let k = ruCleClasse(ruParam("classe")) || ruCleClasse(SUJET.classe);
     if (!k) { try { k = ruCleClasse(localStorage.getItem("mjpc_redaction_classe_" + id)); } catch (e) {} }
     if (!k || !ruClassesProposees().includes(k)) { ruEcran("ruApp"); state.classe = []; ruEntete(); renderDashboard(); ruChoisirClasse(true); return; }
@@ -2694,7 +2702,7 @@ function ruNouveauSujet() {
   if (!RU.classes) ruLire(["classes"]).then(c => { RU.classes = c || {}; });
   document.getElementById("ruNvColler").value = ""; document.getElementById("ruNvMsg").innerHTML = ""; document.getElementById("ruNvInv").innerHTML = "";
   document.getElementById("ruNvCreer").disabled = true; document.getElementById("ruNvCreer").title = "Vérifie d’abord la réponse";
-  RU.nouveau = null; document.getElementById("modalNouveau").classList.add("show"); if (typeof ruPromptSujetLire === "function") ruPromptSujetLire(); setTimeout(() => document.getElementById("ruNvColler").focus(), 50);
+  RU.nouveau = null; RU.nvEtude = ruGenreOnglet() === "etude" && !ruEtudeFermee(); if (typeof etNouveauMode === "function") etNouveauMode(RU.nvEtude); document.getElementById("modalNouveau").classList.add("show"); if (typeof ruPromptSujetLire === "function") ruPromptSujetLire(); setTimeout(() => document.getElementById("ruNvColler").focus(), 50);
 }
 function ruVerifierNouveau() {
   const msg = document.getElementById("ruNvMsg"), inv = document.getElementById("ruNvInv"), b = document.getElementById("ruNvCreer");
@@ -2921,24 +2929,41 @@ function ruCopieFinie(cfg, cp) {   // « corrigée » : tous les points de sa gr
 function ruNiveauLigne(l) { const k = l.classe && RU.classes && RU.classes[l.classe]; const n = String((k && k.niveau) || l.cfg.niveau || "").toLowerCase(); return RU_NIVEAUX.find(x => n.indexOf(x) === 0) || ""; }
 function ruNomClasse(k) { return k ? ((RU.classes && RU.classes[k] && RU.classes[k].nom) || k) : "classe à choisir"; }
 function ruDate(iso) { if (!iso) return ""; try { return new Date(iso).toLocaleDateString("fr-FR"); } catch (e) { return ""; } }
+function ruGenreOnglet() { return ruParam("onglet") === "etude" ? "etude" : "redaction"; }
+function ruEstEtude(cfg) { return !!(cfg && cfg.genre === "etude"); }
+/* versions différentes = onglet fermé, raison dite en clair (cadrage, 101) */
+function ruEtudeFermee() { if (typeof ET !== "object" || !ET) return "L’onglet « Étude de texte » est fermé : son fichier (etude-de-texte.js) ne s’est pas chargé. Recharge la page ; s’il manque encore, préviens-moi."; if (ET.version !== APP_VERSION) return "L’onglet « Étude de texte » est fermé : son fichier n’est pas à la même version que l’appli (" + ET.version + " et " + APP_VERSION + "). Recharge la page."; return ""; }
+function ruGenreAller(o) { if (o === ruGenreOnglet()) return; history.replaceState(null, "", ruAdresse(o === "etude" ? { onglet: "etude" } : {})); ruListeSujets(); }
+function ruGenresRendre() {
+  const et = ruGenreOnglet() === "etude", ferme = ruEtudeFermee(), bR = document.getElementById("ruOngletRedaction"), bE = document.getElementById("ruOngletEtude"); if (!bR || !bE) return;
+  bR.setAttribute("aria-selected", String(!et)); bE.setAttribute("aria-selected", String(et)); bE.disabled = !!ferme && !et; if (ferme) bE.title = ferme;
+  const p = document.getElementById("ruOngletPourquoi"); p.hidden = !ferme; p.textContent = ferme;
+  document.getElementById("ruListeTitre").textContent = et ? "Mes études de texte" : "Mes rédactions";
+  const st = document.getElementById("ruAccueilSous"); if (st) { if (!st.dataset.redaction) st.dataset.redaction = st.textContent; st.textContent = et ? "Corrige les études de texte avec ta grille : chaque fiche se compose de phrases que tu as lues." : st.dataset.redaction; }
+  const nb = document.getElementById("ruNvBouton"); if (!nb.dataset.titre) nb.dataset.titre = nb.title;
+  nb.textContent = et ? "＋ Nouvelle étude de texte" : "＋ Nouvelle rédaction"; nb.disabled = et && !!ferme;
+  nb.title = et ? (ferme || "Coller le JSON du sujet préparé avec Claude (le « prompt étude de texte »), ou prendre un sujet prêt ; le vérifier, choisir la classe, créer") : nb.dataset.titre;
+}
+function ruCompteSujets(n) { return n + (ruGenreOnglet() === "etude" ? " étude" + (n > 1 ? "s" : "") + " de texte" : " rédaction" + (n > 1 ? "s" : "")); }
+function ruTotalLigne(cfg) { return ruEstEtude(cfg) && cfg.etude && typeof cfg.etude.total === "number" ? cfg.etude.total : cfg.total; }
 function ruListeSujets() {   // l'accueil « Mes rédactions »
-  ruEcran("ruSujets"); aidePoser("accueil");
+  ruEcran("ruSujets"); aidePoser("accueil"); ruGenresRendre();
   const l = document.getElementById("ruListe"); l.innerHTML = "<p class=\"ru-vide\">Lecture des rédactions…</p>";
   Promise.all([ruLire(["redactions"]), ruLire(["classes"])]).then(([t, cl]) => {
     RU.classes = cl || {}; RU.arbre = t || {};
-    const L = ruLignes(t);
+    const L = ruLignes(t).filter(x => ruEstEtude(x.cfg) === (ruGenreOnglet() === "etude"));   // [C20-étude E1] l'onglet : les sujets de son genre
     l.innerHTML = RU_NIVEAUX.concat([""]).map(nv => {
       const G = L.filter(x => ruNiveauLigne(x) === nv).sort((a, b) => String(b.cfg.creeLe || "").localeCompare(String(a.cfg.creeLe || "")) || String(a.cfg.titre).localeCompare(String(b.cfg.titre), "fr"));
       if (!nv && !G.length) return "";
-      return `<details class="rp-niveau" open><summary><b>${nv || "Autres"}</b> <span>${G.length ? G.length + " rédaction" + (G.length > 1 ? "s" : "") : "vide pour l’instant"}</span></summary>` +
+      return `<details class="rp-niveau" open><summary><b>${nv || "Autres"}</b> <span>${G.length ? ruCompteSujets(G.length) : "vide pour l’instant"}</span></summary>` +
         (G.length ? G.map(x => {
           const eleves = x.classe && RU.classes[x.classe] ? extractEleves(RU.classes[x.classe], []).length : 0;
           const { finies, pct, n: presents } = avAccueil(x, eleves, RU.arbre);
           const ref = escapeAttr(x.id), cl = escapeAttr(x.classe || "");
           return `<div class="rp-ligne" data-id="${ref}" data-classe="${cl}" onclick="if(!event.target.closest('button'))location.href=ruAdresse({id:'${ref}'${x.classe ? `,classe:'${cl}'` : ""}})">
-            <div class="rp-ligne-t"><strong>${escapeHtml(x.cfg.titre || x.id)}</strong> <span>${escapeHtml(ruNomClasse(x.classe))} · sur ${x.cfg.total}${x.cfg.creeLe ? " · créée le " + ruDate(x.cfg.creeLe) : ""}${x.ancienne ? " · une des classes de ce sujet" : ""}</span></div>
+            <div class="rp-ligne-t"><strong>${escapeHtml(x.cfg.titre || x.id)}</strong> <span>${escapeHtml(ruNomClasse(x.classe))} · sur ${ruTotalLigne(x.cfg)}${x.cfg.creeLe ? " · créée le " + ruDate(x.cfg.creeLe) : ""}${x.ancienne ? " · une des classes de ce sujet" : ""}</span></div>
             <div class="rp-ligne-a"><span class="rp-barre" title="${finies} copie${finies > 1 ? "s" : ""} entièrement corrigée${finies > 1 ? "s" : ""} sur ${presents} élève${presents > 1 ? "s" : ""} présent${presents > 1 ? "s" : ""}. La barre et le pourcentage : la moyenne de leurs cartes, telle que tu l’as laissée à ta dernière ouverture de la classe."><i style="width:${pct}%"></i></span><span class="rp-pct">${finies} corrigée${finies > 1 ? "s" : ""} sur ${presents} · ${pct} %</span>
-              <button class="rp-ic" onclick="ruCrayon('${ref}','${cl}')" title="Changer le titre ou la classe de cette rédaction">✏️</button>
+              <button class="rp-ic" onclick="ruCrayon('${ref}','${cl}')" title="Changer le titre, la classe ou le genre de ce sujet (rédaction, étude de texte)">✏️</button>
               <button class="rp-ic" onclick="ruDupliquer('${ref}')" title="Dupliquer pour une autre classe : la grille, l’énoncé et les phrases déjà lues ; aucune copie d’élève">⧉</button>
               <button class="rp-ic" onclick="ruSupprimer('${ref}','${cl}')" title="Supprimer (archivée dans la corbeille MJPC, avec un export JSON téléchargé)">🗑️</button>
               <button class="rp-ouvrir" onclick="location.href=ruAdresse({id:'${ref}'${x.classe ? `,classe:'${cl}'` : ""}})" title="Ouvrir cette rédaction : préparer le sujet, corriger les copies de la classe, les fiches">Ouvrir →</button></div></div>`;
@@ -2955,13 +2980,14 @@ function ruCrayon(id, classe) {
   const commencees = Object.keys((n.copies || {})[c.classe || classe] || {}).length;
   sel.disabled = !!commencees || (!c.classe && Object.keys(n.copies || {}).length > 1);
   document.getElementById("ruCrNote").textContent = sel.disabled ? (commencees ? "La classe ne change plus : " + commencees + " copie" + (commencees > 1 ? "s sont commencées" : " est commencée") + ". Pour une autre classe, « ⧉ Dupliquer »." : "Ce sujet porte les copies de plusieurs classes : la classe ne se change pas ici.") : "";
-  RU.crayon = { id, classe }; document.getElementById("modalCrayon").classList.add("show");
+  RU.crayon = { id, classe }; if (typeof etCrayonPreparer === "function" && !ruEtudeFermee()) etCrayonPreparer(n); document.getElementById("modalCrayon").classList.add("show");
 }
 function ruCrayonOk() {
   const { id } = RU.crayon; const n = RU.arbre[id]; const t = document.getElementById("ruCrTitre").value.trim(); const sel = document.getElementById("ruCrClasse");
   const maint = new Date().toISOString(); const P = [];
   if (t && t !== n.config.titre) P.push(ruEcrire(["redactions", id, "config", "titre"], t, "le titre"));
   if (!sel.disabled && sel.value && sel.value !== n.config.classe) P.push(ruEcrire(["redactions", id, "config", "classe"], sel.value, "la classe"));
+  if (typeof etCrayonEcrire === "function" && !ruEtudeFermee()) etCrayonEcrire(id, n).forEach(x => P.push(x));   // [C20-étude E1] le genre
   if (P.length) P.push(ruEcrire(["redactions", id, "config", "modifieLe"], maint, "l'heure du sujet"));
   fermerModale("modalCrayon"); Promise.all(P).then(() => { toast("Rédaction modifiée"); ruListeSujets(); });
 }
@@ -3086,7 +3112,7 @@ function ruRestaurer(ev) {
 }
 // ── le « ? » qui suit l'écran (comme AIDES du modèle) ──
 const RU_AIDES = {
-  accueil: { ou: "Accueil — Mes rédactions", l: [["« Ouvrir → » (ou clic sur une ligne)", "ouvrir la rédaction : Préparation, Correction, Bilan, Fiches élèves, Réglages"], ["✏️", "changer le titre, ou la classe tant qu’aucune copie n’est commencée"], ["⧉", "dupliquer pour une autre classe : la grille, l’énoncé, les phrases déjà lues — sans les copies"], ["🗑️", "supprimer (archivée dans la corbeille MJPC, avec un export JSON téléchargé)"], ["« ＋ Nouvelle rédaction »", "« Copier le prompt » : le donner à Claude ; puis coller le JSON du sujet préparé avec Claude, « Vérifier », choisir la classe, « Créer »"], ["N corrigée(s) sur M · P %", "les copies entièrement corrigées sur les élèves présents, puis la moyenne de leurs cartes ; elle se met à jour quand tu ouvres la classe"], ["🧪 Mode test", "essayer sans rien enregistrer au site"]] },
+  accueil: { ou: "Accueil — Mes rédactions", l: [["« Ouvrir → » (ou clic sur une ligne)", "ouvrir la rédaction : Préparation, Correction, Bilan, Fiches élèves, Réglages"], ["les onglets « Rédaction » et « Étude de texte »", "chaque sujet est dans l’onglet de son genre"], ["✏️", "changer le titre, ou la classe tant qu’aucune copie n’est commencée ; le genre : une rédaction d’avant devient une étude de texte (ses questions : un sujet prêt) sans rien perdre de ses pages, de ses élèves, des photos et des recopies"], ["⧉", "dupliquer pour une autre classe : la grille, l’énoncé, les phrases déjà lues — sans les copies"], ["🗑️", "supprimer (archivée dans la corbeille MJPC, avec un export JSON téléchargé)"], ["« ＋ Nouvelle étude de texte »", "dans l’onglet « Étude de texte » : un sujet prêt, ou « Copier le prompt » (le prompt étude de texte) ; puis « Vérifier », la classe, « Créer », et « Préparer le sujet », question par question"], ["« ＋ Nouvelle rédaction »", "« Copier le prompt » : le donner à Claude ; puis coller le JSON du sujet préparé avec Claude, « Vérifier », choisir la classe, « Créer »"], ["N corrigée(s) sur M · P %", "les copies entièrement corrigées sur les élèves présents, puis la moyenne de leurs cartes ; elle se met à jour quand tu ouvres la classe"], ["🧪 Mode test", "essayer sans rien enregistrer au site"]] },
   preparation: { ou: "Pilotage — Préparation", l: [["« ✓ Préparer le sujet »", "lire et valider les phrases, un point de la grille par écran"], ["« 📝 Corriger l’énoncé »", "l’énoncé tel que distribué, en tête de chaque fiche"]] },
   correction: { ou: "Pilotage — Correction", l: [["clic sur un élève", "ouvrir sa copie là où tu travailles : la recopie, ou l’écran des scans"], ["clic droit sur un élève", "le marquer absent, comme en dictée : sa carte se grise ; il ne compte plus ni dans le compteur, ni dans le Bilan, ni dans les fichiers École Directe ; rien n’est effacé. Un autre clic droit : présent"], ["la carte", "les étapes de la copie : recopiée (avec la phrase qui m’a marqué), envoyée à l’IA, corrigé chargé, bande"], ["le tri", "ordre du paquet (donné par « 🔤 Les initiales » dans les scans), alphabétique, par sujet, par progression"], ["« 📄 Corriger sur les scans »", "l’écran des scans, la recopie et la bande"]] },
   bilan: { ou: "Données — Bilan", l: [["le tableau", "pour chaque élève : sa note, ses critères, ses fautes par type d’erreur ; en bas, la classe : la moyenne, la part de chaque type d’erreur, le critère le plus faible"]] },
@@ -8615,6 +8641,7 @@ function rcMettreEnPage() {
     rcAjusterTaille(row.querySelector("input.rc-saisie"));
   });
   rcMarques(); rcAgrandir();
+  if (typeof etRecopieRendre === "function") etRecopieRendre();   // [C20-étude E2] la rangée « Réponse à la question » et les débuts de réponses
 }
 function rcMarques() {
   if (!RC.ouvert || !RC.page || !RC.ui) return;
@@ -8634,6 +8661,7 @@ function rcMarques() {
     s += '<g data-rc-trait="1"><line class="rc-marge-trait" x1="' + xh + '" y1="0" x2="' + xb + '" y2="' + H + '"/>';
     [["haut", xh + (xb - xh) * 0.02, 0.02 * H], ["bas", xh + (xb - xh) * 0.98, 0.98 * H]].forEach(([q, cx, cy]) => { s += '<circle class="rc-marge-poignee" data-rc-marge="' + q + '" cx="' + cx + '" cy="' + cy + '" r="9" role="button" aria-label="Marge, poignée du ' + q + '"><title>Cale ce trait rouge sur la marge de la copie : tous les débuts de ligne le suivent, sauf ceux que tu as tirés à la main.</title></circle>'; });
     s += "</g>"; }
+  if (typeof etMarquesPhoto === "function") s = etMarquesPhoto(d, H) + s;   // [C20-étude E2] la réponse en cours, sur la photo
   // Les poignées gardent leur capture de pointeur pendant le déplacement.
   if (!RC.drag) svg.innerHTML = s;
   else {
@@ -8654,6 +8682,7 @@ function rcEtatLigne() {
   RC.ui.querySelector("#rcLigneTitre").textContent = rang < 0 ? "Une ligne à ajouter" : N[RC.ligne] ? "Ligne " + N[RC.ligne] + " sur " + e : "Ligne vide : elle comptera quand tu y écriras";
   RC.ui.querySelector("#rcRetirer").disabled = rang < 0; rcParEtat();
   RC.ui.querySelector("#rcAnnuler").disabled = RC.annule.length === 0;
+  if (typeof etRecopieRendre === "function") etRecopieRendre();   // [C20-étude E2]
   RC.ui.querySelector("#rcMessage").textContent = (RC.sansMarge && RC.sansMarge[RC.page] ? "Marge rouge non trouvée sur cette page : cale le trait rouge sur la marge de la copie (ses deux poignées), les débuts de ligne suivront. " : "") + (n ? "La photo et la feuille défilent ensemble. Le total de lignes de ta correction reste celui que tu as saisi." : "Ajoute une ligne, puis place ses poignées sur l'écriture avant de taper.");
 }
 function rcSelectionner(id, focus, aligner) {
@@ -9162,6 +9191,7 @@ function rcReprendreLigne(k, pid, id, ancTexte, ancCorr, ancL) {
 /* ce qui a changé, dit en clair pour le flux */
 function rcRepriseTexte(rp) { const pl = (n, m) => n + " " + m + (n > 1 ? "s" : ""); return [rp.lignes.length ? pl(rp.lignes.length, "ligne") + " à corriger" : "", rp.paras ? "ses paragraphes" : "", rp.stickers.length ? pl(rp.stickers.length, "sticker") + " à revoir" : ""].filter(Boolean).join(", "); }
 function rcExportIA(renvoi) {
+  if (typeof etExportArret === "function" && etExportArret()) return;   // [C20-étude E2] rien d’une étude de texte ne part à l’IA avant E3 : les numéros recopiés ne partent jamais comme du texte à corriger
   { const g = typeof stGardeExport === "function" ? stGardeExport() : null; if (g) { toast("Pas encore d’export : " + g + "."); rcEtatIA(); return; } }   // [C14 1.4.18] (Paul 20:31, C14 565) le sujet complet d'abord
   if (typeof stTaxo === "function" && typeof ST === "object" && ST && !ST.taxo) { stTaxo().then(() => rcExportIA(renvoi)); return; }   // [C20 M1-43] les compétences de la taxonomie partent avec l'envoi
   if (RC.page) rcGarder();
@@ -9722,12 +9752,12 @@ function rcEtatIA() {
   const ici = !avec.length ? "" : "cette copie : " + f + " faute" + (f > 1 ? "s" : "") + " proposée" + (f > 1 ? "s" : "") + (change ? " · " + change + " ligne" + (change > 1 ? "s" : "") + " changée" + (change > 1 ? "s" : "") + " depuis" : "") + (sans ? " · " + sans + " sans corrigé" : "");
   const F = SC.copies.map(rcFluxCopie).filter(f => f.lignes), env = F.filter(f => f.envoi || f.charge).length, ch = F.filter(f => f.charge).length, fin = F.filter(f => { try { return typeof svCopieCorrigee === "function" ? svCopieCorrigee(f.k) : f.fini; } catch (e) { return f.fini; } }).length;   /* [C14 638] une copie entièrement corrigée, comme sa carte à 100 % (une copie sans faute avait « 0 bande finie ») */
   const finies = F.filter(f => f.finie).length, flux = F.length ? "Le flux : " + F.length + " recopiée" + (F.length > 1 ? "s" : "") + " · " + env + " envoyée" + (env > 1 ? "s" : "") + " · " + ch + " chargée" + (ch > 1 ? "s" : "") + " · " + fin + " corrigée" + (fin > 1 ? "s" : "") + (finies < F.length ? " · la phrase qui m’a marqué : " + finies + " sur " + F.length : "") : "";
-  const g = typeof stGardeExport === "function" ? stGardeExport() : null; { const b = RC.ui.querySelector("#rcExportIA");   // [C14 1.4.18] (C14 565) l'export grisé dit sa raison, à l'écran
-    const rv = RC.ui.querySelector("#rcRenvoyerIA"); if (rv) rv.hidden = !c.attente;   // [C14 1.4.19] (C14 571)
-    if (b) { b.classList.toggle("rc-gris", !!g); b.setAttribute("aria-disabled", g ? "true" : "false"); b.title = g ? "Pas encore : " + g + ". L’export partira quand le sujet sera complet." : "Télécharger un fichier pour l’IA : ta consigne, puis tes copies recopiées, numérotées, sans aucun nom. Donne-le à l’IA, elle te rend le même fichier corrigé."; }
+  const et = typeof etRaisonExport === "function" ? etRaisonExport() : null, g = et || (typeof stGardeExport === "function" ? stGardeExport() : null); { const b = RC.ui.querySelector("#rcExportIA");   // [C20-étude E2] une étude : sa propre raison   // [C14 1.4.18] (C14 565) l'export grisé dit sa raison, à l'écran
+    const rv = RC.ui.querySelector("#rcRenvoyerIA"); if (rv) rv.hidden = !c.attente || !!et;   // [C14 1.4.19] (C14 571)
+    if (b) { b.classList.toggle("rc-gris", !!g); b.setAttribute("aria-disabled", g ? "true" : "false"); b.title = et ? et : g ? "Pas encore : " + g + ". L’export partira quand le sujet sera complet." : "Télécharger un fichier pour l’IA : ta consigne, puis tes copies recopiées, numérotées, sans aucun nom. Donne-le à l’IA, elle te rend le même fichier corrigé."; }
   }
   const rpI = rcReprise(RC.copie), ici2 = rpI && !rcEnAttente(RC.copie) ? "cette copie a changé depuis son retour : " + rcRepriseTexte(rpI) + ", à renvoyer" : "";   // [C14 1.4.28] (C14 71)
-  e.textContent = [g ? "⇪ L’export attend : " + g : "", flux, c.changees ? c.changees + " changée" + (c.changees > 1 ? "s" : "") + " depuis leur retour" : "", c.aFaire && !g ? c.aFaire + " à exporter (" + c.envois + " envoi" + (c.envois > 1 ? "s" : "") + " de " + RC_PAQUET_IA + " au plus)" : "", c.attente ? c.attente + " en attente de leur retour" : "", ici, ici2].filter(Boolean).join(" · ");
+  e.textContent = [et ? "⇪ " + et : g ? "⇪ L’export attend : " + g : "", flux, c.changees ? c.changees + " changée" + (c.changees > 1 ? "s" : "") + " depuis leur retour" : "", c.aFaire && !g ? c.aFaire + " à exporter (" + c.envois + " envoi" + (c.envois > 1 ? "s" : "") + " de " + RC_PAQUET_IA + " au plus)" : "", c.attente ? c.attente + " en attente de leur retour" : "", ici, ici2].filter(Boolean).join(" · ");
   /* [C20 R1-g] (dette vue en recopiant dans l'appli en ligne, 1.4.34 : « l'en-tête passe de 2 à 3 rangées selon l'état du flux, et la bande descend ») : la ligne du flux a sa
      rangée à elle, de hauteur fixe (deux lignes de texte), avec « La phrase », « La bande » et « La photo » (recopie.css, .rc-outils-2) : quand son texte change, rien ne bouge
      dessous. Le texte reste entier : s'il ne tient pas en deux lignes, il se resserre ; il est aussi tout entier dans son infobulle. */
