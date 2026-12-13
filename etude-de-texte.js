@@ -5,7 +5,7 @@
    décembre 2026), « Vérifier » / « Créer » / le prompt étude de texte, « Préparer le sujet » question par question, le genre dans ✏️ (un sujet d'avant devient
    une étude sans rien perdre), et dans « ✍ Recopier » la rangée « Réponse à la question » avec les débuts proposés par les numéros recopiés (242, 263, 273).
    Rien ici ne part à l'IA (E3) ; rien ne compte pour une note (E3, E4). ═══ */
-var ET = { version: "1.4.36-RU" };
+var ET = { version: "1.4.37-RU" };
 const ET_FORMAT = "mjpc-etude-sujet/1";
 const ET_TIP_RANGEE = "Clique le numéro écrit en marge quand une réponse commence : elle démarre à la ligne en cours, et les lignes suivantes lui appartiennent.";   // Paul, 08/12 (images du 106)
 /* les sujets prêts (MANDATS/ETUDE-TEXTE/sujets/…/sujet-etude.json, posés ici par le générateur) */

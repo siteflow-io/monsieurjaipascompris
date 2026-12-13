@@ -29,7 +29,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Rédaction et étude de texte</title>
-<script src="etude-de-texte.js?v=1.4.36-RU"></script>
+<script src="etude-de-texte.js?v=1.4.37-RU"></script>
 <style>/* [C20-étude, audit des captures] « ＋ Nouvelle rédaction / étude de texte » : les boutons restent entiers et visibles, ce qui est au-dessus défile */ #modalNouveau .modal-actions{position:sticky;bottom:-24px;margin:4px -24px -24px;padding:10px 24px 24px;background:#fff;z-index:1}</style>
 <style>
   :root {
@@ -2357,7 +2357,7 @@ if(typeof window!=="undefined"&&window.addEventListener){
 /* ═══ fin M-SÉCU-2 ═══ */
 
 // ── DÉCLARATION DE L'APP (redaction) ──
-var APP_VERSION = "1.4.36-RU";
+var APP_VERSION = "1.4.37-RU";
 var MJPC_APP = { id: "redaction", nom: "Rédaction universelle", contenant: "aucun" };
 var MJPC_MANIFESTE = { notions: [], noeuds: ["redactions", "redactions_communes"] };
 var MJPC_PURGE = { preserver: ["redactions", "redactions_communes"], purger: [] };
@@ -2451,22 +2451,23 @@ function idCopie() { return "copie_" + Date.now().toString(36) + "_" + Math.rand
 function idSujet() { return "sujet_" + Date.now().toString(36) + "_" + Math.random().toString(36).slice(2, 8); }
 const RU_IDENTITE = ["id", "eleve", "classe", "sujetId", "creeLe", "modifieLe", "nom"];   // les champs d'objet d'une copie (hors de la correction elle-même)
 function ruVierge(c) { return !c || (!c.sujet && !Object.keys(c.echelons || {}).length && !Object.keys(c.citationsPar || {}).length && !Object.keys(c.sousEditesPar || {}).length && !c.compteurOrthoGram && !c.meilleureCitation && !c.meilleureCitationCommentaire && !c.telemetry && !scPlein(c.scan)); }
-function synchroniser() {
-  if (!RU.id || !RU.classe) return;
-  if (typeof avCartesResumer === "function") avCartesResumer();
-  Object.keys(state.copies || {}).forEach(k => {
-    if (!RU.sig[k] && ruVierge(state.copies[k])) return;   // une copie jamais touchée ne s'écrit pas (le tableau de bord en crée une par élève)
+function ruEcrireCopie(k) {   // [C20 P1 bis] la copie au site si elle a changé ; la promesse de la réponse du site (rien à écrire : acceptée)
+    if (!RU.sig[k] && ruVierge(state.copies[k])) return Promise.resolve({ etat: MJPC_ISSUE.ACCEPTEE, rien: true });   // une copie jamais touchée ne s'écrit pas (le tableau de bord en crée une par élève)
     const cp = state.copies[k];
     const corps = Object.assign({}, cp); RU_IDENTITE.forEach(f => delete corps[f]); if (!scPlein(corps.scan)) delete corps.scan;
-    const sgCorps = JSON.stringify(scFb(corps)); if (RU.sigCorps && RU.sigCorps[k] === sgCorps && cp.id) return;   // rien de neuf dans la correction : pas d'écriture, l'horodatage ne bouge pas
+    const sgCorps = JSON.stringify(scFb(corps)); if (RU.sigCorps && RU.sigCorps[k] === sgCorps && cp.id) return Promise.resolve({ etat: MJPC_ISSUE.ACCEPTEE, rien: true });   // rien de neuf dans la correction : pas d'écriture, l'horodatage ne bouge pas
     RU.sigCorps = RU.sigCorps || {}; RU.sigCorps[k] = sgCorps;
     const maintenant = new Date().toISOString();
     if (!cp.id) { cp.id = idCopie(); if (!cp.creeLe) cp.creeLe = maintenant; }   // une copie sans id (première écriture, ou déjà au hub avant 13 · 58) en reçoit un, une fois
     cp.eleve = k; cp.classe = RU.classe; cp.sujetId = (SUJET && SUJET.idInterne) || RU.id; cp.modifieLe = maintenant;
     const v = Object.assign({}, cp, { nom: nomEleveDe(k) || cp.nom || "" });
-    const sg = JSON.stringify(scFb(scCles(v, true))); if (RU.sig[k] === sg) return; RU.sig[k] = sg; if (typeof ruMien === "function") ruMien(k, sg);   /* [C14 1.4.27] la forme du site : ses champs rangés comme il les renvoie */
-    ruEcrire(ruCheminCopies().concat(k), JSON.parse(sg), "la copie de " + (v.nom || k)).then(i => { if (i.etat !== MJPC_ISSUE.ACCEPTEE) delete RU.sig[k]; });
-  });
+    const sg = JSON.stringify(scFb(scCles(v, true))); if (RU.sig[k] === sg) return Promise.resolve({ etat: MJPC_ISSUE.ACCEPTEE, rien: true }); RU.sig[k] = sg; if (typeof ruMien === "function") ruMien(k, sg);   /* [C14 1.4.27] la forme du site : ses champs rangés comme il les renvoie */
+    return ruEcrire(ruCheminCopies().concat(k), JSON.parse(sg), "la copie de " + (v.nom || k)).then(i => { if (i.etat !== MJPC_ISSUE.ACCEPTEE) { delete RU.sig[k]; if (RU.sigCorps) delete RU.sigCorps[k]; } return i; });
+}
+function synchroniser() {
+  if (!RU.id || !RU.classe) return;
+  if (typeof avCartesResumer === "function") avCartesResumer();
+  Object.keys(state.copies || {}).forEach(k => { if (!(RU.enTransfert && RU.enTransfert.has(k))) ruEcrireCopie(k); });   // [C20 P1 bis] une copie qu'un changement d'élève réécrit lui-même attend la fin de ce changement
   const su = {}; RU_SUIVI.forEach(k => { if (state[k] != null) su[k] = state[k]; });
   const ss = JSON.stringify(su); if (RU.sigSuivi !== ss) { RU.sigSuivi = ss; ruEcrire(ruCheminSuivi(), JSON.parse(ss), "le suivi de la classe").then(i => { if (i.etat !== MJPC_ISSUE.ACCEPTEE) RU.sigSuivi = null; }); }
 }
@@ -3010,7 +3011,7 @@ function ruTelecharger(obj, nom) { try { const b = new Blob([JSON.stringify(obj,
 function ruCorbeille(motif, source, data, meta) {
   const now = new Date(); const an = now.getMonth() < 7 ? (now.getFullYear() - 1) + "-" + now.getFullYear() : now.getFullYear() + "-" + (now.getFullYear() + 1);
   const jour = now.toISOString().slice(0, 10), hh = ("0" + now.getHours()).slice(-2) + ("0" + now.getMinutes()).slice(-2) + ("0" + now.getSeconds()).slice(-2);
-  return ruEcrire(["corbeille", jour, motif + "_" + hh], { _meta: Object.assign({ motif, annee: an, source, le: Date.now() }, meta || {}), data }, "la corbeille");
+  return ruEcrire(["corbeille", jour, motif + "_" + ((meta && meta.cle) || hh)], { _meta: Object.assign({ motif, annee: an, source, le: Date.now() }, meta || {}), data }, "la corbeille");
 }
 function ruSupprimer(id, classe) {
   const n = RU.arbre[id]; if (!n) return; const tout = !!n.config.classe || Object.keys(n.copies || {}).length <= 1 || !classe;
@@ -6700,6 +6701,14 @@ body.sc-ouvert #toast{z-index:990}   /* les messages de l'appli se lisent par-de
 @media(max-width:760px){.sc-pq-el{grid-template-columns:1fr}.sc-pq-vig{width:72px;height:100px}}
 .sc-vue-paquet .sc-pq{padding-top:52px}   /* le témoin « Enregistré au site », en haut à droite, au-dessus des cartes */
 #scanEcran:not(.sc-vue-paquet) #scPanneau{padding-top:52px}   /* [C14 404] pendant « Les initiales », le panneau passe sous le témoin « Enregistré au site » */
+/* [C20 P1] une feuille partagée entre deux élèves, signalée dans « 🔤 Les initiales » et dans la liste des copies */
+.sc-feuilles{display:flex;flex-direction:column;gap:6px;background:#fff6f4;border:1px solid #c54040;border-radius:10px;padding:8px 12px}.sc-feuilles>b{font:600 16px Georgia,serif;color:#8a2020}
+.sc-feuille{display:flex;flex-direction:column;gap:6px;border-top:1px dashed #e3b9b0;padding-top:6px}.sc-feuille p{margin:0}.sc-feuille>div:last-child{display:flex;flex-wrap:wrap;gap:6px}
+.sc-panneau .sc-feuilles{gap:4px}.sc-panneau .sc-feuilles .sc-pq-vig{width:50px;height:70px}.sc-panneau .sc-feuilles .sc-pq-vig i{font-size:9.5px}.sc-panneau .sc-feuilles .sc-pq-vigs{gap:5px}   /* dans le panneau des initiales, la feuille tient avec ses deux choix (1575 × 725) */
+/* [C20 P1] (Paul 10/12 09:11 : « pourquoi tu m'as enlevé la barre de scroll horizontal en bas ») : la barre de la bande du paquet est toujours dessinée, à sa place,
+   même quand le navigateur ne montre ses barres qu'au survol ; la bande reste entière en bas de l'écran, c'est le reste qui cède la place */
+.sc-paquet::-webkit-scrollbar{height:14px}.sc-paquet::-webkit-scrollbar-track{background:#e6dccb;border-radius:7px}
+.sc-paquet::-webkit-scrollbar-thumb{background:#a67a44;border-radius:7px;border:2px solid #e6dccb}.sc-paquet::-webkit-scrollbar-thumb:hover{background:#6b1a2a}
 
 /* La recopie : deux feuilles de mêmes dimensions, un seul défilement. */
 .rc-ecran{position:fixed;inset:0;z-index:950;display:flex;flex-direction:column;box-sizing:border-box;padding-bottom:28px;background:#f5f1ea;color:#2b2520;font:14px/1.4 system-ui,-apple-system,"Segoe UI",sans-serif}
@@ -6981,11 +6990,11 @@ function scOuvrir() {
     state.modeOuvert = "scan"; SC.aideAvant = AIDE.courant; aidePoser("scan");
     document.getElementById("scanEcran").classList.remove("hidden"); document.body.classList.add("sc-ouvert");
     SC.attrib = scPagesSans().length > 0; SC.ia = scPremiereSans();
-    scRendre();
+    scRendre(); scReprendreTransferts(); scAbonner();   // [C20 P1 bis] un changement d'élève pas fini reprend ; les pages abonnées au site
     if (state.scanRecopie && state.scanRecopie.ouverte && typeof rcOuvrir === "function") rcOuvrir(true);
   });
 }
-function scFermer() { if (typeof RC !== "undefined" && RC.ouvert) rcFermer(true); scChrono(); SC.ouvert = false; state.modeOuvert = null; aidePoser(SC.aideAvant || "correction"); document.getElementById("scanEcran").classList.add("hidden"); document.body.classList.remove("sc-ouvert"); saveState(); if (typeof renderDashboard === "function") renderDashboard(); }
+function scFermer() { scDesabonner(); if (typeof RC !== "undefined" && RC.ouvert) rcFermer(true); scChrono(); SC.ouvert = false; state.modeOuvert = null; aidePoser(SC.aideAvant || "correction"); document.getElementById("scanEcran").classList.add("hidden"); document.body.classList.remove("sc-ouvert"); saveState(); if (typeof renderDashboard === "function") renderDashboard(); }
 function scPagesOrdre() { return Object.values(SC.pages).filter(p => p && p.id).sort((a, b) => (a.ordre || 0) - (b.ordre || 0)); }
 function scPremiereSans() { const i = scPagesOrdre().findIndex(p => !p.eleve && !p.blanche); return i < 0 ? 0 : i; }
 function scPagesSans() { return scPagesOrdre().filter(p => !p.eleve && !p.blanche); }
@@ -7006,14 +7015,14 @@ function scChargerFichiers(fs, opts) {
   const nouvelles = []; let n = 0, anciennes = 0;
   const parImage = opts && opts.parImage;   // [C14 1.4.28] ces fichiers-là ont été reconnus par leur image : leur feuille peut avoir sa photo ici
   let feuille = null, a3Doute = 0;   // [C20 M5-A3] la copie double en cours : sa première face lue, la place de ses quatre pages réservée dans l'ordre du paquet
-  const traiterPage = (cv, src, img, rang) => scPage(cv, src, img, pour).then(o => { if (o.ancienne) { anciennes++; return; } n++; scTemoinCharge("Page " + n + " lue…");
+  const traiterPage = (cv, src, img, rang, fe, idc) => scPage(cv, src, img, pour, idc).then(o => { if (o.ancienne) { anciennes++; return; } n++; scTemoinCharge("Page " + n + " lue…");
     const ex = SC.pages[o.id];
-    if (ex && src && !scMemeSource(ex.source, src)) { ex.source = src; ruEcrire(scChemin(["pages", o.id]), ex, "l'origine d'une page"); }   // une page déjà connue reçoit son origine, une fois
+    if (ex && src && !ex.source) { ex.source = src; scEcrirePage(o.id, ex, "l'origine d'une page"); }   // une page déjà connue reçoit son origine, une fois ; [C20 P1 bis] jamais celle d'un autre fichier par-dessus la sienne (la feuille se lit dans son origine)
     SC.imgs[o.id] = scImg(o.blob, o.w, o.h); if (SC.encres) delete SC.encres[o.id]; if (o.orig) SC.origs[o.id] = { blob: o.orig, w: o.ow, h: o.oh };
-    const meta = ex || Object.assign({ id: o.id, eleve: null, ordre: rang != null ? rang : ++ordre, blanche: o.blanche, lignes: o.lignes, rot: o.rot, w: o.w, h: o.h, creeLe: new Date().toISOString() }, src ? { source: src } : {});
+    const meta = ex || Object.assign({ id: o.id, eleve: null, ordre: rang != null ? rang : ++ordre, blanche: o.blanche, lignes: o.lignes, rot: o.rot, w: o.w, h: o.h, creeLe: new Date().toISOString() }, src ? { source: src } : {}, fe ? { feuille: fe } : {});   // [C20 P1 bis] fe : sa feuille de papier
     if (pour) { if (meta.blanche) { meta.blanche = false; meta.eleve = null; SC.chargement.blanches = (SC.chargement.blanches || 0) + 1; }   /* [1.4.32.1-micro] (Paul 09/11 15:02 : « je n'arrive qu'à charger la première ») : une page chargée pour un élève est à lui, même si elle avait été prise pour une page blanche */
-      if (!meta.eleve) { meta.eleve = pour; meta.modifieLe = new Date().toISOString(); SC.chargement.donnees++; if (ex) ruEcrire(scChemin(["pages", o.id]), meta, "la page de " + nomEleveDe(pour)); } else if (meta.eleve === pour) SC.chargement.donnees++; else { SC.chargement.autres.push(meta.eleve); (SC.chargement.autresIds = SC.chargement.autresIds || []).push(meta.id); } }   // une page déjà à un autre élève lui reste
-    if (!ex) { SC.pages[o.id] = meta; nouvelles.push(meta); ruEcrire(scChemin(["pages", o.id]), meta, "une page du paquet"); }
+      if (!meta.eleve) { meta.eleve = pour; meta.modifieLe = new Date().toISOString(); SC.chargement.donnees++; (SC.chargement.ids = SC.chargement.ids || []).push(meta.id); if (ex) scEcrirePage(o.id, meta, "la page de " + nomEleveDe(pour)); } else if (meta.eleve === pour) SC.chargement.donnees++; else { SC.chargement.autres.push(meta.eleve); (SC.chargement.autresIds = SC.chargement.autresIds || []).push(meta.id); } }   // une page déjà à un autre élève lui reste
+    if (!ex) { SC.pages[o.id] = meta; nouvelles.push(meta); scEcrirePage(o.id, meta, "une page du paquet"); }
     return scDbMettre({ id: o.id, red: RU.id, classe: RU.classe, blob: o.blob, w: o.w, h: o.h, le: new Date().toISOString() }); });   // [C14 1.4.12, mesuré] une page déjà connue reprend ici sa retouche (scPage) : le même paquet, rechargé sur un autre ordinateur, rend tout
   /* [C20 M5-A3] une image A3 qui porte deux pages devient deux pages, rangées par le livret (scDeuxPages) ; une image A4 passe telle quelle, comme avant */
   const traiter = (cv, src, img, relire) => scA3(cv, relire).then(dp => { if (!dp) { feuille = null; return traiterPage(cv, src, img); }
@@ -7021,7 +7030,9 @@ function scChargerFichiers(fs, opts) {
     if (dp.face) { if (!(feuille && feuille.n === 1 && feuille.face !== dp.face)) { feuille = { base: ordre, face: dp.face, n: 0 }; ordre += 4; }   // une feuille neuve : ses quatre places ; sinon, la seconde face de la feuille commencée
       feuille.n++; const b = feuille.base; rangs = dp.face === "couverture" ? [b + 4, b + 1] : [b + 2, b + 3]; if (feuille.n === 2) feuille = null; }
     else { feuille = null; a3Doute++; }   // la page 1 n'est pas reconnue : ses deux pages suivent l'ordre du paquet, Paul les range
-    return dp.pages.reduce((c, x, j) => c.then(() => traiterPage(x.cv, src ? Object.assign({}, src, { m: x.m }) : null, img, rangs[j])), Promise.resolve()); });
+    const fe = !src ? null : dp.face ? src.f + "#" + (rangs[0] > rangs[1] ? rangs[0] - 4 : rangs[0] - 2) : src.f + "|" + src.p;   // [C20 P1 bis] sa feuille : les deux faces d'une copie double, ou les deux moitiés de l'image
+    return scPaireConnue(dp.pages, src).then(connus =>   // [C20 P1 bis] la même image venue d'un autre fichier (une photo de son PDF) : ses deux pages retrouvées ensemble
+      dp.pages.reduce((c, x, j) => c.then(() => traiterPage(x.cv, src ? Object.assign({}, src, { m: x.m }) : null, img, rangs[j], fe, connus && connus[j])), Promise.resolve())); });
   let ch = Promise.resolve();
   fs.forEach(f => { ch = ch.then(() => scEmpreinteFichier(f).catch(() => null)).then(fh => /pdf$/i.test(f.type) || /\.pdf$/i.test(f.name) ? scLirePdf(f, (cv, i, relire) => traiter(cv, fh ? { f: fh, p: i } : null, parImage && parImage.has(f), relire)) : scLireImage(f).then(cv => traiter(cv, fh ? { f: fh, p: 1 } : null, parImage && parImage.has(f), () => scLireImage(f, true)))); });
   return ch.then(() => { scCopiesOrdre(); if (pour) { state.paquetOrdre = SC.copies.slice(); saveState(); } SC.attrib = scPagesSans().length > 0; SC.ia = scPremiereSans(); scTemoinCharge("");
@@ -7080,9 +7091,9 @@ function scReunirPages() {
         return new Promise(r => c1.toBlob(r, "image/jpeg", 0.85)).then(b => { SC.imgs[anc.id] = scImg(b, c1.width, c1.height); SC.origs[anc.id] = g; return scDbMettre({ id: anc.id, red: RU.id, classe: RU.classe, blob: b, w: c1.width, h: c1.height, orig: g.blob, ow: g.w, oh: g.h, le }); }); })
       : Promise.resolve().then(() => { SC.imgs[anc.id] = scImg(im.blob, im.w, im.h); return scDbMettre({ id: anc.id, red: RU.id, classe: RU.classe, blob: im.blob, w: im.w, h: im.h, le }); }));
     return photo.then(() => {
-      anc.source = nv.source; anc.modifieLe = le; ruEcrire(scChemin(["pages", anc.id]), anc, "l'origine d'une feuille retrouvée");
+      anc.source = nv.source; anc.modifieLe = le; scEcrirePage(anc.id, anc, "l'origine d'une feuille retrouvée");
       if (SC.imgs[nv.id] && SC.imgs[nv.id] !== SC.imgs[anc.id]) { try { URL.revokeObjectURL(SC.imgs[nv.id].url); } catch (e) {} } delete SC.imgs[nv.id]; delete SC.origs[nv.id]; if (SC.encres) { delete SC.encres[nv.id]; delete SC.encres[anc.id]; }
-      delete SC.pages[nv.id]; ruEcrire(scChemin(["pages", nv.id]), null, "une page en double retirée"); scDbOter(nv.id).catch(() => {});
+      delete SC.pages[nv.id]; scEcrirePage(nv.id, null, "une page en double retirée"); scDbOter(nv.id).catch(() => {});
       const s = scCopie(f.k), rp = s.recopie && s.recopie.pages; if (rp && rp[nv.id]) { delete rp[nv.id]; saveState(); }
     }).catch(e => { console.error(e); f.rate = true; }); }), Promise.resolve()).then(() => { const n = faits.filter(f => !f.rate).length;
     if (n) { scCopiesOrdre(); toast(n + " feuille" + (n > 1 ? "s" : "") + " retrouvée" + (n > 1 ? "s" : "") + " : " + faits.filter(f => !f.rate).map(f => (nomEleveDe(f.k) || f.k)).join(", ") + ". La photo revient sur la page où sont ta recopie et tes marques ; la page en double est retirée."); }
@@ -7094,10 +7105,30 @@ function scEmpreinteImage(cvLu) {   // l'empreinte de l'image (16 × 16 points) 
   const moy = g.reduce((a, b) => a + b, 0) / 256; let hex = ""; for (let i = 0; i < 256; i += 4) { let v = 0; for (let j = 0; j < 4; j++) v = v * 2 + (g[i + j] > moy ? 1 : 0); hex += v.toString(16); }
   return hex;
 }
-function scPage(cvLu, src, avecPhoto, pour) {
+/* [C20 P1 bis] (dette de P1 : « une image A3 rechargée en photo après son PDF n'est reconnue qu'à moitié ») : une moitié n'était retrouvée que si son empreinte était exactement
+   la même, parce que la recherche d'une image presque pareille (scPageProche) écarte toute page qui a déjà une origine ; la photo d'une moitié diffère d'un point sur 256.
+   Les deux moitiés d'une image se cherchent ensemble, dans les pages d'un autre fichier : une image déjà connue dont les deux pages sont chacune à 20 points au plus
+   (la suivante loin derrière), puis, l'empreinte ne suffisant pas, chaque moitié comparée point par point à la photo de sa page gardée dans ce navigateur.
+   Mesuré : une photo JPEG de son PDF, 0 % de points qui diffèrent (4 moitiés sur 4) ; dans le vrai paquet du 09/12, l'empreinte rapproche 2 paires d'images d'élèves différents :
+   leurs moitiés diffèrent de 0,34 et 0,85 % (pages blanches), 5,3 et 5,2 % (pages écrites). Il faut moins de 0,2 % pour chacune ; sans la photo ici, la page est neuve, comme avant. */
+function scEcartImages(cv, blob) {   // la part des points qui diffèrent de plus de 64 (en gris, 160 × 226)
+  const gris = src => { const W = 160, H = 226, c = document.createElement("canvas"); c.width = W; c.height = H; const x = c.getContext("2d"); x.drawImage(src, 0, 0, W, H); const d = x.getImageData(0, 0, W, H).data, o = new Uint8Array(W * H); for (let i = 0; i < W * H; i++) o[i] = (d[i * 4] + d[i * 4 + 1] + d[i * 4 + 2]) / 3; return o; };
+  return createImageBitmap(blob).then(bm => { const a = gris(cv), b = gris(bm); let n = 0; for (let i = 0; i < a.length; i++) if (Math.abs(a[i] - b[i]) > 64) n++; return n / a.length; });
+}
+function scPaireConnue(P2, src) {
+  if (!P2 || P2.length !== 2) return Promise.resolve(null);
+  if (src && Object.values(SC.pages).some(p => p && p.source && p.source.f === src.f && p.source.p === src.p)) return Promise.resolve(null);   // le même fichier : son origine suffit
+  const H = P2.map(x => scEmpreinteImage(x.cv)), I = {}, C = [];
+  Object.values(SC.pages).forEach(p => { const s = p && p.source; if (!s || !s.m || (src && s.f === src.f) || !/^page_[0-9a-f]{64}_/.test(p.id)) return; (I[s.f + "|" + s.p] = I[s.f + "|" + s.p] || []).push(p); });
+  Object.values(I).forEach(Q => { if (Q.length !== 2) return; [[0, 1], [1, 0]].forEach(([a, b]) => { const d0 = scDistHex(Q[a].id.slice(5, 69), H[0]), d1 = scDistHex(Q[b].id.slice(5, 69), H[1]); if (d0 <= SC_PROCHE && d1 <= SC_PROCHE) C.push({ ids: [Q[a].id, Q[b].id], d: d0 + d1 }); }); });
+  C.sort((x, y) => x.d - y.d); const c = C[0];
+  if (!c || (C[1] && C[1].d < c.d + SC_ECART) || !c.ids.every(id => SC.origs[id] && SC.origs[id].blob)) return Promise.resolve(null);
+  return Promise.all(c.ids.map((id, j) => scEcartImages(P2[j].cv, SC.origs[id].blob))).then(E => E.every(e => e < 0.002) ? c.ids : null, () => null);
+}
+function scPage(cvLu, src, avecPhoto, pour, idConnu) {
   const hex = scEmpreinteImage(cvLu);
   const id0 = "page_" + hex + "_" + cvLu.width.toString(36) + cvLu.height.toString(36), parSource = src && Object.values(SC.pages).find(p => p && scMemeSource(p.source, src));
-  let id = parSource ? parSource.id : SC.pages[id0] ? id0 : ((scPageProche(hex, avecPhoto) || {}).id || id0);
+  let id = parSource ? parSource.id : idConnu && SC.pages[idConnu] ? idConnu : SC.pages[id0] ? id0 : ((scPageProche(hex, avecPhoto) || {}).id || id0);
   /* [C14 1.4.13] une photo remplacée : son ancien fichier (ou la même image venue d'ailleurs) est laissé de côté, la nouvelle photo reste */
   const ancienne = !parSource && (src && Object.values(SC.pages).some(p => p && (p.anciennes || []).some(a => scMemeSource(a, src))) || (SC.pages[id] && SC.pages[id].remplaceeLe && SC.pages[id].source && !(src && scMemeSource(SC.pages[id].source, src))));
   /* [1.4.32.3-micro] (Paul 10/11 16:41 : « la copie n'affiche pas la page 2 ») : mesuré au site, la photo de la page 2 était l'ancienne photo de la page 1, remplacée le 09/11 ;
@@ -7134,15 +7165,181 @@ function scLignes(src, options) {
   return { n: L.length, pas: +pas.toFixed(4), l: L };
 }
 // ── les initiales : chaque page dans l'ordre où elle est dans le paquet ──
-function scAttribuer(k) {
+function scAttribuer(k) {   // [C20 P1 bis] les initiales passent par le seul chemin qui change l'élève d'une page
   const p = scPagesOrdre()[SC.ia]; if (!p) return;
-  p.eleve = k; p.modifieLe = new Date().toISOString(); ruEcrire(scChemin(["pages", p.id]), p, "la page de " + nomEleveDe(k));
-  scCopiesOrdre(); state.paquetOrdre = SC.copies.slice(); saveState();
-  scAttribSuivante();
+  scDonnerPages([p], k, { tape: true, suite: true, ecrireMeme: true });
+}
+/* ═══ [C20 P1] (Paul 13/12 08:19 : « il faut aussi régler pourquoi l'App a mélangé des pages chez les Dylan ou les Franklin ») : la feuille de papier de chaque page.
+   Sur le même papier : les deux moitiés d'une image A3 (même fichier, même image : source f et p) ; et les deux faces d'une copie double coupée par la découpe A3 (1.4.34).
+   [C20 P1 bis] Une page chargée depuis la 1.4.37 porte sa feuille (« feuille », posée au chargement) ; « ⇄ » la pose aussi, avant de faire tourner les places, sur les pages
+   qui ne l'ont pas : la feuille ne dépend plus des places. Pour une page chargée avant : deux images voisines du même fichier dont les quatre pages ont reçu du livret
+   quatre places qui se suivent (b+1 … b+4). Une page A4 (sans moitié) est seule sur sa feuille.
+   Mesuré au vrai hub le 13/12 (lecture seule) : 29 + 25 feuilles sur 29 + 25 ainsi retrouvées dans les deux études ; les deux rédactions (une photo A4 par page) : aucune. */
+function scFeuilles() {
+  const img = {}, F = {}, pris = {}, G = {}, O = scPagesOrdre();
+  O.forEach(p => { if (p.feuille) (G[p.feuille] = G[p.feuille] || []).push(p); });
+  Object.keys(G).forEach(id => { const f = { id, pages: G[id].slice() }; G[id].forEach(p => { F[p.id] = f; }); });
+  O.forEach(p => { const s = p.source; if (p.feuille || !s || !s.f || !s.m) return; const c = s.f + "|" + s.p; (img[c] = img[c] || []).push(p); });
+  Object.keys(img).forEach(c => { if (pris[c]) return; pris[c] = true; const s = img[c][0].source; let P = img[c];
+    if (P.length === 2) for (const d of [-1, 1]) { const c2 = s.f + "|" + (+s.p + d), Q = img[c2]; if (!Q || pris[c2] || Q.length !== 2) continue;
+      const o = P.concat(Q).map(p => +p.ordre || 0); if (new Set(o).size === 4 && Math.max.apply(null, o) - Math.min.apply(null, o) === 3) { P = P.concat(Q); pris[c2] = true; break; } }
+    const f = { id: P.map(p => p.source.f + "|" + p.source.p).filter((x, i, a) => a.indexOf(x) === i).sort().join("+"), pages: P.slice().sort((a, b) => (a.ordre || 0) - (b.ordre || 0)) };
+    P.forEach(p => { F[p.id] = f; }); });
+  return F;
+}
+function scFigerFeuilles(P) {   // [C20 P1 bis] avant « ⇄ » : chaque page de ces feuilles reçoit sa feuille, si elle ne l'a pas (écrite au site avec la page)
+  const F = scFeuilles(), E = [];
+  P.forEach(p => { const f = F[p.id]; if (f && f.pages.length > 1) f.pages.forEach(q => { if (!q.feuille) { q.feuille = f.id; if (E.indexOf(q) < 0) E.push(q); } }); });
+  return E;
+}
+function scSoeurs(p) { const f = scFeuilles()[p.id]; return f ? f.pages.filter(q => q !== p) : []; }   // les autres pages de sa feuille (blanches comprises)
+function scNumPage(p) { return scPagesOrdre().indexOf(p) + 1; }   // son numéro dans le paquet : celui du haut du panneau et de la bande
+function scEt(L) { return L.length < 2 ? L.join("") : L.slice(0, -1).join(", ") + " et " + L[L.length - 1]; }
+function scPagesTexte(P) { return (P.length > 1 ? "pages " : "page ") + scEt(P.map(scNumPage)); }
+function scFeuillesPartagees() { const vu = {}, R = []; Object.values(scFeuilles()).forEach(f => { if (vu[f.id]) return; vu[f.id] = true; const E = []; f.pages.forEach(p => { if (p.eleve && !p.blanche && E.indexOf(p.eleve) < 0) E.push(p.eleve); }); if (E.length > 1) R.push({ f, E }); }); return R.sort((a, b) => (a.f.pages[0].ordre || 0) - (b.f.pages[0].ordre || 0)); }
+function scQuiSurFeuille(P) {   // « page 37 chez … ; pages 38, 39 et 40 chez … » : ces pages, par élève
+  const G = []; P.forEach(q => { const g = G.find(x => x.k === (q.eleve || null)); if (g) g.P.push(q); else G.push({ k: q.eleve || null, P: [q] }); });
+  return G.map(g => scPagesTexte(g.P) + (g.k ? " chez <b>" + escapeHtml(nomEleveDe(g.k) || g.k) + "</b>" : " sans élève")).join(" ; ");
+}
+/* ═══ [C20 P1 bis] (Paul 13/12 17:24 : « il faut régler les dettes avant promotion ») : le seul chemin qui change l'élève d'une page — les initiales, « Toute la feuille chez … »,
+   « 📄 Charger sa copie », « La donner à … ». La feuille suit la page ; une page déjà chez un autre élève, ou une note qui bougerait, arrêtent l'appli. Ce que Paul a fait
+   sur une page la suit : sa recopie (scan/recopie/pages/<page>), ses marques (marques, marquesAnciennes), et ce qui y est posé par la bande (les décisions de ses lignes,
+   les stickers et remarques de l'IA placés sur elle, la décision d'un sticker dont la marque y est). Mesuré au vrai hub le 13/12 : ce sont les seuls champs d'une copie
+   qui désignent une page (avec la reprise, qui reste). L'ordre : le journal du changement au site, la copie qui reçoit, relue au site, la corbeille, la copie d'avant,
+   les pages, puis le journal retiré ; « fait » ne se dit qu'après. Une coupure : le journal reste, le changement reprend tout seul (ici, ou à la prochaine ouverture). ═══ */
+function scDonneesPage(x, pid) {   // ce que la copie de x porte sur la page pid (lu, jamais créé), ou null
+  const s = ((state.copies || {})[x] || {}).scan || {}, r = s.recopie || {}, o = {};
+  if ((r.pages || {})[pid]) o.recopie = r.pages[pid];
+  ["marques", "marquesAnciennes"].forEach(c => { const M = {}; Object.values(s[c] || {}).forEach(m => { if (m && m.page === pid && m.id) M[m.id] = m; }); if (Object.keys(M).length) o[c] = M; });
+  ["stickersIA", "remarquesIA"].forEach(c => { const L = rcListe((r[c] || {}).liste).filter(e => e && e.pid === pid); if (L.length) o[c] = L; });
+  const mk = Object.keys(o.marques || {}), D = {}; Object.keys(s.stickers || {}).forEach(st => { const d = s.stickers[st]; if (d && mk.indexOf(d.marque) >= 0) D[st] = d; }); if (Object.keys(D).length) o.stickers = D;
+  return Object.keys(o).length ? JSON.parse(JSON.stringify(o)) : null;
+}
+function scLignesDe(o) { return o && o.recopie ? Object.values(o.recopie.lignes || {}).filter(l => l && String(l.texte || "").trim()).length : 0; }
+function scTransfertPrepare(P, k) {   // les pages qui changent d'élève, et ce qu'elles emportent : { vers, pages, de: { élève d'avant : { page : données } } }
+  const T = { id: scId("transfert"), le: new Date().toISOString(), vers: k, pages: P.map(p => p.id), de: {} };
+  P.forEach(p => Object.keys(state.copies || {}).forEach(x => { if (x === k) return; const o = scDonneesPage(x, p.id); if (o) (T.de[x] = T.de[x] || {})[p.id] = o; }));
+  return T;
+}
+function scTransfertMemoire(T) {   // le changement, dans cette page ; rejouable : ce qui est déjà fait ne bouge pas, rien ne se double
+  const k = T.vers, s = scCopie(k); s.recopie = s.recopie || {};
+  Object.keys(T.de).forEach(a => { const sa = ((state.copies[a] || {}).scan) || {}, ra = sa.recopie || {};
+    Object.keys(T.de[a]).forEach(pid => { const o = T.de[a][pid];
+      if (o.recopie) { s.recopie.pages = s.recopie.pages || {}; if (!s.recopie.pages[pid]) s.recopie.pages[pid] = JSON.parse(JSON.stringify(o.recopie)); if (ra.pages) delete ra.pages[pid]; }
+      ["marques", "marquesAnciennes"].forEach(c => { Object.keys(o[c] || {}).forEach(id => { s[c] = s[c] || {}; if (!s[c][id]) s[c][id] = Object.assign(JSON.parse(JSON.stringify(o[c][id])), { eleve: k }); if (sa[c]) delete sa[c][id]; }); });
+      ["stickersIA", "remarquesIA"].forEach(c => { if (!o[c]) return; const cle = e => JSON.stringify(e); if (s.recopie[c]) { const L = rcListe(s.recopie[c].liste), vu = L.map(cle); o[c].forEach(e => { if (vu.indexOf(cle(e)) < 0) L.push(e); }); s.recopie[c].liste = L; }   // chez celui qui reçoit, si l'IA l'a déjà lu ; sinon la corbeille les garde
+        if (ra[c]) ra[c].liste = rcListe(ra[c].liste).filter(e => !(e && e.pid === pid)); });
+      Object.keys(o.stickers || {}).forEach(st => { s.stickers = s.stickers || {}; if (!s.stickers[st]) s.stickers[st] = o.stickers[st]; if (sa.stickers) delete sa.stickers[st]; }); }); });
+  T.pages.forEach(pid => { const p = SC.pages[pid]; if (p && p.eleve !== k) { p.eleve = k; p.modifieLe = T.le; } });
+  if (typeof RC !== "undefined") { if ([k].concat(Object.keys(T.de)).indexOf(RC.copie) >= 0) { RC.documents = {}; RC.annule = []; } }
+  scCopiesOrdre(); state.paquetOrdre = SC.copies.slice();
+}
+function scNotesSi(T) {   // la note de chaque copie touchée, avant et après ce changement (joué en mémoire, puis tout remis) ; [] sans grille à stickers
+  if (typeof stNoteCopie !== "function" || typeof stSujetLignes !== "function" || !stSujetLignes().length) return [];
+  const Q = [T.vers].concat(Object.keys(T.de)).filter((x, i, a) => a.indexOf(x) === i), av = {}, sauve = {}, pages = {};
+  Q.forEach(x => { av[x] = stNoteCopie(x); sauve[x] = state.copies[x] ? JSON.parse(JSON.stringify(state.copies[x])) : undefined; });
+  T.pages.forEach(pid => { const p = SC.pages[pid]; if (p) pages[pid] = { eleve: p.eleve, blanche: p.blanche, modifieLe: p.modifieLe }; });
+  const docs = typeof RC !== "undefined" ? RC.documents : null, cop = SC.copies.slice(), po = state.paquetOrdre; let ap = {};
+  try { scTransfertMemoire(Object.assign({}, T, { de: JSON.parse(JSON.stringify(T.de)) })); Q.forEach(x => { ap[x] = stNoteCopie(x); }); }
+  finally { Q.forEach(x => { if (sauve[x] === undefined) delete state.copies[x]; else state.copies[x] = sauve[x]; }); Object.keys(pages).forEach(pid => Object.assign(SC.pages[pid], pages[pid])); if (docs) RC.documents = docs; SC.copies = cop; state.paquetOrdre = po; }
+  return Q.map(x => ({ k: x, av: av[x], ap: ap[x] }));
+}
+function scMarquesOuNote(x) { const s = ((state.copies || {})[x] || {}).scan || {}; return !!Object.keys(s.marques || {}).length || (typeof stCorrigeeAvec === "function" && stCorrigeeAvec(x)); }
+function scDonnerPages(P0, k, opts) {   // le seul chemin : P0, les pages données à k ; opts : tape (les initiales), suite (puis la page suivante), confirme (Paul a dit oui), ecrireMeme
+  opts = opts || {}; if (!k || !P0.length) return Promise.resolve(false);
+  if (SC.transfert || (SC.enAttente || []).length) { toast(SC.transfert ? "Attends : le changement d'élève en cours s'enregistre au site." : "Attends : un changement d'élève n'est pas fini (le site ne répond pas) ; il reprend tout seul."); return Promise.resolve(false); }
+  const F = scFeuilles(), P = []; P0.forEach(p => { (F[p.id] && !p.blanche ? F[p.id].pages : [p]).forEach(q => { if ((!q.blanche || P0.indexOf(q) >= 0) && P.indexOf(q) < 0) P.push(q); }); });
+  P.sort((a, b) => (a.ordre || 0) - (b.ordre || 0));
+  const ailleurs = P.filter(q => q.eleve && q.eleve !== k), soeurAilleurs = ailleurs.some(q => P0.indexOf(q) < 0) || (!opts.tape && ailleurs.length);
+  const T = scTransfertPrepare(P.filter(q => q.eleve !== k), k), avecDonnees = Object.keys(T.de).length > 0;
+  const notes = avecDonnees && [k].concat(Object.keys(T.de)).some(scMarquesOuNote) ? scNotesSi(T) : [];
+  if (!opts.confirme && ((soeurAilleurs && !opts.feuilleOk) || notes.length)) { scArretFeuille(P0, P, k, opts, notes); return Promise.resolve(false); }
+  const vers = P.filter(q => q.eleve !== k || (opts.ecrireMeme && P0.indexOf(q) >= 0));
+  if (!vers.length) { if (opts.suite && SC.attrib) scAttribSuivante(); else scRendre(); return Promise.resolve(true); }   // rien ne change d'élève
+  if (!avecDonnees) {   // aucune page n'emporte rien : comme avant, chaque page écrite au site
+    const le = new Date().toISOString(), E = vers.map(q => { q.eleve = k; if (!opts.tape) q.blanche = false; q.modifieLe = le; return scEcrirePage(q.id, q, "la page de " + nomEleveDe(k)); });
+    scCopiesOrdre(); state.paquetOrdre = SC.copies.slice(); saveState(); if (opts.suite && SC.attrib) scAttribSuivante(); else scRendre();
+    return Promise.all(E).then(I => { const ok = I.every(i => i && i.etat === MJPC_ISSUE.ACCEPTEE); if (ok && opts.fait) opts.fait(vers.length); return ok; });   // « fait » après la réponse du site
+  }
+  vers.forEach(q => { if (T.pages.indexOf(q.id) < 0) T.pages.push(q.id); });
+  return scTransferer(T).then(ok => { if (ok) { if (opts.fait) opts.fait(T.pages.length); toast(scPagesTexte(T.pages.map(id => SC.pages[id]).filter(Boolean)) + " chez " + (nomEleveDe(k) || k) + " : enregistré au site, avec ce que tu y avais fait."); if (opts.suite && SC.attrib) scAttribSuivante(); else scRendre(); } return ok; });
+}
+function scArretFeuille(P0, P, k, opts, notes) {   // [C20 P1] l'appli s'arrête : quelle feuille, quelles pages, chez qui ; [C20 P1 bis] la note avant / après de chaque copie touchée ; deux choix
+  const nom = escapeHtml(nomEleveDe(k) || k), p = P0[0], seul = P.length < 2, N = x => stNb(Math.round(x.n * 100) / 100) + " / " + stNb(x.tot), F = scFeuilles(), une = P.every(q => F[q.id] && F[p.id] && F[q.id].id === F[p.id].id);   // une feuille, ou plusieurs (un fichier chargé pour un élève)
+  SC.arret = { P0: P0.map(q => q.id), k, opts };
+  scModale(`<h3>⚠ ${seul ? "Cette page est déjà chez un autre élève" : P.some(q => q.eleve && q.eleve !== k) ? "Cette feuille est déjà chez un autre élève" : "Cette page change d'élève"}</h3>`
+    + (seul ? "" : une ? `<p>La page ${scNumPage(p)} du paquet est sur le même papier que ${P.length > 2 ? "les " : "la "}${scPagesTexte(P.filter(q => q !== p))}. Une feuille va à un seul élève.</p>` : `<p>Ces pages vont ensemble, chaque feuille à un seul élève.</p>`)
+    + `<p>${seul ? "" : une ? "Sur cette feuille : " : "Sur ces feuilles : "}${scQuiSurFeuille(P)}.</p><p>${opts.tape ? "Tu as tapé" : "Tu la donnes à"} : <b>${nom}</b>.</p>`
+    + (notes.length ? `<p>Ce que tu as fait sur ces pages (recopie, marques, décisions de la bande) les suit ; ce qui quitte une copie part d'abord dans la corbeille MJPC. Les notes :</p><ul class="sc-notes">${notes.map(x => `<li><b>${escapeHtml(nomEleveDe(x.k) || x.k)}</b> : ${N(x.av)} → ${N(x.ap)}</li>`).join("")}</ul>` : "")
+    + `<div style="text-align:right;margin-top:10px"><button class="sc-btn" id="scFeuilleOui" onclick="scArretOui()" title="${escapeAttr("Les " + scPagesTexte(P) + " du paquet vont à " + (nomEleveDe(k) || k) + (notes.length ? ", avec ce que tu y as fait ; les notes changent comme dit ici" : "") + (opts.suite ? ", puis la page suivante." : "."))}">${seul ? "La donner à " + nom : "Toute la feuille chez " + nom}</button> <button class="sc-btn" id="scFeuilleNon" onclick="scArretAnnuler()" title="Rien ne change : chaque page garde son élève.${opts.tape ? " Tu restes sur cette page." : ""}">Annuler</button></div>`, true);
+  setTimeout(() => { const b = document.getElementById("scFeuilleNon"); if (b) b.focus(); }, 0);
+}
+function scArretOui() { const A = SC.arret; SC.arret = null; scModaleFermer(); if (!A) return; scDonnerPages(A.P0.map(id => SC.pages[id]).filter(Boolean), A.k, Object.assign({}, A.opts, { confirme: true })); }
+function scArretAnnuler() { const A = SC.arret; SC.arret = null; scModaleFermer(); if (A && A.opts.tape) scPanneau(); }
+function scFeuilleChez(fid, k) {   // [C20 P1] « Toute la feuille chez … », depuis le signalement : le seul chemin, avec son arrêt si une note bougerait
+  const f = Object.values(scFeuilles()).find(x => x.id === fid); if (!f || !k) { scRendre(); return; }
+  scDonnerPages(f.pages.filter(q => !q.blanche), k, { feuilleOk: true, fait: () => toast("La feuille (" + scPagesTexte(f.pages.filter(q => !q.blanche)) + " du paquet) est chez " + (nomEleveDe(k) || k) + ".") });
+}
+function scEcrirePage(id, v, libelle) { (SC.ecrits = SC.ecrits || {})[id] = Date.now(); return ruEcrire(scChemin(["pages", id]), v, libelle); }   // [C20 P1 bis] toute écriture d'une page passe ici (l'abonnement ne la défait pas)
+/* [C20 P1 bis] (règle de Paul, 04/10 : « une page ne dépend jamais d'un rechargement pour être à jour ») : les pages du paquet sont abonnées au site, comme les copies (ruAbonner).
+   Une page changée ailleurs (son élève, sa feuille) se redessine ici aussitôt ; la case des initiales en cours de frappe n'est pas touchée. Une page écrite d'ici depuis moins
+   de 5 s, ou prise dans un changement d'élève pas fini, garde ce que cette page sait. */
+function scAbonner() {
+  if (typeof EventSource !== "function" || RU.test) return;
+  scDesabonner(); SC.miroirPages = null; const es = new EventSource(ruUrl(ruSeg(scChemin(["pages"])))); SC.flux = es;
+  const appliquer = (ev, patch) => { let m; try { m = JSON.parse(ev.data); } catch (e) { return; } if (!m || typeof m.path !== "string" || !SC.ouvert) return;
+    const seg = ruSeg(m.path); if (patch) Object.keys(m.data || {}).forEach(k => { SC.miroirPages = ruPoser(SC.miroirPages, seg.concat(ruSeg(k)), m.data[k]); }); else SC.miroirPages = ruPoser(SC.miroirPages, seg, m.data);
+    const M = SC.miroirPages || {}, pris = [SC.transfert].concat(SC.enAttente || []).filter(Boolean).reduce((a, t) => a.concat(t.pages || []), []), now = Date.now(); let change = false;
+    (seg.length ? [seg[0]] : Object.keys(M)).forEach(id => {
+      if (pris.indexOf(id) >= 0 || now - ((SC.ecrits || {})[id] || 0) < 5000) return; const v = M[id], p = SC.pages[id];
+      if (v == null) return;   // une page absente du site n'est jamais retirée d'ici (une écriture ratée hors ligne la renverra)
+      if (JSON.stringify(scFb(v)) === JSON.stringify(scFb(p || null))) return;
+      if (p) { Object.keys(p).forEach(c => { if (!(c in v)) delete p[c]; }); Object.assign(p, JSON.parse(JSON.stringify(v))); } else SC.pages[id] = JSON.parse(JSON.stringify(v)); change = true; });
+    if (!change) return; scCopiesOrdre();
+    const a = document.activeElement; if (SC.attrib && a && a.id === "scInit" && a.value) { SC.panneauAttend = true; scPaquet(); } else scRendre(); };
+  es.addEventListener("put", ev => appliquer(ev, false)); es.addEventListener("patch", ev => appliquer(ev, true));
+}
+function scDesabonner() { try { if (SC.flux) SC.flux.close(); } catch (e) {} SC.flux = null; }
+function scBloquer() {   // les copies qu'un changement d'élève (en cours, ou pas fini) réécrit lui-même : synchroniser n'y touche pas
+  const K = [SC.transfert].concat(SC.enAttente || []).filter(Boolean).reduce((a, t) => a.concat([t.vers], Object.keys(t.de || {})), []);
+  RU.enTransfert = K.length ? new Set(K) : null;
+}
+function scEtape(pr, quoi) { return pr.then(i => { if (!i || i.etat !== MJPC_ISSUE.ACCEPTEE) throw new Error(quoi); return i; }); }
+function scTransferer(T) {   // l'ordre des écritures ; une étape refusée arrête tout : le journal reste au site, le changement reprendra
+  SC.transfert = T; scBloquer(); scTemoinCharge("Changement d'élève : enregistrement au site…");
+  const k = T.vers, journal = scChemin(["transferts", T.id]);
+  return scEtape(T.journalEcrit ? Promise.resolve({ etat: MJPC_ISSUE.ACCEPTEE }) : ruEcrire(journal, scFb(scCles(T, true)), "un changement d'élève (son journal)"), "le journal")
+    .then(() => { T.journalEcrit = true; scTransfertMemoire(T); saveState(); scRendre(); return scEtape(ruEcrireCopie(k), "la copie de " + (nomEleveDe(k) || k)); })
+    .then(() => ruLire(ruCheminCopies().concat(k)).then(v => { const s = (scCles(v || {}, false).scan) || {};   // relue au site : tout ce qui doit y être y est
+      Object.keys(T.de).forEach(a => Object.keys(T.de[a]).forEach(pid => { const o = T.de[a][pid];
+        if (o.recopie && !((s.recopie || {}).pages || {})[pid]) throw new Error("relecture"); ["marques", "marquesAnciennes"].forEach(c => Object.keys(o[c] || {}).forEach(id => { if (!(s[c] || {})[id]) throw new Error("relecture"); })); })); }))
+    .then(() => scEtape(ruCorbeille("page-changee-d-eleve", ruCheminCopies().join("/"), scCles(T.de, true), { redaction: RU.id, vers: k, pages: T.pages, cle: T.id }), "la corbeille"))
+    .then(() => Promise.all(Object.keys(T.de).map(a => scEtape(ruEcrireCopie(a), "la copie de " + (nomEleveDe(a) || a)))))
+    .then(() => Promise.all(T.pages.map(pid => SC.pages[pid] ? scEtape(scEcrirePage(pid, SC.pages[pid], "la page de " + nomEleveDe(k)), "la page") : null)))
+    .then(() => scEtape(ruEcrire(journal, null, "un changement d'élève (fini)"), "le journal"))
+    .then(() => { SC.transfert = null; SC.enAttente = (SC.enAttente || []).filter(x => x.id !== T.id); scBloquer(); scTemoinCharge(""); saveState(); scRendre(); return true; },
+      e => { SC.transfert = null; scTemoinCharge(""); console.warn("changement d'élève arrêté :", e && e.message);
+        if (!T.journalEcrit) { scBloquer(); toast("⚠ Rien n'a changé : le site n'a pas répondu. Refais ton geste."); scRendre(); return false; }
+        SC.enAttente = (SC.enAttente || []).filter(x => x.id !== T.id).concat([T]); scBloquer(); scRendre(); clearTimeout(SC.repriseT); SC.repriseT = setTimeout(scReprendreTransferts, 5000); return false; });
+}
+function scReprendreTransferts() {   // un changement d'élève pas fini (le journal au site) : il reprend, depuis ce que le journal garde
+  if (!SC.ouvert || SC.transfert) return Promise.resolve();
+  return ruLire(scChemin(["transferts"])).then(v => { const J = Object.values(v || {}).filter(t => t && t.id).map(t => Object.assign(scCles(t, false), { journalEcrit: true }));
+    J.forEach(t => { t.pages = rcListe(t.pages); Object.values(t.de || {}).forEach(D => Object.values(D).forEach(o => { ["stickersIA", "remarquesIA"].forEach(c => { if (o[c]) o[c] = rcListe(o[c]).filter(Boolean); }); })); t.de = t.de || {}; });
+    SC.enAttente = J; scBloquer(); scRendre(); return J.reduce((c, t) => c.then(() => scTransferer(t)), Promise.resolve()); }, () => { clearTimeout(SC.repriseT); SC.repriseT = setTimeout(scReprendreTransferts, 5000); });
+}
+function scSignalFeuilles() {   // [C20 P1] dans « 🔤 Les initiales » et dans la liste des copies : chaque feuille partagée entre deux élèves, en clair, avec le geste pour la réunir
+  const R = scFeuillesPartagees(); if (!R.length) return "";
+  const O = scPagesOrdre();
+  return `<div class="sc-feuilles"><b>⚠ ${R.length} feuille${R.length > 1 ? "s" : ""} partagée${R.length > 1 ? "s" : ""} entre deux élèves</b><span class="sc-m">Une feuille va à un seul élève : regarde ses pages, puis choisis chez qui elle va.</span>`
+    + R.map(({ f, E }) => { const P = f.pages.filter(q => !q.blanche);
+      return `<div class="sc-feuille"><p>Sur le même papier : ${scQuiSurFeuille(P)}.</p><div class="sc-pq-vigs">${P.map(q => { const i = O.indexOf(q), im = SC.imgs[q.id];
+        return `<button class="sc-pq-vig" onclick="SC.attrib=true;SC.ia=${i};scRendre()" title="${escapeAttr("Page " + (i + 1) + " du paquet" + (q.eleve ? ", chez " + (nomEleveDe(q.eleve) || q.eleve) : "") + " : clic pour la voir en grand, dans « 🔤 Les initiales ».")}">${im ? `<img src="${im.url}" alt="" draggable="false">` : `<span class="sc-pq-manque">photo à remettre</span>`}<i>page ${i + 1}${q.eleve ? " · " + escapeHtml(initialesEleve(nomEleveDe(q.eleve) || "?")) : ""}</i></button>`; }).join("")}</div>`
+        + `<div>${E.map(e => `<button class="sc-btn" data-f="${escapeAttr(f.id)}" data-k="${escapeAttr(e)}" onclick="scFeuilleChez(this.dataset.f, this.dataset.k)" title="${escapeAttr("Les " + scPagesTexte(P) + " du paquet vont à " + (nomEleveDe(e) || e) + ". Rien ne change avant ce clic.")}">Toute la feuille chez ${escapeHtml(nomEleveDe(e) || e)}</button>`).join(" ")}</div></div>`; }).join("") + `</div>`;
 }
 function scAttribSuivante() { const L = scPagesOrdre(); let i = SC.ia + 1; while (i < L.length && L[i].blanche) i++; SC.ia = i; if (i >= L.length) { SC.attrib = scPagesSans().length > 0; SC.ia = 0; if (!SC.attrib) toast("Toutes les pages ont leur élève."); } scRendre(); }
 function scPrecedentEleve() { const L = scPagesOrdre(); for (let i = SC.ia - 1; i >= 0; i--) if (L[i].eleve && !L[i].blanche) return L[i].eleve; return null; }
-function scBlanche(v) { const p = scPagesOrdre()[SC.ia]; if (!p) return; p.blanche = v; if (v) p.eleve = null; ruEcrire(scChemin(["pages", p.id]), p, "une page blanche"); scCopiesOrdre(); if (v) scAttribSuivante(); else scRendre(); }
+function scBlanche(v) { const p = scPagesOrdre()[SC.ia]; if (!p) return; p.blanche = v; if (v) p.eleve = null; scEcrirePage(p.id, p, "une page blanche"); scCopiesOrdre(); if (v) scAttribSuivante(); else scRendre(); }
 // ── la grille : questions sautées, cases calculées ──
 // une question a son identité (cle) : les réponses et les marques la portent ; la grille, elle, écrit ses conditions par numéro, traduit ici
 // le site (Firebase) n'enregistre pas un tableau vide : un point calculé revient sans « questions » ; et il rend le barème (clés 0 à 3) en tableau
@@ -7205,7 +7402,7 @@ function scClavier(e) {
   if (!SC.ouvert) return;
   if (SC.rt) { const t = { Enter: () => scRtFermer(true), Escape: () => scRtFermer(false), ArrowLeft: () => scRtTourner(-1), ArrowRight: () => scRtTourner(1) }[e.key]; if (t) { e.preventDefault(); e.stopPropagation(); t(); } return; }
   const a = document.activeElement; const ecrit = a && (a.tagName === "INPUT" || a.tagName === "TEXTAREA");
-  if (SC.attrib) { if (!ecrit && e.key === "ArrowRight") { e.preventDefault(); scAttribSuivante(); } return; }
+  if (SC.attrib) { if (!ecrit && e.key === "ArrowRight" && !document.getElementById("scModale").classList.contains("show")) { e.preventDefault(); scAttribSuivante(); } return; }   // [C20 P1] jamais sous l'arrêt d'une feuille
   if (ecrit) return;
   if (e.key === "Escape") { const ai = document.getElementById("ruAide"); if (ai && !ai.hidden) return; if (document.getElementById("scModale").classList.contains("show")) { e.preventDefault(); scModaleFermer(); } }   // [C14 401] le paquet : aucune touche de l'ancien flux
 }
@@ -7216,7 +7413,7 @@ function scRendre() {
   /* [C14 404] hors des initiales, le milieu de l'écran est le paquet : ses pages en vignettes, rangées par élève ; un clic ouvre sa recopie à cette page.
      [C14 401] l'ancien flux (les passes, les questions, le pinceau, le récapitulatif) est retiré : restent le paquet et « 🔤 Les initiales » */
   E.classList.toggle("sc-vue-paquet", !SC.attrib);
-  const man = scManquantes(); document.getElementById("scManque").innerHTML = man.length ? `⚠ ${man.length} page${man.length > 1 ? "s" : ""} de ce paquet ${man.length > 1 ? "ne sont" : "n’est"} pas dans ce navigateur : remets ton paquet (clé USB) avec « 📄 Charger des copies ». Ta recopie et tes marques reviendront d'elles-mêmes.` : "";
+  const man = scManquantes(); document.getElementById("scManque").innerHTML = ((SC.enAttente || []).length ? `⚠ ${SC.enAttente.length > 1 ? SC.enAttente.length + " changements d'élève ne sont" : "Un changement d'élève n'est"} pas fini${SC.enAttente.length > 1 ? "s" : ""} : le site ne répond pas. Rien n'est perdu : il reprend tout seul. ` : "") + (man.length ? `⚠ ${man.length} page${man.length > 1 ? "s" : ""} de ce paquet ${man.length > 1 ? "ne sont" : "n’est"} pas dans ce navigateur : remets ton paquet (clé USB) avec « 📄 Charger des copies ». Ta recopie et tes marques reviendront d'elles-mêmes.` : "");
   if (SC.attrib) { scDessinerPages(); scPanneau(); scPaquet(); scZoomAffiche(); scTitreCopie(); } else scVuePaquet();
   if (typeof rcActualiser === "function") rcActualiser();
 }
@@ -7241,7 +7438,7 @@ function scPanneauAttrib(Z) {
     <button class="sc-btn" onclick="scRecadrerDebut('${p ? p.id : ""}')" title="Retoucher cette page comme une photo : le cadre (ce qui dépasse, une autre copie, la table, disparaît de la copie et du fichier de l'élève) et la rotation degré par degré. Rien n'est perdu.">✂ Retoucher</button>
     ${p && p.blanche ? `<p class="sc-alerte">L'appli n'y voit aucune ligne écrite : page blanche, sautée.</p><button class="sc-btn" onclick="scBlanche(false)" title="Cette page porte bien une copie : elle reprend sa place dans le paquet.">Ce n'est pas une page blanche</button>` : `<button class="sc-btn" onclick="scBlanche(true)" title="Écarter cette page : elle ne va à aucun élève.">Page blanche</button>`}
     <p class="sc-m">${reste} page${reste > 1 ? "s" : ""} sans élève · ${SC.copies.length} copie${SC.copies.length > 1 ? "s" : ""} reconnue${SC.copies.length > 1 ? "s" : ""}. L'ordre du paquet devient celui de tes flèches.</p>
-    ${reste ? "" : `<button class="sc-btn" onclick="SC.attrib=false;scRendre()" title="Toutes les pages ont leur élève : revenir au paquet, en vignettes par élève.">✓ Le paquet</button>`}</div>`;
+    ${reste ? "" : `<button class="sc-btn" onclick="SC.attrib=false;scRendre()" title="Toutes les pages ont leur élève : revenir au paquet, en vignettes par élève.">✓ Le paquet</button>`}</div>${scSignalFeuilles().replace('class="sc-feuilles"', 'class="sc-bloc sc-feuilles"')}`;   /* [C20 P1] une feuille partagée entre deux élèves, signalée */
   const inp = document.getElementById("scInit"); setTimeout(() => inp.focus({ preventScroll: true }), 0);
   const sug = () => { const c0 = inp.value.trim().length >= 2 ? eleveDePar(inp.value) : [], c = c0.filter(n => !(typeof avAbsent === "function" && avAbsent(eleveId(n)))), ab = c0.filter(n => !c.includes(n));
     document.getElementById("scInitSug").innerHTML = !inp.value.trim() ? "" : !c.length && ab.length ? ab.map(n => `<b>${escapeHtml(n)}</b> est marqué absent : il n'a pas de page. <button class="sc-btn" onclick="avAbsentBasculer('${escapeAttr(eleveId(n))}');const i=document.getElementById('scInit');i.dispatchEvent(new Event('input'));i.focus()" title="Il était là : le marquer présent, puis lui donner cette page (Entrée).">✓ Marquer présent</button>`).join(" · ") : !c.length ? "Aucun élève avec ces initiales." : c.map((n, i) => `${c.length > 1 ? `<span class="sc-touche">${i + 1}</span>` : "→"} <b>${escapeHtml(n)}</b>`).join(" · ") + (c.length > 1 ? " : tape son chiffre" : " : Entrée"); return c; };
@@ -7253,7 +7450,7 @@ function scPanneauAttrib(Z) {
 }
 function scPaquet() {   // [C14 401] la bande du bas, pendant « 🔤 Les initiales » : les pages du paquet, dans l'ordre
   const Z = document.getElementById("scPaquet");
-  Z.innerHTML = '<span class="sc-m">Le paquet :</span>' + scPagesOrdre().map((p, i) => `<span class="sc-vig${i === SC.ia ? " cour" : ""}${p.blanche ? " blanche" : ""}" onclick="SC.ia=${i};scRendre()" title="Page ${i + 1}${p.eleve ? " · " + escapeAttr(nomEleveDe(p.eleve)) : ""}">${SC.imgs[p.id] ? `<img src="${SC.imgs[p.id].url}" alt="">` : ""}<em>${p.eleve ? escapeHtml(initialesEleve(nomEleveDe(p.eleve) || "?")) : i + 1}</em></span>`).join("");
+  Z.innerHTML = '<span class="sc-m">Le paquet :</span>' + scPagesOrdre().map((p, i) => `<span class="sc-vig${i === SC.ia ? " cour" : ""}${p.blanche ? " blanche" : ""}" onclick="SC.ia=${i};scRendre()" title="Page ${i + 1}${p.eleve ? " · " + escapeAttr(nomEleveDe(p.eleve)) : ""}">${SC.imgs[p.id] ? `<img src="${SC.imgs[p.id].url}" alt="" draggable="false">` : ""}<em>${p.eleve ? escapeHtml(initialesEleve(nomEleveDe(p.eleve) || "?")) : i + 1}</em></span>`).join("");
 }
 // ── l'aide, la fenêtre ──
 RU_AIDES.scan = { ou: "Corriger sur les scans", l: [   /* [C14 407] le paquet en vignettes : seulement ce qui reste */
@@ -7267,9 +7464,12 @@ RU_AIDES.scan = { ou: "Corriger sur les scans", l: [   /* [C14 407] le paquet en
   ["📨 Fichiers École Directe", "le fichier de chaque élève, à tester comme lui, à télécharger, ou tous dans un zip (« 📦 Tout rendre »)"],
   ["sur un autre ordinateur", "recharge le même paquet : chaque page retrouve son élève, ta recopie, tes marques et tes retouches ; tout le reste est déjà au site"]] };
 document.addEventListener("focusout", () => setTimeout(() => { if (SC.panneauAttend && SC.ouvert) { const a = document.activeElement; if (!(a && document.getElementById("scPanneau").contains(a))) { SC.panneauAttend = false; scPanneau(); } } }, 0));
-function scModale(h) { const m = document.getElementById("scModale"); m.querySelector(".sc-modale-c").innerHTML = h + `<div style="text-align:right;margin-top:10px"><button class="sc-btn" onclick="scModaleFermer()" title="Fermer cette fenêtre (Échap fait pareil) ; rien n'est perdu.">Fermer</button></div>`; m.classList.add("show"); }
+function scModale(h, seul) { const m = document.getElementById("scModale"); m.querySelector(".sc-modale-c").innerHTML = h + (seul ? "" : `<div style="text-align:right;margin-top:10px"><button class="sc-btn" onclick="scModaleFermer()" title="Fermer cette fenêtre (Échap fait pareil) ; rien n'est perdu.">Fermer</button></div>`); m.classList.add("show"); }   // [C20 P1] seul : la fenêtre porte ses propres choix (l'arrêt d'une feuille)
 function scModaleFermer() { document.getElementById("scModale").classList.remove("show"); }
 addEventListener("resize", () => { if (SC.ouvert) scDessinerPages(); });
+/* [C20 P1] (Paul 10/12 09:14 : « on doit placer la souris d'une certaine façon sinon ça ne la détecte pas ») : la photo d'une miniature ne se fait plus glisser par le navigateur ;
+   un clic avec un petit mouvement de la souris reste un clic (mesuré : une photo déplaçable perd le clic dès 4 points de mouvement) */
+document.addEventListener("dragstart", e => { const t = e.target; if (t && t.tagName === "IMG" && t.closest && t.closest("#scanEcran")) e.preventDefault(); }, true);
 // ── les copies vierges de l'appli : quatre repères aux coins, les lignes à leur place ; au scan, la page est remise droite
 // et ses lignes sont connues d'avance (la détection des repères : test-reperes.html, mesurée le 29/10 : 0,2 mm sur synthèse) ──
 const SC_F = { W: 210, H: 297, cote: 16, trou: 8, reperes: [[20, 20], [190, 20], [190, 277], [20, 277]], l0: 36, pas: 8, n: 30, marge: 35, droite: 195 };
@@ -7457,10 +7657,10 @@ function scTournerPageVieux(pid) {   // une page sans sa photo entière (une cop
     if (!p.rot) { delete p.lignesDroites; delete p.vueTournee; } else if (vue) p.vueTournee = true;
     Object.keys(state.copies || {}).forEach(k => { const ms = (state.copies[k].scan || {}).marques || {}; Object.values(ms).forEach(m => { if (m.page !== pid) return; const [a, b, c2, d] = [m.x0, m.y0, m.x1, m.y1]; m.x0 = 1 - d; m.x1 = 1 - b; m.y0 = a; m.y1 = c2; m.l0 = m.l1 = null; m.modifieLe = p.modifieLe; }); });
     r.toBlob(b => { try { URL.revokeObjectURL(im.url); } catch (e) {} SC.imgs[pid] = scImg(b, r.width, r.height); if (SC.encres) delete SC.encres[pid]; scDbMettre({ id: pid, red: RU.id, classe: RU.classe, blob: b, w: r.width, h: r.height, le: p.modifieLe });
-      ruEcrire(scChemin(["pages", pid]), p, "une page tournée"); saveState(); const Z = document.getElementById("scCopie"); if (Z) Z.dataset.sig = ""; scRendre(); }, "image/jpeg", 0.82); });
+      scEcrirePage(pid, p, "une page tournée"); saveState(); const Z = document.getElementById("scCopie"); if (Z) Z.dataset.sig = ""; scRendre(); }, "image/jpeg", 0.82); });
 }
 // ⇄ : la dernière page de la copie passe en premier (une copie de deux pages photographiée dans le désordre)
-function scOrdrePages(k) { const P = scPagesDe(k); if (P.length < 2) return; const o = P.map(p => p.ordre); P.forEach((p, i) => { p.ordre = o[(i + 1) % P.length]; p.modifieLe = new Date().toISOString(); ruEcrire(scChemin(["pages", p.id]), p, "l'ordre des pages"); }); const Z = document.getElementById("scCopie"); if (Z) Z.dataset.sig = ""; scRendre(); }
+function scOrdrePages(k) { const P = scPagesDe(k); if (P.length < 2) return; scFigerFeuilles(P).filter(q => P.indexOf(q) < 0).forEach(q => scEcrirePage(q.id, q, "la feuille d'une page")); const o = P.map(p => p.ordre);   /* [C20 P1 bis] ⇄ ne défait plus une feuille */ P.forEach((p, i) => { p.ordre = o[(i + 1) % P.length]; p.modifieLe = new Date().toISOString(); scEcrirePage(p.id, p, "l'ordre des pages"); }); const Z = document.getElementById("scCopie"); if (Z) Z.dataset.sig = ""; scRendre(); }
 
 // ✂ 1445 : retoucher une page comme une photo : le cadre et la rotation degré par degré. Rien n'est perdu : la photo entière reste dans ce navigateur,
 // la page vue se refait d'elle (quart de tour, inclinaison, cadre). Les marques suivent leurs mots, à chaque retouche ; le cadre ne coupe jamais une marque déjà posée.
@@ -7516,7 +7716,7 @@ function scReglerPage(pid, B, cvO) {
     p.rot = B.rot || 0; p.angle = B.angle || 0; p.recadre = B.recadre ? B.recadre.map(v => +v.toFixed(4)) : null; p.w = cv.width; p.h = cv.height; p.lignes = scLignes(cv); p.modifieLe = le;
     return new Promise(res => cv.toBlob(b => { const im = SC.imgs[pid]; if (im) { try { URL.revokeObjectURL(im.url); } catch (e) {} } SC.imgs[pid] = scImg(b, cv.width, cv.height); if (SC.encres) delete SC.encres[pid];
       scDbMettre({ id: pid, red: RU.id, classe: RU.classe, blob: b, w: cv.width, h: cv.height, le });
-      ruEcrire(scChemin(["pages", pid]), p, "une page retouchée"); saveState(); const Z = document.getElementById("scCopie"); if (Z) Z.dataset.sig = ""; scRendre(); res(); }, "image/jpeg", 0.82));
+      scEcrirePage(pid, p, "une page retouchée"); saveState(); const Z = document.getElementById("scCopie"); if (Z) Z.dataset.sig = ""; scRendre(); res(); }, "image/jpeg", 0.82));
   });
 }
 // ── l'écran de la retouche ──
@@ -7691,7 +7891,7 @@ function scRemplacerAvec(pid, f) {
       const anc = (p.anciennes || []).concat(p.source ? [p.source] : []).filter(a => !(fh && a.f === fh && a.p === 1));   // l'ancien fichier, sur ta clé, ne reviendra plus sur cette feuille
       Object.assign(p, { rot, angle: 0, recadre: null, w: c1.width, h: c1.height, lignes: lig, remplaceeLe: le, modifieLe: le }); if (anc.length) p.anciennes = anc; if (fh) p.source = { f: fh, p: 1 }; else delete p.source;
       SC.imgs[pid] = scImg(b, c1.width, c1.height); SC.origs[pid] = { blob: g, w: cv.width, h: cv.height }; if (SC.encres) delete SC.encres[pid];
-      ruEcrire(scChemin(["pages", pid]), p, "une photo remplacée");
+      scEcrirePage(pid, p, "une photo remplacée");
       return scDbMettre({ id: pid, red: RU.id, classe: RU.classe, blob: b, w: c1.width, h: c1.height, orig: g, ow: cv.width, oh: cv.height, le })
         .then(() => new Promise(r => { const el = SC.imgs[pid].el; if (el.complete && el.naturalWidth) r(); else { el.onload = r; el.onerror = r; } }))
         .then(() => { const k = p.eleve; let dit = "la feuille garde son identité";
@@ -7718,9 +7918,9 @@ function scRetirerPhotosOui() {
 function scVuePaquet() {
   const Z = document.getElementById("scCopie"); if (!Z) return; Z.dataset.sig = "";
   if (!Object.keys(SC.pages).length) { Z.dataset.pq = ""; Z.innerHTML = `<label class="sc-vide sc-vide-btn" title="Choisir ton paquet scanné, sur ta clé : un PDF, ou des photos (plusieurs à la fois). Il reste dans ce navigateur, jamais au site.">📄 Charger le paquet<small>un PDF ou des photos · il reste dans ce navigateur, jamais au site</small><input type="file" accept="application/pdf,.pdf,image/*" multiple onchange="scCharger(event)" hidden></label>`; return; }
-  const O = scPagesOrdre(), vig = (p, titre, clic, n) => { const im = SC.imgs[p.id]; return `<button class="sc-pq-vig" onclick="${clic}" title="${escapeAttr(titre)}">${im ? `<img src="${im.url}" alt="" loading="lazy">` : `<span class="sc-pq-manque">photo à remettre</span>`}<i>${n}</i></button>`; };
+  const O = scPagesOrdre(), vig = (p, titre, clic, n) => { const im = SC.imgs[p.id]; return `<button class="sc-pq-vig" onclick="${clic}" title="${escapeAttr(titre)}">${im ? `<img src="${im.url}" alt="" loading="lazy" draggable="false">` : `<span class="sc-pq-manque">photo à remettre</span>`}<i>${n}</i></button>`; };
   const sans = O.map((p, i) => ({ p, i })).filter(x => !x.p.eleve && !x.p.blanche), blanches = O.filter(p => p.blanche).length;
-  let h = '<div class="sc-pq">';
+  let h = '<div class="sc-pq">' + scSignalFeuilles();   // [C20 P1] une feuille partagée entre deux élèves, signalée en tête
   if (sans.length) h += `<section class="sc-pq-el sc-pq-sans"><div class="sc-pq-nom"><b>⚠ ${sans.length} page${sans.length > 1 ? "s" : ""} sans élève</b><span class="sc-m">donne chacune à son élève</span><button class="sc-btn" onclick="SC.attrib=true;SC.ia=${sans[0].i};scRendre()" title="Revoir, page par page, l'élève de chaque page (ses initiales), en commençant par la première page sans élève.">🔤 Les initiales</button></div><div class="sc-pq-vigs">${sans.map(x => vig(x.p, "Page " + (x.i + 1) + " du paquet, sans élève : clic pour lui donner son élève (ses initiales).", "SC.attrib=true;SC.ia=" + x.i + ";scRendre()", "page " + (x.i + 1))).join("")}</div></section>`;
   SC.copies.forEach(k => { const P = scPagesDe(k), nom = nomEleveDe(k) || k, abs = typeof avAbsent === "function" && avAbsent(k);
     h += `<section class="sc-pq-el${abs ? " abs" : ""}${k === scK() ? " cour" : ""}" data-k="${escapeAttr(k)}"><div class="sc-pq-nom"><b>${escapeHtml(nom)}</b>${abs ? '<b class="av-abs" title="Marqué absent : pas de fichier École Directe, il ne compte pas dans le Bilan.">ABS</b>' : ""}${typeof avCarteFlux === "function" ? avCarteFlux(k) : ""}</div>`
@@ -11408,7 +11608,7 @@ function avChargerSaCopie(k) {
       if (!scPagesDe(k).length) { scModale(`<h3>Aucune page n'a été donnée à ${escapeHtml(nom)}</h3><p>${C.autres.length ? "Les pages de ce fichier sont déjà à un autre élève : elles lui restent." : "Ce fichier n'a pas de page lisible, ou ses pages sont blanches."}</p>`); scRendre(); return; }
       SC.attrib = false; SC.ic = SC.copies.indexOf(k); state.scanCurseur = Object.assign({}, state.scanCurseur || {}, { copie: k }); saveState();
       if (state.scanDernier === "recopie" && typeof rcOuvrir === "function") rcOuvrir(); else scRendre();
-      if (C.autresIds && C.autresIds.length) avDonnerPages(k, C.autresIds);
+      avDonnerPages(k, (C.ids || []).concat(C.autresIds || []));   // [C20 P1 bis] la feuille de ses pages la suit ; une page déjà à un autre élève : l'arrêt
       toast("Copie de " + nom + " chargée : " + C.donnees + " page" + (C.donnees > 1 ? "s" : "") + ", à " + nom + " d'office" + autres + "."); });
     if (SC.ouvert) { if (typeof RC !== "undefined" && RC.ouvert) rcFermer(true); charger(); return; }
     state.scanRecopie = Object.assign({}, state.scanRecopie || {}, { ouverte: false }); scOuvrir(); const t0 = Date.now();
@@ -11417,12 +11617,10 @@ function avChargerSaCopie(k) {
   inp.click();
 }
 /* [1.4.32.2-micro] (Paul 10/11 16:07 : « réellement ajouter la page à la copie ») : une page du fichier déjà à un autre élève, Paul choisit de la donner à celui-ci */
-function avDonnerPages(k, ids) {
-  const nom = nomEleveDe(k) || k, P = ids.map(id => SC.pages[id]).filter(Boolean), qui = Array.from(new Set(P.map(p => nomEleveDe(p.eleve) || p.eleve))).join(", ");
+function avDonnerPages(k, ids) {   // [C20 P1 bis] par le seul chemin qui change l'élève d'une page (scDonnerPages) : la feuille suit, ce qui est fait sur la page la suit, avec l'arrêt
+  const nom = nomEleveDe(k) || k, P = (ids || []).map(id => SC.pages[id]).filter(Boolean);
   if (!P.length) return;
-  window.avDonnerOui = () => { scModaleFermer(); P.forEach(p => { p.eleve = k; p.blanche = false; p.modifieLe = new Date().toISOString(); ruEcrire(scChemin(["pages", p.id]), p, "la page de " + nom); }); scCopiesOrdre(); scRendre(); toast(P.length + " page" + (P.length > 1 ? "s" : "") + " donnée" + (P.length > 1 ? "s" : "") + " à " + nom + "."); };
-  scModale(`<h3>${P.length > 1 ? P.length + " pages de ce fichier sont" : "Cette page est"} déjà à ${escapeHtml(qui)}</h3><p>L'app l'a reconnue : elle est déjà dans la copie de ${escapeHtml(qui)}. La donner à ${escapeHtml(nom)} ? Elle quittera la copie de ${escapeHtml(qui)} ; tes marques posées sur cette page dans la copie de ${escapeHtml(qui)} n'iront pas avec elle.</p>
-    <button class="sc-btn" onclick="avDonnerOui()" title="La page passe dans la copie de ${escapeAttr(nom)}, à la suite de ses pages.">La donner à ${escapeHtml(nom)}</button> <button class="sc-btn" onclick="scModaleFermer()" title="Ne rien changer : elle reste à ${escapeAttr(qui)}.">Laisser</button>`);
+  scDonnerPages(P, k, { fait: n => toast(n + " page" + (n > 1 ? "s" : "") + " donnée" + (n > 1 ? "s" : "") + " à " + nom + ".") });
 }
 function avOuvrirCopie(k) {   // la copie s'ouvre là où tu travaillais quand tu as quitté l'écran des scans
   const rec = state.scanDernier === "recopie", r = ((((state.copies[k] || {}).scan || {}).recopie) || {}).reprise || {};
