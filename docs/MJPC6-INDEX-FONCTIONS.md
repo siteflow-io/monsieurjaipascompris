@@ -3222,3 +3222,13 @@ QCM 8.2.7 (`evaluation-qcm.html`, sources au sas `code-qcm-827`) : `motsCoursNF`
 | `etPreparer`, `etPrepRendre`, `etPrepCase`, `etPrepValider`, `etPrepReecriture`, `etReecriture`, `etCleQ`, `etAides` | « Préparer le sujet » question par question ; la Q10 en réécriture (modifs, `erreurCopie` {bareme, plafond}) |
 | `etRepere`, `etQuestionDuRepere`, `etNumDe`, `etAnalyse`, `etDebutsCopie`, `etPoser`, `etGarderPropositions`, `etGarderPages`, `etMarquesPhoto`, `etDocsCopie`, `etRecopieRendre` | la rangée « Réponse à la question » de « Recopier », les débuts proposés par les numéros recopiés, « Garder » |
 | `etRaisonExport`, `etExportArret`, `ET_RAISON_IA` | l'export pour l'IA grisé sur une étude, et sa raison |
+
+## Ajout du 13/12/2026 — `redaction.html` 1.4.37-RU (le rangement des feuilles, C20-étude)
+
+| Fonction | Rôle |
+| --- | --- |
+| `scFeuilles`, `scSoeurs`, `scPaireConnue`, `scEcartImages`, `scQuiSurFeuille`, `scFigerFeuilles` | la feuille de chaque page (moitiés d'une image, verso par l'ordre du livret, photo gardée), sans rien écrire |
+| `scAttribuer`, `scDonnerPages`, `avDonnerPages`, `scFeuilleChez`, `scArretFeuille`, `scArretOui`, `scArretAnnuler` | donner une page : ses sœurs suivent ; l'arrêt quand une sœur est ailleurs |
+| `scSignalFeuilles`, `scFeuillesPartagees` | le signalement d'une feuille partagée (liste des copies, panneau des initiales) |
+| `scTransferer`, `scTransfertPrepare`, `scTransfertMemoire`, `scReprendreTransferts`, `scMarquesOuNote`, `scNotesSi`, `scDonneesPage` | une page qui change d'élève emporte recopie, marques, stickers et remarques ; notes avant / après ; reprise après une coupure |
+| `scAbonner`, `scDesabonner` | les pages abonnées au site (un autre navigateur voit le changement) |
