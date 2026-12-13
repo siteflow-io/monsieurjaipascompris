@@ -5,7 +5,7 @@
    décembre 2026), « Vérifier » / « Créer » / le prompt étude de texte, « Préparer le sujet » question par question, le genre dans ✏️ (un sujet d'avant devient
    une étude sans rien perdre), et dans « ✍ Recopier » la rangée « Réponse à la question » avec les débuts proposés par les numéros recopiés (242, 263, 273).
    Rien ici ne part à l'IA (E3) ; rien ne compte pour une note (E3, E4). ═══ */
-var ET = { version: "1.4.37-RU" };
+var ET = { version: "1.4.38-RU" };
 const ET_FORMAT = "mjpc-etude-sujet/1";
 const ET_TIP_RANGEE = "Clique le numéro écrit en marge quand une réponse commence : elle démarre à la ligne en cours, et les lignes suivantes lui appartiennent.";   // Paul, 08/12 (images du 106)
 /* les sujets prêts (MANDATS/ETUDE-TEXTE/sujets/…/sujet-etude.json, posés ici par le générateur) */
@@ -226,20 +226,91 @@ function etPrepValider() {
 /* ══ « ✍ Recopier » : la rangée « Réponse à la question » (12, 96, 242) et les débuts proposés par les numéros recopiés (263, 273) ══
    Un début de réponse est gardé sur sa ligne (son identité) : ligne.q = l'id de la question ; ligne.q = false : « pas un début » (une proposition refusée).
    Les lignes suivantes appartiennent à la réponse jusqu'au début suivant. Une proposition n'est que montrée : rien ne s'écrit avant le geste de Paul. */
-/* le repère recopié en tête de ligne : « 1 a) », « 1a- », « 4b. », « 8ab », « Q2 : », « 10 », « b) » ; un chiffre romain (une partie) n'est pas une question */
-function etRepere(t) {
-  let m = /^\s*[(\[]?\s*(?:Q(?:uestion)?\s*)?(\d{1,2})\s*([a-hA-H]{1,2})?\s*(?:[).\-–—:°\/]|$|\s+(?=[A-ZÀ-ÖØ-Þ«"“'0-9(]|$))/.exec(t);
-  if (m) return { n: m[1], l: (m[2] || "").toLowerCase() };
-  m = /^\s*[(\[]?\s*([a-hA-H])\s*[).\-–—:\/]/.exec(t); if (m) return { n: null, l: m[1].toLowerCase() };
+/* le repère recopié en tête de ligne : « 1 a) », « 1a- », « 4b. », « 1.a) », « 8ab », « Q2 : », « 10 », « b) » ;
+   [C20-nuit N1] (registre « ÉTUDE DE TEXTE — LES NUMÉROS EN CHIFFRES ROMAINS… », Paul 13/12 20:59, copie n°2 des Dylan) : un chiffre romain suivi d'un point ou d'une
+   parenthèse (« II. », « IX.A) », « [IX.A)] ») vaut le numéro de la question quand le sujet n'a aucune partie numérotée en chiffres romains (romains = true ; le DNB blanc
+   n'en a pas) ; sa lettre suit (« IX.A) » → 9a), comme celle d'un numéro en chiffres (« 1.a) », « 1.b) »). Sinon, un chiffre romain (une partie) n'est pas une question.
+   m : la longueur du repère dans la ligne. */
+const ET_LETTRE_APRES = /^\s*([a-hA-H])(?:\s*[).\-–—:\/]|\s+(?=[A-ZÀ-ÖØ-Þ«"“'])|\s*$)/;   // « 1.b) », « 1.b Le… », « 1.b » en fin de ligne
+/* [C20-nuit N1, ajout de la conscience] un numéro souligné ou barré par la recopie (« I̲X̲.̲a̲)̲ », « 1̲0̲)̲ ») : ses traits (des signes qui se combinent) ne comptent pas
+   pour lire le numéro ; la longueur rendue (m) reste celle de la ligne recopiée */
+const ET_SOULIGNE = /[\u0330-\u0333\u0335-\u0338]/;
+function etTete(t) { const s = [], map = []; for (let i = 0; i < t.length; i++) { if (ET_SOULIGNE.test(t[i])) continue; s.push(t[i]); map.push(i); } return { s: s.join(""), map }; }
+/* [C20-nuit N1, point 79] ce qui est placé devant le numéro ne l'empêche plus d'être lu : un astérisque, un guillemet, un tiret, une marque de relecture du professeur
+   (✓ ✗ ? ! → #…), un mot barré entre crochets (« [Il] 3. Dantès… ») ; un numéro barré (« [IX.A)] ») n'est donc jamais lu */
+const ET_DEVANT = /^(?:\s|[*•·«»"“”„'‘’\-–—_~✓✔✗✘×?!¿¡→⇒↱↳➝#+|]|\[[^\]\n]{0,40}\])+/;
+function etDevant(t) { const m = ET_DEVANT.exec(t); return m ? m[0].length : 0; }
+function etRepere(t, romains) {
+  t = String(t || ""); const U = ET_SOULIGNE.test(t), T = U ? etTete(t) : { s: t, map: null }, h = etDevant(T.s), r = etRepere0(T.s.slice(h), romains); if (!r) return r;
+  let m = h + r.m; if (U) { m = m ? T.map[m - 1] + 1 : 0; while (m < t.length && ET_SOULIGNE.test(t[m])) m++; }
+  return Object.assign({}, r, { m });
+}
+function etRomain(s) { const v = { I: 1, V: 5, X: 10 }; let n = 0; for (let i = 0; i < s.length; i++) { const a = v[s[i]], b = v[s[i + 1]] || 0; n += a < b ? -a : a; } return n; }
+function etRepere0(t, romains) {
+  let m = /^\s*(?:[*•]\s*)?[(\[]?\s*(?:Q(?:uestion)?\s*)?(\d{1,2})\s*([a-hA-H]{1,2})?\s*(?:[).\-–—:°\/]|$|\s+(?=[A-ZÀ-ÖØ-Þ«"“'0-9(]|$))/.exec(t);
+  if (m) { const l = (m[2] || "").toLowerCase(), apres = !l && /[).]$/.test(m[0]) ? ET_LETTRE_APRES.exec(t.slice(m[0].length)) : null;
+    return apres ? { n: m[1], l: apres[1].toLowerCase(), m: m[0].length + apres[0].length } : { n: m[1], l, m: m[0].length }; }
+  if (romains) { m = /^\s*[(\[]?\s*(?:Q(?:uestion)?\s*)?(?=[IVX])(X{0,2}(?:IX|IV|V?I{0,3}))\s*[.)]/.exec(t);
+    if (m && m[1]) { const apres = ET_LETTRE_APRES.exec(t.slice(m[0].length)); return { n: String(etRomain(m[1])), l: apres ? apres[1].toLowerCase() : "", m: m[0].length + (apres ? apres[0].length : 0), romain: true }; } }
+  m = /^\s*[(\[]?\s*([a-hA-H])\s*[).\-–—:\/]/.exec(t); if (m) return { n: null, l: m[1].toLowerCase(), m: m[0].length };
   return null;
+}
+/* le sujet a-t-il une partie numérotée en chiffres romains (un numéro ou une partie de question qui commence par « I », « II. », « IV - »…) ? */
+function etPartiesRomaines(Q) { const R = /^\s*(?:Partie\s+)?(?=[IVX])X{0,3}(?:IX|IV|V?I{0,3})\s*(?:[.)\-–—:]|$)/; return Q.some(q => [q.num, q.section].some(s => typeof s === "string" && R.test(s))); }
+/* [C20-nuit N1] mesuré au vrai hub (lecture seule, 13/12 nuit) : 13 copies sur 54 écrivent les parties du DNB en chiffres romains, alors que le sujet n'en a pas
+   (« I. Compréhension et… », « II. Grammaire… », « I. » ou « II) » seuls sur leur ligne, « I. 1. a) », « II. 7) dans ») ; une seule (la copie n°2 des Dylan) numérote
+   ses réponses en chiffres romains (« II.Villefort… », « III. », « IV. », « V. », « VI. », « X. »). Un chiffre romain en tête de ligne est donc :
+   - suivi d'un numéro de question (« I. 1. a) ») : la partie, puis la question ; c'est ce numéro qui compte ;
+   - suivi du nom d'une partie du sujet (sa « section » : « I. Compréhension », « II. Grammaire ») : une partie ;
+   - seul sur sa ligne : une question si la copie numérote ses réponses en chiffres romains (un chiffre romain au-delà du nombre de parties du sujet, « III. »),
+     sinon une partie ;
+   - suivi d'une lettre (« IX.A) ») ou du texte de la réponse : une question.
+   R = { romains (le sujet n'a pas de partie en chiffres romains), sections (leurs noms, sans accents), copieRomaine } */
+function etSansAccents(t) { return String(t || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase(); }
+function etContexteRomains(Q, textes) {
+  const sections = Array.from(new Set(Q.map(q => etSansAccents(q.section).trim()).filter(Boolean))), R = { romains: !etPartiesRomaines(Q), sections, copieRomaine: false };
+  textes.forEach(t => { const r = etRepere(t, true); if (r && r.romain && +r.n > sections.length && etRomainSuite(t, r, R) === "question") R.copieRomaine = true; });
+  return R;
+}
+function etRomainSuite(t, r, R) {
+  const reste = t.slice(r.m).replace(/^\s*\]/, ""), suite = etRepere(reste, false);
+  if (suite && suite.n) return "numero";
+  if (r.l) return "question";
+  const mot = etSansAccents(reste).trim(); if (!mot) return "seul";
+  return R.sections.some(s => mot.indexOf(s) === 0) ? "partie" : "question";
+}
+function etRepereLigne(t, R) {
+  const r = etRepere(t, true);
+  if (!r) { t = String(t || ""); const h = etDevant(t), m = /^(?=[IVX])(?:X{0,2}(?:IX|IV|V?I{0,3}))\s+(?=\d)/.exec(t.slice(h)); if (!m) return r;   // [C20-nuit N1] « II 8 Les deux » : la partie, sans ponctuation, puis la question
+    const s = etRepere(t.slice(h + m[0].length), false); return s && s.n ? Object.assign({}, s, { m: h + m[0].length + s.m }) : null; }
+  if (/^\s*\[/.test(t.slice(0, r.m)) && /^\s*\]/.test(t.slice(r.m))) return null;   // [C20-nuit N1] « [IX.A) » non refermé avant : un numéro barré par l'élève (entre crochets, comme en rédaction) ne propose rien
+  if (!r.romain) return r;
+  const quoi = etRomainSuite(t, r, R);
+  if (quoi === "numero") { const reste = t.slice(r.m).replace(/^\s*\]/, ""), s = etRepere(reste, false); return Object.assign({}, s, { m: t.length - reste.length + s.m }); }   // « I. 1. a) » : la question 1a
+  if (!R.romains || quoi === "partie" || (quoi === "seul" && !R.copieRomaine)) return null;
+  return r;
 }
 function etQuestionDuRepere(r, base, Q) {
   const par = {}; Q.forEach(q => { par[String(q.num).toLowerCase().replace(/\s+/g, "")] = q.id; });
-  const n = r.n || base; if (!n) return null;
+  const n = r.n || base; if (!n && !(r.l && !r.n)) return null;
   if (r.l && par[n + r.l[0]]) return par[n + r.l[0]];
-  if (!r.n) return null;   // « b) » sans question d'avant qui porte ce numéro
+  if (!r.n) { const s = String(+(n || 0) + 1); return r.l && par[s + r.l[0]] ? par[s + r.l[0]] : null; }   // [C20-nuit N1] « a) », « b) » juste après la 7, qui n'a ni a ni b : la 8a, la 8b (la question suivante qui a ces lettres) ; sinon rien ; sans question d'avant, « a) » en tête de copie vaut la 1a
   if (par[n]) return par[n];
   const sous = Q.find(q => new RegExp("^" + n + "[a-h]$", "i").test(String(q.num))); return sous ? sous.id : null;
+}
+/* [C20-nuit N1, ajout de la conscience : la mesure de l'extension sur la 3e Franklin] les débuts sans ponctuation : un chiffre, sa lettre s'il y en a une, puis un mot en
+   minuscule (« 4 a le contraste… », « 9 le Préfixe… », « 8a b Les deux… », « 7 dans est un… ») ; une lettre seule de b à h (« b Ils complètent… », « b qu'on… ») ;
+   dans une copie qui numérote ses réponses en chiffres romains, un chiffre romain sans ponctuation (« VII ouvert », « VIII a) »). Ils ne proposent qu'en second, et seulement
+   si la question existe au sujet, n'a pas encore de début, et si l'ordre reste plausible : après le début de la question d'avant de la même partie, avant celui de la
+   question d'après. « 3 jours plus tard », « 2 ans plus tard », « a été » ne proposent donc rien quand la question a déjà son début ou que l'ordre ne va pas ; « a » seul
+   n'est jamais un repère sans ponctuation (c'est un mot). */
+function etRepereLache(t, CR) {
+  let T = ET_SOULIGNE.test(t) ? etTete(t).s : String(t || ""); T = T.slice(etDevant(T));   // [point 79] ce qui est devant le numéro
+  let m = /^\s*(\d{1,2})(?:\s*([a-hA-H])(?![\p{L}'’]))?\s+(?=\p{Ll})/u.exec(T); if (m) return { n: m[1], l: (m[2] || "").toLowerCase(), lache: true };
+  m = /^\s*([b-h])\s+(?=\S)/.exec(T); if (m) return { n: null, l: m[1], lache: true };
+  if (CR && CR.romains && CR.copieRomaine) { m = /^\s*(?=[IVX])(X{0,2}(?:IX|IV|V?I{0,3}))\s+(?=\S)/.exec(T);
+    if (m && m[1]) { const a = ET_LETTRE_APRES.exec(T.slice(m[0].length)); return { n: String(etRomain(m[1])), l: a ? a[1].toLowerCase() : "", lache: true, romain: true }; } }
+  return null;
 }
 function etNumDe(Q, qid) { const q = Q.find(x => x.id === qid); const m = q && /^(\d+)/.exec(String(q.num)); return m ? m[1] : null; }
 /* toute la copie, dans l'ordre (les pages, puis les lignes de haut en bas) : les débuts gardés, les débuts proposés, la réponse de chaque ligne */
@@ -247,13 +318,24 @@ function etAnalyse(k, docs) {
   const Q = etQuestions(SUJET), ids = new Set(Q.map(q => q.id)), lignes = [];
   scPagesDe(k).forEach(p => { const d = docs ? docs(p.id) : null; if (!d) return; rcListe(d.ordre).forEach(id => { const l = d.lignes[id]; if (l && !l.retiree) lignes.push({ id, pid: p.id, l }); }); });
   const gardes = {}; lignes.forEach(x => { if (typeof x.l.q === "string" && ids.has(x.l.q) && !gardes[x.l.q]) gardes[x.l.q] = x.id; });
-  const props = {}, propLigne = {}; let base = null;
+  const props = {}, propLigne = {}, CR = etContexteRomains(Q, lignes.map(x => x.l.texte || "")); let base = null;
   lignes.forEach(x => {
     if (typeof x.l.q === "string" && gardes[x.l.q] === x.id) { base = etNumDe(Q, x.l.q); return; }
     if (x.l.q === false || !(x.l.texte || "").trim()) return;
-    const r = etRepere(x.l.texte); if (!r) return; const qid = etQuestionDuRepere(r, base, Q); if (!qid) return;
+    const r = etRepereLigne(x.l.texte, CR); if (!r) return; const qid = etQuestionDuRepere(r, base, Q); if (!qid) return;
     base = etNumDe(Q, qid); if (!gardes[qid] && !props[qid]) { props[qid] = x.id; propLigne[x.id] = qid; }
   });
+  /* [C20-nuit N1] en second, les débuts sans ponctuation (etRepereLache), dans l'ordre de la copie, la question d'avant connue par les débuts déjà trouvés */
+  { const rang = {}, pos = {}; Q.forEach((q, i) => { rang[q.id] = i; }); lignes.forEach((x, i) => { pos[x.id] = i; });
+    const debut = q => gardes[q] || props[q], memePartie = (a, b) => !a.section || !b.section || a.section === b.section;
+    const plausible = (qid, i) => { const r = rang[qid], q = Q[r];
+      for (let j = r - 1; j >= 0 && memePartie(Q[j], q); j--) { const d = debut(Q[j].id); if (d) { if (pos[d] >= i) return false; break; } }
+      for (let j = r + 1; j < Q.length && memePartie(Q[j], q); j++) { const d = debut(Q[j].id); if (d) { if (pos[d] <= i) return false; break; } }
+      return true; };
+    base = null; lignes.forEach((x, i) => { const q0 = gardes[x.l.q] === x.id ? x.l.q : propLigne[x.id]; if (q0) { base = etNumDe(Q, q0); return; }
+      if (x.l.q === false || !(x.l.texte || "").trim()) return;
+      const r0 = etRepereLigne(x.l.texte, CR), r = r0 ? (r0.n ? null : r0) : etRepereLache(x.l.texte, CR); if (!r) return; const qid = etQuestionDuRepere(r, base, Q); if (!qid || gardes[qid] || props[qid] || !plausible(qid, i)) return;
+      props[qid] = x.id; propLigne[x.id] = qid; base = etNumDe(Q, qid); }); }   // une lettre seule (« b) ») s'y relit aussi, avec la question d'avant trouvée en second
   const de = {}; let cur = null; lignes.forEach(x => { const q = gardes[x.l.q] === x.id ? x.l.q : propLigne[x.id]; if (q) cur = q; de[x.id] = cur; });
   return { Q, lignes, gardes, props, propLigne, de };
 }
@@ -263,7 +345,7 @@ function etRecopieRendre() {
   if (!etActif() || !RC.copie) { if (r) r.hidden = true; RC.ui.querySelectorAll(".et-num").forEach(x => x.remove()); RC.ui.querySelectorAll(".rc-ligne.et-rep").forEach(x => x.classList.remove("et-rep")); return; }
   if (!r) { r = document.createElement("div"); r.id = "etRangee"; r.className = "et-rangee"; r.title = ET_TIP_RANGEE;
     r.innerHTML = '<span id="etRangeeTitre">Réponse à la question</span><span id="etNums" class="et-nums"></span><button id="etGarder" class="sc-btn et-garder" hidden></button>';
-    const ap = RC.ui.querySelector(".rc-apercu"); ap.insertAdjacentElement("afterend", r);
+    const ap = RC.ui.querySelector(".rc-apercu"); ap.insertAdjacentElement("beforebegin", r);   // [C20-nuit N1] au-dessus de la ligne en grand : elle ne la sépare plus de la ligne en cours
     r.addEventListener("mousedown", ev => { if (ev.target.closest("button")) ev.preventDefault(); });   // la ligne en cours garde le curseur
     r.querySelector("#etNums").addEventListener("click", ev => { const b = ev.target.closest("button[data-q]"); if (b) etPoser(b.dataset.q); });
     r.querySelector("#etGarder").onclick = etGarderPropositions; }

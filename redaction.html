@@ -29,7 +29,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Rédaction et étude de texte</title>
-<script src="etude-de-texte.js?v=1.4.37-RU"></script>
+<script src="etude-de-texte.js?v=1.4.38-RU"></script>
 <style>/* [C20-étude, audit des captures] « ＋ Nouvelle rédaction / étude de texte » : les boutons restent entiers et visibles, ce qui est au-dessus défile */ #modalNouveau .modal-actions{position:sticky;bottom:-24px;margin:4px -24px -24px;padding:10px 24px 24px;background:#fff;z-index:1}</style>
 <style>
   :root {
@@ -2357,7 +2357,7 @@ if(typeof window!=="undefined"&&window.addEventListener){
 /* ═══ fin M-SÉCU-2 ═══ */
 
 // ── DÉCLARATION DE L'APP (redaction) ──
-var APP_VERSION = "1.4.37-RU";
+var APP_VERSION = "1.4.38-RU";
 var MJPC_APP = { id: "redaction", nom: "Rédaction universelle", contenant: "aucun" };
 var MJPC_MANIFESTE = { notions: [], noeuds: ["redactions", "redactions_communes"] };
 var MJPC_PURGE = { preserver: ["redactions", "redactions_communes"], purger: [] };
@@ -8809,8 +8809,9 @@ function rcRapprocherLignes() {
       const input = rcNoeud("input", { class: "rc-saisie", type: "text", spellcheck: "false", autocomplete: "off", autocapitalize: "off", autocorrect: "off", "data-ligne": id });
       input.value = d.lignes[id].texte || "";
       const pageRow = RC.page;
+      input.onpointerdown = () => { RC.clicLigne = RC.ligne !== id || pageRow !== RC.page ? id : null; };   // [C20-nuit N1] un clic qui change la ligne en cours
       input.onfocus = () => { if (pageRow !== RC.page) rcActiverPage(pageRow); if (RC.ligne !== id) rcSelectionner(id, false, false); };
-      input.onclick = () => { if (pageRow !== RC.page) rcActiverPage(pageRow); rcSelectionner(id, false, false); rcGarder(); };
+      input.onclick = () => { if (pageRow !== RC.page) rcActiverPage(pageRow); const coller = RC.clicLigne === id; RC.clicLigne = null; rcSelectionner(id, false, coller); rcGarder(); };   // … la colle sous la ligne en grand, au relâcher
       input.oninput = () => { if (pageRow !== RC.page) rcActiverPage(pageRow); const ligne = rcDocument(pageRow).lignes[id]; const vide = !(ligne.texte || "").trim(); ligne.texte = input.value; rcAjusterTaille(input); if (vide !== !(input.value || "").trim()) { rcMarques(); rcEtatLigne(); rcRapprocherLignes(); } rcGarder(); };
       input.onchange = () => { if (rcRetroactif(RC.copie, pageRow, id)) { rcGarder(); rcEtatIA(); }   // [C14 1.4.12] une modif change partout (Paul 23:09)
         else { const l = rcDocument(pageRow).lignes[id]; if (l && rcMotsBase(l) == null && rcPhraseTexteSuivre(RC.copie, id)) { rcGarder(); rcEtatIA(); rcMarques(); } } };   // [C20 M1, complément 7, point 58] avant le premier retour de l'IA, la phrase se retrouve par son texte
@@ -8885,6 +8886,20 @@ function rcEtatLigne() {
   if (typeof etRecopieRendre === "function") etRecopieRendre();   // [C20-étude E2]
   RC.ui.querySelector("#rcMessage").textContent = (RC.sansMarge && RC.sansMarge[RC.page] ? "Marge rouge non trouvée sur cette page : cale le trait rouge sur la marge de la copie (ses deux poignées), les débuts de ligne suivront. " : "") + (n ? "La photo et la feuille défilent ensemble. Le total de lignes de ta correction reste celui que tu as saisi." : "Ajoute une ligne, puis place ses poignées sur l'écriture avant de taper.");
 }
+/* [C20-nuit N1] (Paul, 13/12/2026 21:21 : « quand je relis, il faudrait que la ligne du haut reste collée au maximum en dessous de la vue loupe de la ligne, ainsi mes yeux
+   n'ont que peu d'effort à faire pour comparer l'écrit de l'élève et la phrase recopiée ») : quand la ligne en cours change (Entrée, ↓ ↑, un clic), la photo et la feuille
+   défilent ensemble pour que la ligne se tienne juste sous la ligne en grand (avant : 60 points plus bas). Au haut de la première page et au bas de la dernière, une marge
+   vide (celle de #rcPages, posée seulement quand il le faut) laisse la ligne monter jusque-là. */
+const RC_SOUS_LOUPE = 2;   // les points entre le haut de la zone qui défile (le bas de la ligne en grand) et le haut de la ligne en cours
+function rcCollerSousLoupe(zone, row) {
+  const pages = RC.ui.querySelector("#rcPages"); if (!zone || !pages || !zone.clientHeight) return;
+  const h0 = parseFloat(pages.style.paddingTop) || 0, b0 = parseFloat(pages.style.paddingBottom) || 0;
+  const y = zone.scrollTop + row.getBoundingClientRect().top - zone.getBoundingClientRect().top - h0;   // la place de la ligne dans ce qui défile, sans la marge du haut
+  const haut = Math.max(0, Math.ceil(RC_SOUS_LOUPE - y)), cible = y + haut - RC_SOUS_LOUPE, plein = zone.scrollHeight - h0 - b0;
+  const bas = Math.max(0, Math.ceil(cible + zone.clientHeight - plein - haut));
+  pages.style.paddingTop = haut ? haut + "px" : ""; pages.style.paddingBottom = bas ? bas + "px" : "";
+  zone.scrollTop = cible;
+}
 function rcSelectionner(id, focus, aligner) {
   if (!RC.ouvert || !RC.page) return;
   const d = rcDocument(RC.page); RC.ligne = d.ordre.includes(id) ? id : d.ordre[0] || null;
@@ -8895,7 +8910,7 @@ function rcSelectionner(id, focus, aligner) {
   if (input && focus) input.focus({ preventScroll: true });
   if (input && aligner) {
     const zone = RC.ui.querySelector("#rcDefile"), row = input.parentElement;
-    zone.scrollTop = Math.max(0, zone.scrollTop + row.getBoundingClientRect().top - zone.getBoundingClientRect().top - 60);
+    rcCollerSousLoupe(zone, row);   // [C20-nuit N1] la ligne en cours, juste sous la ligne en grand
     if (zone.clientWidth < 600) zone.scrollLeft = Math.max(0, RC.ui.querySelector("#rcFeuille").offsetLeft - 10);
   }
   rcBookmark();
