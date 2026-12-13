@@ -3232,3 +3232,8 @@ QCM 8.2.7 (`evaluation-qcm.html`, sources au sas `code-qcm-827`) : `motsCoursNF`
 | `scSignalFeuilles`, `scFeuillesPartagees` | le signalement d'une feuille partagée (liste des copies, panneau des initiales) |
 | `scTransferer`, `scTransfertPrepare`, `scTransfertMemoire`, `scReprendreTransferts`, `scMarquesOuNote`, `scNotesSi`, `scDonneesPage` | une page qui change d'élève emporte recopie, marques, stickers et remarques ; notes avant / après ; reprise après une coupure |
 | `scAbonner`, `scDesabonner` | les pages abonnées au site (un autre navigateur voit le changement) |
+
+## Ajout du 13/12/2026 — 1.4.38-RU (N1, C20-étude)
+| Fonction | Rôle |
+| --- | --- |
+| `etRepere`, `etQuestionDuRepere` (etude-de-texte.js) | la lecture du numéro en tête de ligne, élargie (chiffres romains, « 1.b) », « 1)b) », partie puis question, lettre seule, caractère devant) |

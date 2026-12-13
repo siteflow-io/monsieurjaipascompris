@@ -1841,3 +1841,8 @@ Les codes SITE-COURS-2a/2b/2c/2e ont servi une PREMIÈRE fois sous la conscience
 - blob `3b9c4e98719d` (commit `789c8fb7bbb2`) · 1 014 115 o · md5 `a4f2c28329f2020f1afc5d4f09bdd014` · 6.7.0-L18
 - **Motif** : l'écran de fin calculé par `computeNote`, la case « Regagner des points », le lancement en 3 étapes — sas `code-dictee-l19` `f0b955a`. Promu : 1 031 634 o, md5 `9a057a6d732988175a924f405041fe87` (commit `91a7f6e4eed0`, blob `5636a8420933`). **Données** : nouvelles clés de `config` (`regain`, `regainDecideLe`), que L18 ignore.
 - **Restauration en cas de `BUG`** : le blob `3b9c4e98719d` → remis sur `correction_dictee.html`, puis bit à bit contre le md5 ci-dessus. **Ce que revenir ferait perdre** : l'écran de fin recalcule de nouveau à part (trois chiffres possibles pour une copie) ; plus de case « Regagner des points » (le module tourne toujours) ; le lancement sans étapes ni verrou.
+
+### POINT DE RETOUR — `redaction.html` AVANT 1.4.38-RU (13/12/2026 22:30, C20-étude, « promeus d'avance » de Paul)
+- Avant : 1.4.37-RU, `redaction.html` `8c0ce1ca174144bb62aaeb2341accc09`, `etude-de-texte.js` `bde63bda7cd80f5cd3d443dcf0b389d4`, commit `886aa1a` ; copie au sas `SAUVEGARDES/redaction-1.4.37-RU-avant-1.4.38-RU-2026-12-13.html`.
+- Après : 1.4.38-RU, `39717e5a…` et `df48a300…`, commit `5c4cb04` ; sas `c20-nuit` (`2fc42c6`).
+- Revenir : `git show 886aa1a:redaction.html` et `git show 886aa1a:etude-de-texte.js`, ensemble. Rien n'est écrit au site par cette version.
