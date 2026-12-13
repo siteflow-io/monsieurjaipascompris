@@ -3211,3 +3211,14 @@ QCM 8.2.7 (`evaluation-qcm.html`, sources au sas `code-qcm-827`) : `motsCoursNF`
 | `rcMargePage`, `rcMargeObjet` | le trait rouge d'une page v7 neuve |
 | `rcEncreAGauche` | l'écriture la plus à gauche de la page (place du trait) |
 | `rcLignesCourtes` | les lignes courtes qu'Entrée ne saute plus ; un ajout ne compte pas pour deviner les ¶ |
+
+## Ajout du 13/12/2026 — `redaction.html` 1.4.36-RU et `etude-de-texte.js` (l'onglet « Étude de texte », C20-étude)
+
+| Fonction | Rôle |
+| --- | --- |
+| `ruEstEtude`, `ruGenreOnglet`, `ruGenreAller`, `ruGenresRendre`, `ruCompteSujets`, `ruEtudeFermee`, `ruTotalLigne`, `ruAdresse` (redaction.html) | les deux onglets, le genre d'un sujet (`config.genre === "etude"` ; sans genre : une rédaction), le retour à l'onglet de l'étude |
+| `etListe`, `etQuestions`, `etTotal`, `etActif`, `etValiderSujet`, `etRanger`, `etNouveauMode`, `etVerifierNouveau`, `etPrompt`, `etPromptCopier` | les sujets prêts (`ET_SUJETS_PRETS`), la vérification et le rangement d'un sujet d'étude, la fenêtre « Nouvelle … » en mode étude, le prompt étude de texte |
+| `etCrayonPreparer`, `etCrayonEcrire` | ✏️ : « Le genre » et « Les questions » |
+| `etPreparer`, `etPrepRendre`, `etPrepCase`, `etPrepValider`, `etPrepReecriture`, `etReecriture`, `etCleQ`, `etAides` | « Préparer le sujet » question par question ; la Q10 en réécriture (modifs, `erreurCopie` {bareme, plafond}) |
+| `etRepere`, `etQuestionDuRepere`, `etNumDe`, `etAnalyse`, `etDebutsCopie`, `etPoser`, `etGarderPropositions`, `etGarderPages`, `etMarquesPhoto`, `etDocsCopie`, `etRecopieRendre` | la rangée « Réponse à la question » de « Recopier », les débuts proposés par les numéros recopiés, « Garder » |
+| `etRaisonExport`, `etExportArret`, `ET_RAISON_IA` | l'export pour l'IA grisé sur une étude, et sa raison |

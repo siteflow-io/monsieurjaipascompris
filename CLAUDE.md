@@ -31,6 +31,8 @@ Two services, both inlined in every file that needs them. Neither lives in this 
    - Each `{id}` typically has sibling subtrees for student submissions alongside `config`.
    - Two slightly different API keys appear across files (`AIzaSyBWKMG…` vs `AIzaSyDROt…`) but they point at the same project — both are kept working.
 
+1 bis. **Le hub de `redaction.html` (et `etude-de-texte.js`) est un autre projet Firebase : `mjpc-hub`** — `https://mjpc-hub-default-rtdb.europe-west1.firebasedatabase.app`, chemins `/redactions/<sujet>/…` (config, scan, copies). Ce n'est pas `dictee-5e-ch4` : une lecture de `/redactions` sur `dictee-5e-ch4` répond 401. (Ajout C20-étude, 13/12/2026.)
+
 2. **Google Apps Script web app** — `APPS_SCRIPT_URL` in `index.html` (line 419). Used only by the portal for: `login` (validates Nom+Prénom against the class roster), `upload` / `associate` / `get_folder_url` / `remove_doc` (manage Drive-hosted teaching docs), `getdocs` (registry of uploaded docs that populates `DOCS_CACHE`), and `open` / `close` session-tracking events. Many calls use `mode:'no-cors'` and ignore the response.
 
 ## Cross-cutting conventions to know before editing

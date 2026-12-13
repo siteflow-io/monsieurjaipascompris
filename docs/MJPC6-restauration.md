@@ -1826,3 +1826,8 @@ Les codes SITE-COURS-2a/2b/2c/2e ont servi une PREMIÈRE fois sous la conscience
 - Avant : 1.4.34-RU, md5 `7517416e0dd42fdeac2eb6bbbb712239`, blob `f83160a`, commit `d5f8a9f` ; copie au sas `SAUVEGARDES/redaction-1.4.34-RU-avant-1.4.35-RU-2026-12-09.html`.
 - Après : 1.4.35-RU, md5 `82913972ecaae4ced0adfc6e9f23c35d`, blob `996feb1c9381`, commit `ba23298` ; assemblé depuis le sas `c20-m5-ronds` `6d8d8d4`.
 - Revenir : remettre la copie du sas. Les pages chargées avec la 1.4.35 gardent leurs lignes avec la 1.4.34.
+
+### POINT DE RETOUR — `redaction.html` AVANT 1.4.36-RU (13/12/2026 15:24, C20-étude, « promeus » de Paul)
+- Avant : 1.4.35-RU, md5 `82913972ecaae4ced0adfc6e9f23c35d`, blob `996feb1c9381`, commit `ba23298` ; copie au sas `SAUVEGARDES/redaction-1.4.35-RU-avant-1.4.36-RU-2026-12-13.html`. Pas de `etude-de-texte.js`.
+- Après : 1.4.36-RU, `redaction.html` md5 `16a8e7d566176ae55d2b844830b9d47f`, `etude-de-texte.js` md5 `b89bc9487b707599d3384d10387f3089`, commit `065c801` ; assemblés depuis le sas `c20-etude` (`5ca8cf5`).
+- Revenir : remettre la copie du sas ; `etude-de-texte.js` peut rester (la 1.4.35 ne le charge pas). Un sujet passé en étude garde `config/genre` et `config/etude`, que la 1.4.35 ignore : elle le montre comme une rédaction.
