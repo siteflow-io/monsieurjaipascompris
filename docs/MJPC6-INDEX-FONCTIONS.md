@@ -3237,3 +3237,8 @@ QCM 8.2.7 (`evaluation-qcm.html`, sources au sas `code-qcm-827`) : `motsCoursNF`
 | Fonction | Rôle |
 | --- | --- |
 | `etRepere`, `etQuestionDuRepere` (etude-de-texte.js) | la lecture du numéro en tête de ligne, élargie (chiffres romains, « 1.b) », « 1)b) », partie puis question, lettre seule, caractère devant) |
+
+## Ajout du 14/12/2026 — 1.4.39-RU (E3, C20-étude)
+| Où | Rôle |
+| --- | --- |
+| `etude-de-texte.js` (export, chargement, bande d'une étude, réponse commune, suite, début au milieu d'une ligne, compétences) et ses points d'entrée dans `redaction.html` | voir `LIVRAISON-C20-NUIT-N2.md` § 1 au sas (`c20-nuit`) pour la liste des fonctions |

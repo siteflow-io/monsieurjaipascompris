@@ -1846,3 +1846,7 @@ Les codes SITE-COURS-2a/2b/2c/2e ont servi une PREMIÈRE fois sous la conscience
 - Avant : 1.4.37-RU, `redaction.html` `8c0ce1ca174144bb62aaeb2341accc09`, `etude-de-texte.js` `bde63bda7cd80f5cd3d443dcf0b389d4`, commit `886aa1a` ; copie au sas `SAUVEGARDES/redaction-1.4.37-RU-avant-1.4.38-RU-2026-12-13.html`.
 - Après : 1.4.38-RU, `39717e5a…` et `df48a300…`, commit `5c4cb04` ; sas `c20-nuit` (`2fc42c6`).
 - Revenir : `git show 886aa1a:redaction.html` et `git show 886aa1a:etude-de-texte.js`, ensemble. Rien n'est écrit au site par cette version.
+
+### POINT DE RETOUR — `redaction.html` AVANT 1.4.39-RU (14/12/2026 01:40, C20-étude)
+- Avant : 1.4.38-RU, `39717e5abe03c0debe10f7080369b7b7` et `df48a300628708470c23966f9db5f265`, commit `5c4cb04` ; copie au sas `SAUVEGARDES/redaction-1.4.38-RU-avant-1.4.39-RU-2026-12-14.html`.
+- Après : 1.4.39-RU, `1fabb1e6…` et `40610c70…`, commit `556735c`. Revenir : `git show 5c4cb04:<fichier>` pour les deux. Une étude déjà envoyée à l'IA ou corrigée avec la 1.4.39 garde ses données ; la 1.4.38 ne les montre pas.
