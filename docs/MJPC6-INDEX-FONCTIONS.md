@@ -3271,3 +3271,11 @@ QCM 8.2.7 (`evaluation-qcm.html`, sources au sas `code-qcm-827`) : `motsCoursNF`
 | `rcQuitterPage`, `rcRemettrePage`, `rcDecaler` | en quittant une page : la remise de chaque texte sur sa ligne, avec tout ce qui lui est attaché ; rien ne bouge dans le doute ; la trace `replacements` |
 | `rcRemiseAnnuler` | « ↶ Annuler » défait la remise, même depuis la page ou la copie suivante ; elle ne se refait plus |
 
+## Ajout du 14/12/2026 — 1.4.47-RU (deux fenêtres, F2, C20-étude)
+| Fonctions | Ce qu'elles font |
+|---|---|
+| `ruF2Diff`, `ruF2Poser`, `ruF2Lire`, `ruF2Objet`, `ruF2Forme`, `ruF2Site` (redaction.html) | la forme du site de chaque copie, et la différence champ par champ entre elle et la copie d'ici (null pour une chose retirée) |
+| `ruEcrirePatch`, `ruF2Envoyer` | l'écriture par PATCH, l'une après l'autre ; en mode test, rien ne part |
+| `ruF2Fondre`, `ruF2Appliquer`, `rcF2Distant`, `rcF2Bande`, `ruF2Redessiner`, `rcF2Sans` | ce qui vient d'une autre fenêtre se fond avec ce qui n'est pas encore envoyé (la ligne la plus récente gagne), puis « Recopier » et la bande se redessinent sans toucher la case en cours |
+| `rcLigneMaj`, `rcF2Estamper` | l'heure d'une ligne, posée seulement quand elle change |
+
