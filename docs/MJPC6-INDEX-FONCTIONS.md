@@ -3253,3 +3253,14 @@ QCM 8.2.7 (`evaluation-qcm.html`, sources au sas `code-qcm-827`) : `motsCoursNF`
 
 ## Ajout du 14/12/2026 — 1.4.42-RU (N4 et E4a, C20-étude)
 - Le fichier élève et le bilan d'une étude, la note réelle, le contexte de l'étude, les textes d'étude : la liste des fonctions est dans les rapports au sas (`c20-n4`, `LIVRAISON-C20-N4.md` § code, `LIVRAISON-C20-E4A.md` § code).
+
+## Ajout du 14/12/2026 — 1.4.45-RU (les doutes de l'extension, DT1, C20-étude)
+| Fonctions | Ce qu'elles font |
+|---|---|
+| `dtSaisie`, `dtSuivreEdition`, `dtMiroirLigne`, `dtTexteN`, `dtListe`, `dtListeObj`, `dtId` (etude-de-texte.js) | `{{mot}}` et `[?]` tapés, collés ou entrés par l'extension : texte propre, place du doute gardée dans la case |
+| `dtRendre`, `dtLeve`, `dtConfirmer`, `dtEchap` | le mot rouge clignotant ; levé par un clic ou en corrigeant |
+| `dtCompte`, `dtCompteRendre`, `dtCarte`, `dtAllerCarte`, `dtAller`, `dtFluxRendre`, `dtCopiesAvecDoutes`, `dtDoutesCopie`, `dtDocsDe` | « ⚠ N doutes à lever » dans Recopier, sur la carte, dans le flux ; un clic mène au doute |
+| `dtRaisonExport` | « Exporter pour l'IA » grisé, avec sa raison, tant qu'un doute reste |
+| `dtFinie`, `dtFinieRendre`, `dtFinaliser`, `dtExtension` | « Recopie de l'extension finie » |
+| `dtPromptOuvrir`, `dtPromptCopier`, `dtBoutons`, `dtLettre`, `dtActif` | « Copier le prompt de recopie » (lecture 1 / lecture 2) ; les boutons de la barre |
+

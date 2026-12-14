@@ -1867,3 +1867,6 @@ Les codes SITE-COURS-2a/2b/2c/2e ont servi une PREMIÈRE fois sous la conscience
 
 ### POINT DE RETOUR — `redaction.html` AVANT 1.4.43-RU (14/12/2026 12:36, C20-étude)
 - Avant : 1.4.42-RU, `06dc356f5dee3a9e5160d15c57139a2a` et `4ce519eef938d50c2b73c8e7c764ee65`, commit `75b2fcf` ; copie au sas `SAUVEGARDES/redaction-1.4.42-RU-avant-1.4.43-RU-2026-12-14.html`. Après : 1.4.43-RU, `53fdd657…` et `99a0da32…`, commit `8820fde`. Revenir : `git show 75b2fcf:<fichier>` pour les deux.
+
+### POINT DE RETOUR — `redaction.html` AVANT 1.4.45-RU (14/12/2026 16:07, C20-étude)
+- Avant : 1.4.43-RU, `53fdd657db87dc9de57a38da07fd6463` et `99a0da32ebf01065ba5d641da6f8f2d0`, commit `8820fde` ; copies au sas `SAUVEGARDES/redaction-1.4.43-RU.html` et `SAUVEGARDES/etude-de-texte-1.4.43-RU.js`. Après : 1.4.45-RU, `3e0d6af9…` et `83551878…`, commit `e49f870`. Revenir : `git show 8820fde:<fichier>` pour les deux ; un mot rouge laissé dans une recopie reste à sa place, sans accolades, et la 1.4.43 le lit comme du texte.
