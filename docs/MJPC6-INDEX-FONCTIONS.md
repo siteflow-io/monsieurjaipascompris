@@ -3247,3 +3247,6 @@ QCM 8.2.7 (`evaluation-qcm.html`, sources au sas `code-qcm-827`) : `motsCoursNF`
 | Fonction | Rôle |
 | --- | --- |
 | `etAnalyse` (`doubles`, `horsOrdre`), `etGarderPropositions`, `etReponsesVides`, `etSansReponseOuvrir`, `etDebutsCarte` (etude-de-texte.js) ; `avCarteFlux` (redaction.html) | « à vérifier », « Pas de réponse », réponse vide, hors de l'ordre, deux fois la même question, « débuts : n/14 » |
+
+## Ajout du 14/12/2026 — `index.html` 9.14.0-95 (C20-étude)
+- Les images des miniatures (`#vue-mini`, `.img-sup img`, `.dr-ouv-mini`, colonne de la Relecture, Relecture en grand, aperçu d'une feuille) portent `draggable="false"` ; les fonctions de `.at-ecr` (code mort) sont retirées. Détail : sas `c20-miniatures-index`, `LIVRAISON-C20-MINIATURES-INDEX.md`.
