@@ -29,7 +29,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Rédaction et étude de texte</title>
-<script src="etude-de-texte.js?v=1.4.45-RU"></script>
+<script src="etude-de-texte.js?v=1.4.46-RU"></script>
 <style>/* [C20-étude, audit des captures] « ＋ Nouvelle rédaction / étude de texte » : les boutons restent entiers et visibles, ce qui est au-dessus défile */ #modalNouveau .modal-actions{position:sticky;bottom:-24px;margin:4px -24px -24px;padding:10px 24px 24px;background:#fff;z-index:1}</style>
 <style>
   :root {
@@ -2357,7 +2357,7 @@ if(typeof window!=="undefined"&&window.addEventListener){
 /* ═══ fin M-SÉCU-2 ═══ */
 
 // ── DÉCLARATION DE L'APP (redaction) ──
-var APP_VERSION = "1.4.45-RU";
+var APP_VERSION = "1.4.46-RU";
 var MJPC_APP = { id: "redaction", nom: "Rédaction universelle", contenant: "aucun" };
 var MJPC_MANIFESTE = { notions: [], noeuds: ["redactions", "redactions_communes"] };
 var MJPC_PURGE = { preserver: ["redactions", "redactions_communes"], purger: [] };
@@ -8613,7 +8613,7 @@ function rcInterface() {
     '<button id="rcAjouter" class="sc-btn" title="Ajouter une ligne après la ligne en cours. Recale ses deux poignées avant de taper.">＋ Une ligne</button>',
     '<button id="rcRetirer" class="sc-btn" title="Retirer la ligne en cours de la feuille. Annuler permet de la remettre avec son texte.">− Cette ligne</button>',
     '<button id="rcPar" class="sc-btn" aria-pressed="false" title="La ligne en cours commence un paragraphe : un ¶ devant elle, et l’IA le saura à l’export. L’app le voit seule quand une ligne est sautée avant, quand la ligne est en retrait, ou quand la ligne d’avant s’arrête tôt sur une fin de phrase ; ce bouton pose ou enlève le ¶.">¶ Paragraphe</button>',
-    '<button id="rcAnnuler" class="sc-btn" title="Annuler le dernier ajout, retrait ou recalage de cette page. Dans le champ, Ctrl + Z annule la frappe.">↶ Annuler</button>',
+    '<button id="rcAnnuler" class="sc-btn" title="Annuler le dernier ajout, retrait ou recalage de cette page, ou la remise de ses textes sur leur ligne faite par l’app sur la page que tu viens de quitter. Dans le champ, Ctrl + Z annule la frappe.">↶ Annuler</button>',
     '<button id="rcMoins" class="sc-btn" title="Réduire ensemble la photo et la feuille.">−</button>',
     '<button id="rcLargeur" class="sc-btn" title="Remettre la photo et la feuille à la largeur de leurs colonnes. Ctrl + molette règle aussi leur zoom.">↔ Largeur</button>',
     '<button id="rcPlus" class="sc-btn" title="Agrandir ensemble la photo et la feuille.">＋</button>',
@@ -8727,7 +8727,8 @@ function rcPageVue() {
 }
 function rcActiverPage(pid) {
   if (!pid || pid === RC.page || !rcBloc(pid)) return;
-  RC.prev = RC.page; RC.page = pid; rcIds(pid); RC.annule = []; if (RC.selP) RC.selP.clear();
+  const remise = RC.page && RC.copie ? rcQuitterPage(RC.copie, RC.page) : null;   // [C20-étude D2] la page qu'on quitte : ses textes remis sur leur ligne, si le test est sûr
+  RC.prev = RC.page; RC.page = pid; rcIds(pid); RC.annule = remise ? [remise] : []; if (RC.selP) RC.selP.clear();
   const sel = RC.ui.querySelector("#rcPage"); if (sel) sel.value = pid;
 }
 function rcBookmark() {
@@ -8754,7 +8755,8 @@ function rcOuvrir(reprendre) {
   if (reprendre && dernier && dernier.bande && dernier.copie === RC.copie) rcBandeOuvrir(true);   // [C14 1.4.7] rechargée en mode bande : la bande, au même arrêt
 }
 function rcFermer(sansRendre) {
-  if (!RC.ouvert) return; if (RC.bd) rcBandeFermer(true); RC.ouvert = false; RC.drag = null;
+  if (!RC.ouvert) return; if (RC.bd) rcBandeFermer(true); if (RC.page && RC.copie) rcQuitterPage(RC.copie, RC.page);   // [C20-étude D2] la page qu'on quitte
+  RC.ouvert = false; RC.drag = null;
   if (RC.ui) RC.ui.hidden = true;
   document.body.classList.remove("rc-ouvert"); SC.actif = Date.now(); rcBookmark(); aidePoser(SC.ouvert ? "scan" : (SC.aideAvant || "correction"));
   if (!sansRendre) scRendre();
@@ -8763,7 +8765,8 @@ function rcChoisirCopie(k, depuisBande) {
   if (!SC.copies.includes(k)) return;
   if (!RC.bd && !depuisBande && k !== RC.copie && rcPhraseManque(RC.copie)) { rcPhraseOuvrir(); if (RC.phrase) { RC.phraseApres = k; toast("D’abord la phrase qui t’a marqué (ou « Pas de phrase ») : c’est la fin de la recopie de cette copie."); } const sel = RC.ui.querySelector("#rcCopie"); if (sel) sel.value = RC.copie; return; }
   if (RC.bd) rcBandeFermer(true);
-  RC.copie = k; RC.documents = {}; RC.annule = [];
+  const remise = RC.page && RC.copie && RC.copie !== k ? rcQuitterPage(RC.copie, RC.page) : null;   // [C20-étude D2] la page qu'on quitte
+  RC.copie = k; RC.documents = {}; RC.annule = remise ? [remise] : [];
   SC.ic = SC.copies.indexOf(k); const pages = scPagesDe(k), r = rcCopieSource().reprise || {};
   RC.page = pages.some(p => p.id === r.page) ? r.page : pages[0] && pages[0].id; RC.ligne = r.ligne || null;
   rcActualiser(true); rcSelectionner(RC.ligne, true, true); rcBookmark();
@@ -9001,6 +9004,7 @@ function rcRetirer() {
 }
 function rcAnnuler() {
   const a = RC.annule.pop(); if (!a) return;
+  if (a.type === "groupe" && a.remise) { rcRemiseAnnuler(a); rcEtatLigne(); return; }   // [C20-étude D2] la remise d'une page quittée
   const d = rcDocument(RC.page);
   if (a.type === "ajout") { d.ordre = d.ordre.filter(id => id !== a.id); d.lignes[a.id].retiree = new Date().toISOString(); RC.ligne = d.ordre[0] || null; }
   if (a.type === "retrait") { delete d.lignes[a.id].retiree; d.ordre.splice(a.i, 0, a.id); RC.ligne = a.id; }
@@ -11528,6 +11532,96 @@ GRAMM.classify = function(typed, correct) {
   return null;
 };
 
+/* ═══ [C20-étude D2, 1.4.44-RU] LE DÉCALAGE DE LA RECOPIE N'EST PLUS POSSIBLE (mandat D du 14/12/2026, point 459, et son complément D2 ; Paul, 14:16 : « ça ne me va pas
+   d'avoir un bouton juste pour ça. le décalage ne devrait pas être possible, un point c'est tout »). Sur la copie 1 des Dylan, page 2, la recopie du 10/12 avait fini un cran
+   trop haut : à partir d'une ligne, chaque texte était dans la case de la ligne d'écriture du dessus (points 440 à 452).
+   QUAND : en quittant une page de la recopie (une autre page, une autre copie, « ← Les scans »), l'appli joue le test sûr sur cette page-là, et seulement elle : la page
+   ouverte et la case en cours ne bougent jamais pendant la frappe. Ni message, ni bouton, ni clic. « ↶ Annuler » défait la remise (une entrée « groupe ») ; ensuite,
+   la même remise ne se refait plus d'elle-même sur cette page.
+   LE TEST SÛR : sur une page, à partir d'une ligne, la recopie colle mieux à l'écriture de la photo une case plus bas (ou plus haut) qu'à sa place : mieux sur au moins
+   RC_DEC_LIGNES textes, moins bien sur aucun, et mieux en tout d'au moins RC_DEC_GAIN. L'appli ne lit que ce qu'elle sait déjà : la longueur de l'encre de chaque ligne
+   d'écriture repérée au découpage (pages/<pid>/lignes.l[] : x0, x1, ecrite) contre la longueur du texte de chaque case, chacune rapportée à une ligne pleine de la copie
+   (le 8e dixième de ses longueurs) ; un écart de moins de RC_DEC_ZONE ne compte pas. Seuls les textes comptent : une case vide n'est jamais une preuve (une ligne barrée
+   laissée vide ne déclenche rien). Dans le doute, rien ne bouge : si une case devait sortir de la page, ou un texte en écraser un autre (la case libérée n'est pas vide),
+   rien du tout ne bouge. Mesuré au vrai hub, en lecture seule, sur les 172 pages des deux études : une seule page touchée, celle de Paul (copie 1 des Dylan, page 2,
+   dès sa 16e case, 3 lignes, gain 0,95) ; la page suivante la plus proche n'a que 2 lignes qui le disent (gain 0,65).
+   LE DÉPLACEMENT : chaque ligne garde son identité, donc son texte et tout ce qui y est attaché (début de réponse, ¶ posé à la main, fautes, décisions et marques de la
+   bande) ; seule sa place sur la photo change, comme pour une photo remplacée (rcRecalerPage) ; la case vide libérée prend la place laissée. Le ¶ que l'appli devine
+   d'une ligne sautée reste devant l'écriture qui suit la ligne sautée, là où il est vrai ; les cadres de la bande se replacent sur l'écriture (rcReplacerBande) ; une place
+   glissée à la main d'un cadre (places, placesApp) est oubliée, comme pour une photo remplacée, et revient avec « ↶ Annuler ». Sans la photo, une page qui a des cadres
+   de la bande ne bouge pas. On écrit au site par le chemin de tous les gestes (saveState) ; le mode test n'écrit rien au vrai hub.
+   LA TRACE : scan/recopie/pages/<pid>/replacements/<r + l'heure> : la date, la ligne N, le sens, le nombre de cases, le texte de chaque case avant ; une remise annulée
+   y ajoute une entrée (annule) ; rien n'y est jamais réécrit ni retiré. Elle sert le futur chantier de la graphie. ═══ */
+const RC_DEC_GEO = ["x0", "x1", "y0", "y1", "recale", "courte", "ajout"], RC_DEC_ZONE = 0.2, RC_DEC_GAIN = 0.6, RC_DEC_LIGNES = 3;
+function rcDecDoc(k, pid) { return (RC.copie === k && RC.documents && RC.documents[pid]) || (((scCopie(k).recopie || {}).pages || {})[pid]) || null; }
+function rcDecCases(d) { const h = id => (+d.lignes[id].y0 || 0) + (+d.lignes[id].y1 || 0); return rcListe(d.ordre).filter(id => d.lignes[id] && !d.lignes[id].retiree).sort((a, b) => h(a) - h(b)); }
+function rcDecQuantile(a, q) { const b = a.filter(v => isFinite(v)).sort((x, y) => x - y); return b.length ? b[Math.min(b.length - 1, Math.floor(q * b.length))] : null; }
+function rcDecEncre(pid) { const p = SC.pages && SC.pages[pid]; return rcListe(p && p.lignes && p.lignes.l).filter(l => l && isFinite(l.y)); }
+function rcDecRefs(k) { const T = [], W = []; scPagesDe(k).forEach(p => { const d = rcDecDoc(k, p.id); if (d && d.lignes) rcDecCases(d).forEach(id => { const n = (d.lignes[id].texte || "").trim().length; if (n) T.push(n); });
+  rcDecEncre(p.id).forEach(l => { if (l.ecrite !== false && isFinite(l.x0) && isFinite(l.x1)) W.push(l.x1 - l.x0); }); }); return { n: rcDecQuantile(T, 0.8), w: rcDecQuantile(W, 0.8) }; }
+function rcDecalageTrouver(k, pid, refs) {
+  const d = rcDecDoc(k, pid), E = rcDecEncre(pid), p = SC.pages[pid]; if (!d || !d.lignes || !E.length || !refs.n || !refs.w) return null;
+  const pas = (p.lignes && +p.lignes.pas) || 0.03, C = rcDecCases(d); if (C.length < 4) return null;
+  const B = C.map(id => { const l = d.lignes[id], y = ((+l.y0 || 0) + (+l.y1 || 0)) / 2; let e = null; E.forEach(x => { if (Math.abs(x.y - y) < pas / 2 && (!e || Math.abs(x.y - y) < Math.abs(e.y - y))) e = x; });
+    return { id, n: (l.texte || "").trim().length, I: !e ? null : e.ecrite === false ? 0 : isFinite(e.x0) && isFinite(e.x1) ? (e.x1 - e.x0) / refs.w : null }; });
+  const cout = (n, I) => I == null ? 0 : Math.min(1, Math.max(0, Math.abs(n / refs.n - I) - RC_DEC_ZONE)), m = B.length - 1; let r = null;
+  const juger = (i, sens, c0, c1, P) => { let nb = 0, nw = 0; P.forEach(([j, a, b]) => { if (!B[j].n) return; if (b < a - 0.1) nb++; if (b > a + 0.1) nw++; }); const g = c0 - c1;
+    if (g >= RC_DEC_GAIN && nb >= RC_DEC_LIGNES && !nw && (!r || g > r.gain)) r = { k, pid, id: B[i].id, sens, gain: +g.toFixed(2), lignes: nb }; };
+  for (let i = 0; i <= m; i++) { if (!B[i].n) continue;
+    if (i < m && !B[m].n) { let c0 = 0, c1 = 0; const P = []; for (let j = i; j < m; j++) { if (!B[j].n) continue; const a = cout(B[j].n, B[j].I), b = cout(B[j].n, B[j + 1].I); c0 += a; c1 += b; P.push([j, a, b]); } juger(i, 1, c0, c1, P); }
+    if (i >= 1 && !B[i - 1].n) { let c0 = 0, c1 = 0; const P = []; for (let j = i; j <= m; j++) { if (!B[j].n) continue; const a = cout(B[j].n, B[j].I), b = cout(B[j].n, B[j - 1].I); c0 += a; c1 += b; P.push([j, a, b]); } juger(i, -1, c0, c1, P); } }
+  return r;
+}
+function rcDecalages(k) { if (!k || typeof scPagesDe !== "function") return []; const P = scPagesDe(k); if (!P.length) return []; const refs = rcDecRefs(k), out = []; let L = null;
+  P.forEach((p, j) => { const r = rcDecalageTrouver(k, p.id, refs); if (!r) return; L = L || rcLignesEcrites(k); const n = L.findIndex(x => x.id === r.id); if (n < 0) return; out.push(Object.assign(r, { num: n + 1, page: j + 1 })); });
+  return out; }
+const RC_DEC_PLACES = ["places", "placesApp"];
+/* le déplacement, sur les données : la ligne id et toutes les suivantes de la page changent de case (sens : +1 vers le bas, -1 vers le haut) ; null si rien ne peut bouger */
+function rcDecaler(k, pid, id, sens, trace) {
+  const s = scCopie(k), d = rcDecDoc(k, pid); if (!d || !d.lignes) return null;
+  const C = rcDecCases(d), i = C.indexOf(id), m = C.length - 1, ecrite = j => !!(d.lignes[C[j]].texte || "").trim(); if (i < 0) return null;
+  if (sens > 0 ? (i === m || ecrite(m)) : (i === 0 || ecrite(i - 1))) return null;   // une case sortirait de la page, ou un texte en écraserait un autre
+  if (!rcPhotoPrete(pid) && rcCadres(k).some(c => c.pid === pid)) return null;   // sans la photo, les cadres de la bande ne suivraient pas leur texte
+  const geo = C.map(x => { const o = {}; RC_DEC_GEO.forEach(f => { if (d.lignes[x][f] !== undefined) o[f] = d.lignes[x][f]; }); return o; });
+  const bouges = sens > 0 ? C.slice(i, m + 1) : C.slice(i - 1), avant = bouges.map(x => { const o = {}; RC_DEC_GEO.concat(RC_DEC_PLACES).forEach(f => { o[f] = d.lignes[x][f] === undefined ? undefined : JSON.parse(JSON.stringify(d.lignes[x][f])); }); return { id: x, avant: o }; });
+  const poser = (x, g) => { const l = d.lignes[x]; RC_DEC_GEO.concat(RC_DEC_PLACES).forEach(f => { delete l[f]; }); Object.assign(l, g); };
+  if (sens > 0) { for (let j = i; j < m; j++) poser(C[j], geo[j + 1]); poser(C[m], geo[i]); } else { for (let j = i; j <= m; j++) poser(C[j], geo[j - 1]); poser(C[i - 1], geo[m]); }
+  d.ordre = rcListe(d.ordre).filter(x => d.lignes[x]); rcTrier(d);
+  if (trace) d.replacements = Object.assign({}, d.replacements || {}, trace);   // ajoutée, jamais réécrite
+  d.modifieLe = new Date().toISOString(); s.recopie = s.recopie || {}; s.recopie.schema = 1; s.recopie.pages = s.recopie.pages || {}; s.recopie.pages[pid] = JSON.parse(JSON.stringify(d));
+  if (rcPhotoPrete(pid)) rcReplacerBande(k, true);   // les cadres de la bande suivent leur texte sur l'écriture
+  scNumeroter(k); saveState();
+  return { liste: avant };
+}
+function rcDecSens(sens) { return sens > 0 ? "bas" : "haut"; }
+function rcDecCle() { return "r" + Date.now() + Math.floor(Math.random() * 1e3); }
+/* la remise d'une page qu'on quitte : le test sûr, puis le déplacement et sa trace ; null si rien ne bouge */
+function rcRemettrePage(k, pid) {
+  if (!k || !pid || typeof SC !== "object" || !SC.pages || !SC.pages[pid]) return null;
+  const r = rcDecalageTrouver(k, pid, rcDecRefs(k)), d = r && rcDecDoc(k, pid); if (!r || !d) return null;
+  if (rcListe(d.replacements).some(e => e && e.annule && e.id === r.id && e.sens === rcDecSens(r.sens))) return null;   // Paul l'a déjà défaite : elle ne se refait pas
+  const C = rcDecCases(d), L = rcLignesEcrites(k), n = L.findIndex(x => x.id === r.id) + 1, cases = {};
+  C.forEach((x, j) => { const t = d.lignes[x].texte || ""; if (t.trim()) cases["c" + String(j + 1).padStart(2, "0")] = t; });
+  const cle = rcDecCle(), x = rcDecaler(k, pid, r.id, r.sens, { [cle]: { le: new Date().toISOString(), ligne: n, id: r.id, sens: rcDecSens(r.sens), cases: C.length, avant: cases } });
+  return x ? { k, pid, id: r.id, sens: r.sens, cle, liste: x.liste } : null;
+}
+/* quitter une page de « ✍ Recopier » : la remise de cette page, puis ses rangées redessinées si elles sont à l'écran ; l'entrée de « ↶ Annuler » */
+function rcQuitterPage(k, pid) {
+  const r = rcRemettrePage(k, pid); if (!r) return null;
+  if (RC.ui && RC.copie === k && rcBloc(pid)) rcPourPage(pid, () => { rcRapprocherLignes(); rcMettreEnPage(); });
+  return { type: "groupe", remise: true, k: r.k, pid: r.pid, id: r.id, sens: r.sens, cle: r.cle, liste: r.liste };
+}
+/* « ↶ Annuler » d'une remise : chaque ligne reprend sa case d'avant ; la trace garde la remise et dit qu'elle est défaite */
+function rcRemiseAnnuler(a) {
+  const s = scCopie(a.k), d = rcDecDoc(a.k, a.pid); if (!d || !d.lignes) return;
+  a.liste.forEach(({ id, avant }) => { const l = d.lignes[id]; if (!l) return; RC_DEC_GEO.concat(RC_DEC_PLACES).forEach(f => { delete l[f]; }); Object.assign(l, JSON.parse(JSON.stringify(avant))); });
+  d.ordre = rcListe(d.ordre).filter(x => d.lignes[x]); rcTrier(d);
+  d.replacements = Object.assign({}, d.replacements || {}, { [rcDecCle()]: { le: new Date().toISOString(), annule: a.cle, id: a.id, sens: rcDecSens(a.sens) } });
+  d.modifieLe = new Date().toISOString(); s.recopie.pages[a.pid] = JSON.parse(JSON.stringify(d));
+  if (rcPhotoPrete(a.pid)) rcReplacerBande(a.k, true); scNumeroter(a.k); saveState();
+  if (RC.ui && RC.copie === a.k && rcBloc(a.pid)) rcPourPage(a.pid, () => { rcRapprocherLignes(); rcMettreEnPage(); });
+  else { const p = scPagesDe(a.k).findIndex(x => x.id === a.pid) + 1; toast("Les textes de la page " + p + " de " + (nomEleveDe(a.k) || a.k) + " sont remis comme avant."); }
+}
 /* [C14 407] l'aide « ? » de la recopie et de la bande : seulement ce qui reste */
 RU_AIDES.recopie = { ou: "Recopier", l: [
   ["les poignées vertes", "recale la ligne sur la photo (ses deux bouts), puis tape ce que l'élève a écrit, sans corriger"],
@@ -11538,6 +11632,7 @@ RU_AIDES.recopie = { ou: "Recopier", l: [
   ["＋ Une ligne · − Cette ligne", "ajouter une ligne après celle en cours · retirer celle en cours"],
   ["« en-tête de la lettre »", "la ligne vide juste au-dessus de la lettre, tant qu'aucune date n'est recopiée : recopie-y la date et le lieu que l'élève a écrits, s'il y en a, sinon l'IA dira qu'ils manquent"],
   ["¶ Paragraphe", "la ligne en cours commence un paragraphe : l'IA le saura ; l'app pose seule le ¶ après une ligne sautée, un retrait, ou une ligne d'avant qui s'arrête tôt sur une fin de phrase"],
+  ["en quittant une page", "si ta recopie y est sûrement décalée d’une case à partir d’une ligne (la longueur de chaque texte contre celle de son écriture), l’app remet chaque texte sur sa ligne, avec son début de réponse, son ¶, ses fautes et ses décisions ; rien ne bouge pendant que tu tapes ; ↶ Annuler le défait"],
   ["− ↔ Largeur ＋ · Ctrl + molette", "la taille de la photo et de la feuille ensemble"],
   ["★ La phrase qui m'a marqué", "la fin de la recopie de cette copie : premier mot, dernier mot, « ✓ C'est elle » (ou « Pas de phrase ») ; sans elle, la copie suivante ne vient pas"],
   ["⇪ Exporter pour l'IA", "le paquet suivant, 8 copies au plus, sans nom d'élève ; une copie changée depuis son retour repart avec ses seuls changements ; grisé tant que l'énoncé ou ta grille de stickers manque, et il dit pourquoi ; quand rien ne part, il le dit ; « ↻ Renvoyer » si un retour s'est perdu"],
