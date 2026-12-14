@@ -5,12 +5,12 @@
    décembre 2026), « Vérifier » / « Créer » / le prompt étude de texte, « Préparer le sujet » question par question, le genre dans ✏️ (un sujet d'avant devient
    une étude sans rien perdre), et dans « ✍ Recopier » la rangée « Réponse à la question » avec les débuts proposés par les numéros recopiés (242, 263, 273).
    Rien ici ne part à l'IA (E3) ; rien ne compte pour une note (E3, E4). ═══ */
-var ET = { version: "1.4.38-RU" };
+var ET = { version: "1.4.39-RU" };
 const ET_FORMAT = "mjpc-etude-sujet/1";
 const ET_TIP_RANGEE = "Clique le numéro écrit en marge quand une réponse commence : elle démarre à la ligne en cours, et les lignes suivantes lui appartiennent.";   // Paul, 08/12 (images du 106)
 /* les sujets prêts (MANDATS/ETUDE-TEXTE/sujets/…/sujet-etude.json, posés ici par le générateur) */
-const ET_SUJETS_PRETS = [{"format": "mjpc-etude-sujet/1", "id": "dnb-blanc-12-2026-monte-cristo", "titre": "DNB blanc de décembre 2026 — Étude de texte", "niveau": "3e", "total": 50, "oeuvre": "Alexandre Dumas, Le Comte de Monte-Cristo (1844) ; Honoré Daumier, Les Gens de justice", "nonRedigees": [{"nombre": 2, "malus": 1}, {"nombre": 3, "malus": 2}], "plafondLangue": [{"fautes": 10, "sur20": 14}, {"fautes": 20, "sur20": 10}], "questions": [{"id": "Q1a", "num": "1a", "section": "comprehension", "bareme": 2, "enonce": "Présentez les deux personnages de cette scène. Vous rédigerez une ou deux phrases pour chacun d’eux.", "criteres": [{"id": "q1a_c1", "label": "Edmond Dantès présenté", "labelTu": "Tu présentes Edmond Dantès : un jeune marin de dix-neuf ans, second à bord du Pharaon, arrêté pendant ses fiançailles.", "pts": 1}, {"id": "q1a_c2", "label": "Villefort présenté", "labelTu": "Tu présentes Villefort : un jeune magistrat, substitut du procureur, chargé d’interroger Dantès.", "pts": 1}], "erreurs": []}, {"id": "Q1b", "num": "1b", "section": "comprehension", "bareme": 4, "enonce": "Pour chacun des deux personnages, identifiez deux sentiments ou émotions qu’il ressent au cours de cette scène. Justifiez chacune de vos réponses en vous appuyant sur le texte.", "criteres": [{"id": "q1b_c1", "label": "Dantès : un premier sentiment, identifié et justifié", "labelTu": "Tu identifies un premier sentiment de Dantès (par exemple sa sérénité, « calme et souriant ») et tu le justifies par le texte.", "pts": 1}, {"id": "q1b_c2", "label": "Dantès : un second sentiment, identifié et justifié", "labelTu": "Tu identifies un second sentiment de Dantès (par exemple sa tristesse, « d’une voix légèrement émue ») et tu le justifies par le texte.", "pts": 1}, {"id": "q1b_c3", "label": "Villefort : un premier sentiment, identifié et justifié", "labelTu": "Tu identifies un premier sentiment de Villefort (par exemple sa sympathie, « la première impression avait été favorable à Dantès ») et tu le justifies par le texte.", "pts": 1}, {"id": "q1b_c4", "label": "Villefort : un second sentiment, identifié et justifié", "labelTu": "Tu identifies un second sentiment de Villefort (par exemple sa compassion, « éveiller une fibre sympathique au fond de son âme ») et tu le justifies par le texte.", "pts": 1}], "erreurs": []}, {"id": "Q2", "num": "2", "section": "comprehension", "bareme": 4, "enonce": "Du début du texte jusqu’à la ligne 15, Villefort regarde deux éléments différents. Pour chacun de ces deux éléments, précisez ce qu’il regarde et expliquez comment il réagit à ce qu’il voit.", "criteres": [{"id": "q2_c1", "label": "Premier élément regardé : le visage de Dantès", "labelTu": "Tu précises que Villefort regarde d’abord le visage de Dantès.", "pts": 1}, {"id": "q2_c2", "label": "Sa réaction au visage de Dantès", "labelTu": "Tu expliques sa réaction : il y reconnaît « l’intelligence », « le courage » et « la franchise », et sa première impression est favorable.", "pts": 1}, {"id": "q2_c3", "label": "Second élément regardé : son reflet dans la glace", "labelTu": "Tu précises que Villefort regarde ensuite son propre reflet dans la glace.", "pts": 1}, {"id": "q2_c4", "label": "Sa réaction devant la glace", "labelTu": "Tu expliques sa réaction : il arrange « sa figure des grands jours » pour paraître « sombre et menaçant » et fait passer son rôle de juge avant ses sentiments.", "pts": 1}], "erreurs": []}, {"id": "Q3", "num": "3", "section": "comprehension", "bareme": 4, "enonce": "De la ligne 24 à la ligne 39, comment Dantès se comporte-t-il pendant l’interrogatoire ? Deux éléments de réponse sont attendus, justifiés chacun par une citation du texte.", "criteres": [{"id": "q3_c1", "label": "Premier comportement : calme et respectueux", "labelTu": "Tu identifies un premier comportement de Dantès : il reste calme et respectueux.", "pts": 1}, {"id": "q3_c2", "label": "Une citation pour le premier comportement", "labelTu": "Tu justifies ce comportement par une citation (par exemple « d’une voix calme et sonore »).", "pts": 1}, {"id": "q3_c3", "label": "Second comportement : ému", "labelTu": "Tu identifies un second comportement de Dantès : il se montre ému quand il parle de ses fiançailles.", "pts": 1}, {"id": "q3_c4", "label": "Une citation pour le second comportement", "labelTu": "Tu justifies ce comportement par une citation (par exemple « d’une voix légèrement émue »).", "pts": 1}], "erreurs": []}, {"id": "Q4a", "num": "4a", "section": "comprehension", "bareme": 3, "enonce": "Lignes 33 à 36 : De quel « contraste […] douloureux » le narrateur parle-t-il ? Expliquez avec vos propres mots.", "criteres": [{"id": "q4a_c1", "label": "Le bonheur d’avant identifié", "labelTu": "Tu identifies le bonheur que vivait Dantès : il célébrait ses fiançailles avec la femme qu’il aime.", "pts": 1}, {"id": "q4a_c2", "label": "Le malheur présent identifié", "labelTu": "Tu identifies le malheur qui le frappe : il est séparé de sa fiancée, accusé et interrogé par un magistrat.", "pts": 1}, {"id": "q4a_c3", "label": "Le contraste douloureux expliqué", "labelTu": "Tu expliques avec tes mots pourquoi ce contraste est douloureux : Dantès passe brutalement d’un grand bonheur à une situation malheureuse et inquiétante.", "pts": 1}], "erreurs": []}, {"id": "Q4b", "num": "4b", "section": "comprehension", "bareme": 3, "enonce": "Lignes 33 à 36 : Relevez les mots et expressions qui mettent en évidence ce contraste. Expliquez en quoi ils s’opposent.", "criteres": [{"id": "q4b_c1", "label": "Une première opposition relevée", "labelTu": "Tu relèves une première opposition (par exemple « moments de joie » et « lugubre cérémonie »).", "pts": 1}, {"id": "q4b_c2", "label": "Une seconde opposition relevée", "labelTu": "Tu relèves une seconde opposition (par exemple « le visage sombre de M. de Villefort » et « la rayonnante figure de Mercédès »).", "pts": 1}, {"id": "q4b_c3", "label": "Ce qui les oppose expliqué", "labelTu": "Tu expliques en quoi ces expressions s’opposent : la joie et la tristesse, l’ombre et la lumière, le bonheur passé et le malheur présent.", "pts": 1}], "erreurs": []}, {"id": "Q5", "num": "5", "section": "comprehension", "bareme": 6, "enonce": "Dans l’ensemble du texte, le narrateur insiste-t-il davantage sur ce qui rapproche les deux personnages ou sur ce qui les sépare ? Justifiez votre réponse en vous appuyant sur au moins trois éléments précis du texte que vous expliquerez.", "criteres": [{"id": "q5_c1", "label": "Premier élément : l’argument", "labelTu": "Tu donnes un premier élément du texte qui rapproche ou sépare les deux personnages, et tu l’expliques.", "pts": 1}, {"id": "q5_c2", "label": "Premier élément : une citation ou une reformulation", "labelTu": "Tu appuies ce premier élément sur une citation ou une reformulation précise du texte.", "pts": 1}, {"id": "q5_c3", "label": "Deuxième élément : l’argument", "labelTu": "Tu donnes un deuxième élément du texte, et tu l’expliques.", "pts": 1}, {"id": "q5_c4", "label": "Deuxième élément : une citation ou une reformulation", "labelTu": "Tu appuies ce deuxième élément sur une citation ou une reformulation précise du texte.", "pts": 1}, {"id": "q5_c5", "label": "Troisième élément : l’argument", "labelTu": "Tu donnes un troisième élément du texte, et tu l’expliques.", "pts": 1}, {"id": "q5_c6", "label": "Troisième élément : une citation ou une reformulation", "labelTu": "Tu appuies ce troisième élément sur une citation ou une reformulation précise du texte.", "pts": 1}], "erreurs": []}, {"id": "Q6", "num": "6", "section": "comprehension", "bareme": 6, "enonce": "Texte et image. Quel paragraphe du texte vous semble pouvoir être associé à cette illustration d’Honoré Daumier ? Justifiez votre choix en vous fondant sur une analyse de l’image et sur votre lecture du texte.", "criteres": [{"id": "q6_c1", "label": "Le paragraphe associé identifié", "labelTu": "Tu identifies le paragraphe associé à l’illustration : les lignes 20 à 23, le regard de Villefort et des hommes de justice.", "pts": 1}, {"id": "q6_c2", "label": "Premier argument : une référence au texte", "labelTu": "Tu appuies ton premier argument sur le texte.", "pts": 1}, {"id": "q6_c3", "label": "Premier argument : une description de l’image", "labelTu": "Tu appuies ton premier argument sur une description précise de l’image.", "pts": 1}, {"id": "q6_c4", "label": "Second argument : une référence au texte", "labelTu": "Tu appuies ton second argument sur le texte.", "pts": 1}, {"id": "q6_c5", "label": "Second argument : une description de l’image", "labelTu": "Tu appuies ton second argument sur une description précise de l’image.", "pts": 1}, {"id": "q6_c6", "label": "Une réponse organisée", "labelTu": "Tu organises ta réponse : tu présentes les deux œuvres, puis un paragraphe par argument.", "pts": 1}], "erreurs": []}, {"id": "Q7", "num": "7", "section": "grammaire", "bareme": 2, "enonce": "« il avait reconnu l’intelligence dans ce front large et ouvert, le courage dans cet œil fixe et ce sourcil froncé, et la franchise dans ces lèvres épaisses et à demi ouvertes […] » Donnez la classe grammaticale (nature) des quatre mots soulignés.", "criteres": [{"id": "q7_c1", "label": "« dans » : préposition", "labelTu": "Tu donnes la classe grammaticale de « dans » : une préposition.", "pts": 0.5}, {"id": "q7_c2", "label": "« ouvert » : adjectif qualificatif", "labelTu": "Tu donnes la classe grammaticale de « ouvert » : un adjectif qualificatif.", "pts": 0.5}, {"id": "q7_c3", "label": "« cet » : déterminant démonstratif", "labelTu": "Tu donnes la classe grammaticale de « cet » : un déterminant démonstratif.", "pts": 0.5}, {"id": "q7_c4", "label": "« et » : conjonction de coordination", "labelTu": "Tu donnes la classe grammaticale de « et » : une conjonction de coordination.", "pts": 0.5}], "erreurs": []}, {"id": "Q8a", "num": "8a", "section": "grammaire", "bareme": 1, "enonce": "« Ce fut alors seulement qu’il rencontra ce regard terne de Villefort, ce regard particulier aux hommes de palais, qui ne veulent pas qu’on lise dans leur pensée, et qui font de leur œil un verre dépoli. Ce regard lui apprit qu’il était devant la justice, figure aux sombres façons. — Qui êtes-vous et comment vous nommez-vous, demanda Villefort en feuilletant ces notes que l’agent lui avait remises en entrant […]. » Relevez dans cet extrait deux propositions subordonnées relatives et citez-les.", "criteres": [{"id": "q8a_c1", "label": "Une première relative relevée", "labelTu": "Tu relèves une proposition subordonnée relative du passage : « qui ne veulent pas qu’on lise dans leur pensée », « qui font de leur œil un verre dépoli » ou « que l’agent lui avait remises en entrant ».", "pts": 0.5}, {"id": "q8a_c2", "label": "Une seconde relative relevée", "labelTu": "Tu relèves une seconde proposition subordonnée relative du passage.", "pts": 0.5}], "erreurs": []}, {"id": "Q8b", "num": "8b", "section": "grammaire", "bareme": 3, "enonce": "Pour chacune de ces propositions, indiquez le mot ou le groupe de mots qu’elles complètent.", "criteres": [{"id": "q8b_c1", "label": "Le mot complété par la première relative", "labelTu": "Tu indiques le mot ou le groupe de mots que complète ta première relative (« hommes de palais » ou « ces notes »).", "pts": 1.5}, {"id": "q8b_c2", "label": "Le mot complété par la seconde relative", "labelTu": "Tu indiques le mot ou le groupe de mots que complète ta seconde relative.", "pts": 1.5}], "erreurs": []}, {"id": "Q9a", "num": "9a", "section": "grammaire", "bareme": 1, "enonce": "« Villefort, tout impassible qu’il était d’ordinaire, fut cependant frappé de cette coïncidence » Identifiez et nommez les trois éléments qui composent le mot souligné.", "criteres": [{"id": "q9a_c1", "label": "Le découpage : im / pass / ible", "labelTu": "Tu découpes le mot en trois éléments : im / pass / ible.", "pts": 0.25}, {"id": "q9a_c2", "label": "Le préfixe nommé : im-", "labelTu": "Tu nommes le préfixe : « im- ».", "pts": 0.25}, {"id": "q9a_c3", "label": "Le radical nommé : pass", "labelTu": "Tu nommes le radical : « pass ».", "pts": 0.25}, {"id": "q9a_c4", "label": "Le suffixe nommé : -ible", "labelTu": "Tu nommes le suffixe : « -ible ».", "pts": 0.25}], "erreurs": []}, {"id": "Q9b", "num": "9b", "section": "grammaire", "bareme": 1, "enonce": "En vous aidant du contexte, expliquez ou faites des hypothèses sur le sens de ce mot.", "criteres": [{"id": "q9b_c1", "label": "Le sens d’« impassible » expliqué", "labelTu": "Tu expliques le sens d’« impassible » : qui ne laisse pas paraître ses émotions ou ses sentiments.", "pts": 1}], "erreurs": []}, {"id": "Q10", "num": "10", "section": "grammaire", "type": "reecriture", "bareme": 10, "enonce": "Réécrivez le passage suivant en remplaçant « Il » par « Elles ». Faites toutes les modifications nécessaires.", "original": "Il étouffa donc les bons instincts qui voulaient envahir son cœur pour livrer de là assaut à son esprit, arrangea devant la glace sa figure des grands jours et s’assit, sombre et menaçant, devant son bureau.", "attendu": "Elles étouffèrent donc les bons instincts qui voulaient envahir leur cœur pour livrer de là assaut à leur esprit, arrangèrent devant la glace leur figure des grands jours et s’assirent, sombres et menaçantes, devant leur bureau.", "modifs": [{"num": 1, "original": "Il", "attendu": "Elles", "categorie": "Pronom sujet (féminin pluriel)", "bareme": 1}, {"num": 2, "original": "étouffa", "attendu": "étouffèrent", "categorie": "Verbe (passé simple pluriel)", "bareme": 1}, {"num": 3, "original": "son cœur", "attendu": "leur cœur", "categorie": "Possessif (pluriel)", "bareme": 1}, {"num": 4, "original": "son esprit", "attendu": "leur esprit", "categorie": "Possessif (pluriel)", "bareme": 1}, {"num": 5, "original": "arrangea", "attendu": "arrangèrent", "categorie": "Verbe (passé simple pluriel)", "bareme": 1}, {"num": 6, "original": "sa figure", "attendu": "leur figure", "categorie": "Possessif (pluriel)", "bareme": 1}, {"num": 7, "original": "s’assit", "attendu": "s’assirent", "categorie": "Verbe (passé simple pluriel)", "bareme": 1}, {"num": 8, "original": "sombre", "attendu": "sombres", "categorie": "Adjectif (accord pluriel)", "bareme": 1}, {"num": 9, "original": "menaçant", "attendu": "menaçantes", "categorie": "Adjectif (accord féminin pluriel)", "bareme": 1}, {"num": 10, "original": "son bureau", "attendu": "leur bureau", "categorie": "Possessif (pluriel)", "bareme": 1}], "erreurCopie": {"bareme": 0.5, "plafond": 2}, "criteres": [], "erreurs": []}]},
-{"format": "mjpc-etude-sujet/1", "id": "dugain-chambre-des-officiers-3e", "titre": "Brevet blanc 3e — Étude de texte", "niveau": "3e", "total": 40, "oeuvre": "Marc Dugain, La Chambre des officiers (1999)", "nonRedigees": [{"nombre": 2, "malus": 1}, {"nombre": 3, "malus": 2}], "plafondLangue": [{"fautes": 10, "sur20": 14}, {"fautes": 20, "sur20": 10}], "questions": [{"id": "Q1", "num": "1", "section": "comprehension", "bareme": 2, "enonce": "Qui sont les différents personnages de ce texte ?", "criteres": [{"id": "q1_c1", "label": "Adrien Fournier (narrateur) identifié", "labelTu": "Tu identifies Adrien Fournier, le narrateur.", "pts": 0.5}, {"id": "q1_c2", "label": "Penanster identifié", "labelTu": "Tu identifies Penanster.", "pts": 0.5}, {"id": "q1_c3", "label": "Weil identifié", "labelTu": "Tu identifies Weil.", "pts": 0.5}, {"id": "q1_c4", "label": "Marguerite identifiée", "labelTu": "Tu identifies Marguerite.", "pts": 0.5}], "erreurs": [{"id": "q1_e1", "categorie": "contre-sens", "sousCategorie": "confusion", "label": "Cite Marc Dugain parmi les personnages", "labelTu": "Tu cites Marc Dugain parmi les personnages : c’est l’auteur du roman, pas un personnage.", "pts": -0.25}, {"id": "q1_e2", "categorie": "hors-sujet", "sousCategorie": "descriptif-au-lieu-d-analytique", "label": "Décrit au lieu de nommer", "labelTu": "Tu décris les personnages au lieu de simplement les nommer.", "pts": -0.25}]}, {"id": "Q2", "num": "2", "section": "comprehension", "bareme": 2, "enonce": "Qu’ont-ils en commun ? Deux éléments attendus.", "criteres": [{"id": "q2_c1", "label": "Ont participé à la Grande Guerre", "labelTu": "Tu identifies qu’ils ont tous participé à la Grande Guerre.", "pts": 1}, {"id": "q2_c2", "label": "Tous blessés au visage", "labelTu": "Tu identifies qu’ils ont tous été blessés au visage.", "pts": 1}, {"id": "q2_c3", "label": "Soignés dans le même hôpital", "labelTu": "Tu identifies qu’ils sont soignés dans le même hôpital (le Val-de-Grâce).", "pts": 1}, {"id": "q2_c4", "label": "Souhait de recréer une communauté (valorisation)", "labelTu": "Tu identifies leur souhait commun de recréer une communauté (le « club d’officiers »).", "pts": 1}], "erreurs": [{"id": "q2_e2", "categorie": "hors-sujet", "sousCategorie": "réponse-partielle-considérée-complète", "label": "Un seul élément donné", "labelTu": "Tu donnes un seul élément alors que la question en demande deux.", "pts": -0.25}]}, {"id": "Q3", "num": "3", "section": "comprehension", "bareme": 4, "enonce": "Lignes 7 à 22 : Peut-on dire que tous les personnages arrivent à communiquer facilement ? Justifier par des citations.", "criteres": [{"id": "q3_c1", "label": "Surdité de Marguerite identifiée", "labelTu": "Tu identifies la surdité de Marguerite.", "pts": 0.5}, {"id": "q3_c2", "label": "Citation pour la surdité", "labelTu": "Tu prélèves un passage qui montre la surdité de Marguerite.", "pts": 0.5}, {"id": "q3_c3", "label": "Bouches abîmées identifiées", "labelTu": "Tu identifies les bouches abîmées du narrateur et de Weil.", "pts": 0.5}, {"id": "q3_c4", "label": "Citation pour les bouches abîmées", "labelTu": "Tu prélèves un passage qui évoque les bouches abîmées.", "pts": 0.5}, {"id": "q3_c5", "label": "Rôle d’intermédiaire de Penanster nommé", "labelTu": "Tu identifies le rôle d’intermédiaire de Penanster.", "pts": 1}, {"id": "q3_c6", "label": "Citation pour Penanster intermédiaire", "labelTu": "Tu donnes un extrait qui montre Penanster en train de faire l’intermédiaire.", "pts": 1}], "erreurs": [{"id": "q3_e1", "categorie": "contre-sens", "sousCategorie": "inversion", "label": "Répond \"oui\" (les personnages communiquent facilement)", "labelTu": "Tu réponds que les personnages arrivent à communiquer facilement : c’est l’inverse, le texte montre qu’il faut un intermédiaire pour qu’ils se comprennent.", "pts": -0.25}, {"id": "q3_e2", "categorie": "contre-sens", "sousCategorie": "sur-interprétation", "label": "Penanster présenté comme soignant", "labelTu": "Tu présentes Penanster comme un médecin ou un soignant : c’est un patient comme les autres qui sert d’intermédiaire.", "pts": -0.25}, {"id": "q3_e3", "categorie": "hors-sujet", "sousCategorie": "réponse-partielle-considérée-complète", "label": "Une seule difficulté identifiée", "labelTu": "Tu identifies seulement une des difficultés de communication (par exemple seulement la surdité) au lieu de toutes les évoquer.", "pts": -0.25}]}, {"id": "Q4", "num": "4", "section": "comprehension", "bareme": 5, "enonce": "Lignes 23 à 30 : Pour quelles raisons Marguerite souhaitait-elle s’engager comme infirmière ? Deux éléments justifiés par des citations.", "criteres": [{"id": "q4_c1", "label": "Raison : se sentir utile", "labelTu": "Tu identifies que Marguerite veut se sentir utile (au lieu d’être « belle qu’inutile »).", "pts": 1.5}, {"id": "q4_c2", "label": "Citation pour l’utilité", "labelTu": "Tu cites un passage qui montre ce désir d’être utile (par exemple : « on manquait d’infirmières » ou « aussi belle qu’inutile »).", "pts": 1}, {"id": "q4_c3", "label": "Raison : trouver l’homme idéal", "labelTu": "Tu identifies que Marguerite cherche à trouver un homme qui corresponde à son idéal.", "pts": 1.5}, {"id": "q4_c4", "label": "Citation pour l’homme idéal", "labelTu": "Tu cites le passage qui le montre : « Elle rêvait de s’éprendre d’un homme courageux ».", "pts": 1}, {"id": "q4_c5", "label": "Raison : fuir le harcèlement", "labelTu": "Tu identifies que Marguerite cherche à s’éloigner des hommes qui la harcèlent.", "pts": 1.5}, {"id": "q4_c6", "label": "Citation pour le harcèlement", "labelTu": "Tu cites le passage qui le montre (par exemple : « sa beauté créa un tel trouble » ou « la situation devint insupportable »).", "pts": 1}, {"id": "q4_c7", "label": "Raison : prendre des risques au front", "labelTu": "Tu identifies que Marguerite veut prendre des risques en allant au front (au plus près du danger).", "pts": 1.5}, {"id": "q4_c8", "label": "Citation pour le courage", "labelTu": "Tu cites le passage qui le montre : « elle persuada un officier […] de l’envoyer dans une antenne de secours à l’avant ».", "pts": 1}], "erreurs": [{"id": "q4_e1", "categorie": "contre-sens", "sousCategorie": "inversion", "label": "Engagement présenté comme imposé", "labelTu": "Tu présentes l’engagement comme imposé par sa famille : c’est Marguerite qui le veut, contre sa famille.", "pts": -0.25}, {"id": "q4_e2", "categorie": "hors-sujet", "sousCategorie": "paraphrase", "label": "Paraphrase sans formuler les raisons", "labelTu": "Tu paraphrases le texte sans formuler clairement les raisons de son engagement.", "pts": -0.25}, {"id": "q4_e3", "categorie": "contre-sens", "sousCategorie": "sur-interprétation", "label": "Motivations religieuses ou patriotiques prêtées", "labelTu": "Tu prêtes à Marguerite des motivations religieuses ou patriotiques qui ne sont pas dans le texte.", "pts": -0.25}]}, {"id": "Q5a", "num": "5a", "section": "comprehension", "bareme": 3, "enonce": "« Elle était comme un parterre de roses saccagé par le milieu. » Quelle figure de style ? Pourquoi adaptée ?", "criteres": [{"id": "q5a_c1", "label": "Figure de style identifiée (comparaison ou image)", "labelTu": "Tu identifies la figure de style (comparaison ou image).", "pts": 1}, {"id": "q5a_c2", "label": "Élément de réponse pertinent", "labelTu": "Tu expliques pourquoi cette image est adaptée (haut et bas préservés, milieu mutilé, roses = beauté).", "pts": 1}, {"id": "q5a_c3", "label": "Citation à l’appui", "labelTu": "Tu cites l’image entre guillemets dans ta réponse.", "pts": 1}], "erreurs": [{"id": "q5a_e1", "categorie": "contre-sens", "sousCategorie": "sur-interprétation", "label": "Image prise au sens littéral", "labelTu": "Tu prends l’image au sens littéral (un vrai parterre de roses) au lieu d’y voir une image du visage mutilé.", "pts": -0.25}, {"id": "q5a_e2", "categorie": "hors-sujet", "sousCategorie": "réponse-partielle-considérée-complète", "label": "Nomme la figure sans expliquer", "labelTu": "Tu nommes la figure sans expliquer en quoi elle est adaptée au visage de Marguerite.", "pts": -0.25}]}, {"id": "Q5b", "num": "5b", "section": "comprehension", "bareme": 4, "enonce": "Portrait moral de Marguerite : deux traits de caractère justifiés par le texte.", "criteres": [{"id": "q5b_c1", "label": "Trait : bienveillante / chaleureuse", "labelTu": "Tu identifies Marguerite comme bienveillante, chaleureuse, tournée vers autrui.", "pts": 1}, {"id": "q5b_c2", "label": "Citation pour bienveillance", "labelTu": "Tu cites un passage qui le montre, par exemple « D’une voix à la douceur tiède » ou « un sourire chaleureux ».", "pts": 1}, {"id": "q5b_c3", "label": "Trait : courageuse", "labelTu": "Tu identifies Marguerite comme courageuse (elle renonce à son confort pour gagner le front).", "pts": 1}, {"id": "q5b_c4", "label": "Citation pour le courage", "labelTu": "Tu cites un passage qui le montre, par exemple « dans une antenne de secours à l’avant ».", "pts": 1}, {"id": "q5b_c5", "label": "Trait : déterminée / active", "labelTu": "Tu identifies Marguerite comme déterminée, dans l’action.", "pts": 1}, {"id": "q5b_c6", "label": "Citation pour la détermination", "labelTu": "Tu cites un passage qui le montre, par exemple « s’était portée volontaire » ou « elle persuada un officier ».", "pts": 1}, {"id": "q5b_c7", "label": "Trait : charismatique", "labelTu": "Tu identifies Marguerite comme charismatique, fascinant ses interlocuteurs.", "pts": 1}, {"id": "q5b_c8", "label": "Citation pour le charisme", "labelTu": "Tu cites un passage qui le montre, par exemple « intimidés par cette grande femme au charisme inaltéré ».", "pts": 1}], "erreurs": [{"id": "q5b_e1", "categorie": "hors-sujet", "sousCategorie": "descriptif-au-lieu-d-analytique", "label": "Décrit l’apparence physique", "labelTu": "Tu décris l’apparence physique de Marguerite au lieu de son caractère.", "pts": -0.25}, {"id": "q5b_e2", "categorie": "hors-sujet", "sousCategorie": "analyse-sans-justification", "label": "Traits sans appui textuel", "labelTu": "Tu donnes des traits de caractère sans les rattacher à des passages précis du texte.", "pts": -0.25}]}, {"id": "Q6", "num": "6", "section": "comprehension", "bareme": 6, "enonce": "Quelles réflexions sur la Grande Guerre peut inspirer l’expérience des personnages ? Deux éléments justifiés par des citations.", "criteres": [{"id": "q6_c1", "label": "Réflexion : une guerre destructrice qui mutile", "labelTu": "Tu identifies que la Grande Guerre est destructrice : elle inflige aux hommes d’horribles blessures.", "pts": 2}, {"id": "q6_c2", "label": "Citation pour la guerre destructrice", "labelTu": "Tu cites un passage qui le montre, par exemple « un parterre de roses saccagé par le milieu » ou « la déflagration lui avait crevé les tympans ».", "pts": 1}, {"id": "q6_c3", "label": "Réflexion : une guerre qui crée de la solidarité", "labelTu": "Tu identifies que la guerre crée des liens de solidarité entre ceux qui en sont victimes.", "pts": 2}, {"id": "q6_c4", "label": "Citation pour la solidarité", "labelTu": "Tu cites un passage qui le montre, par exemple « miroirs de son infortune », « club d’officiers », ou « appuyés les uns sur les autres ».", "pts": 1}, {"id": "q6_c5", "label": "Réflexion : une guerre qui révèle des courages", "labelTu": "Tu identifies que la guerre permet à certains de s’illustrer par leur courage (par exemple Marguerite).", "pts": 2}, {"id": "q6_c6", "label": "Citation pour les courages révélés", "labelTu": "Tu cites un passage qui le montre, par exemple « Marguerite s’était portée volontaire » ou « antenne de secours à l’avant ».", "pts": 1}, {"id": "q6_c7", "label": "Réflexion : une guerre où les femmes ont un rôle", "labelTu": "Tu identifies que dans cette guerre, les femmes prennent une part active (au front comme à l’arrière).", "pts": 2}, {"id": "q6_c8", "label": "Citation pour le rôle des femmes", "labelTu": "Tu cites un passage qui le montre, par exemple « Marguerite s’était portée volontaire » ou « elle persuada un officier de l’envoyer à l’avant ».", "pts": 1}], "erreurs": [{"id": "q6_e1", "categorie": "hors-sujet", "sousCategorie": "répond-à-côté", "label": "Raconte l’histoire de la Grande Guerre", "labelTu": "Tu racontes des faits historiques sur la Première Guerre mondiale au lieu de réfléchir à partir de l’expérience des personnages.", "pts": -0.25}, {"id": "q6_e2", "categorie": "contre-sens", "sousCategorie": "inversion", "label": "Guerre présentée comme glorieuse", "labelTu": "Tu présentes la Grande Guerre comme une expérience glorieuse pour les soldats : le texte montre au contraire une expérience traumatique.", "pts": -0.25}, {"id": "q6_e3", "categorie": "hors-sujet", "sousCategorie": "paraphrase", "label": "Paraphrase sans réflexion personnelle", "labelTu": "Tu paraphrases le texte sans en tirer de réflexion personnelle.", "pts": -0.25}]}, {"id": "Q7", "num": "7", "section": "comprehension", "bareme": 6, "enonce": "L’affiche est-elle une bonne illustration du texte ? Deux arguments justifiés par le texte ET par l’image.", "criteres": [{"id": "q7_c1", "label": "1er argument formulé (prise de position claire)", "labelTu": "Tu formules un premier argument clair en réponse à la question (par exemple : « l’affiche illustre bien parce que le soldat aux bandages rappelle les gueules cassées du texte »).", "pts": 1}, {"id": "q7_c2", "label": "1er argument : référence au texte", "labelTu": "Tu rattaches ce premier argument à un élément précis du texte (par exemple les bouches abîmées des officiers, la blessure de Marguerite, ou le club de solidarité).", "pts": 1}, {"id": "q7_c3", "label": "1er argument : référence à l’image", "labelTu": "Tu rattaches ce premier argument à un élément précis de l’image (par exemple les bandages, l’infirmière, l’inscription « Union des blessés de la face »).", "pts": 1}, {"id": "q7_c4", "label": "2e argument formulé (différent du 1er)", "labelTu": "Tu formules un second argument différent du premier (par exemple sur la posture de l’infirmière, le décor de l’affiche, ou les différences entre texte et image).", "pts": 1}, {"id": "q7_c5", "label": "2e argument : référence au texte", "labelTu": "Tu rattaches ce second argument à un autre élément du texte.", "pts": 1}, {"id": "q7_c6", "label": "2e argument : référence à l’image", "labelTu": "Tu rattaches ce second argument à un autre élément de l’image.", "pts": 1}], "erreurs": [{"id": "q7_e1", "categorie": "hors-sujet", "sousCategorie": "descriptif-au-lieu-d-analytique", "label": "Décrit l’affiche sans lien au texte", "labelTu": "Tu décris l’affiche sans la mettre en relation avec le texte.", "pts": -0.25}, {"id": "q7_e2", "categorie": "hors-sujet", "sousCategorie": "répond-à-côté", "label": "Ne se positionne pas", "labelTu": "Tu ne te positionnes pas : la question demande de dire si l’affiche illustre bien le texte ou non.", "pts": -0.25}, {"id": "q7_e4", "categorie": "contre-sens", "sousCategorie": "sur-interprétation", "label": "Interprétation erronée d’un élément de l’image", "labelTu": "Tu interprètes mal un élément de l’image (couleur, posture, regard…) qui modifie le sens de ton argument.", "pts": -0.25}]}, {"id": "Q8", "num": "8", "section": "grammaire", "bareme": 2, "enonce": "Relevez les expansions du nom « club » et indiquez la classe grammaticale de chacune.", "criteres": [{"id": "q8_c1", "label": "« d’officiers » relevé", "labelTu": "Tu relèves « d’officiers ».", "pts": 0.5}, {"id": "q8_c2", "label": "« d’officiers » : GN prépositionnel", "labelTu": "Tu identifies « d’officiers » comme un groupe nominal prépositionnel (ou complément du nom).", "pts": 0.5}, {"id": "q8_c3", "label": "Subordonnée relative relevée", "labelTu": "Tu relèves la subordonnée relative « qui compte parmi ses bienfaiteurs… ».", "pts": 0.5}, {"id": "q8_c4", "label": "Classe : subordonnée relative", "labelTu": "Tu identifies cette subordonnée comme une proposition subordonnée relative.", "pts": 0.5}], "erreurs": [{"id": "q8_e1", "categorie": "hors-sujet", "sousCategorie": "réponse-partielle-considérée-complète", "label": "Relevé sans classe ou classe sans relevé", "labelTu": "Tu relèves les expansions sans donner leur classe grammaticale, OU tu donnes la classe sans relever l’expansion.", "pts": -0.25}, {"id": "q8_e2", "categorie": "contre-sens", "sousCategorie": "confusion", "label": "Confond expansion et nom-noyau", "labelTu": "Tu confonds l’expansion avec le nom-noyau lui-même (« club »).", "pts": -0.25}]}, {"id": "Q9a", "num": "9a", "section": "grammaire", "bareme": 1, "enonce": "Recopier la phrase, mettre la subordonnée entre crochets, entourer le subordonnant.", "criteres": [{"id": "q9a_c1", "label": "Crochets correctement placés", "labelTu": "Tu places correctement les crochets autour de la subordonnée.", "pts": 0.5}, {"id": "q9a_c2", "label": "Subordonnant « que » entouré", "labelTu": "Tu entoures correctement le subordonnant « que ».", "pts": 0.5}], "erreurs": [{"id": "q9a_e1", "categorie": "contre-sens", "sousCategorie": "confusion", "label": "Subordonnant faux entouré", "labelTu": "Tu entoures « qui » ou un autre mot au lieu de « que » : ce n’est pas le bon subordonnant.", "pts": -0.25}]}, {"id": "Q9b", "num": "9b", "section": "grammaire", "bareme": 2, "enonce": "Préciser la fonction grammaticale de la subordonnée et mentionner une manipulation.", "criteres": [{"id": "q9b_c1", "label": "Fonction correcte (COD)", "labelTu": "Tu identifies la fonction de la subordonnée comme COD du verbe « compris ».", "pts": 1}, {"id": "q9b_c2", "label": "Manipulation décrite", "labelTu": "Tu décris une manipulation valide (pronominalisation, suppression, déplacement).", "pts": 1}], "erreurs": [{"id": "q9b_e1", "categorie": "contre-sens", "sousCategorie": "confusion", "label": "Fonction fausse (sujet ou COI)", "labelTu": "Tu identifies la subordonnée comme sujet ou COI : c’est en réalité un COD.", "pts": -0.25}, {"id": "q9b_e2", "categorie": "hors-sujet", "sousCategorie": "réponse-partielle-considérée-complète", "label": "Fonction sans manipulation", "labelTu": "Tu donnes la fonction sans décrire la manipulation qui le prouve.", "pts": -0.25}]}, {"id": "Q10a", "num": "10a", "section": "grammaire", "bareme": 1.5, "enonce": "Identifier et nommer les trois éléments qui composent « insupportable ».", "criteres": [{"id": "q10a_c1", "label": "Préfixe in- identifié", "labelTu": "Tu identifies le préfixe « in- ».", "pts": 0.5}, {"id": "q10a_c2", "label": "Radical -support- identifié", "labelTu": "Tu identifies le radical « -support- ».", "pts": 0.5}, {"id": "q10a_c3", "label": "Suffixe -able identifié", "labelTu": "Tu identifies le suffixe « -able ».", "pts": 0.5}], "erreurs": []}, {"id": "Q10b", "num": "10b", "section": "grammaire", "bareme": 1.5, "enonce": "Expliquer le sens du mot puis trouver un synonyme.", "criteres": [{"id": "q10b_c1", "label": "Sens correct donné", "labelTu": "Tu donnes le sens correct du mot « insupportable ».", "pts": 0.5}, {"id": "q10b_c2", "label": "Synonyme acceptable proposé", "labelTu": "Tu proposes un synonyme acceptable (intolérable, insoutenable…).", "pts": 1}], "erreurs": [{"id": "q10b_e1", "categorie": "contre-sens", "sousCategorie": "confusion", "label": "Synonyme inadapté au contexte", "labelTu": "Tu proposes un synonyme qui ne correspond pas au sens du mot dans le contexte.", "pts": -0.25}, {"id": "q10b_e2", "categorie": "hors-sujet", "sousCategorie": "réponse-partielle-considérée-complète", "label": "Sens OU synonyme, pas les deux", "labelTu": "Tu donnes seulement le sens OU seulement le synonyme : la question demande les deux.", "pts": -0.25}]}]}];
+const ET_SUJETS_PRETS = [{"format": "mjpc-etude-sujet/1", "id": "dnb-blanc-12-2026-monte-cristo", "titre": "DNB blanc de décembre 2026 — Étude de texte", "niveau": "3e", "total": 50, "oeuvre": "Alexandre Dumas, Le Comte de Monte-Cristo (1844) ; Honoré Daumier, Les Gens de justice", "nonRedigees": [{"nombre": 2, "malus": 1}, {"nombre": 3, "malus": 2}], "plafondLangue": [{"fautes": 10, "sur20": 14}, {"fautes": 20, "sur20": 10}], "questions": [{"id": "Q1a", "num": "1a", "section": "comprehension", "bareme": 2, "enonce": "Présentez les deux personnages de cette scène. Vous rédigerez une ou deux phrases pour chacun d’eux.", "criteres": [{"id": "q1a_c1", "label": "Edmond Dantès présenté", "labelTu": "Tu présentes Edmond Dantès : un jeune marin de dix-neuf ans, second à bord du Pharaon, arrêté pendant ses fiançailles.", "pts": 1, "competence": "c4-lire-01"}, {"id": "q1a_c2", "label": "Villefort présenté", "labelTu": "Tu présentes Villefort : un jeune magistrat, substitut du procureur, chargé d’interroger Dantès.", "pts": 1, "competence": "c4-lire-01"}], "erreurs": []}, {"id": "Q1b", "num": "1b", "section": "comprehension", "bareme": 4, "enonce": "Pour chacun des deux personnages, identifiez deux sentiments ou émotions qu’il ressent au cours de cette scène. Justifiez chacune de vos réponses en vous appuyant sur le texte.", "criteres": [{"id": "q1b_c1", "label": "Dantès : un premier sentiment, identifié et justifié", "labelTu": "Tu identifies un premier sentiment de Dantès (par exemple sa sérénité, « calme et souriant ») et tu le justifies par le texte.", "pts": 1, "competence": "c4-lire-01"}, {"id": "q1b_c2", "label": "Dantès : un second sentiment, identifié et justifié", "labelTu": "Tu identifies un second sentiment de Dantès (par exemple sa tristesse, « d’une voix légèrement émue ») et tu le justifies par le texte.", "pts": 1, "competence": "c4-lire-01"}, {"id": "q1b_c3", "label": "Villefort : un premier sentiment, identifié et justifié", "labelTu": "Tu identifies un premier sentiment de Villefort (par exemple sa sympathie, « la première impression avait été favorable à Dantès ») et tu le justifies par le texte.", "pts": 1, "competence": "c4-lire-01"}, {"id": "q1b_c4", "label": "Villefort : un second sentiment, identifié et justifié", "labelTu": "Tu identifies un second sentiment de Villefort (par exemple sa compassion, « éveiller une fibre sympathique au fond de son âme ») et tu le justifies par le texte.", "pts": 1, "competence": "c4-lire-01"}], "erreurs": []}, {"id": "Q2", "num": "2", "section": "comprehension", "bareme": 4, "enonce": "Du début du texte jusqu’à la ligne 15, Villefort regarde deux éléments différents. Pour chacun de ces deux éléments, précisez ce qu’il regarde et expliquez comment il réagit à ce qu’il voit.", "criteres": [{"id": "q2_c1", "label": "Premier élément regardé : le visage de Dantès", "labelTu": "Tu précises que Villefort regarde d’abord le visage de Dantès.", "pts": 1, "competence": "c4-lire-01"}, {"id": "q2_c2", "label": "Sa réaction au visage de Dantès", "labelTu": "Tu expliques sa réaction : il y reconnaît « l’intelligence », « le courage » et « la franchise », et sa première impression est favorable.", "pts": 1, "competence": "c4-lire-01"}, {"id": "q2_c3", "label": "Second élément regardé : son reflet dans la glace", "labelTu": "Tu précises que Villefort regarde ensuite son propre reflet dans la glace.", "pts": 1, "competence": "c4-lire-01"}, {"id": "q2_c4", "label": "Sa réaction devant la glace", "labelTu": "Tu expliques sa réaction : il arrange « sa figure des grands jours » pour paraître « sombre et menaçant » et fait passer son rôle de juge avant ses sentiments.", "pts": 1, "competence": "c4-lire-01"}], "erreurs": []}, {"id": "Q3", "num": "3", "section": "comprehension", "bareme": 4, "enonce": "De la ligne 24 à la ligne 39, comment Dantès se comporte-t-il pendant l’interrogatoire ? Deux éléments de réponse sont attendus, justifiés chacun par une citation du texte.", "criteres": [{"id": "q3_c1", "label": "Premier comportement : calme et respectueux", "labelTu": "Tu identifies un premier comportement de Dantès : il reste calme et respectueux.", "pts": 1, "competence": "c4-lire-01"}, {"id": "q3_c2", "label": "Une citation pour le premier comportement", "labelTu": "Tu justifies ce comportement par une citation (par exemple « d’une voix calme et sonore »).", "pts": 1, "competence": "c4-lire-01"}, {"id": "q3_c3", "label": "Second comportement : ému", "labelTu": "Tu identifies un second comportement de Dantès : il se montre ému quand il parle de ses fiançailles.", "pts": 1, "competence": "c4-lire-01"}, {"id": "q3_c4", "label": "Une citation pour le second comportement", "labelTu": "Tu justifies ce comportement par une citation (par exemple « d’une voix légèrement émue »).", "pts": 1, "competence": "c4-lire-01"}], "erreurs": []}, {"id": "Q4a", "num": "4a", "section": "comprehension", "bareme": 3, "enonce": "Lignes 33 à 36 : De quel « contraste […] douloureux » le narrateur parle-t-il ? Expliquez avec vos propres mots.", "criteres": [{"id": "q4a_c1", "label": "Le bonheur d’avant identifié", "labelTu": "Tu identifies le bonheur que vivait Dantès : il célébrait ses fiançailles avec la femme qu’il aime.", "pts": 1, "competence": "c4-lire-01"}, {"id": "q4a_c2", "label": "Le malheur présent identifié", "labelTu": "Tu identifies le malheur qui le frappe : il est séparé de sa fiancée, accusé et interrogé par un magistrat.", "pts": 1, "competence": "c4-lire-01"}, {"id": "q4a_c3", "label": "Le contraste douloureux expliqué", "labelTu": "Tu expliques avec tes mots pourquoi ce contraste est douloureux : Dantès passe brutalement d’un grand bonheur à une situation malheureuse et inquiétante.", "pts": 1, "competence": "c4-lire-01"}], "erreurs": []}, {"id": "Q4b", "num": "4b", "section": "comprehension", "bareme": 3, "enonce": "Lignes 33 à 36 : Relevez les mots et expressions qui mettent en évidence ce contraste. Expliquez en quoi ils s’opposent.", "criteres": [{"id": "q4b_c1", "label": "Une première opposition relevée", "labelTu": "Tu relèves une première opposition (par exemple « moments de joie » et « lugubre cérémonie »).", "pts": 1, "competence": "c4-lire-04"}, {"id": "q4b_c2", "label": "Une seconde opposition relevée", "labelTu": "Tu relèves une seconde opposition (par exemple « le visage sombre de M. de Villefort » et « la rayonnante figure de Mercédès »).", "pts": 1, "competence": "c4-lire-04"}, {"id": "q4b_c3", "label": "Ce qui les oppose expliqué", "labelTu": "Tu expliques en quoi ces expressions s’opposent : la joie et la tristesse, l’ombre et la lumière, le bonheur passé et le malheur présent.", "pts": 1, "competence": "c4-lire-04"}], "erreurs": []}, {"id": "Q5", "num": "5", "section": "comprehension", "bareme": 6, "enonce": "Dans l’ensemble du texte, le narrateur insiste-t-il davantage sur ce qui rapproche les deux personnages ou sur ce qui les sépare ? Justifiez votre réponse en vous appuyant sur au moins trois éléments précis du texte que vous expliquerez.", "criteres": [{"id": "q5_c1", "label": "Premier élément : l’argument", "labelTu": "Tu donnes un premier élément du texte qui rapproche ou sépare les deux personnages, et tu l’expliques.", "pts": 1, "competence": "c4-lire-04"}, {"id": "q5_c2", "label": "Premier élément : une citation ou une reformulation", "labelTu": "Tu appuies ce premier élément sur une citation ou une reformulation précise du texte.", "pts": 1, "competence": "c4-lire-04"}, {"id": "q5_c3", "label": "Deuxième élément : l’argument", "labelTu": "Tu donnes un deuxième élément du texte, et tu l’expliques.", "pts": 1, "competence": "c4-lire-04"}, {"id": "q5_c4", "label": "Deuxième élément : une citation ou une reformulation", "labelTu": "Tu appuies ce deuxième élément sur une citation ou une reformulation précise du texte.", "pts": 1, "competence": "c4-lire-04"}, {"id": "q5_c5", "label": "Troisième élément : l’argument", "labelTu": "Tu donnes un troisième élément du texte, et tu l’expliques.", "pts": 1, "competence": "c4-lire-04"}, {"id": "q5_c6", "label": "Troisième élément : une citation ou une reformulation", "labelTu": "Tu appuies ce troisième élément sur une citation ou une reformulation précise du texte.", "pts": 1, "competence": "c4-lire-04"}], "erreurs": []}, {"id": "Q6", "num": "6", "section": "comprehension", "bareme": 6, "enonce": "Texte et image. Quel paragraphe du texte vous semble pouvoir être associé à cette illustration d’Honoré Daumier ? Justifiez votre choix en vous fondant sur une analyse de l’image et sur votre lecture du texte.", "criteres": [{"id": "q6_c1", "label": "Le paragraphe associé identifié", "labelTu": "Tu identifies le paragraphe associé à l’illustration : les lignes 20 à 23, le regard de Villefort et des hommes de justice.", "pts": 1, "competence": "c4-lire-02"}, {"id": "q6_c2", "label": "Premier argument : une référence au texte", "labelTu": "Tu appuies ton premier argument sur le texte.", "pts": 1, "competence": "c4-lire-02"}, {"id": "q6_c3", "label": "Premier argument : une description de l’image", "labelTu": "Tu appuies ton premier argument sur une description précise de l’image.", "pts": 1, "competence": "c4-lire-02"}, {"id": "q6_c4", "label": "Second argument : une référence au texte", "labelTu": "Tu appuies ton second argument sur le texte.", "pts": 1, "competence": "c4-lire-02"}, {"id": "q6_c5", "label": "Second argument : une description de l’image", "labelTu": "Tu appuies ton second argument sur une description précise de l’image.", "pts": 1, "competence": "c4-lire-02"}, {"id": "q6_c6", "label": "Une réponse organisée", "labelTu": "Tu organises ta réponse : tu présentes les deux œuvres, puis un paragraphe par argument.", "pts": 1, "competence": "c4-lire-02"}], "erreurs": []}, {"id": "Q7", "num": "7", "section": "grammaire", "bareme": 2, "enonce": "« il avait reconnu l’intelligence dans ce front large et ouvert, le courage dans cet œil fixe et ce sourcil froncé, et la franchise dans ces lèvres épaisses et à demi ouvertes […] » Donnez la classe grammaticale (nature) des quatre mots soulignés.", "criteres": [{"id": "q7_c1", "label": "« dans » : préposition", "labelTu": "Tu donnes la classe grammaticale de « dans » : une préposition.", "pts": 0.5, "competence": "c4-langue-04"}, {"id": "q7_c2", "label": "« ouvert » : adjectif qualificatif", "labelTu": "Tu donnes la classe grammaticale de « ouvert » : un adjectif qualificatif.", "pts": 0.5, "competence": "c4-langue-04"}, {"id": "q7_c3", "label": "« cet » : déterminant démonstratif", "labelTu": "Tu donnes la classe grammaticale de « cet » : un déterminant démonstratif.", "pts": 0.5, "competence": "c4-langue-04"}, {"id": "q7_c4", "label": "« et » : conjonction de coordination", "labelTu": "Tu donnes la classe grammaticale de « et » : une conjonction de coordination.", "pts": 0.5, "competence": "c4-langue-04"}], "erreurs": []}, {"id": "Q8a", "num": "8a", "section": "grammaire", "bareme": 1, "enonce": "« Ce fut alors seulement qu’il rencontra ce regard terne de Villefort, ce regard particulier aux hommes de palais, qui ne veulent pas qu’on lise dans leur pensée, et qui font de leur œil un verre dépoli. Ce regard lui apprit qu’il était devant la justice, figure aux sombres façons. — Qui êtes-vous et comment vous nommez-vous, demanda Villefort en feuilletant ces notes que l’agent lui avait remises en entrant […]. » Relevez dans cet extrait deux propositions subordonnées relatives et citez-les.", "criteres": [{"id": "q8a_c1", "label": "Une première relative relevée", "labelTu": "Tu relèves une proposition subordonnée relative du passage : « qui ne veulent pas qu’on lise dans leur pensée », « qui font de leur œil un verre dépoli » ou « que l’agent lui avait remises en entrant ».", "pts": 0.5, "competence": "c4-langue-04"}, {"id": "q8a_c2", "label": "Une seconde relative relevée", "labelTu": "Tu relèves une seconde proposition subordonnée relative du passage.", "pts": 0.5, "competence": "c4-langue-04"}], "erreurs": []}, {"id": "Q8b", "num": "8b", "section": "grammaire", "bareme": 3, "enonce": "Pour chacune de ces propositions, indiquez le mot ou le groupe de mots qu’elles complètent.", "criteres": [{"id": "q8b_c1", "label": "Le mot complété par la première relative", "labelTu": "Tu indiques le mot ou le groupe de mots que complète ta première relative (« hommes de palais » ou « ces notes »).", "pts": 1.5, "competence": "c4-langue-04"}, {"id": "q8b_c2", "label": "Le mot complété par la seconde relative", "labelTu": "Tu indiques le mot ou le groupe de mots que complète ta seconde relative.", "pts": 1.5, "competence": "c4-langue-04"}], "erreurs": []}, {"id": "Q9a", "num": "9a", "section": "grammaire", "bareme": 1, "enonce": "« Villefort, tout impassible qu’il était d’ordinaire, fut cependant frappé de cette coïncidence » Identifiez et nommez les trois éléments qui composent le mot souligné.", "criteres": [{"id": "q9a_c1", "label": "Le découpage : im / pass / ible", "labelTu": "Tu découpes le mot en trois éléments : im / pass / ible.", "pts": 0.25, "competence": "c4-langue-03"}, {"id": "q9a_c2", "label": "Le préfixe nommé : im-", "labelTu": "Tu nommes le préfixe : « im- ».", "pts": 0.25, "competence": "c4-langue-03"}, {"id": "q9a_c3", "label": "Le radical nommé : pass", "labelTu": "Tu nommes le radical : « pass ».", "pts": 0.25, "competence": "c4-langue-03"}, {"id": "q9a_c4", "label": "Le suffixe nommé : -ible", "labelTu": "Tu nommes le suffixe : « -ible ».", "pts": 0.25, "competence": "c4-langue-03"}], "erreurs": []}, {"id": "Q9b", "num": "9b", "section": "grammaire", "bareme": 1, "enonce": "En vous aidant du contexte, expliquez ou faites des hypothèses sur le sens de ce mot.", "criteres": [{"id": "q9b_c1", "label": "Le sens d’« impassible » expliqué", "labelTu": "Tu expliques le sens d’« impassible » : qui ne laisse pas paraître ses émotions ou ses sentiments.", "pts": 1, "competence": "c4-langue-03"}], "erreurs": []}, {"id": "Q10", "num": "10", "section": "grammaire", "type": "reecriture", "bareme": 10, "enonce": "Réécrivez le passage suivant en remplaçant « Il » par « Elles ». Faites toutes les modifications nécessaires.", "original": "Il étouffa donc les bons instincts qui voulaient envahir son cœur pour livrer de là assaut à son esprit, arrangea devant la glace sa figure des grands jours et s’assit, sombre et menaçant, devant son bureau.", "attendu": "Elles étouffèrent donc les bons instincts qui voulaient envahir leur cœur pour livrer de là assaut à leur esprit, arrangèrent devant la glace leur figure des grands jours et s’assirent, sombres et menaçantes, devant leur bureau.", "modifs": [{"num": 1, "original": "Il", "attendu": "Elles", "categorie": "Pronom sujet (féminin pluriel)", "bareme": 1}, {"num": 2, "original": "étouffa", "attendu": "étouffèrent", "categorie": "Verbe (passé simple pluriel)", "bareme": 1}, {"num": 3, "original": "son cœur", "attendu": "leur cœur", "categorie": "Possessif (pluriel)", "bareme": 1}, {"num": 4, "original": "son esprit", "attendu": "leur esprit", "categorie": "Possessif (pluriel)", "bareme": 1}, {"num": 5, "original": "arrangea", "attendu": "arrangèrent", "categorie": "Verbe (passé simple pluriel)", "bareme": 1}, {"num": 6, "original": "sa figure", "attendu": "leur figure", "categorie": "Possessif (pluriel)", "bareme": 1}, {"num": 7, "original": "s’assit", "attendu": "s’assirent", "categorie": "Verbe (passé simple pluriel)", "bareme": 1}, {"num": 8, "original": "sombre", "attendu": "sombres", "categorie": "Adjectif (accord pluriel)", "bareme": 1}, {"num": 9, "original": "menaçant", "attendu": "menaçantes", "categorie": "Adjectif (accord féminin pluriel)", "bareme": 1}, {"num": 10, "original": "son bureau", "attendu": "leur bureau", "categorie": "Possessif (pluriel)", "bareme": 1}], "erreurCopie": {"bareme": 0.5, "plafond": 2}, "criteres": [], "erreurs": [], "competence": "c4-langue-01"}], "texte": "A- TEXTE LITTÉRAIRE\nL’action se déroule en 1815. Le jeune magistrat Villefort, substitut du procureur¹, est chargé d’interroger Edmond Dantès, marin âgé de dix-neuf ans, qui vient d’être arrêté car il est accusé de participer à un complot politique.\n1 Villefort traversa l’antichambre, jeta un regard oblique sur Dantès, et, après\n2 avoir pris une liasse que lui remit un agent, disparut en disant :\n3 — Qu’on amène le prisonnier.\n4 Si rapide qu’eût été ce regard, il avait suffi à Villefort pour se faire une idée\n5 de l’homme qu’il allait avoir à interroger : il avait reconnu l’intelligence dans ce\n6 front large et ouvert, le courage dans cet œil fixe et ce sourcil froncé, et la\n7 franchise dans ces lèvres épaisses et à demi ouvertes, qui laissaient voir une\n8 double rangée de dents blanches comme l’ivoire.\n9 La première impression avait été favorable à Dantès ; mais Villefort avait\n10 entendu dire si souvent, comme un mot de profonde politique, qu’il fallait se défier\n11 de son premier mouvement, attendu que c’était le bon, qu’il appliqua la maxime à\n12 l’impression, sans tenir compte de la différence qu’il y a entre les deux mots.\n13 Il étouffa donc les bons instincts qui voulaient envahir son cœur pour livrer\n14 de là assaut à son esprit, arrangea devant la glace sa figure des grands jours et\n15 s’assit, sombre et menaçant, devant son bureau.\n16 Un instant après lui, Dantès entra.\n17 Le jeune homme était toujours pâle mais calme et souriant ; il salua son juge\n18 avec une politesse aisée, puis chercha des yeux un siège, comme s’il eût été dans\n19 le salon de l’armateur Morrel.\n20 Ce fut alors seulement qu’il rencontra ce regard terne de Villefort, ce regard\n21 particulier aux hommes de palais², qui ne veulent pas qu’on lise dans leur pensée,\n22 et qui font de leur œil un verre dépoli³. Ce regard lui apprit qu’il était devant la\n23 justice, figure aux sombres façons.\n24 — Qui êtes-vous et comment vous nommez-vous, demanda Villefort en\n25 feuilletant ces notes que l’agent lui avait remises en entrant, et qui depuis une\n26 heure étaient déjà devenues volumineuses, tant la corruption des espionnages\n27 s’attache vite à ce corps malheureux qu’on nomme les prévenus⁴.\n28 — Je m’appelle Edmond Dantès, Monsieur, répondit le jeune homme d’une\n29 voix calme et sonore ; je suis second à bord du navire le Pharaon, qui appartient à\n30 MM. Morrel et fils.\n31 — Votre âge ? continua Villefort.\n32 — Dix-neuf ans, répondit Dantès.\n33 — Que faisiez-vous au moment où vous avez été arrêté ?\n34 — J’assistais au repas de mes propres fiançailles, Monsieur, dit Dantès d’une\n35 voix légèrement émue, tant le contraste était douloureux de ces moments de joie\n36 avec la lugubre cérémonie qui s’accomplissait, tant le visage sombre de M. de\n37 Villefort faisait briller de toute sa lumière la rayonnante figure de Mercédès⁵.\n38 — Vous assistiez au repas de vos fiançailles ? dit le substitut en tressaillant\n39 malgré lui.\n40 — Oui, Monsieur, je suis sur le point d’épouser une femme que j’aime depuis\n41 trois ans.\n42 Villefort, tout impassible qu’il était d’ordinaire, fut cependant frappé de cette\n43 coïncidence, et cette voix émue de Dantès surpris au milieu de son bonheur alla\n44 éveiller une fibre sympathique au fond de son âme : lui aussi se mariait, lui aussi\n45 était heureux, et on venait troubler son bonheur pour qu’il contribuât à détruire la\n46 joie d’un homme qui, comme lui, touchait déjà au bonheur.\nAlexandre Dumas, Le Comte de Monte-Cristo, 1844\n1. substitut du procureur : magistrat chargé de représenter la justice.\n2. hommes de palais : hommes qui travaillent au Palais de justice.\n3. dépoli : verre qui laisse passer la lumière mais qui ne permet pas de voir clairement à travers.\n4. prévenus : les accusés.\n5. Mercédès : prénom de la fiancée d’Edmond Dantès.\nB- IMAGE : Honoré Daumier, Les Gens de justice, caricature parue entre 1845 et 1848 dans le journal quotidien illustré Le Charivari."},
+{"format": "mjpc-etude-sujet/1", "id": "dugain-chambre-des-officiers-3e", "titre": "Brevet blanc 3e — Étude de texte", "niveau": "3e", "total": 40, "oeuvre": "Marc Dugain, La Chambre des officiers (1999)", "nonRedigees": [{"nombre": 2, "malus": 1}, {"nombre": 3, "malus": 2}], "plafondLangue": [{"fautes": 10, "sur20": 14}, {"fautes": 20, "sur20": 10}], "questions": [{"id": "Q1", "num": "1", "section": "comprehension", "bareme": 2, "enonce": "Qui sont les différents personnages de ce texte ?", "criteres": [{"id": "q1_c1", "label": "Adrien Fournier (narrateur) identifié", "labelTu": "Tu identifies Adrien Fournier, le narrateur.", "pts": 0.5, "competence": "c4-lire-01"}, {"id": "q1_c2", "label": "Penanster identifié", "labelTu": "Tu identifies Penanster.", "pts": 0.5, "competence": "c4-lire-01"}, {"id": "q1_c3", "label": "Weil identifié", "labelTu": "Tu identifies Weil.", "pts": 0.5, "competence": "c4-lire-01"}, {"id": "q1_c4", "label": "Marguerite identifiée", "labelTu": "Tu identifies Marguerite.", "pts": 0.5, "competence": "c4-lire-01"}], "erreurs": [{"id": "q1_e1", "categorie": "contre-sens", "sousCategorie": "confusion", "label": "Cite Marc Dugain parmi les personnages", "labelTu": "Tu cites Marc Dugain parmi les personnages : c’est l’auteur du roman, pas un personnage.", "pts": -0.25}, {"id": "q1_e2", "categorie": "hors-sujet", "sousCategorie": "descriptif-au-lieu-d-analytique", "label": "Décrit au lieu de nommer", "labelTu": "Tu décris les personnages au lieu de simplement les nommer.", "pts": -0.25}]}, {"id": "Q2", "num": "2", "section": "comprehension", "bareme": 2, "enonce": "Qu’ont-ils en commun ? Deux éléments attendus.", "criteres": [{"id": "q2_c1", "label": "Ont participé à la Grande Guerre", "labelTu": "Tu identifies qu’ils ont tous participé à la Grande Guerre.", "pts": 1, "competence": "c4-lire-01"}, {"id": "q2_c2", "label": "Tous blessés au visage", "labelTu": "Tu identifies qu’ils ont tous été blessés au visage.", "pts": 1, "competence": "c4-lire-01"}, {"id": "q2_c3", "label": "Soignés dans le même hôpital", "labelTu": "Tu identifies qu’ils sont soignés dans le même hôpital (le Val-de-Grâce).", "pts": 1, "competence": "c4-lire-01"}, {"id": "q2_c4", "label": "Souhait de recréer une communauté (valorisation)", "labelTu": "Tu identifies leur souhait commun de recréer une communauté (le « club d’officiers »).", "pts": 1, "competence": "c4-lire-01"}], "erreurs": [{"id": "q2_e2", "categorie": "hors-sujet", "sousCategorie": "réponse-partielle-considérée-complète", "label": "Un seul élément donné", "labelTu": "Tu donnes un seul élément alors que la question en demande deux.", "pts": -0.25}]}, {"id": "Q3", "num": "3", "section": "comprehension", "bareme": 4, "enonce": "Lignes 7 à 22 : Peut-on dire que tous les personnages arrivent à communiquer facilement ? Justifier par des citations.", "criteres": [{"id": "q3_c1", "label": "Surdité de Marguerite identifiée", "labelTu": "Tu identifies la surdité de Marguerite.", "pts": 0.5, "competence": "c4-lire-01"}, {"id": "q3_c2", "label": "Citation pour la surdité", "labelTu": "Tu prélèves un passage qui montre la surdité de Marguerite.", "pts": 0.5, "competence": "c4-lire-01"}, {"id": "q3_c3", "label": "Bouches abîmées identifiées", "labelTu": "Tu identifies les bouches abîmées du narrateur et de Weil.", "pts": 0.5, "competence": "c4-lire-01"}, {"id": "q3_c4", "label": "Citation pour les bouches abîmées", "labelTu": "Tu prélèves un passage qui évoque les bouches abîmées.", "pts": 0.5, "competence": "c4-lire-01"}, {"id": "q3_c5", "label": "Rôle d’intermédiaire de Penanster nommé", "labelTu": "Tu identifies le rôle d’intermédiaire de Penanster.", "pts": 1, "competence": "c4-lire-01"}, {"id": "q3_c6", "label": "Citation pour Penanster intermédiaire", "labelTu": "Tu donnes un extrait qui montre Penanster en train de faire l’intermédiaire.", "pts": 1, "competence": "c4-lire-01"}], "erreurs": [{"id": "q3_e1", "categorie": "contre-sens", "sousCategorie": "inversion", "label": "Répond \"oui\" (les personnages communiquent facilement)", "labelTu": "Tu réponds que les personnages arrivent à communiquer facilement : c’est l’inverse, le texte montre qu’il faut un intermédiaire pour qu’ils se comprennent.", "pts": -0.25}, {"id": "q3_e2", "categorie": "contre-sens", "sousCategorie": "sur-interprétation", "label": "Penanster présenté comme soignant", "labelTu": "Tu présentes Penanster comme un médecin ou un soignant : c’est un patient comme les autres qui sert d’intermédiaire.", "pts": -0.25}, {"id": "q3_e3", "categorie": "hors-sujet", "sousCategorie": "réponse-partielle-considérée-complète", "label": "Une seule difficulté identifiée", "labelTu": "Tu identifies seulement une des difficultés de communication (par exemple seulement la surdité) au lieu de toutes les évoquer.", "pts": -0.25}]}, {"id": "Q4", "num": "4", "section": "comprehension", "bareme": 5, "enonce": "Lignes 23 à 30 : Pour quelles raisons Marguerite souhaitait-elle s’engager comme infirmière ? Deux éléments justifiés par des citations.", "criteres": [{"id": "q4_c1", "label": "Raison : se sentir utile", "labelTu": "Tu identifies que Marguerite veut se sentir utile (au lieu d’être « belle qu’inutile »).", "pts": 1.5, "competence": "c4-lire-01"}, {"id": "q4_c2", "label": "Citation pour l’utilité", "labelTu": "Tu cites un passage qui montre ce désir d’être utile (par exemple : « on manquait d’infirmières » ou « aussi belle qu’inutile »).", "pts": 1, "competence": "c4-lire-01"}, {"id": "q4_c3", "label": "Raison : trouver l’homme idéal", "labelTu": "Tu identifies que Marguerite cherche à trouver un homme qui corresponde à son idéal.", "pts": 1.5, "competence": "c4-lire-01"}, {"id": "q4_c4", "label": "Citation pour l’homme idéal", "labelTu": "Tu cites le passage qui le montre : « Elle rêvait de s’éprendre d’un homme courageux ».", "pts": 1, "competence": "c4-lire-01"}, {"id": "q4_c5", "label": "Raison : fuir le harcèlement", "labelTu": "Tu identifies que Marguerite cherche à s’éloigner des hommes qui la harcèlent.", "pts": 1.5, "competence": "c4-lire-01"}, {"id": "q4_c6", "label": "Citation pour le harcèlement", "labelTu": "Tu cites le passage qui le montre (par exemple : « sa beauté créa un tel trouble » ou « la situation devint insupportable »).", "pts": 1, "competence": "c4-lire-01"}, {"id": "q4_c7", "label": "Raison : prendre des risques au front", "labelTu": "Tu identifies que Marguerite veut prendre des risques en allant au front (au plus près du danger).", "pts": 1.5, "competence": "c4-lire-01"}, {"id": "q4_c8", "label": "Citation pour le courage", "labelTu": "Tu cites le passage qui le montre : « elle persuada un officier […] de l’envoyer dans une antenne de secours à l’avant ».", "pts": 1, "competence": "c4-lire-01"}], "erreurs": [{"id": "q4_e1", "categorie": "contre-sens", "sousCategorie": "inversion", "label": "Engagement présenté comme imposé", "labelTu": "Tu présentes l’engagement comme imposé par sa famille : c’est Marguerite qui le veut, contre sa famille.", "pts": -0.25}, {"id": "q4_e2", "categorie": "hors-sujet", "sousCategorie": "paraphrase", "label": "Paraphrase sans formuler les raisons", "labelTu": "Tu paraphrases le texte sans formuler clairement les raisons de son engagement.", "pts": -0.25}, {"id": "q4_e3", "categorie": "contre-sens", "sousCategorie": "sur-interprétation", "label": "Motivations religieuses ou patriotiques prêtées", "labelTu": "Tu prêtes à Marguerite des motivations religieuses ou patriotiques qui ne sont pas dans le texte.", "pts": -0.25}]}, {"id": "Q5a", "num": "5a", "section": "comprehension", "bareme": 3, "enonce": "« Elle était comme un parterre de roses saccagé par le milieu. » Quelle figure de style ? Pourquoi adaptée ?", "criteres": [{"id": "q5a_c1", "label": "Figure de style identifiée (comparaison ou image)", "labelTu": "Tu identifies la figure de style (comparaison ou image).", "pts": 1, "competence": "c4-lire-04"}, {"id": "q5a_c2", "label": "Élément de réponse pertinent", "labelTu": "Tu expliques pourquoi cette image est adaptée (haut et bas préservés, milieu mutilé, roses = beauté).", "pts": 1, "competence": "c4-lire-04"}, {"id": "q5a_c3", "label": "Citation à l’appui", "labelTu": "Tu cites l’image entre guillemets dans ta réponse.", "pts": 1, "competence": "c4-lire-04"}], "erreurs": [{"id": "q5a_e1", "categorie": "contre-sens", "sousCategorie": "sur-interprétation", "label": "Image prise au sens littéral", "labelTu": "Tu prends l’image au sens littéral (un vrai parterre de roses) au lieu d’y voir une image du visage mutilé.", "pts": -0.25}, {"id": "q5a_e2", "categorie": "hors-sujet", "sousCategorie": "réponse-partielle-considérée-complète", "label": "Nomme la figure sans expliquer", "labelTu": "Tu nommes la figure sans expliquer en quoi elle est adaptée au visage de Marguerite.", "pts": -0.25}]}, {"id": "Q5b", "num": "5b", "section": "comprehension", "bareme": 4, "enonce": "Portrait moral de Marguerite : deux traits de caractère justifiés par le texte.", "criteres": [{"id": "q5b_c1", "label": "Trait : bienveillante / chaleureuse", "labelTu": "Tu identifies Marguerite comme bienveillante, chaleureuse, tournée vers autrui.", "pts": 1, "competence": "c4-lire-04"}, {"id": "q5b_c2", "label": "Citation pour bienveillance", "labelTu": "Tu cites un passage qui le montre, par exemple « D’une voix à la douceur tiède » ou « un sourire chaleureux ».", "pts": 1, "competence": "c4-lire-04"}, {"id": "q5b_c3", "label": "Trait : courageuse", "labelTu": "Tu identifies Marguerite comme courageuse (elle renonce à son confort pour gagner le front).", "pts": 1, "competence": "c4-lire-04"}, {"id": "q5b_c4", "label": "Citation pour le courage", "labelTu": "Tu cites un passage qui le montre, par exemple « dans une antenne de secours à l’avant ».", "pts": 1, "competence": "c4-lire-04"}, {"id": "q5b_c5", "label": "Trait : déterminée / active", "labelTu": "Tu identifies Marguerite comme déterminée, dans l’action.", "pts": 1, "competence": "c4-lire-04"}, {"id": "q5b_c6", "label": "Citation pour la détermination", "labelTu": "Tu cites un passage qui le montre, par exemple « s’était portée volontaire » ou « elle persuada un officier ».", "pts": 1, "competence": "c4-lire-04"}, {"id": "q5b_c7", "label": "Trait : charismatique", "labelTu": "Tu identifies Marguerite comme charismatique, fascinant ses interlocuteurs.", "pts": 1, "competence": "c4-lire-04"}, {"id": "q5b_c8", "label": "Citation pour le charisme", "labelTu": "Tu cites un passage qui le montre, par exemple « intimidés par cette grande femme au charisme inaltéré ».", "pts": 1, "competence": "c4-lire-04"}], "erreurs": [{"id": "q5b_e1", "categorie": "hors-sujet", "sousCategorie": "descriptif-au-lieu-d-analytique", "label": "Décrit l’apparence physique", "labelTu": "Tu décris l’apparence physique de Marguerite au lieu de son caractère.", "pts": -0.25}, {"id": "q5b_e2", "categorie": "hors-sujet", "sousCategorie": "analyse-sans-justification", "label": "Traits sans appui textuel", "labelTu": "Tu donnes des traits de caractère sans les rattacher à des passages précis du texte.", "pts": -0.25}]}, {"id": "Q6", "num": "6", "section": "comprehension", "bareme": 6, "enonce": "Quelles réflexions sur la Grande Guerre peut inspirer l’expérience des personnages ? Deux éléments justifiés par des citations.", "criteres": [{"id": "q6_c1", "label": "Réflexion : une guerre destructrice qui mutile", "labelTu": "Tu identifies que la Grande Guerre est destructrice : elle inflige aux hommes d’horribles blessures.", "pts": 2, "competence": "c4-lire-04"}, {"id": "q6_c2", "label": "Citation pour la guerre destructrice", "labelTu": "Tu cites un passage qui le montre, par exemple « un parterre de roses saccagé par le milieu » ou « la déflagration lui avait crevé les tympans ».", "pts": 1, "competence": "c4-lire-04"}, {"id": "q6_c3", "label": "Réflexion : une guerre qui crée de la solidarité", "labelTu": "Tu identifies que la guerre crée des liens de solidarité entre ceux qui en sont victimes.", "pts": 2, "competence": "c4-lire-04"}, {"id": "q6_c4", "label": "Citation pour la solidarité", "labelTu": "Tu cites un passage qui le montre, par exemple « miroirs de son infortune », « club d’officiers », ou « appuyés les uns sur les autres ».", "pts": 1, "competence": "c4-lire-04"}, {"id": "q6_c5", "label": "Réflexion : une guerre qui révèle des courages", "labelTu": "Tu identifies que la guerre permet à certains de s’illustrer par leur courage (par exemple Marguerite).", "pts": 2, "competence": "c4-lire-04"}, {"id": "q6_c6", "label": "Citation pour les courages révélés", "labelTu": "Tu cites un passage qui le montre, par exemple « Marguerite s’était portée volontaire » ou « antenne de secours à l’avant ».", "pts": 1, "competence": "c4-lire-04"}, {"id": "q6_c7", "label": "Réflexion : une guerre où les femmes ont un rôle", "labelTu": "Tu identifies que dans cette guerre, les femmes prennent une part active (au front comme à l’arrière).", "pts": 2, "competence": "c4-lire-04"}, {"id": "q6_c8", "label": "Citation pour le rôle des femmes", "labelTu": "Tu cites un passage qui le montre, par exemple « Marguerite s’était portée volontaire » ou « elle persuada un officier de l’envoyer à l’avant ».", "pts": 1, "competence": "c4-lire-04"}], "erreurs": [{"id": "q6_e1", "categorie": "hors-sujet", "sousCategorie": "répond-à-côté", "label": "Raconte l’histoire de la Grande Guerre", "labelTu": "Tu racontes des faits historiques sur la Première Guerre mondiale au lieu de réfléchir à partir de l’expérience des personnages.", "pts": -0.25}, {"id": "q6_e2", "categorie": "contre-sens", "sousCategorie": "inversion", "label": "Guerre présentée comme glorieuse", "labelTu": "Tu présentes la Grande Guerre comme une expérience glorieuse pour les soldats : le texte montre au contraire une expérience traumatique.", "pts": -0.25}, {"id": "q6_e3", "categorie": "hors-sujet", "sousCategorie": "paraphrase", "label": "Paraphrase sans réflexion personnelle", "labelTu": "Tu paraphrases le texte sans en tirer de réflexion personnelle.", "pts": -0.25}]}, {"id": "Q7", "num": "7", "section": "comprehension", "bareme": 6, "enonce": "L’affiche est-elle une bonne illustration du texte ? Deux arguments justifiés par le texte ET par l’image.", "criteres": [{"id": "q7_c1", "label": "1er argument formulé (prise de position claire)", "labelTu": "Tu formules un premier argument clair en réponse à la question (par exemple : « l’affiche illustre bien parce que le soldat aux bandages rappelle les gueules cassées du texte »).", "pts": 1, "competence": "c4-lire-02"}, {"id": "q7_c2", "label": "1er argument : référence au texte", "labelTu": "Tu rattaches ce premier argument à un élément précis du texte (par exemple les bouches abîmées des officiers, la blessure de Marguerite, ou le club de solidarité).", "pts": 1, "competence": "c4-lire-02"}, {"id": "q7_c3", "label": "1er argument : référence à l’image", "labelTu": "Tu rattaches ce premier argument à un élément précis de l’image (par exemple les bandages, l’infirmière, l’inscription « Union des blessés de la face »).", "pts": 1, "competence": "c4-lire-02"}, {"id": "q7_c4", "label": "2e argument formulé (différent du 1er)", "labelTu": "Tu formules un second argument différent du premier (par exemple sur la posture de l’infirmière, le décor de l’affiche, ou les différences entre texte et image).", "pts": 1, "competence": "c4-lire-02"}, {"id": "q7_c5", "label": "2e argument : référence au texte", "labelTu": "Tu rattaches ce second argument à un autre élément du texte.", "pts": 1, "competence": "c4-lire-02"}, {"id": "q7_c6", "label": "2e argument : référence à l’image", "labelTu": "Tu rattaches ce second argument à un autre élément de l’image.", "pts": 1, "competence": "c4-lire-02"}], "erreurs": [{"id": "q7_e1", "categorie": "hors-sujet", "sousCategorie": "descriptif-au-lieu-d-analytique", "label": "Décrit l’affiche sans lien au texte", "labelTu": "Tu décris l’affiche sans la mettre en relation avec le texte.", "pts": -0.25}, {"id": "q7_e2", "categorie": "hors-sujet", "sousCategorie": "répond-à-côté", "label": "Ne se positionne pas", "labelTu": "Tu ne te positionnes pas : la question demande de dire si l’affiche illustre bien le texte ou non.", "pts": -0.25}, {"id": "q7_e4", "categorie": "contre-sens", "sousCategorie": "sur-interprétation", "label": "Interprétation erronée d’un élément de l’image", "labelTu": "Tu interprètes mal un élément de l’image (couleur, posture, regard…) qui modifie le sens de ton argument.", "pts": -0.25}]}, {"id": "Q8", "num": "8", "section": "grammaire", "bareme": 2, "enonce": "Relevez les expansions du nom « club » et indiquez la classe grammaticale de chacune.", "criteres": [{"id": "q8_c1", "label": "« d’officiers » relevé", "labelTu": "Tu relèves « d’officiers ».", "pts": 0.5, "competence": "c4-langue-04"}, {"id": "q8_c2", "label": "« d’officiers » : GN prépositionnel", "labelTu": "Tu identifies « d’officiers » comme un groupe nominal prépositionnel (ou complément du nom).", "pts": 0.5, "competence": "c4-langue-04"}, {"id": "q8_c3", "label": "Subordonnée relative relevée", "labelTu": "Tu relèves la subordonnée relative « qui compte parmi ses bienfaiteurs… ».", "pts": 0.5, "competence": "c4-langue-04"}, {"id": "q8_c4", "label": "Classe : subordonnée relative", "labelTu": "Tu identifies cette subordonnée comme une proposition subordonnée relative.", "pts": 0.5, "competence": "c4-langue-04"}], "erreurs": [{"id": "q8_e1", "categorie": "hors-sujet", "sousCategorie": "réponse-partielle-considérée-complète", "label": "Relevé sans classe ou classe sans relevé", "labelTu": "Tu relèves les expansions sans donner leur classe grammaticale, OU tu donnes la classe sans relever l’expansion.", "pts": -0.25}, {"id": "q8_e2", "categorie": "contre-sens", "sousCategorie": "confusion", "label": "Confond expansion et nom-noyau", "labelTu": "Tu confonds l’expansion avec le nom-noyau lui-même (« club »).", "pts": -0.25}]}, {"id": "Q9a", "num": "9a", "section": "grammaire", "bareme": 1, "enonce": "Recopier la phrase, mettre la subordonnée entre crochets, entourer le subordonnant.", "criteres": [{"id": "q9a_c1", "label": "Crochets correctement placés", "labelTu": "Tu places correctement les crochets autour de la subordonnée.", "pts": 0.5, "competence": "c4-langue-04"}, {"id": "q9a_c2", "label": "Subordonnant « que » entouré", "labelTu": "Tu entoures correctement le subordonnant « que ».", "pts": 0.5, "competence": "c4-langue-04"}], "erreurs": [{"id": "q9a_e1", "categorie": "contre-sens", "sousCategorie": "confusion", "label": "Subordonnant faux entouré", "labelTu": "Tu entoures « qui » ou un autre mot au lieu de « que » : ce n’est pas le bon subordonnant.", "pts": -0.25}]}, {"id": "Q9b", "num": "9b", "section": "grammaire", "bareme": 2, "enonce": "Préciser la fonction grammaticale de la subordonnée et mentionner une manipulation.", "criteres": [{"id": "q9b_c1", "label": "Fonction correcte (COD)", "labelTu": "Tu identifies la fonction de la subordonnée comme COD du verbe « compris ».", "pts": 1, "competence": "c4-langue-04"}, {"id": "q9b_c2", "label": "Manipulation décrite", "labelTu": "Tu décris une manipulation valide (pronominalisation, suppression, déplacement).", "pts": 1, "competence": "c4-langue-04"}], "erreurs": [{"id": "q9b_e1", "categorie": "contre-sens", "sousCategorie": "confusion", "label": "Fonction fausse (sujet ou COI)", "labelTu": "Tu identifies la subordonnée comme sujet ou COI : c’est en réalité un COD.", "pts": -0.25}, {"id": "q9b_e2", "categorie": "hors-sujet", "sousCategorie": "réponse-partielle-considérée-complète", "label": "Fonction sans manipulation", "labelTu": "Tu donnes la fonction sans décrire la manipulation qui le prouve.", "pts": -0.25}]}, {"id": "Q10a", "num": "10a", "section": "grammaire", "bareme": 1.5, "enonce": "Identifier et nommer les trois éléments qui composent « insupportable ».", "criteres": [{"id": "q10a_c1", "label": "Préfixe in- identifié", "labelTu": "Tu identifies le préfixe « in- ».", "pts": 0.5, "competence": "c4-langue-03"}, {"id": "q10a_c2", "label": "Radical -support- identifié", "labelTu": "Tu identifies le radical « -support- ».", "pts": 0.5, "competence": "c4-langue-03"}, {"id": "q10a_c3", "label": "Suffixe -able identifié", "labelTu": "Tu identifies le suffixe « -able ».", "pts": 0.5, "competence": "c4-langue-03"}], "erreurs": []}, {"id": "Q10b", "num": "10b", "section": "grammaire", "bareme": 1.5, "enonce": "Expliquer le sens du mot puis trouver un synonyme.", "criteres": [{"id": "q10b_c1", "label": "Sens correct donné", "labelTu": "Tu donnes le sens correct du mot « insupportable ».", "pts": 0.5, "competence": "c4-langue-03"}, {"id": "q10b_c2", "label": "Synonyme acceptable proposé", "labelTu": "Tu proposes un synonyme acceptable (intolérable, insoutenable…).", "pts": 1, "competence": "c4-langue-03"}], "erreurs": [{"id": "q10b_e1", "categorie": "contre-sens", "sousCategorie": "confusion", "label": "Synonyme inadapté au contexte", "labelTu": "Tu proposes un synonyme qui ne correspond pas au sens du mot dans le contexte.", "pts": -0.25}, {"id": "q10b_e2", "categorie": "hors-sujet", "sousCategorie": "réponse-partielle-considérée-complète", "label": "Sens OU synonyme, pas les deux", "labelTu": "Tu donnes seulement le sens OU seulement le synonyme : la question demande les deux.", "pts": -0.25}]}]}];
 /* etude_dugain.html, repris tel quel : le malus des réponses non rédigées (totalScore) et le plafond DNB 2026 de la langue (simulationDnb) */
 const ET_NR_DEFAUT = [{ nombre: 2, malus: 1 }, { nombre: 3, malus: 2 }];
 const ET_PLAFOND_DEFAUT = [{ fautes: 10, sur20: 14 }, { fautes: 20, sur20: 10 }];
@@ -164,7 +164,7 @@ function etCleQ(qid) { return "q~" + qid; }
 function etAides() {
   if (typeof RU_AIDES !== "object" || !RU_AIDES || RU_AIDES.preparerEtude) return;
   RU_AIDES.preparerEtude = { ou: "Préparer le sujet — étude de texte", l: [["une case", "corriger l’énoncé, un critère, une erreur ou des points : en sortant de la case, c’est enregistré au site"], ["« ✓ Je valide cette question »", "tu as lu l’énoncé, les critères et les erreurs de la question"], ["à gauche", "les questions : ✓ validée, ○ à relire ; clic pour y aller"], ["« … pts pour un barème de … »", "les points des critères, contre le barème : la note de la question s’arrête à son barème"]] };
-  if (RU_AIDES.recopie && Array.isArray(RU_AIDES.recopie.l)) RU_AIDES.recopie.l = RU_AIDES.recopie.l.concat([["« Réponse à la question » (étude de texte)", "clic sur un numéro : la réponse à cette question commence à la ligne en cours ; un second clic sur la même ligne : ce n’est plus un début ; « ✓ Garder les débuts proposés » : les numéros recopiés en tête de ligne (ronds en pointillé) deviennent les débuts"]]);
+  if (RU_AIDES.recopie && Array.isArray(RU_AIDES.recopie.l)) RU_AIDES.recopie.l = RU_AIDES.recopie.l.concat([["« Réponse à la question » (étude de texte)", "clic sur un numéro : la réponse à cette question commence à la ligne en cours ; un second clic sur la même ligne : ce n’est plus un début ; « ✓ Garder les débuts proposés » : les numéros recopiés en tête de ligne (ronds en pointillé) deviennent les débuts"], ["un second numéro sur une ligne qui commence une réponse", "une réponse commune, « 4a + 4b », corrigée pour les deux questions"], ["le numéro d’une question déjà commencée ailleurs", "« Déplacer le début » ou « Ajouter une suite » : la suite part à l’IA et paraît dans la bande avec le reste de la réponse"], ["double clic sur un mot de la ligne, puis le numéro", "la réponse commence à ce mot, au milieu de la ligne (« › » sur le rond)"]]);
 }
 function etPreparer() {
   etAides(); ruEcran("ruPrep"); aidePoser("preparerEtude"); document.title = "Préparer — " + (SUJET.titre || "");
@@ -190,6 +190,12 @@ function etPrepRendre() {
     ${etReecriture(q) ? etPrepReecriture(q, sc, champ) : `<h3 class="et-h3">Les critères <span class="et-somme${sc + 1e-9 < q.bareme ? " ko" : ""}" title="Les points des critères, contre le barème : la note de la question s’arrête à son barème.">${sc} pt${sc > 1 ? "s" : ""} pour un barème de ${q.bareme}</span></h3>` +
     q.criteres.map((c, i) => `<div class="et-ligne"><div class="et-l-g"><label>Pour toi</label>${champ("criteres." + i + ".label", c.label, "Le critère, pour toi.", true)}<label>Pour l’élève</label>${champ("criteres." + i + ".labelTu", c.labelTu, "La phrase que l’élève lira, au tutoiement.", true)}</div><div class="et-l-d"><label>Points</label>${champ("criteres." + i + ".pts", c.pts, "Les points de ce critère.")}</div></div>`).join("") +
     `<h3 class="et-h3">Les erreurs typées</h3>` + (q.erreurs.length ? q.erreurs.map((e, i) => `<div class="et-ligne"><div class="et-l-g"><label>Pour toi</label>${champ("erreurs." + i + ".label", e.label, "L’erreur, pour toi.", true)}<label>Pour l’élève</label>${champ("erreurs." + i + ".labelTu", e.labelTu, "La phrase que l’élève lira, au tutoiement.", true)}</div><div class="et-l-d"><label>Points</label>${champ("erreurs." + i + ".pts", e.pts, "Les points retirés (un nombre négatif).")}${e.maxFois != null ? `<label>Au plus</label>${champ("erreurs." + i + ".maxFois", e.maxFois, "Combien de fois cette erreur peut compter.")}` : ""}</div></div>`).join("") : `<p class="ru-aide">Aucune erreur typée pour cette question.</p>`)}`;
+  /* [C20-nuit N2, E3] la compétence de chaque critère (la taxonomie de l'appli, sa phrase pour l'élève) et le texte support, tels qu'ils partent à l'IA et aux fiches ; à lire seulement */
+  { const T = typeof ST === "object" && ST && ST.taxo; if (!T && typeof stTaxo === "function") { stTaxo().then(() => { if (document.getElementById("ruPrepCorps")) etPrepRendre(); }); }
+    const lib = id => { const c = T && (T.comp || []).find(x => x.id === id); return c ? (c.eleve || c.prof) + " (" + id + ")" : id; }, comp = typeof etCompetence === "function" ? etCompetence(q, null) : null;
+    const cs = etReecriture(q) ? (comp ? [comp] : []) : q.criteres.map(c => (typeof etCompetence === "function" && etCompetence(q, c)) || null);
+    h += '<h3 class="et-h3">La compétence</h3><p class="et-comp">' + (cs.length && cs.every(Boolean) && new Set(cs).size === 1 ? "Ses critères : " + escapeHtml(lib(cs[0])) + "." : cs.length ? cs.map((c, i) => (etReecriture(q) ? "La réécriture" : "Critère " + (i + 1)) + " : " + (c ? escapeHtml(lib(c)) : "sans compétence")).join(" · ") : "sans compétence") + "</p>";
+    const tx = typeof etTexteSupport === "function" ? etTexteSupport() : ""; if (tx) h += '<details class="et-texte-support"><summary>Le texte support (' + tx.split("\n").filter(l => /^\d+ /.test(l)).length + " lignes numérotées) : il part à l’IA avec les questions</summary><pre>" + escapeHtml(tx) + "</pre></details>"; }
   const corps = document.getElementById("ruPrepCorps"); corps.innerHTML = h; corps.scrollTop = 0;
   corps.querySelectorAll(".et-case").forEach(t => { if (t.tagName === "TEXTAREA") { const aj = () => { t.style.height = "auto"; t.style.height = (t.scrollHeight + 2) + "px"; }; aj(); t.addEventListener("input", aj); } t.addEventListener("change", () => etPrepCase(q.id, t)); });
   const b = document.getElementById("ruPrepValider"), fait = !!RU_VALID[etCleQ(q.id)];
@@ -312,16 +318,35 @@ function etRepereLache(t, CR) {
     if (m && m[1]) { const a = ET_LETTRE_APRES.exec(T.slice(m[0].length)); return { n: String(etRomain(m[1])), l: a ? a[1].toLowerCase() : "", lache: true, romain: true }; } }
   return null;
 }
+/* [C20-nuit N2, point 410] la place d'un début posé au milieu d'une ligne : là où est son mot ; si tu as retapé la ligne, le même mot le plus proche ; sinon, nulle part (0) */
+function etMilieuPlace(t, M) { const de = +M.de || 0, mot = String(M.mot || ""); if (!mot) return de > 0 && de < t.length ? de : 0; if (t.slice(de, de + mot.length) === mot) return de;
+  let best = -1; for (let i = t.indexOf(mot); i >= 0; i = t.indexOf(mot, i + 1)) if (best < 0 || Math.abs(i - de) < Math.abs(best - de)) best = i; return best > 0 ? best : 0; }
+/* le mot choisi dans la ligne en cours (double clic sur le mot : il est sélectionné), s'il n'est pas le premier : un début posé au milieu (0 sinon : en tête de ligne).
+   Un simple curseur dans la ligne ne compte pas : cliquer la ligne puis le numéro pose toujours le début en tête de ligne, comme avant. */
+function etMotSousCurseur(l) {
+  const inp = RC.ui && RC.ui.querySelector('.rc-saisie[data-ligne="' + CSS.escape(RC.ligne) + '"]'), t = l.texte || ""; if (!inp || document.activeElement !== inp) return 0;
+  let c = inp.selectionStart; if (c == null || inp.selectionEnd == null || inp.selectionEnd <= c || c <= 0 || c >= t.trimEnd().length) return 0;
+  while (c > 0 && !/\s/.test(t[c - 1])) c--; const tete = etPrefixeTete(t); return c > tete && /\S/.test(t.slice(0, c)) ? c : 0;
+}
+function etPrefixeTete(t) { const r = etRepere(t, true); return r ? r.m : 0; }
 function etNumDe(Q, qid) { const q = Q.find(x => x.id === qid); const m = q && /^(\d+)/.exec(String(q.num)); return m ? m[1] : null; }
 /* toute la copie, dans l'ordre (les pages, puis les lignes de haut en bas) : les débuts gardés, les débuts proposés, la réponse de chaque ligne */
 function etAnalyse(k, docs) {
   const Q = etQuestions(SUJET), ids = new Set(Q.map(q => q.id)), lignes = [];
   scPagesDe(k).forEach(p => { const d = docs ? docs(p.id) : null; if (!d) return; rcListe(d.ordre).forEach(id => { const l = d.lignes[id]; if (l && !l.retiree) lignes.push({ id, pid: p.id, l }); }); });
   const gardes = {}; lignes.forEach(x => { if (typeof x.l.q === "string" && ids.has(x.l.q) && !gardes[x.l.q]) gardes[x.l.q] = x.id; });
+  /* [C20-nuit N2, points 408 à 410] une ligne qui commence une réponse peut aussi commencer celle d'une autre question (une réponse commune, « 4a + 4b » : ligne.qAussi) ;
+     une ligne peut commencer la suite d'une réponse placée ailleurs (ligne.qSuite) ; un début, ou une suite, peut se poser sur un mot au milieu d'une ligne (ligne.qMilieu :
+     { q, de : la place du mot dans la ligne, mot, suite }). Une question n'a toujours qu'un début. */
+  const communes = {}, suites = {}, milieux = {};
+  lignes.forEach(x => { const l = x.l;
+    if (typeof l.q === "string" && gardes[l.q] === x.id && l.qAussi) Object.keys(l.qAussi).forEach(q => { if (l.qAussi[q] && ids.has(q) && !gardes[q]) { gardes[q] = x.id; (communes[x.id] = communes[x.id] || [l.q]).push(q); } });
+    if (typeof l.qSuite === "string" && ids.has(l.qSuite)) suites[x.id] = l.qSuite;
+    const M = l.qMilieu; if (M && typeof M.q === "string" && ids.has(M.q)) { const de = etMilieuPlace(l.texte || "", M); if (de > 0 && (M.suite || !gardes[M.q])) { milieux[x.id] = { q: M.q, de, suite: !!M.suite }; if (!M.suite) gardes[M.q] = x.id; } } });
   const props = {}, propLigne = {}, CR = etContexteRomains(Q, lignes.map(x => x.l.texte || "")); let base = null;
   lignes.forEach(x => {
     if (typeof x.l.q === "string" && gardes[x.l.q] === x.id) { base = etNumDe(Q, x.l.q); return; }
-    if (x.l.q === false || !(x.l.texte || "").trim()) return;
+    if (x.l.q === false || !(x.l.texte || "").trim() || suites[x.id]) return;   // [N2] une suite posée par toi ne propose rien
     const r = etRepereLigne(x.l.texte, CR); if (!r) return; const qid = etQuestionDuRepere(r, base, Q); if (!qid) return;
     base = etNumDe(Q, qid); if (!gardes[qid] && !props[qid]) { props[qid] = x.id; propLigne[x.id] = qid; }
   });
@@ -336,8 +361,8 @@ function etAnalyse(k, docs) {
       if (x.l.q === false || !(x.l.texte || "").trim()) return;
       const r0 = etRepereLigne(x.l.texte, CR), r = r0 ? (r0.n ? null : r0) : etRepereLache(x.l.texte, CR); if (!r) return; const qid = etQuestionDuRepere(r, base, Q); if (!qid || gardes[qid] || props[qid] || !plausible(qid, i)) return;
       props[qid] = x.id; propLigne[x.id] = qid; base = etNumDe(Q, qid); }); }   // une lettre seule (« b) ») s'y relit aussi, avec la question d'avant trouvée en second
-  const de = {}; let cur = null; lignes.forEach(x => { const q = gardes[x.l.q] === x.id ? x.l.q : propLigne[x.id]; if (q) cur = q; de[x.id] = cur; });
-  return { Q, lignes, gardes, props, propLigne, de };
+  const de = {}; let cur = null; lignes.forEach(x => { const q = gardes[x.l.q] === x.id ? x.l.q : suites[x.id] || propLigne[x.id]; if (q) cur = q; de[x.id] = cur; if (milieux[x.id]) cur = milieux[x.id].q; });
+  return { Q, lignes, gardes, props, propLigne, de, communes, suites, milieux };
 }
 function etDocsCopie(pid) { return rcDocument(pid); }
 function etRecopieRendre() {
@@ -362,10 +387,14 @@ function etRecopieRendre() {
   const fe = RC.ui.querySelector("#rcFeuille"); r.style.paddingLeft = "14px"; const libre = r.clientWidth - r.scrollWidth;
   if (fe && libre > 0) r.style.paddingLeft = Math.max(14, Math.min(14 + libre, Math.round(fe.getBoundingClientRect().left - r.getBoundingClientRect().left))) + "px";
   /* la feuille : un rond porte le numéro de la question à gauche de la première ligne de chaque réponse ; la réponse en cours est mise en évidence */
-  const debuts = {}; Object.keys(A.gardes).forEach(q => { debuts[A.gardes[q]] = { q, garde: true }; }); Object.keys(A.props).forEach(q => { debuts[A.props[q]] = { q, garde: false }; });
-  const num = qid => (A.Q.find(x => x.id === qid) || {}).num || "";
+  const debuts = {}; Object.keys(A.gardes).forEach(q => { if (!debuts[A.gardes[q]]) debuts[A.gardes[q]] = { q, garde: true }; }); Object.keys(A.props).forEach(q => { debuts[A.props[q]] = { q, garde: false }; });
+  Object.keys(A.suites).forEach(id => { if (!debuts[id]) debuts[id] = { q: A.suites[id], garde: true, suite: true }; }); Object.keys(A.milieux).forEach(id => { const M = A.milieux[id]; if (!debuts[id]) debuts[id] = { q: M.q, garde: true, suite: M.suite, milieu: M }; else debuts[id].milieu = M; });
+  const num0 = qid => (A.Q.find(x => x.id === qid) || {}).num || "", num = qid => num0(qid);
   RC.ui.querySelectorAll("#rcPages .rc-ligne").forEach(row => { const id = row.dataset.ligne, D = debuts[id]; let s = row.querySelector(":scope > .et-num");
-    if (D) { if (!s) { s = document.createElement("span"); s.className = "et-num"; row.insertBefore(s, row.firstChild); } s.textContent = num(D.q); s.dataset.etat = D.garde ? (D.q === enCours ? "encours" : "faite") : "proposee"; s.title = D.garde ? "La réponse à la question " + num(D.q) + " commence ici." : "Proposé par le numéro recopié : la réponse à la question " + num(D.q) + " commencerait ici. « ✓ Garder les débuts proposés », ou clique le bon numéro sur la bonne ligne."; }
+    if (D) { if (!s) { s = document.createElement("span"); s.className = "et-num"; row.insertBefore(s, row.firstChild); } const C = A.communes[id], M = D.milieu, t0 = (A.lignes.find(x => x.id === id) || { l: {} }).l.texte || "";
+      const seulMilieu = M && D.q === M.q && D.milieu === M && !(A.suites[id] || A.gardes[D.q] === id && !M), tete = C ? C.map(num).join(" + ") : D.suite ? num(D.q) + " suite" : num(D.q);
+      s.textContent = M ? (seulMilieu ? "" : tete + " · ") + num(M.q) + (M.suite ? " suite" : "") + " ›" : tete; s.dataset.etat = D.garde ? (D.q === enCours ? "encours" : "faite") : "proposee";
+      s.title = M ? "La réponse à la question " + num(M.q) + (M.suite ? " continue" : " commence") + " au mot « " + t0.slice(M.de).split(/\s+/)[0] + " », au milieu de la ligne." : C ? "Une réponse commune aux questions " + C.map(num).join(" et ") + " commence ici : elle est corrigée pour chacune." : D.suite ? "La suite de la réponse à la question " + num(D.q) + " commence ici." : D.garde ? "La réponse à la question " + num(D.q) + " commence ici." : "Proposé par le numéro recopié : la réponse à la question " + num(D.q) + " commencerait ici. « ✓ Garder les débuts proposés », ou clique le bon numéro sur la bonne ligne."; }
     else if (s) s.remove();
     row.classList.toggle("et-rep", !!enCours && A.de[id] === enCours); });
 }
@@ -385,31 +414,1446 @@ function etGarderPages(pids) {
 }
 function etPoser(qid) {
   if (!etActif() || !RC.page || !RC.ligne) { toast("Place-toi d’abord sur la ligne où la réponse commence."); return; }
-  const d = rcDocument(RC.page), l = d.lignes[RC.ligne]; if (!l) return; const pages = [RC.page];
-  if (l.q === qid) l.q = false;   // un second clic sur le numéro de cette ligne : ce n'est plus un début (et le numéro recopié ne le propose plus)
-  else {
-    scPagesDe(RC.copie).forEach(p => { const dd = rcDocument(p.id); rcListe(dd.ordre).forEach(id => { if (id !== RC.ligne && dd.lignes[id] && dd.lignes[id].q === qid) { dd.lignes[id].q = false; if (!pages.includes(p.id)) pages.push(p.id); } }); });
-    l.q = qid;
-  }
-  etGarderPages(pages); rcMarques(); etRecopieRendre(); rcSelectionner(RC.ligne, true, false);
+  const d = rcDocument(RC.page), l = d.lignes[RC.ligne]; if (!l) return; const off = etMotSousCurseur(l), A = etAnalyse(RC.copie, etDocsCopie), ailleurs = A.gardes[qid] && A.gardes[qid] !== RC.ligne;
+  const num = q => (A.Q.find(x => x.id === q) || {}).num || "";
+  /* les seconds clics, sur cette ligne : ce n'est plus un début, plus une réponse commune, plus une suite */
+  if (l.q === qid && !off) { l.q = false; const au = Object.keys(l.qAussi || {}).filter(q => l.qAussi[q]); if (au.length) { l.q = au[0]; l.qAussi = Object.assign({}, l.qAussi); delete l.qAussi[au[0]]; } return etPoserFin([RC.page]); }
+  if (l.qAussi && l.qAussi[qid]) { l.qAussi = Object.assign({}, l.qAussi); delete l.qAussi[qid]; return etPoserFin([RC.page]); }
+  if (l.qMilieu && l.qMilieu.q === qid) { delete l.qMilieu; return etPoserFin([RC.page]); }
+  if (l.qSuite === qid && !off) { delete l.qSuite; return etPoserFin([RC.page]); }
+  /* [409] la question a déjà son début ailleurs : la suite de sa réponse, ou son début déplacé ici */
+  if (ailleurs) { const commence = typeof l.q === "string" && A.gardes[l.q] === RC.ligne && !off, ligne = RC.ligne;
+    scModale('<h3>La question ' + escapeHtml(num(qid)) + ' a déjà son début</h3><p>Sa réponse commence plus ' + (rcLignesEcrites(RC.copie).findIndex(x => x.id === A.gardes[qid]) < rcLignesEcrites(RC.copie).findIndex(x => x.id === ligne) ? "haut" : "bas") + " dans la copie. Ici" + (off ? ", au mot « " + escapeHtml((l.texte || "").slice(off).split(/\s+/)[0]) + " »" : "") + ", tu peux :</p>"
+      + '<p><button class="sc-btn" id="etDeplacer" title="Le début de la question ' + escapeAttr(num(qid)) + ' quitte sa ligne et vient ici.' + (commence ? " Cette ligne commence déjà la réponse à la question " + escapeAttr(num(l.q)) + " : la réponse devient commune aux deux questions." : "") + '">Déplacer le début</button> '
+      + '<button class="sc-btn" id="etSuite"' + (commence ? ' disabled title="Grisé : cette ligne commence déjà la réponse à la question ' + escapeAttr(num(l.q)) + '."' : ' title="La réponse à la question ' + escapeAttr(num(qid)) + ' continue ici, jusqu’au début suivant : cette suite part à l’IA et paraît dans la bande avec le reste de la réponse."') + '>Ajouter une suite</button> '
+      + '<button class="sc-btn" id="etAnnulerDebut" title="Rien ne change.">Annuler</button></p>', true);
+    const m = document.getElementById("scModale"), fin = () => { scModaleFermer(); const inp = RC.ui.querySelector('.rc-saisie[data-ligne="' + CSS.escape(ligne) + '"]'); if (inp) inp.focus({ preventScroll: true }); };
+    m.querySelector("#etDeplacer").onclick = () => { fin(); etPoserIci(qid, off, ligne); };
+    m.querySelector("#etSuite").onclick = () => { fin(); const dd = rcDocument(RC.page), ll = dd.lignes[ligne]; if (!ll) return; if (off) ll.qMilieu = { q: qid, de: off, mot: (ll.texte || "").slice(off).split(/\s+/)[0], suite: true }; else ll.qSuite = qid; etPoserFin([RC.page]); };
+    m.querySelector("#etAnnulerDebut").onclick = fin; setTimeout(() => m.querySelector("#etDeplacer").focus(), 0); return; }
+  etPoserIci(qid, off, RC.ligne);
 }
+/* le début de la question posé ici (sur la ligne, ou sur son mot) ; ailleurs, il est retiré (une question n'a qu'un début) ; sur une ligne qui commence déjà une réponse : commune [408] */
+function etPoserIci(qid, off, ligne) {
+  const d = rcDocument(RC.page), l = d.lignes[ligne]; if (!l) return; const pages = [RC.page];
+  scPagesDe(RC.copie).forEach(p => { const dd = rcDocument(p.id); rcListe(dd.ordre).forEach(id => { const x = dd.lignes[id]; if (!x || id === ligne) return; let ch = false;
+    if (x.q === qid) { x.q = false; ch = true; } if (x.qAussi && x.qAussi[qid]) { x.qAussi = Object.assign({}, x.qAussi); delete x.qAussi[qid]; ch = true; } if (x.qMilieu && x.qMilieu.q === qid && !x.qMilieu.suite) { delete x.qMilieu; ch = true; }
+    if (ch && !pages.includes(p.id)) pages.push(p.id); }); });
+  if (off) l.qMilieu = { q: qid, de: off, mot: (l.texte || "").slice(off).split(/\s+/)[0] };
+  else if (typeof l.q === "string" && l.q !== qid) l.qAussi = Object.assign({}, l.qAussi, { [qid]: true });
+  else l.q = qid;
+  etPoserFin(pages);
+}
+function etPoserFin(pages) { etGarderPages(pages); rcMarques(); etRecopieRendre(); rcSelectionner(RC.ligne, true, false); }
 function etGarderPropositions() {
   if (!etActif()) return; const A = etAnalyse(RC.copie, etDocsCopie), pages = [];
   Object.keys(A.props).forEach(qid => { const x = A.lignes.find(y => y.id === A.props[qid]); if (!x) return; rcDocument(x.pid).lignes[x.id].q = qid; if (!pages.includes(x.pid)) pages.push(x.pid); });
   if (!pages.length) return; etGarderPages(pages); toast(Object.keys(A.props).length + " début" + (Object.keys(A.props).length > 1 ? "s" : "") + " de réponse gardé" + (Object.keys(A.props).length > 1 ? "s" : "") + " sur cette copie.");
   rcMarques(); etRecopieRendre(); if (RC.ligne) rcSelectionner(RC.ligne, true, false);
 }
-/* l'IA : rien d'une étude de texte ne part avant E3 (les numéros recopiés ne partent jamais comme du texte à corriger) */
-const ET_RAISON_IA = "L’envoi d’une étude de texte à l’IA arrive avec la prochaine version.";   // la conscience, audit d'E1 + E2 (13/12)
-function etRaisonExport() { return etActif() ? ET_RAISON_IA : null; }   // la ligne du flux et l'infobulle d'« ⇪ Exporter pour l'IA » (rcEtatIA)
-function etExportArret() {
-  if (!etActif()) return false;
-  toast(ET_RAISON_IA); return true;
-}
+/* l'IA : [C20-nuit N2, E3] l'export d'une étude (etExportIA), sa raison quand il attend (etRaisonExport) : etude-e3.js */
 /* les débuts gardés et proposés d'une copie, sans l'écran (pour le banc et les mesures en lecture seule) */
 function etDebutsCopie(k) {
   const src = (((state.copies[k] || {}).scan || {}).recopie || {}).pages || {};
   const A = etAnalyse(k, pid => (RC.copie === k && RC.documents && RC.documents[pid]) || src[pid] || null);
   return { gardes: A.gardes, proposes: A.props, lignes: A.lignes.length, reponses: A.de };
 }
-(function () { const s = document.createElement("style"); s.textContent = "/* L'étude de texte (C20-étude, E1 + E2). La rangée et les ronds : les images validées du point 106 (le style de « 5 lignes écrites sur la copie », le vert de la ligne en cours). */\n.rp-onglets{display:flex;gap:8px;margin:0 0 12px}\n.rp-onglet{font:600 15px system-ui,sans-serif;padding:8px 18px;border-radius:9px;border:1px solid #d4b87a;background:#fdfbf7;color:#5a4a32;cursor:pointer}\n.rp-onglet[aria-selected=true]{background:#8b2e2e;border-color:#8b2e2e;color:#fff}\n.rp-onglet:disabled{opacity:.5;cursor:not-allowed}\n.et-prets{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin:6px 0;font-size:.9em;color:#555}\n.et-pret{font-size:.95em;padding:4px 10px;border-radius:7px;border:1px solid #c9bba5;background:#fffdf8;cursor:pointer}\n.et-rangee{display:flex;align-items:center;gap:0;padding:6px 14px;border-bottom:1px solid #e5dccd;background:#fffdf8;flex:0 0 auto;overflow-x:auto}\n#etRangeeTitre{font-weight:650;white-space:nowrap}\n.et-nums{display:flex;gap:6px;align-items:center;flex-wrap:nowrap;margin-left:14px}\n.et-num-b{min-width:46px;justify-content:center;font-weight:700}\n.et-num-b[data-etat=encours]{border:2px solid #739a5c;background:#fbfff5;color:#2f5a1f;box-shadow:0 0 0 3px rgba(115,154,92,.25)}\n.et-num-b[data-etat=vide]{border:1.5px dashed #c9bba5;background:transparent;color:#a8977d;font-weight:400}\n.et-num-b[data-etat=proposee]{border:1.5px dashed #739a5c;color:#4a6b38}\n.et-garder{margin-left:14px;white-space:nowrap}\n.rc-mode-bande .et-rangee{display:none}\n.rc-ligne .et-num{position:absolute;left:-52px;top:50%;transform:translateY(-50%);min-width:26px;height:24px;line-height:22px;padding:0 4px;text-align:center;border-radius:12px;font:700 14px system-ui,sans-serif;box-sizing:border-box;background:#fff;color:#4a3c2a;border:1px solid #c9bba5}\n.rc-ligne .et-num[data-etat=encours]{background:#739a5c;color:#fff;border-color:#739a5c}\n.rc-ligne .et-num[data-etat=proposee]{border:1.5px dashed #739a5c;color:#4a6b38;background:#fbfff5}\n.rc-ligne.et-rep{background:rgba(115,154,92,.10);box-shadow:-10px 0 0 rgba(115,154,92,.10),-15px 0 0 #739a5c}\n.et-rep-photo{fill:rgba(115,154,92,.13);pointer-events:none}\n.et-rep-trait{stroke:#739a5c;stroke-width:5;vector-effect:non-scaling-stroke;pointer-events:none}\n.et-h3{margin:16px 0 6px;font-size:1.05em}\n.et-somme{font-weight:400;font-size:.85em;color:#685b4a;margin-left:8px}\n.et-somme.ko{color:#b3261e}\n.et-ligne{display:flex;gap:12px;align-items:flex-start;border-top:1px solid #eee3d2;padding:8px 0}\n.et-l-g{flex:1;min-width:0}\n.et-l-d{width:110px;flex:none}\n.et-pts{width:90px;font-size:1em;padding:4px 6px}\n.et-modif{display:grid;grid-template-columns:28px minmax(0,1fr) minmax(0,1fr) minmax(0,1.3fr) 90px;gap:8px;align-items:center;padding:4px 0;border-top:1px solid #eee3d2}\n.et-modif-t{border-top:none;font-size:.85em;color:#685b4a}\n.et-texte{font-size:1em;padding:4px 6px;min-width:0}\n"; (document.head || document.documentElement).appendChild(s); })();
+/* ═══ [C20-nuit N2, E3] LE BLOC DE LA QUESTION D’ETUDE_DUGAIN.HTML, REPRIS PAR SON PROPRE CODE ═══
+   Produit par etude-dugain-reprendre.py depuis etude_dugain.html en ligne (md5 66cf38bfcfea2007259f2e7752883cba) : ses fonctions et 115 règles de style, mot pour mot,
+   sauf : 1. le malus des non rédigées et le plafond de la langue sont ceux du sujet (mêmes valeurs par défaut) ; 2. la note est sur le total du sujet, et rendue ;
+   3. « ✏️ Langue » compte les fautes gardées dans la bande, sans + ni − (Paul, 243) ; 4. tout se cherche dans le bloc (une ombre : ses styles ne touchent pas l’appli) ;
+   5. la case « Réponse non rédigée » redessine le bloc ; 6. garder = enregistrer la copie au site (CTX.sauver). Rien d’autre. */
+const ETD = (function () {
+  let QUESTIONS = [], state = {}, currentEleve = "e", RACINE = null, CTX = null, TOTAL = 40, NR_REGLE = [], PLAFOND_REGLE = [];
+  const saveState = () => { if (CTX) CTX.sauver(); }, renderProgress = () => {}, renderSelectEleve = () => {};
+  const renderNoteBloc = () => { if (CTX) CTX.note(); };
+const PATTERNS = {
+  // Q1 — Personnages
+  q1_c1: { concept: null, positif: ['adrien', 'fournier', 'narrateur'], negatif: ['pas adrien', 'pas le narrateur', 'manque adrien', 'manque le narrateur', 'oublie adrien', 'oublie le narrateur'] },
+  q1_c2: { concept: null, positif: ['penanster'], negatif: ['pas penanster', 'manque penanster', 'oublie penanster'] },
+  q1_c3: { concept: null, positif: ['weil'], negatif: ['pas weil', 'manque weil', 'oublie weil'] },
+  q1_c4: { concept: null, positif: ['marguerite'], negatif: ['pas marguerite', 'manque marguerite', 'oublie marguerite'] },
+
+  // Q2 — Point commun
+  q2_c1: { concept: null, positif: ['guerre', 'grande guerre', 'première guerre', 'mondiale', '14-18', '1914'], negatif: ['pas la guerre', 'manque guerre', 'oublie guerre'] },
+  q2_c2: { concept: null, positif: ['blessés visage', 'blessures visage', 'gueules cassées', 'défigurés', 'visage abîmé'], negatif: ['pas les blessures', 'manque visage', 'oublie blessures'] },
+  q2_c3: { concept: null, positif: ['même hôpital', 'val-de-grâce', 'val de grâce', 'hôpital'], negatif: ['pas hôpital', 'manque hôpital', 'oublie hôpital'] },
+  q2_c4: { concept: null, positif: ['communauté', 'club', 'groupe', 'solidarité', 'ensemble', 'amitié'], negatif: ['pas communauté', 'manque club', 'oublie communauté'] },
+
+  // Q3 — Communication
+  q3_c1: { concept: null, positif: ['surdité', 'sourde', 'tympans', 'entend pas', 'n\'entend'], negatif: ['pas la surdité', 'manque surdité', 'oublie surdité', 'pas sourde'] },
+  q3_c2: { concept: null, positif: ['cite la surdité', 'citation surdité', 'cite sourde', 'cite tympans'], negatif: ['pas de citation surdité', 'manque citation surdité', 'pas cité', 'cite pas'] },
+  q3_c3: { concept: null, positif: ['bouches', 'mâchoires', 'abîmées', 'gueules cassées', 'défigurés'], negatif: ['pas bouches', 'manque bouches', 'oublie bouches', 'manque blessures'] },
+  q3_c4: { concept: null, positif: ['cite bouches', 'citation bouches', 'cite mâchoires'], negatif: ['pas de citation bouches', 'manque citation bouches'] },
+  q3_c5: { concept: null, positif: ['penanster', 'intermédiaire', 'traducteur', 'relais', 'médiateur'], negatif: ['pas penanster', 'manque penanster', 'oublie penanster', 'pas intermédiaire'] },
+  q3_c6: { concept: null, positif: ['cite penanster', 'citation penanster', 'cite intermédiaire'], negatif: ['pas de citation penanster', 'manque citation penanster'] },
+
+  // Q4 — Engagement de Marguerite (4 raisons × 2 = 8 critères)
+  q4_c1: { concept: null, positif: ['utile', 'utilité', 'sentir utile', 'aider', 'service', 'manquait infirmières', 'belle qu\'inutile'], negatif: ['pas utilité', 'manque utilité', 'oublie utilité'] },
+  q4_c2: { concept: null, positif: ['cite utilité', 'cite manquait', 'cite belle qu\'inutile', 'citation utilité'], negatif: ['pas de citation utilité', 'manque citation utilité', 'pas cité'] },
+  q4_c3: { concept: null, positif: ['idéal', 'homme idéal', 'amour', 'épris', 'courageux', 'amoureuse'], negatif: ['pas idéal', 'manque idéal', 'oublie idéal'] },
+  q4_c4: { concept: null, positif: ['cite idéal', 'cite éprendre', 'cite courageux', 'citation idéal'], negatif: ['pas de citation idéal', 'manque citation idéal'] },
+  q4_c5: { concept: null, positif: ['harcèlement', 'harcèlement', 'fuir', 'beauté trouble', 'insupportable', 'convalescents'], negatif: ['pas harcèlement', 'manque harcèlement', 'oublie fuite'] },
+  q4_c6: { concept: null, positif: ['cite harcèlement', 'cite beauté trouble', 'cite insupportable', 'citation harcèlement'], negatif: ['pas de citation harcèlement', 'manque citation harcèlement'] },
+  q4_c7: { concept: null, positif: ['courage', 'éprouver', 'front', 'défier', 'tester'], negatif: ['pas courage', 'manque courage', 'oublie courage'] },
+  q4_c8: { concept: null, positif: ['cite courage', 'cite front', 'cite antenne', 'cite avant', 'citation courage'], negatif: ['pas de citation courage', 'manque citation courage'] },
+
+  // Q5a — Figure de style
+  q5a_c1: { concept: null, positif: ['comparaison', 'image', 'métaphore', 'figure'], negatif: ['pas de figure', 'manque figure', 'pas la figure'] },
+  q5a_c2: { concept: null, positif: ['haut', 'bas', 'milieu', 'roses', 'beauté', 'contraste', 'fleur'], negatif: ['pas d\'analyse', 'manque analyse', 'pas développé', 'superficiel'] },
+  q5a_c3: { concept: null, positif: ['cite', 'citation', 'parterre', 'saccagé'], negatif: ['pas de citation', 'pas cité', 'cite pas', 'manque citation'] },
+
+  // Q5b — Portrait moral (4 traits × 2 = 8 critères)
+  q5b_c1: { concept: null, positif: ['bienveillante', 'chaleureuse', 'douce', 'tournée vers autrui', 'attentionnée'], negatif: ['pas bienveillante', 'manque bienveillance', 'oublie bienveillance'] },
+  q5b_c2: { concept: null, positif: ['cite bienveillance', 'cite douceur', 'cite chaleureux', 'cite sourire'], negatif: ['pas de citation bienveillance', 'manque citation bienveillance'] },
+  q5b_c3: { concept: null, positif: ['courageuse', 'courage', 'brave', 'vaillante'], negatif: ['pas courageuse', 'manque courage', 'oublie courage'] },
+  q5b_c4: { concept: null, positif: ['cite courage', 'cite antenne', 'cite front', 'cite avant'], negatif: ['pas de citation courage', 'manque citation courage'] },
+  q5b_c5: { concept: null, positif: ['déterminée', 'décidée', 'active', 'volontaire', 'persuade'], negatif: ['pas déterminée', 'manque détermination', 'oublie volonté'] },
+  q5b_c6: { concept: null, positif: ['cite détermination', 'cite volontaire', 'cite persuada'], negatif: ['pas de citation détermination', 'manque citation détermination'] },
+  q5b_c7: { concept: null, positif: ['charismatique', 'charisme', 'fascine', 'intimidante', 'aura'], negatif: ['pas charismatique', 'manque charisme', 'oublie charisme'] },
+  q5b_c8: { concept: null, positif: ['cite charisme', 'cite inaltéré', 'cite intimidés', 'cite grande femme'], negatif: ['pas de citation charisme', 'manque citation charisme'] },
+
+  // Q6 — Réflexions sur la Grande Guerre (4 réflexions × 2 = 8 critères)
+  q6_c1: { concept: null, positif: ['destructrice', 'destruction', 'mutile', 'mutilation', 'horreur', 'violente', 'cruelle'], negatif: ['pas destructrice', 'manque destruction', 'oublie violence'] },
+  q6_c2: { concept: null, positif: ['cite destruction', 'cite mutilation', 'cite parterre', 'cite saccagé', 'cite déflagration'], negatif: ['pas de citation destruction', 'manque citation destruction'] },
+  q6_c3: { concept: null, positif: ['solidarité', 'liens', 'union', 'club', 'entraide', 'communauté', 'miroir'], negatif: ['pas solidarité', 'manque solidarité', 'oublie solidarité'] },
+  q6_c4: { concept: null, positif: ['cite solidarité', 'cite club', 'cite miroir', 'cite appuyés', 'cite bienfaiteurs'], negatif: ['pas de citation solidarité', 'manque citation solidarité'] },
+  q6_c5: { concept: null, positif: ['courage', 'révéler', 's\'illustrer', 'vaillance', 'héroïsme'], negatif: ['pas courage', 'manque courage', 'oublie courage'] },
+  q6_c6: { concept: null, positif: ['cite courage', 'cite volontaire', 'cite avant', 'cite antenne'], negatif: ['pas de citation courage', 'manque citation courage'] },
+  q6_c7: { concept: null, positif: ['femmes', 'féminin', 'rôle des femmes', 'engagement féminin', 'infirmière'], negatif: ['pas les femmes', 'manque femmes', 'oublie rôle féminin'] },
+  q6_c8: { concept: null, positif: ['cite femmes', 'cite infirmière', 'cite volontaire', 'cite marguerite'], negatif: ['pas de citation femmes', 'manque citation femmes'] },
+
+  // Q7 — Affiche
+  q7_c1: { concept: null, positif: ['premier argument', '1er argument', 'argument 1'], negatif: ['pas d\'argument', 'aucun argument', 'manque argument 1', 'pas le premier'] },
+  q7_c2: { concept: null, positif: ['justifie argument 1 texte', 'cite texte arg 1', 'appui texte 1'], negatif: ['pas de référence texte 1', 'manque texte 1', 'pas le texte'] },
+  q7_c3: { concept: null, positif: ['justifie argument 1 image', 'décrit image 1', 'appui image 1'], negatif: ['pas de référence image 1', 'manque image 1', 'pas l\'image'] },
+  q7_c4: { concept: null, positif: ['second argument', '2e argument', 'deuxième argument', 'argument 2'], negatif: ['un seul argument', 'qu\'un argument', 'manque second argument'] },
+  q7_c5: { concept: null, positif: ['justifie argument 2 texte', 'cite texte arg 2', 'appui texte 2'], negatif: ['pas de référence texte 2', 'manque texte 2'] },
+  q7_c6: { concept: null, positif: ['justifie argument 2 image', 'décrit image 2', 'appui image 2'], negatif: ['pas de référence image 2', 'manque image 2'] },
+
+  // Q8 — Expansions du nom
+  q8_c1: { concept: null, positif: ['officiers relevé', 'd\'officiers'], negatif: ['pas officiers', 'manque officiers'] },
+  q8_c2: { concept: null, positif: ['gn prépositionnel', 'groupe nominal prép', 'complément du nom'], negatif: ['classe fausse', 'mauvaise classe', 'pas la classe', 'manque classe'] },
+  q8_c3: { concept: null, positif: ['subordonnée relevée', 'qui compte', 'relative relevée'], negatif: ['pas la subordonnée', 'manque subordonnée', 'oublie subordonnée'] },
+  q8_c4: { concept: null, positif: ['subordonnée relative', 'proposition relative'], negatif: ['pas la classe', 'classe fausse subordonnée', 'mauvaise classe subordonnée'] },
+
+  // Q9a — Crochets + subordonnant
+  q9a_c1: { concept: null, positif: ['crochets', 'délimité', 'délimite'], negatif: ['pas de crochets', 'crochets faux', 'mauvaise délimitation', 'mal placés'] },
+  q9a_c2: { concept: null, positif: ['que', 'subordonnant', 'entouré'], negatif: ['pas le subordonnant', 'pas que', 'mauvais subordonnant', 'manque subordonnant'] },
+
+  // Q9b — Fonction + manipulation
+  q9b_c1: { concept: null, positif: ['cod', 'complément d\'objet direct', 'fonction cod'], negatif: ['pas la fonction', 'fonction fausse', 'pas cod', 'mauvaise fonction'] },
+  q9b_c2: { concept: null, positif: ['manipulation', 'pronominalisation', 'remplace par', 'suppression', 'déplacement'], negatif: ['pas de manipulation', 'manque manipulation'] },
+
+  // Q10a — Composition
+  q10a_c1: { concept: null, positif: ['préfixe', 'in-'], negatif: ['pas le préfixe', 'manque préfixe'] },
+  q10a_c2: { concept: null, positif: ['radical', 'support'], negatif: ['pas le radical', 'manque radical'] },
+  q10a_c3: { concept: null, positif: ['suffixe', '-able', 'able'], negatif: ['pas le suffixe', 'manque suffixe'] },
+
+  // Q10b — Sens + synonyme
+  q10b_c1: { concept: null, positif: ['sens', 'définition', 'signifie', 'veut dire'], negatif: ['pas le sens', 'sens faux', 'manque sens', 'mauvais sens'] },
+  q10b_c2: { concept: null, positif: ['synonyme', 'intolérable', 'insoutenable'], negatif: ['pas de synonyme', 'mauvais synonyme', 'manque synonyme', 'synonyme faux'] }
+};
+
+const ERREUR_PATTERNS = {
+  // Q1
+  q1_e1: { detection: ['cite dugain', 'dugain personnage', 'dugain parmi', 'confond dugain', 'auteur personnage'] },
+  q1_e2: { detection: ['décrit personnages', 'description au lieu', 'décrit au lieu'] },
+  // Q2
+  q2_e2: { detection: ['un seul élément', 'seul point', 'manque le second', 'qu\'un élément'] },
+  // Q3
+  q3_e1: { detection: ['répond oui', 'dit que oui', 'communiquent facilement', 'arrivent à communiquer', 'aucun problème communication'] },
+  q3_e2: { detection: ['penanster médecin', 'penanster soignant', 'penanster docteur'] },
+  q3_e3: { detection: ['seule difficulté', 'que la surdité', 'oublie une difficulté', 'incomplet personnages', 'seulement marguerite', 'seulement bouches'] },
+  // Q4
+  q4_e1: { detection: ['imposé famille', 'engagement imposé', 'famille impose', 'forcée par'] },
+  q4_e2: { detection: ['paraphrase q4', 'paraphrase raisons', 'paraphrase engagement'] },
+  q4_e3: { detection: ['religieuse', 'patriotique', 'patrie', 'dieu', 'foi'] },
+  // Q5a
+  q5a_e1: { detection: ['au sens littéral', 'vrai parterre', 'vraies roses', 'jardin réel'] },
+  q5a_e2: { detection: ['nomme sans expliquer', 'figure sans explication', 'pas adaptée'] },
+  // Q5b
+  q5b_e1: { detection: ['apparence physique', 'décrit physique', 'physique au lieu', 'descriptif physique'] },
+  q5b_e2: { detection: ['sans justification', 'sans appui', 'pas rattaché', 'sans passage'] },
+  // Q6
+  q6_e1: { detection: ['histoire guerre', 'faits historiques', 'raconte la guerre', '14-18 raconté'] },
+  q6_e2: { detection: ['guerre glorieuse', 'expérience glorieuse', 'soldats héros'] },
+  q6_e3: { detection: ['paraphrase q6', 'paraphrase réflexion', 'pas de réflexion'] },
+  // Q7
+  q7_e1: { detection: ['décrit affiche', 'description affiche', 'sans lien texte'] },
+  q7_e2: { detection: ['ne se positionne', 'pas de position', 'sans avis', 'pas tranché'] },
+  q7_e4: { detection: ['mal interprété image', 'erreur image', 'mauvaise lecture image'] },
+  // Q8
+  q8_e1: { detection: ['relevé sans classe', 'classe sans relevé', 'manque classe', 'manque relevé'] },
+  q8_e2: { detection: ['confond club', 'club expansion', 'nom-noyau'] },
+  // Q9a
+  q9a_e1: { detection: ['entoure qui', 'mauvais subordonnant', 'qui au lieu de que'] },
+  // Q9b
+  q9b_e1: { detection: ['sujet au lieu', 'coi au lieu', 'fonction fausse', 'pas cod'] },
+  q9b_e2: { detection: ['fonction sans manipulation', 'sans manipulation'] },
+  // Q10b
+  q10b_e1: { detection: ['synonyme inadapté', 'synonyme contexte', 'synonyme faux'] },
+  q10b_e2: { detection: ['sens ou synonyme', 'manque synonyme', 'que sens', 'que synonyme'] }
+};
+
+const MOTS_MAGIQUES = ['valide', 'ok', 'voilà', 'voila'];
+
+function questionTouched(eleveData, q) {
+  if (!eleveData) return false;
+  // Critère évalué explicitement (true ou false)
+  const criteres = eleveData.criteres || {};
+  for (const c of q.criteres) {
+    const v = criteres[c.id];
+    if (v === true || v === false) return true;
+  }
+  // Erreur typique évaluée explicitement
+  const erreurs = eleveData.erreurs || {};
+  for (const e of (q.erreurs || [])) {
+    const v = erreurs[e.id];
+    if (v === true || v === false) return true;
+  }
+  // Ajustement libre
+  const ajusts = (eleveData.ajustementsLibres || {})[q.id];
+  if (Array.isArray(ajusts) && ajusts.length > 0) return true;
+  // Texte non vide
+  const comm = (eleveData.comm || {})[q.id];
+  if (comm && comm.trim()) return true;
+  const manque = (eleveData.manque || {})[q.id];
+  if (manque && manque.trim()) return true;
+  const reussi = (eleveData.reussi || {})[q.id];
+  if (reussi && reussi.trim()) return true;
+  // Compteur > 0
+  const langue = (eleveData.langue || {})[q.id];
+  if (langue && langue > 0) return true;
+  const lisi = (eleveData.lisibilite || {})[q.id];
+  if (lisi && lisi > 0) return true;
+  // Non rédigée marquée
+  if ((eleveData.nonRedigee || {})[q.id]) return true;
+  return false;
+}
+
+function questionScore(eleveData, q) {
+  if (!eleveData) return q.bareme;  // par défaut : tout acquis
+  const nonRedigee = eleveData.nonRedigee || {};
+  const criteres = eleveData.criteres || {};
+  const criteresPartiels = eleveData.criteresPartiels || {};
+  const erreurs = eleveData.erreurs || {};
+  const ajustementsLibres = eleveData.ajustementsLibres || {};
+  if (nonRedigee[q.id]) return 0;
+  let s = 0;
+  q.criteres.forEach(c => {
+    if (criteres[c.id] !== false) {
+      s += c.pts;
+      // Validation partielle : -0,25 pt fixe sur ce critère
+      if (criteresPartiels[c.id]) s -= 0.25;
+    }
+  });
+  (q.erreurs || []).forEach(e => {
+    if (erreurs[e.id]) s += e.pts;
+  });
+  // Ajustements libres (erreurs ajoutées à la main par le prof)
+  const ajustsList = ajustementsLibres[q.id] || [];
+  ajustsList.forEach(adj => {
+    s += (adj.pts || 0);  // pts est négatif (-0.25)
+  });
+  return Math.max(0, Math.min(s, q.bareme));
+}
+
+function totalScore(eleveData) {
+  if (!eleveData) return { brut: 0, malus: 0, nbNR: 0, finale: 0 };
+  const nonRedigee = eleveData.nonRedigee || {};
+  const brut = QUESTIONS.reduce((acc, q) => acc + questionScore(eleveData, q), 0);
+  // Malus réponses non rédigées
+  const nbNR = QUESTIONS.filter(q => nonRedigee[q.id]).length;
+  let malus = 0;
+  NR_REGLE.forEach(r => { if (nbNR >= r.nombre) malus = Math.max(malus, r.malus); });   /* [C20-nuit] la règle du sujet (etude_dugain : 2 → 1, 3 et plus → 2) */
+  const finale = Math.max(0, brut - malus);
+  return { brut, malus, nbNR, finale };
+}
+
+function totalLangueLisibilite(eleveData) {
+  if (!eleveData) return { langue: 0, lisi: 0, total: 0 };
+  const langueObj = eleveData.langue || {};
+  const lisiObj = eleveData.lisibilite || {};
+  let langue = 0, lisi = 0;
+  QUESTIONS.forEach(q => {
+    langue += (langueObj[q.id] || 0);
+    lisi += (lisiObj[q.id] || 0);
+  });
+  return { langue, lisi, total: langue + lisi };
+}
+
+function simulationDnb(noteFinale, ll) {   /* [C20-nuit] le plafond du sujet, sur son total (etude_dugain : 10 fautes → 14/20, 20 → 10/20, sur 40) */
+  { const P = PLAFOND_REGLE.slice().sort((a, b) => b.fautes - a.fautes).find(p => ll.total >= p.fautes);
+    if (!P) return { applique: false, seuil: null, plafondSur40: null, plafondSur20: null, noteDnb: noteFinale };
+    const pl = Math.round(TOTAL * P.sur20 / 20 * 100) / 100; return { applique: noteFinale > pl, seuil: P === PLAFOND_REGLE[PLAFOND_REGLE.length - 1] ? 'haut' : 'bas', plafondSur40: pl, plafondSur20: P.sur20, noteDnb: Math.min(noteFinale, pl) }; }
+  // noteFinale est sur 40. Plafond DNB sur 20, qu'on ramène sur 40 pour cohérence.
+  // Seuil haut (20+ occurrences) : plafond 10/20 = 20/40
+  // Seuil bas (10-19 occurrences) : plafond 14/20 = 28/40
+  const total = ll.total;
+  if (total >= 20) {
+    const plafond40 = 20;
+    return {
+      applique: noteFinale > plafond40,
+      seuil: 'haut',
+      plafondSur40: plafond40,
+      plafondSur20: 10,
+      noteDnb: Math.min(noteFinale, plafond40)
+    };
+  } else if (total >= 10) {
+    const plafond40 = 28;
+    return {
+      applique: noteFinale > plafond40,
+      seuil: 'bas',
+      plafondSur40: plafond40,
+      plafondSur20: 14,
+      noteDnb: Math.min(noteFinale, plafond40)
+    };
+  }
+  return { applique: false, seuil: null, plafondSur40: null, plafondSur20: null, noteDnb: noteFinale };
+}
+
+function normalizeText(s) {
+  return String(s || '')
+    .toLowerCase()
+    .normalize('NFD').replace(/[\u0300-\u036f]/g, '')
+    .replace(/\s+/g, ' ')
+    .trim();
+}
+
+function detectMotMagique(text) {
+  const normalized = normalizeText(text);
+  for (const mot of MOTS_MAGIQUES) {
+    const motNorm = normalizeText(mot);
+    // Test : se termine par le mot magique (suivi d'éventuels ponctuations)
+    const re = new RegExp('\\b' + motNorm.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '[\\s.,;!?]*$');
+    if (re.test(normalized)) {
+      // Retirer du texte original (en gardant la casse pour les autres parties)
+      const reOrig = new RegExp('\\b' + mot + '[\\s.,;!?]*$', 'i');
+      const cleaned = text.replace(reOrig, '').trim();
+      return { hasTrigger: true, cleaned };
+    }
+  }
+  return { hasTrigger: false, cleaned: text };
+}
+
+function analyzeText(text, mode, qid) {
+  const normalized = normalizeText(text);
+  if (!normalized) return { toToggle: [], unmatched: [] };
+
+  // Trouver les critères de cette question dans PATTERNS
+  const critsDeQ = Object.keys(PATTERNS).filter(cid => cid.startsWith(qid.toLowerCase() + '_c'));
+  const toToggle = [];  // [{id, kind: 'critere'|'erreur', action: 'coche'|'decoche'}]
+
+  for (const cid of critsDeQ) {
+    const p = PATTERNS[cid];
+    if (!p) continue;
+
+    if (mode === 'reussi') {
+      // Chercher les patterns positifs
+      for (const kw of (p.positif || [])) {
+        const kwNorm = normalizeText(kw);
+        if (matchKeyword(normalized, kwNorm) && !hasNegationBefore(normalized, kwNorm)) {
+          toToggle.push({ id: cid, kind: 'critere', action: 'coche' });
+          break;
+        }
+      }
+    } else if (mode === 'manque') {
+      // Chercher les patterns négatifs
+      let matched = false;
+      for (const kw of (p.negatif || [])) {
+        const kwNorm = normalizeText(kw);
+        if (matchKeyword(normalized, kwNorm)) {
+          toToggle.push({ id: cid, kind: 'critere', action: 'decoche' });
+          matched = true;
+          break;
+        }
+      }
+      // Si aucun pattern négatif explicite, on tente aussi : pattern positif précédé d'une négation simple
+      if (!matched) {
+        for (const kw of (p.positif || [])) {
+          const kwNorm = normalizeText(kw);
+          if (matchKeyword(normalized, kwNorm) && hasNegationBefore(normalized, kwNorm)) {
+            toToggle.push({ id: cid, kind: 'critere', action: 'decoche' });
+            break;
+          }
+        }
+      }
+    }
+  }
+
+  // Détection des erreurs typiques (uniquement en mode 'manque')
+  // En mode reussi, on ne coche pas d'erreur (pas de sens didactique).
+  if (mode === 'manque') {
+    const errsDeQ = (typeof ERREUR_PATTERNS !== 'undefined')
+      ? Object.keys(ERREUR_PATTERNS).filter(eid => eid.startsWith(qid.toLowerCase() + '_e'))
+      : [];
+    for (const eid of errsDeQ) {
+      const p = ERREUR_PATTERNS[eid];
+      if (!p) continue;
+      for (const kw of (p.detection || [])) {
+        const kwNorm = normalizeText(kw);
+        if (matchKeyword(normalized, kwNorm)) {
+          toToggle.push({ id: eid, kind: 'erreur', action: 'coche' });
+          break;
+        }
+      }
+    }
+  }
+
+  return { toToggle };
+}
+
+function matchKeyword(text, keyword) {
+  // Échappement regex
+  const esc = keyword.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+  // Limite de mot avant et après. Pour les expressions multi-mots, ça marche.
+  const re = new RegExp('(^|[^a-z0-9])' + esc + '($|[^a-z0-9])', 'i');
+  return re.test(text);
+}
+
+function hasNegationBefore(text, keyword) {
+  const idx = text.indexOf(keyword);
+  if (idx === -1) return false;
+  const before = text.slice(0, idx).split(/\s+/).slice(-6).join(' ');
+  const negations = ['pas', 'aucun', 'aucune', 'manque', 'oublie', 'sans', 'rien', 'jamais', 'ni', 'absente', 'absent'];
+  return negations.some(n => new RegExp('\\b' + n + '\\b', 'i').test(before));
+}
+
+function applyAnalysis(eleveName, qid, mode, text) {
+  const result = analyzeText(text, mode, qid);
+  const coches = [];
+  const decoches = [];
+  const erreursCochees = [];
+  const ed = state[eleveName];
+  if (!ed.erreurs) ed.erreurs = {};
+  result.toToggle.forEach(({ id, kind, action }) => {
+    if (kind === 'erreur') {
+      // Cocher une erreur (action toujours 'coche' en mode manque)
+      if (!ed.erreurs[id]) {
+        ed.erreurs[id] = true;
+        erreursCochees.push(id);
+      }
+    } else {
+      // Critère
+      if (action === 'coche') {
+        if (ed.criteres[id] === false) {
+          ed.criteres[id] = true;
+          coches.push(id);
+        }
+      } else if (action === 'decoche') {
+        if (ed.criteres[id] !== false) {
+          ed.criteres[id] = false;
+          decoches.push(id);
+        }
+      }
+    }
+  });
+  return { coches, decoches, erreursCochees };
+}
+
+function escapeHtml(s) {
+  return String(s)
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&#39;');
+}
+
+function renderQuestion(q) {
+  const ed = state[currentEleve] || {};
+  // Garantir tous les champs (défense)
+  if (!ed.criteres) ed.criteres = {};
+  if (!ed.comm) ed.comm = {};
+  if (!ed.nonRedigee) ed.nonRedigee = {};
+  if (!ed.langue) ed.langue = {};
+  if (!ed.lisibilite) ed.lisibilite = {};
+  if (!ed.manque) ed.manque = {};
+  if (!ed.reussi) ed.reussi = {};
+  if (!ed.erreurs) ed.erreurs = {};
+  const score = questionScore(ed, q);
+  const nr = !!ed.nonRedigee[q.id];
+
+  let critsHtml = '';
+  q.criteres.forEach(c => {
+    // Logique inversée : undefined = acquis par défaut, false = explicitement décoché
+    const acquis = ed.criteres[c.id] !== false;
+    const partiel = acquis && ed.criteresPartiels && ed.criteresPartiels[c.id];
+    const partielTitle = partiel && partiel.manque
+      ? ` (partiel : ${partiel.manque})`
+      : partiel ? ' (partiel)' : '';
+    const cls = acquis ? (partiel ? 'acquis partiel' : 'acquis') : '';
+    critsHtml += `
+      <li class="critere ${cls}" data-crit="${c.id}" title="${escapeHtml((c.labelTu || c.label) + partielTitle)}">
+        <span class="check"></span>
+        <span class="label">${escapeHtml(c.label)}${partiel ? ' ◐' : ''}</span>
+        <span class="pts">${c.pts}${partiel ? ' −0,25' : ''} pt${c.pts > 1 ? 's' : ''}</span>
+      </li>`;
+  });
+
+  // Rendu des erreurs typiques (contre-sens / hors-sujet)
+  let errsHtml = '';
+  (q.erreurs || []).forEach(err => {
+    const coche = !!ed.erreurs[err.id];
+    const tagCls = err.categorie === 'contre-sens' ? 'cs' : 'hs';
+    const tagLbl = err.categorie === 'contre-sens' ? 'C.-S.' : 'H.-S.';
+    errsHtml += `
+      <li class="erreur ${coche ? 'cochee' : ''}" data-err="${err.id}" title="${escapeHtml(err.labelTu || err.label)}">
+        <span class="check"></span>
+        <span class="tag tag-${tagCls}">${tagLbl}</span>
+        <span class="label">${escapeHtml(err.label)}</span>
+        <span class="pts">${err.pts} pt</span>
+      </li>`;
+  });
+
+  // Ajustements libres (erreurs ajoutées à la main par le prof)
+  const ajustsList = (ed.ajustementsLibres && ed.ajustementsLibres[q.id]) || [];
+  let ajustsHtml = '';
+  ajustsList.forEach((adj, idx) => {
+    ajustsHtml += `
+      <li class="erreur ajust-libre" data-ajust-idx="${idx}">
+        <span class="check ajust-check">✗</span>
+        <span class="label">${escapeHtml(adj.label || '(erreur libre)')}</span>
+        <span class="pts">${adj.pts} pt</span>
+        <button class="ajust-del" data-ajust-del="${idx}" data-qid="${q.id}" title="Retirer cet ajustement">×</button>
+      </li>`;
+  });
+
+  const erreursSection = (errsHtml || ajustsHtml || true) ? `
+    <div class="erreurs-section">
+      <div class="erreurs-title">Erreurs typiques (−0,25 pt chacune si cochée)${infoIcon('erreurs-section')}</div>
+      <ul class="erreurs">${errsHtml}${ajustsHtml}</ul>
+      <div class="ajout-libre">
+        <input type="text" class="ajust-input" data-qid="${q.id}" placeholder="Une autre erreur à signaler ? Tape-la ici (−0,25 pt)…" title="Tape une erreur que tu remarques mais qui n'est pas dans la liste ci-dessus. Entrée pour l'ajouter." />
+        <button class="ajust-add-btn" data-ajust-add="${q.id}" title="Ajouter cet ajustement (−0,25 pt)">+ Ajouter</button>
+      </div>
+    </div>` : '';
+
+  const commVal = ed.comm[q.id] || '';
+  const manqueVal = ed.manque[q.id] || '';
+  const reussiVal = ed.reussi[q.id] || '';
+  const langVal = ed.langue[q.id] || 0;
+  const lisiVal = ed.lisibilite[q.id] || 0;
+  const touched = questionTouched(ed, q);
+
+  return `
+    <div class="question ${nr ? 'disabled' : ''} ${touched ? 'touched' : ''}" data-qid="${q.id}">
+      <div class="q-head">
+        <span class="q-num" data-q-zoom="${q.id}" title="Cliquer pour ouvrir cette question en mode question par question">${escapeHtml(q.num)}.</span>
+        <span class="q-score">${score} / ${q.bareme}</span>
+      </div>
+      <div class="q-enonce">${escapeHtml(q.enonce)}</div>
+      <div class="non-redigee">
+        <input type="checkbox" id="nr_${q.id}" ${nr ? 'checked' : ''} data-nr="${q.id}">
+        <label for="nr_${q.id}">Réponse non rédigée</label>
+      </div>
+      <ul class="criteres">${critsHtml}</ul>
+      ${erreursSection}
+      <div class="compteurs">
+        <div class="compteur">
+          <span class="lbl">✏️ Langue${infoIcon('compteur-langue')}</span>
+          <span class="val ${langVal > 0 ? 'has-value' : ''}" data-val="langue-${q.id}" title="Les fautes de langue que tu as gardées dans la bande pour cette réponse">${langVal}</span>
+        </div>
+        <div class="compteur">
+          <span class="lbl">👁 Lisibilité${infoIcon('compteur-lisi')}</span>
+          <button type="button" class="btn-cpt" data-cpt-minus="lisibilite" data-qid="${q.id}" ${lisiVal === 0 ? 'disabled' : ''} title="Réduire le compteur de passages illisibles pour cette question">−</button>
+          <span class="val ${lisiVal > 0 ? 'has-value' : ''}" data-val="lisibilite-${q.id}">${lisiVal}</span>
+          <button type="button" class="btn-cpt" data-cpt-plus="lisibilite" data-qid="${q.id}" title="Ajouter un passage illisible pour cette question">+</button>
+        </div>
+      </div>
+      <div class="auto-fields">
+        <div class="auto-field manque-field">
+          <div class="af-head">
+            <label for="manque_${q.id}">Manqué (décoche)${infoIcon('champ-manque')}</label>
+            <button type="button" class="af-btn" data-analyze="manque" data-qid="${q.id}" title="Analyser le texte tapé et décocher les critères correspondants">Analyser</button>
+            <span class="af-status" data-status="manque-${q.id}"></span>
+          </div>
+          <textarea id="manque_${q.id}" data-field="manque" data-qid="${q.id}" rows="2" placeholder="ex : manque la citation, pas de penanster, oublie le synonyme…">${escapeHtml(manqueVal)}</textarea>
+        </div>
+        <div class="auto-field reussi-field">
+          <div class="af-head">
+            <label for="reussi_${q.id}">Réussi (coche)${infoIcon('champ-reussi')}</label>
+            <button type="button" class="af-btn" data-analyze="reussi" data-qid="${q.id}" title="Analyser le texte tapé et cocher les critères correspondants">Analyser</button>
+            <span class="af-status" data-status="reussi-${q.id}"></span>
+          </div>
+          <textarea id="reussi_${q.id}" data-field="reussi" data-qid="${q.id}" rows="2" placeholder="ex : identifie surdité bouches, cite penanster…">${escapeHtml(reussiVal)}</textarea>
+        </div>
+      </div>
+      <div class="commentaire">
+        <div class="comm-head">
+          <label for="comm_${q.id}">Commentaire libre (apparaît dans le diagnostic)</label>
+          <button type="button" class="af-btn" data-compose="${q.id}" title="Composer un brouillon en \u00ab\u00a0tu\u00a0\u00bb à partir des critères et erreurs cochés">Composer</button>${infoIcon('composer')}
+        </div>
+        <textarea id="comm_${q.id}" data-comm="${q.id}" rows="2" placeholder="Tape ou dicte un commentaire…">${escapeHtml(commVal)}</textarea>
+      </div>
+    </div>`;
+}
+
+function renderNoteHtml() {
+  const ed = state[currentEleve];
+  const { brut, malus, nbNR, finale } = totalScore(ed);
+  const ll = totalLangueLisibilite(ed);
+  const sim = simulationDnb(finale, ll);
+  let html = `${finale} / ${TOTAL}`;
+  if (malus > 0) {
+    html += `<span class="malus">(−${malus} pour ${nbNR} NR)</span>`;
+  }
+  if (sim.applique) {
+    html += `<div class="sim-dnb">⚠ DNB 2026 simulé : <strong>${sim.noteDnb} / ${TOTAL}</strong> (plafond ${sim.plafondSur20}/20) — ${ll.total} fautes signalées ${infoIcon('sim-dnb')}</div>`;
+  } else if (ll.total > 0) {
+    html += `<div class="sim-dnb-info">Langue : ${ll.langue} · Lisibilité : ${ll.lisi}</div>`;
+  }
+  return html;   /* [C20-nuit] la note rendue ; les boutons « Marquer corrigée » et les diapos d'etude_dugain ne sont pas dans la bande */
+}
+
+function bindMain() {
+  // Clic sur le numéro d'une question : ouvre la modale diapos sur cette question
+  // (sauf si on est déjà dans la diapos)
+  RACINE.querySelectorAll('[data-q-zoom]').forEach(el => {
+    el.addEventListener('click', (e) => {
+      e.stopPropagation();
+      // Ne pas déclencher si on est déjà dans la modale diapos (boucle)
+      if (el.closest('#diapo-body')) return;
+      const qid = el.dataset.qZoom;
+      if (typeof openDiapoMode === 'function') openDiapoMode(qid);
+    });
+  });
+  // Toggle critère
+  RACINE.querySelectorAll('.critere').forEach(el => {
+    el.addEventListener('click', () => {
+      const qEl = el.closest('.question');
+      if (qEl.classList.contains('disabled')) return;
+      const cid = el.dataset.crit;
+      const ed = state[currentEleve];
+      // Logique inversée : si actuellement acquis (undefined OU true), devient false ; sinon devient true
+      const etatActuelAcquis = ed.criteres[cid] !== false;
+      ed.criteres[cid] = !etatActuelAcquis;
+      el.classList.toggle('acquis', ed.criteres[cid] === true);
+      // Recalculer score question
+      const qid = qEl.dataset.qid;
+      const q = QUESTIONS.find(x => x.id === qid);
+      qEl.querySelector('.q-score').textContent = `${questionScore(ed, q)} / ${q.bareme}`;
+      saveState();
+      renderNoteBloc();
+      renderProgress();
+      renderSelectEleve();  // mise à jour pastille
+    });
+  });
+  // Toggle erreur typique
+  RACINE.querySelectorAll('.erreur:not(.ajust-libre)').forEach(el => {
+    el.addEventListener('click', () => {
+      const qEl = el.closest('.question');
+      if (qEl.classList.contains('disabled')) return;
+      const eid = el.dataset.err;
+      if (!eid) return;
+      const ed = state[currentEleve];
+      if (!ed.erreurs) ed.erreurs = {};
+      ed.erreurs[eid] = !ed.erreurs[eid];
+      el.classList.toggle('cochee', !!ed.erreurs[eid]);
+      const qid = qEl.dataset.qid;
+      const q = QUESTIONS.find(x => x.id === qid);
+      qEl.querySelector('.q-score').textContent = `${questionScore(ed, q)} / ${q.bareme}`;
+      saveState();
+      renderNoteBloc();
+      renderProgress();
+      renderSelectEleve();
+    });
+  });
+  // Ajout d'un ajustement libre
+  RACINE.querySelectorAll('.ajust-add-btn[data-ajust-add]').forEach(btn => {
+    btn.addEventListener('click', () => {
+      const qid = btn.dataset.ajustAdd;
+      const input = RACINE.querySelector(`.ajust-input[data-qid="${qid}"]`);
+      if (!input) return;
+      addAjustementLibre(qid, input.value);
+    });
+  });
+  RACINE.querySelectorAll('.ajust-input[data-qid]').forEach(input => {
+    input.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter') {
+        e.preventDefault();
+        addAjustementLibre(input.dataset.qid, input.value);
+      }
+    });
+  });
+  // Suppression d'un ajustement libre
+  RACINE.querySelectorAll('.ajust-del[data-ajust-del]').forEach(btn => {
+    btn.addEventListener('click', (e) => {
+      e.stopPropagation();
+      const idx = parseInt(btn.dataset.ajustDel, 10);
+      const qid = btn.dataset.qid;
+      removeAjustementLibre(qid, idx);
+    });
+  });
+  // Commentaires
+  RACINE.querySelectorAll('textarea[data-comm]').forEach(ta => {
+    ta.addEventListener('input', () => {
+      const qid = ta.dataset.comm;
+      state[currentEleve].comm[qid] = ta.value;
+      saveState();
+    });
+  });
+  // Non rédigée — supporte la vue principale ET la modale diapos.
+  // Bug avant correction : RACINE.querySelector(...) prenait le PREMIER élément trouvé,
+  // qui pouvait être dans une autre modale, créant des incohérences. Maintenant on scope
+  // au container parent de la checkbox pour patcher uniquement le bon élément.
+  RACINE.querySelectorAll('input[data-nr]').forEach(cb => {
+    cb.addEventListener('change', () => {
+      const qid = cb.dataset.nr;
+      const ed = state[currentEleve];
+      if (!ed.nonRedigee) ed.nonRedigee = {};
+      ed.nonRedigee[qid] = cb.checked;
+      saveState();
+      // Trouver le container parent (#main ou #diapo-body) puis l'élément question
+      // dans CE container uniquement, pour éviter de patcher la mauvaise instance
+      const container = RACINE;
+      if (container) {
+        const qEl = container.querySelector(`.question[data-qid="${qid}"]`);
+        const q = QUESTIONS.find(x => x.id === qid);
+        if (qEl && q) {
+          qEl.outerHTML = renderQuestion(q);
+        }
+      }
+      // Rebinder les handlers (scopé par bindMain qui requery le DOM entier — c'est OK
+      // car les listeners change/click sont remplacés à chaque outerHTML, pas dupliqués)
+      bindMain();
+      renderNoteBloc();
+      renderProgress();
+      renderSelectEleve();
+    });
+  });
+  // Compteurs langue/lisibilité (boutons +)
+  RACINE.querySelectorAll('[data-cpt-plus]').forEach(btn => {
+    btn.addEventListener('click', () => {
+      const cat = btn.dataset.cptPlus;  // 'langue' ou 'lisibilite'
+      const qid = btn.dataset.qid;
+      const ed = state[currentEleve];
+      ed[cat][qid] = (ed[cat][qid] || 0) + 1;
+      saveState();
+      updateCompteurUI(qid, cat);
+      renderNoteBloc();
+    });
+  });
+  // Compteurs langue/lisibilité (boutons −)
+  RACINE.querySelectorAll('[data-cpt-minus]').forEach(btn => {
+    btn.addEventListener('click', () => {
+      const cat = btn.dataset.cptMinus;
+      const qid = btn.dataset.qid;
+      const ed = state[currentEleve];
+      if ((ed[cat][qid] || 0) > 0) {
+        ed[cat][qid] = ed[cat][qid] - 1;
+        saveState();
+        updateCompteurUI(qid, cat);
+        renderNoteBloc();
+      }
+    });
+  });
+  // Saisie dans champs manque/reussi (sauvegarde + détection mot magique Enter)
+  RACINE.querySelectorAll('textarea[data-field]').forEach(ta => {
+    ta.addEventListener('input', () => {
+      const qid = ta.dataset.qid;
+      const field = ta.dataset.field;  // 'manque' ou 'reussi'
+      state[currentEleve][field][qid] = ta.value;
+      // Si modification, on retire l'indicateur "analysé"
+      const status = RACINE.querySelector(`[data-status="${field}-${qid}"]`);
+      if (status) { status.textContent = ''; status.classList.remove('fade'); }
+      saveState();
+    });
+    ta.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter' && !e.shiftKey) {
+        // Vérifier si la ligne se termine par un mot magique
+        const qid = ta.dataset.qid;
+        const field = ta.dataset.field;
+        const r = detectMotMagique(ta.value);
+        if (r.hasTrigger) {
+          e.preventDefault();
+          ta.value = r.cleaned;
+          state[currentEleve][field][qid] = r.cleaned;
+          runAnalysis(qid, field);
+        }
+      }
+    });
+  });
+  // Boutons Analyser
+  RACINE.querySelectorAll('[data-analyze]').forEach(btn => {
+    btn.addEventListener('click', () => {
+      const qid = btn.dataset.qid;
+      const mode = btn.dataset.analyze;
+      runAnalysis(qid, mode);
+    });
+  });
+  // Bouton Composer (génère un brouillon de commentaire à partir des champs)
+  RACINE.querySelectorAll('[data-compose]').forEach(btn => {
+    btn.addEventListener('click', () => {
+      const qid = btn.dataset.compose;
+      runCompose(qid);
+    });
+  });
+}
+
+function addAjustementLibre(qid, text) {
+  const ed = state[currentEleve];
+  if (!ed) return;
+  if (!ed.ajustementsLibres) ed.ajustementsLibres = {};
+  if (!ed.ajustementsLibres[qid]) ed.ajustementsLibres[qid] = [];
+  const label = (text || '').trim();
+  if (!label) return;
+  ed.ajustementsLibres[qid].push({ label, pts: -0.25 });
+  saveState();
+  // Re-render la question pour refléter
+  const qEl = RACINE.querySelector(`.question[data-qid="${qid}"]`);
+  const q = QUESTIONS.find(x => x.id === qid);
+  if (qEl && q) {
+    qEl.outerHTML = renderQuestion(q);
+    bindMain();
+    bindInfoTriggers();
+  }
+  renderNoteBloc();
+  renderProgress();
+  renderSelectEleve();
+}
+
+function removeAjustementLibre(qid, idx) {
+  const ed = state[currentEleve];
+  if (!ed || !ed.ajustementsLibres || !ed.ajustementsLibres[qid]) return;
+  ed.ajustementsLibres[qid].splice(idx, 1);
+  saveState();
+  const qEl = RACINE.querySelector(`.question[data-qid="${qid}"]`);
+  const q = QUESTIONS.find(x => x.id === qid);
+  if (qEl && q) {
+    qEl.outerHTML = renderQuestion(q);
+    bindMain();
+    bindInfoTriggers();
+  }
+  renderNoteBloc();
+  renderProgress();
+  renderSelectEleve();
+}
+
+function runAnalysis(qid, mode) {
+  const ed = state[currentEleve];
+  const text = ed[mode][qid] || '';
+  if (!text.trim()) {
+    const status = RACINE.querySelector(`[data-status="${mode}-${qid}"]`);
+    if (status) { status.textContent = '(vide)'; status.classList.add('warn'); }
+    return;
+  }
+  const result = applyAnalysis(currentEleve, qid, mode, text);
+  saveState();
+  // Re-render la question pour refléter les changements visuellement
+  const qEl = RACINE.querySelector(`.question[data-qid="${qid}"]`);
+  const q = QUESTIONS.find(x => x.id === qid);
+  if (qEl && q) {
+    qEl.outerHTML = renderQuestion(q);
+    bindMain();
+    bindInfoTriggers();
+    // Re-appliquer le flash sur les critères modifiés
+    const all = [...result.coches, ...result.decoches];
+    all.forEach(cid => {
+      const el = RACINE.querySelector(`.critere[data-crit="${cid}"]`);
+      if (el) {
+        el.classList.add('auto-changed');
+        // Ajouter le pictogramme temporaire
+        const mark = document.createElement('span');
+        mark.className = 'auto-mark';
+        mark.textContent = ' ✨';
+        const labelEl = el.querySelector('.label');
+        if (labelEl) labelEl.appendChild(mark);
+        setTimeout(() => {
+          el.classList.remove('auto-changed');
+          if (mark.parentNode) mark.parentNode.removeChild(mark);
+        }, 5000);
+      }
+    });
+    // Flash sur les erreurs cochées
+    (result.erreursCochees || []).forEach(eid => {
+      const el = RACINE.querySelector(`.erreur[data-err="${eid}"]`);
+      if (el) {
+        el.classList.add('auto-changed');
+        const mark = document.createElement('span');
+        mark.className = 'auto-mark';
+        mark.textContent = ' ✨';
+        const labelEl = el.querySelector('.label');
+        if (labelEl) labelEl.appendChild(mark);
+        setTimeout(() => {
+          el.classList.remove('auto-changed');
+          if (mark.parentNode) mark.parentNode.removeChild(mark);
+        }, 5000);
+      }
+    });
+  }
+  renderNoteBloc();
+  renderProgress();
+  renderSelectEleve();
+  // Indicateur de statut
+  const status = RACINE.querySelector(`[data-status="${mode}-${qid}"]`);
+  if (status) {
+    const nb = result.coches.length + result.decoches.length + (result.erreursCochees || []).length;
+    status.textContent = nb === 0 ? '✓ rien à modifier' : `✓ ${nb} appliqué${nb > 1 ? 's' : ''}`;
+    status.classList.remove('warn');
+    status.classList.remove('fade');
+    setTimeout(() => status.classList.add('fade'), 2500);
+  }
+}
+
+function runCompose(qid) {
+  const ed = state[currentEleve];
+  const q = QUESTIONS.find(x => x.id === qid);
+  if (!q) return;
+  const criteres = ed.criteres || {};
+  const criteresPartiels = ed.criteresPartiels || {};
+  const erreurs = ed.erreurs || {};
+
+  // Critères acquis pleinement (cochés ou par défaut, MAIS pas marqués comme partiels)
+  const acquisLabels = q.criteres
+    .filter(c => criteres[c.id] !== false && !criteresPartiels[c.id])
+    .map(c => c.labelTu || c.label);
+  // Critères acquis partiellement
+  const partielsItems = q.criteres
+    .filter(c => criteres[c.id] !== false && criteresPartiels[c.id])
+    .map(c => ({
+      label: c.labelTu || c.label,
+      manque: (criteresPartiels[c.id] && criteresPartiels[c.id].manque) || ''
+    }));
+  // Critères manqués (explicitement décochés)
+  const manquesLabels = q.criteres
+    .filter(c => criteres[c.id] === false)
+    .map(c => c.labelTu || c.label);
+  // Erreurs cochées
+  const erreursLabels = (q.erreurs || [])
+    .filter(e => erreurs[e.id])
+    .map(e => e.labelTu || e.label);
+
+  // Si rien n'est manqué ET aucune erreur ET aucun partiel, copie parfaite : commentaire de félicitations bref
+  if (manquesLabels.length === 0 && erreursLabels.length === 0 && partielsItems.length === 0) {
+    const draft = pickFelicitation();
+    insertIntoComm(qid, draft);
+    return;
+  }
+
+  // Construire un commentaire structuré
+  const parts = [];
+
+  // 1. Ce qui est réussi (max 2 phrases pour rester lisible)
+  if (acquisLabels.length > 0 && manquesLabels.length > 0) {
+    // Mentionner brièvement les réussites
+    if (acquisLabels.length === q.criteres.length) {
+      parts.push('Tu as bien traité l\u2019essentiel de la question.');
+    } else if (acquisLabels.length >= 2) {
+      // Reprendre les 1-2 plus représentatifs
+      parts.push(acquisLabels[0]);
+    } else if (acquisLabels.length === 1) {
+      parts.push(acquisLabels[0]);
+    }
+  }
+
+  // 2. Ce qui manque (transitions naturelles)
+  if (manquesLabels.length > 0) {
+    // Pour éviter les transformations mécaniques de négation qui sonnent mal,
+    // on convertit "Tu identifies X" en "identifier X" (infinitif) puis on introduit
+    // par "Il manque encore" (sans deux-points).
+    const infinitives = manquesLabels.map(label => {
+      // Retirer "Tu " ou "tu " initial
+      let s = label.replace(/^Tu\s+/, '').replace(/^tu\s+/, '');
+      // Cas particuliers en premier (verbes irréguliers ou avec accent à corriger)
+      const cas = [
+        [/^identifies\b/i, 'identifier'],
+        [/^donnes\b/i, 'donner'],
+        [/^justifies\b/i, 'justifier'],
+        [/^cites\b/i, 'citer'],
+        [/^places\b/i, 'placer'],
+        [/^entoures\b/i, 'entourer'],
+        [/^repères\b/i, 'repérer'],
+        [/^prélèves\b/i, 'prélever'],
+        [/^appuies\b/i, 'appuyer'],
+        [/^essuies\b/i, 'essuyer'],
+        [/^ennuies\b/i, 'ennuyer'],
+        [/^approfondis\b/i, 'approfondir'],
+        [/^choisis\b/i, 'choisir'],
+        [/^réfléchis\b/i, 'réfléchir'],
+        [/^illustres\b/i, 'illustrer'],
+        [/^trouves\b/i, 'trouver'],
+        [/^formules\b/i, 'formuler'],
+        [/^nommes\b/i, 'nommer'],
+        [/^décris\b/i, 'décrire'],
+        [/^relèves\b/i, 'relever'],
+        [/^expliques\b/i, 'expliquer'],
+        [/^proposes\b/i, 'proposer'],
+        [/^énonces\b/i, 'énoncer'],
+        [/^développes\b/i, 'développer'],
+        [/^rattaches\b/i, 'rattacher']
+      ];
+      let transformed = false;
+      for (const [re, repl] of cas) {
+        if (re.test(s)) {
+          s = s.replace(re, repl);
+          transformed = true;
+          break;
+        }
+      }
+      // Fallback générique pour verbes en -es non listés (1er groupe régulier)
+      if (!transformed) {
+        s = s.replace(/^([a-zàâéèêëîïôûùüç]+)es\b/i, (m, root) => root + 'er');
+      }
+      return s;
+    });
+    // Transition sans deux-points : on construit une phrase coulante
+    const liste = infinitives.length === 1
+      ? infinitives[0]
+      : infinitives.slice(0, -1).join(', ') + ' et ' + infinitives[infinitives.length - 1];
+    const intro = parts.length > 0
+      ? 'Il manquait encore à '
+      : 'Il manquait à ';
+    parts.push(intro + liste);
+  }
+
+  // 3. Erreurs cochées (alertes, sans deux-points pour l'enchaînement)
+  if (erreursLabels.length > 0) {
+    erreursLabels.forEach(label => {
+      // Le labelTu d'erreur commence souvent par "Tu ..." → mettre minuscule après "attention"
+      parts.push('attention, ' + label.charAt(0).toLowerCase() + label.slice(1));
+    });
+  }
+
+  // 4. Validations partielles : mention du critère partiellement couvert + précision optionnelle
+  if (partielsItems.length > 0) {
+    partielsItems.forEach(item => {
+      // Convertir "Tu identifies X" en "tu identifies X mais de manière partielle [: précision]"
+      const labelMin = item.label.charAt(0).toLowerCase() + item.label.slice(1);
+      // Retirer le point final éventuel pour pouvoir enchaîner
+      const labelClean = labelMin.replace(/\.$/, '');
+      const suffix = item.manque
+        ? ` : ${item.manque}`
+        : '';
+      parts.push(labelClean + ', mais seulement en partie' + suffix);
+    });
+  }
+
+  // Assembler avec ponctuation propre + capitalisation après chaque point
+  const draft = parts.map((p, i) => {
+    let s = p.trim();
+    // Toujours capitaliser la 1re lettre (chaque part devient une phrase indépendante)
+    s = s.charAt(0).toUpperCase() + s.slice(1);
+    if (!/[.!?]$/.test(s)) s += '.';
+    return s;
+  }).join(' ');
+
+  insertIntoComm(qid, draft);
+}
+
+const FELICITATIONS_VARIANTES = [
+  'Très bon travail sur cette question.',
+  'Excellent, tu as vu tout ce qu\u2019il fallait voir.',
+  'Réponse complète et précise.',
+  'Tu maîtrises cette question.',
+  'Rien à redire, tout est juste.',
+  'C\u2019est exactement ce qu\u2019on attendait.'
+];
+
+let lastFelicitationIdx = -1;
+
+function pickFelicitation() {
+  let idx;
+  do {
+    idx = Math.floor(Math.random() * FELICITATIONS_VARIANTES.length);
+  } while (idx === lastFelicitationIdx && FELICITATIONS_VARIANTES.length > 1);
+  lastFelicitationIdx = idx;
+  return FELICITATIONS_VARIANTES[idx];
+}
+
+function insertIntoComm(qid, draft) {
+  const ed = state[currentEleve];
+  if (!ed.commGenere) ed.commGenere = {};
+  const existing = (ed.comm[qid] || '').trim();
+  const lastGenerated = (ed.commGenere[qid] || '').trim();
+
+  // Détection de texte manuel : commentaire existant ≠ dernier texte généré par Composer
+  // Si égal : c'est uniquement du Composer pur, on remplace sans warning
+  // Si différent : il y a du texte manuel ajouté par le prof, à protéger
+  if (existing && existing !== lastGenerated) {
+    // Calculer ce qui n'a pas été généré (différence)
+    let textManuel = existing;
+    if (lastGenerated && existing.startsWith(lastGenerated)) {
+      // Cas typique : ancien Composer + ajout manuel à la suite
+      textManuel = existing.slice(lastGenerated.length).trim();
+    }
+    if (textManuel) {
+      const confirmMsg = `Tu vas écraser le commentaire actuel.\n\nTexte personnel que tu as ajouté à la main :\n\u00ab\u00a0${textManuel}\u00a0\u00bb\n\nCe texte sera perdu. Confirmer ?`;
+      if (!confirm(confirmMsg)) return;
+    }
+  }
+
+  ed.comm[qid] = draft;
+  ed.commGenere[qid] = draft;
+  saveState();
+  const ta = RACINE.getElementById(`comm_${qid}`);
+  if (ta) ta.value = draft;
+}
+
+function updateCompteurUI(qid, cat) {
+  const ed = state[currentEleve];
+  const v = ed[cat][qid] || 0;
+  const valEl = RACINE.querySelector(`[data-val="${cat}-${qid}"]`);
+  if (valEl) {
+    valEl.textContent = v;
+    valEl.classList.toggle('has-value', v > 0);
+  }
+  // Désactiver le bouton − si v=0
+  const minusBtn = RACINE.querySelector(`[data-cpt-minus="${cat}"][data-qid="${qid}"]`);
+  if (minusBtn) minusBtn.disabled = (v === 0);
+}
+
+const INFO_TEXTS = {
+  'champ-manque': 'Tape ici en télégraphique tout ce que l\u2019élève a manqué pour cette question. Termine par « ok », « voilà » ou « valide » et appuie sur Entrée : l\u2019app décoche automatiquement les critères correspondants. Exemple : tape « manque la citation, pas de penanster » → les critères "citer Penanster" et "identifier Penanster" se décochent tout seuls. Si l\u2019élève fait une erreur classique (par exemple confondre Dugain avec un personnage), l\u2019app coche aussi automatiquement l\u2019erreur correspondante.',
+  'champ-reussi': 'Tape ici ce que l\u2019élève a réussi sur cette question. Termine par « ok » ou « voilà » et appuie sur Entrée. Utile surtout après avoir cliqué sur "Tout décocher" : l\u2019app re-coche les bons critères à partir de ce que tu tapes. Exemple : tape « identifie surdité bouches penanster » → ces trois critères se cochent automatiquement.',
+  'composer': 'Génère un commentaire en "tu" prêt à apparaître dans le diagnostic imprimé pour l\u2019élève. L\u2019app prend tous les critères cochés et décochés, plus les erreurs typiques cochées, et compose un texte structuré. Exemple : tu obtiens « Tu identifies Adrien Fournier. En revanche, il te reste à : identifier Penanster. Attention : tu cites Marc Dugain parmi les personnages, c\u2019est l\u2019auteur du roman. » Tu peux éditer ensuite à la main.',
+  'sim-dnb': 'Depuis 2026, au vrai DNB, une copie qui a trop de fautes de langue ou d\u2019écriture ne peut plus dépasser un certain plafond, même si le contenu est bon. Cette ligne montre ce que serait la note de l\u2019élève si on appliquait cette règle. Pour le brevet blanc, on garde la vraie note ; cette ligne sert à le sensibiliser à l\u2019importance de la langue.',
+  'validate': 'Quand cette copie est entièrement corrigée, clique ici. Tant que tu n\u2019as pas validé, cette copie ne compte pas dans les statistiques classe (moyenne, médiane, etc.). Comme ça les copies en cours ne polluent pas le bilan général. Tu peux toujours dévalider après pour reprendre une copie.',
+  'classer-paquet': 'Sur ton bureau, les copies sont rangées dans un ordre précis (par exemple par ordre de remise, ou alphabétique). L\u2019app, elle, affiche les élèves par ordre alphabétique par défaut. Ce bouton te permet de saisir l\u2019ordre exact de ton paquet : tu tapes les initiales (ex : AE pour Audebert Elise), Entrée, et l\u2019app prend en compte cet ordre. Tu n\u2019auras plus à chercher l\u2019élève à chaque fois.',
+  'autosave': 'Quand activé (vert), chaque fois que tu valides une copie, un fichier JSON de sauvegarde est téléchargé automatiquement. Ça crée plein de fichiers, mais ça te protège : si ton navigateur plante, tu retrouves le dernier état exact. Tu peux désactiver si ça pollue trop ton dossier Téléchargements.',
+  'erreurs-section': 'Ce sont les erreurs typiques qu\u2019on peut anticiper sur cette question (un contre-sens fréquent, un hors-sujet courant). Tu coches celles que l\u2019élève a effectivement faites. Chaque erreur cochée retire 0,25 pt. Si une erreur n\u2019est jamais cochée par personne, c\u2019est qu\u2019elle ne se présente pas dans cette classe — utile à savoir pour la prochaine évaluation.',
+  'compteur-langue': 'Compte les fautes d\u2019orthographe, grammaire ou conjugaison sur cette question. Les + et − incrémentent ou réduisent. Au total sur la copie, à partir de 10 fautes, l\u2019app simule un plafonnement de la note au DNB.',
+  'compteur-lisi': 'Compte les passages illisibles ou les écritures très difficiles à déchiffrer sur cette question. Au total sur la copie, à partir de 10 signalements, l\u2019app simule un plafonnement de la note au DNB.'
+};
+
+function attachInfoPopup(triggerEl, key) {
+  if (!triggerEl) return;
+  triggerEl.addEventListener('click', (e) => {
+    e.stopPropagation();
+    closeAllInfoPopups();
+    const text = INFO_TEXTS[key] || '(texte d\u2019aide manquant)';
+    const popup = document.createElement('div');
+    popup.className = 'info-popup';
+    popup.innerHTML = `<button class="info-popup-close" aria-label="Fermer">×</button>${escapeHtml(text)}`;
+    RACINE.appendChild(popup); popup.style.position = 'fixed';   /* [C20-nuit] dans le bloc */
+    const rect = triggerEl.getBoundingClientRect();
+    popup.style.top = (rect.bottom + 8) + 'px';
+    popup.style.left = Math.max(8, Math.min(rect.left, innerWidth - 340)) + 'px';
+    popup.querySelector('.info-popup-close').addEventListener('click', closeAllInfoPopups);
+  });
+}
+
+function closeAllInfoPopups() {
+  RACINE.querySelectorAll('.info-popup').forEach(p => p.remove());
+}
+
+function infoIcon(key) {
+  return `<span class="info-trigger" data-info-key="${escapeHtml(key)}" title="Cliquer pour voir l\u2019explication">i</span>`;
+}
+
+function bindInfoTriggers() {
+  RACINE.querySelectorAll('.info-trigger[data-info-key]').forEach(el => {
+    if (el.dataset.bound) return;
+    el.dataset.bound = '1';
+    attachInfoPopup(el, el.dataset.infoKey);
+  });
+}
+
+  return {
+    CSS: ":host {\n    --bg: #faf8f3;\n    --card: #ffffff;\n    --accent: #8a6a3b;\n    --accent-light: #d4b87a;\n    --accent-bg: #f4f1e8;\n    --text: #1a1a1a;\n    --muted: #666;\n    --vert: #2d6a2d;\n    --rouge: #a23a3a;\n    --gris: #ddd;\n    --gris-fonce: #bbb;\n  }\n* { box-sizing: border-box; }\n/* Tooltip persistant déclenché par icône ⓘ */\n  .info-trigger {\n    display: inline-flex;\n    align-items: center;\n    justify-content: center;\n    width: 16px;\n    height: 16px;\n    margin-left: 4px;\n    border-radius: 50%;\n    background: #e8e0d0;\n    color: var(--accent);\n    font-size: 10px;\n    font-weight: bold;\n    font-family: serif;\n    cursor: pointer;\n    user-select: none;\n    vertical-align: middle;\n    border: 1px solid #c8b890;\n    line-height: 1;\n  }\n.info-trigger:hover { background: var(--accent-bg); }\n.info-popup {\n    position: absolute;\n    background: white;\n    border: 1px solid var(--accent);\n    border-radius: 4px;\n    padding: 10px 12px;\n    box-shadow: 0 4px 12px rgba(0,0,0,0.15);\n    max-width: 320px;\n    z-index: 50;\n    font-size: 12.5px;\n    line-height: 1.45;\n    color: #333;\n  }\n.info-popup::before {\n    content: '';\n    position: absolute;\n    top: -6px;\n    left: 12px;\n    width: 10px;\n    height: 10px;\n    background: white;\n    border-top: 1px solid var(--accent);\n    border-left: 1px solid var(--accent);\n    transform: rotate(45deg);\n  }\n.info-popup-close {\n    float: right;\n    background: none;\n    border: none;\n    color: var(--muted);\n    cursor: pointer;\n    font-size: 14px;\n    line-height: 1;\n    padding: 0 0 0 8px;\n    margin-top: -2px;\n  }\n.info-popup-close:hover { color: var(--accent); }\n.diapo-body .question {\n    /* Question en plein écran, plus aérée que dans la vue main */\n    box-shadow: none;\n    border: none;\n    padding: 0;\n    margin: 0;\n  }\n.diapo-body .question .q-enonce {\n    font-size: 14px;\n    margin-bottom: 14px;\n  }\n/* Textareas plus généreux en mode question par question (plus de place dispo) */\n  .diapo-body .auto-field textarea,\n  .diapo-body .commentaire textarea {\n    min-height: 80px;\n    font-size: 14px;\n    line-height: 1.5;\n  }\n.diapo-body .commentaire textarea {\n    min-height: 110px;\n  }\n.ajust-del-interro {\n    background: white;\n    border: 1px solid #d8a890;\n    color: #c0502a;\n    width: 22px;\n    height: 22px;\n    border-radius: 50%;\n    cursor: pointer;\n    font-size: 14px;\n    padding: 0;\n    line-height: 1;\n  }\n.ajust-del-interro:hover { background: #ffd8c8; }\n.question {\n    background: var(--card);\n    border-radius: 6px;\n    padding: 12px;\n    margin-bottom: 10px;\n    border: 1px solid var(--gris);\n  }\n.q-head {\n    display: flex;\n    justify-content: space-between;\n    align-items: flex-start;\n    gap: 8px;\n    margin-bottom: 6px;\n  }\n.q-num {\n    font-weight: bold;\n    color: var(--accent);\n    font-size: 15px;\n    cursor: pointer;\n    transition: color 0.15s;\n  }\n.q-num:hover {\n    color: #8a5a2a;\n    text-decoration: underline;\n  }\n/* Question touchée : encadré complet à fond pulsant couleur franche\n     pour repérage visuel rapide entre les questions */\n  .question.touched {\n    background: #f5e6c8;\n    border: 1px solid #d4a85e;\n    border-radius: 6px;\n    padding: 10px 14px;\n    margin: 4px -14px;\n    animation: pulse-touched 1.2s ease-in-out infinite;\n  }\n.q-enonce {\n    font-style: italic;\n    color: var(--muted);\n    font-size: 12.5px;\n    margin-bottom: 8px;\n    line-height: 1.35;\n  }\n.q-score {\n    font-weight: bold;\n    background: var(--accent-bg);\n    color: var(--accent);\n    padding: 3px 8px;\n    border-radius: 4px;\n    font-size: 13px;\n    white-space: nowrap;\n  }\n.non-redigee {\n    display: flex;\n    align-items: center;\n    gap: 6px;\n    margin-bottom: 8px;\n    padding: 4px 8px;\n    background: #fff5f5;\n    border-radius: 4px;\n    font-size: 12px;\n    color: var(--rouge);\n  }\n.non-redigee input { margin: 0; }\n.non-redigee label { cursor: pointer; user-select: none; }\n.compteurs {\n    display: flex;\n    gap: 8px;\n    margin: 6px 0;\n    padding: 6px 8px;\n    background: #fff8f0;\n    border-radius: 4px;\n    border: 1px solid #f0d8b0;\n    flex-wrap: wrap;\n  }\n.compteur {\n    display: flex;\n    align-items: center;\n    gap: 4px;\n    font-size: 12.5px;\n    color: #6b4a1b;\n  }\n.compteur .lbl {\n    min-width: 80px;\n    font-weight: 500;\n  }\n.compteur .btn-cpt {\n    width: 28px;\n    height: 28px;\n    border: 1px solid #d4b87a;\n    background: white;\n    border-radius: 4px;\n    cursor: pointer;\n    font-weight: bold;\n    color: #8a6a3b;\n    font-size: 15px;\n    line-height: 1;\n    user-select: none;\n    padding: 0;\n  }\n.compteur .btn-cpt:disabled {\n    opacity: 0.3;\n    cursor: not-allowed;\n  }\n.compteur .btn-cpt:active { background: var(--accent-bg); }\n.compteur .val {\n    min-width: 22px;\n    text-align: center;\n    font-weight: bold;\n    font-size: 13px;\n  }\n.compteur .val.has-value { color: var(--rouge); }\n/* Champs Manqué / Réussi avec analyse */\n  .auto-fields {\n    display: flex;\n    flex-direction: column;\n    gap: 6px;\n    margin: 6px 0;\n  }\n.auto-field {\n    background: #fbf7ee;\n    border: 1px solid #e8d8b8;\n    border-radius: 4px;\n    padding: 6px 8px;\n  }\n.auto-field.reussi-field {\n    background: #f4f8ee;\n    border-color: #c0d8a0;\n  }\n.auto-field.manque-field {\n    background: #fdf3f0;\n    border-color: #e8c0b0;\n  }\n.af-head {\n    display: flex;\n    align-items: center;\n    gap: 6px;\n    margin-bottom: 3px;\n  }\n.af-head label {\n    flex: 1;\n    font-size: 11px;\n    color: var(--muted);\n    font-variant: small-caps;\n    letter-spacing: 0.5px;\n    margin: 0;\n  }\n.af-btn {\n    padding: 3px 8px;\n    background: white;\n    border: 1px solid var(--accent-light);\n    color: var(--accent);\n    border-radius: 3px;\n    font-family: inherit;\n    font-size: 11px;\n    cursor: pointer;\n    font-weight: 500;\n  }\n.af-btn:hover { background: var(--accent-bg); }\n.af-btn:active { transform: translateY(1px); }\n.af-status {\n    font-size: 10.5px;\n    color: var(--vert);\n    min-width: 60px;\n    transition: opacity 0.5s;\n  }\n.af-status.fade { opacity: 0; }\n.af-status.warn { color: #c89a3a; }\n.auto-field textarea {\n    width: 100%;\n    padding: 5px 7px;\n    border: 1px solid #d0c0a0;\n    border-radius: 3px;\n    font-family: inherit;\n    font-size: 13px;\n    background: white;\n    resize: vertical;\n    min-height: 28px;\n  }\n.comm-head {\n    display: flex;\n    align-items: center;\n    gap: 6px;\n    margin-bottom: 3px;\n  }\n.comm-head label {\n    flex: 1;\n    font-size: 11px;\n    color: var(--muted);\n    font-variant: small-caps;\n    letter-spacing: 0.5px;\n    margin: 0;\n  }\n/* Flash de coche auto */\n  .critere.auto-changed {\n    animation: flash-auto 1.5s ease-out;\n  }\n.critere .auto-mark {\n    display: inline-block;\n    color: var(--accent);\n    font-size: 13px;\n    margin-left: 4px;\n    animation: fade-out 5s ease-out forwards;\n  }\n.criteres { list-style: none; padding: 0; margin: 0; }\n.critere {\n    padding: 8px 10px;\n    margin: 4px 0;\n    border-radius: 4px;\n    cursor: pointer;\n    user-select: none;\n    display: flex;\n    align-items: flex-start;\n    gap: 8px;\n    border: 1px solid transparent;\n    transition: background 0.15s;\n    font-size: 13.5px;\n    line-height: 1.35;\n  }\n.critere .check {\n    width: 18px;\n    height: 18px;\n    border: 1.5px solid var(--gris-fonce);\n    border-radius: 3px;\n    flex-shrink: 0;\n    display: flex;\n    align-items: center;\n    justify-content: center;\n    font-weight: bold;\n    font-size: 14px;\n    background: white;\n    margin-top: 1px;\n  }\n.critere.acquis {\n    background: #f0f8f0;\n    border-color: #c0e0c0;\n  }\n.critere.acquis .check {\n    background: var(--vert);\n    border-color: var(--vert);\n    color: white;\n  }\n.critere.acquis .check::after { content: '✓'; }\n.critere .pts {\n    color: var(--muted);\n    font-size: 11.5px;\n    margin-left: 4px;\n    white-space: nowrap;\n  }\n.critere.acquis .pts { color: var(--vert); font-weight: bold; }\n/* Critère acquis partiellement : variante ambrée */\n  .critere.acquis.partiel {\n    background: #fcf4e0;\n    border-color: #d4a85e;\n  }\n.critere.acquis.partiel .check {\n    background: #c0902a;\n    border-color: #c0902a;\n  }\n.critere.acquis.partiel .check::after { content: '◐'; }\n.critere.acquis.partiel .pts { color: #c0902a; }\n.critere .label { flex: 1; }\n.question.disabled .critere {\n    opacity: 0.4;\n    pointer-events: none;\n  }\n/* Section erreurs typiques */\n  .erreurs-section {\n    margin-top: 6px;\n    padding: 6px 8px;\n    background: #fffaf5;\n    border: 1px solid #e8d0b8;\n    border-radius: 4px;\n  }\n.erreurs-title {\n    font-size: 11px;\n    color: #8a5a2a;\n    font-variant: small-caps;\n    letter-spacing: 0.5px;\n    margin-bottom: 4px;\n    font-weight: 500;\n  }\n.erreurs { list-style: none; padding: 0; margin: 0; }\n.erreur {\n    padding: 6px 8px;\n    margin: 3px 0;\n    border-radius: 4px;\n    cursor: pointer;\n    user-select: none;\n    display: flex;\n    align-items: flex-start;\n    gap: 6px;\n    border: 1px solid transparent;\n    background: white;\n    transition: background 0.15s;\n    font-size: 13px;\n    line-height: 1.35;\n  }\n.erreur .check {\n    width: 16px;\n    height: 16px;\n    border: 1.5px solid var(--gris-fonce);\n    border-radius: 3px;\n    flex-shrink: 0;\n    display: flex;\n    align-items: center;\n    justify-content: center;\n    font-weight: bold;\n    font-size: 12px;\n    background: white;\n    margin-top: 1px;\n  }\n.erreur.cochee {\n    background: #fdf0eb;\n    border-color: #e8b0a0;\n  }\n.erreur.cochee .check {\n    background: #c0502a;\n    border-color: #c0502a;\n    color: white;\n  }\n.erreur.cochee .check::after { content: '✓'; }\n.erreur .tag {\n    font-size: 10px;\n    font-weight: bold;\n    padding: 1px 5px;\n    border-radius: 3px;\n    white-space: nowrap;\n    flex-shrink: 0;\n    margin-top: 1px;\n  }\n.erreur .tag-cs {\n    background: #ffe0d8;\n    color: #a23a2a;\n    border: 1px solid #e8a898;\n  }\n.erreur .tag-hs {\n    background: #fff0d8;\n    color: #8a5a1a;\n    border: 1px solid #e8c898;\n  }\n.erreur .label { flex: 1; }\n.erreur .pts {\n    color: var(--muted);\n    font-size: 11px;\n    margin-left: 4px;\n    white-space: nowrap;\n  }\n.erreur.cochee .pts { color: #c0502a; font-weight: bold; }\n/* Ajustement libre (erreur ajoutée à la main) */\n  .erreur.ajust-libre {\n    background: #fff0e8;\n    border-color: #d8a890;\n    padding-right: 30px;\n    position: relative;\n  }\n.erreur.ajust-libre .check.ajust-check {\n    background: #c0502a;\n    border-color: #c0502a;\n    color: white;\n  }\n.erreur.ajust-libre .pts { color: #c0502a; font-weight: bold; }\n.ajust-del {\n    position: absolute;\n    right: 4px;\n    top: 50%;\n    transform: translateY(-50%);\n    width: 22px;\n    height: 22px;\n    border-radius: 50%;\n    border: 1px solid #d8a890;\n    background: white;\n    color: #c0502a;\n    cursor: pointer;\n    font-size: 14px;\n    padding: 0;\n    line-height: 1;\n  }\n.ajust-del:hover { background: #ffd8c8; }\n.ajout-libre {\n    margin-top: 8px;\n    display: flex;\n    gap: 6px;\n  }\n.ajust-input {\n    flex: 1;\n    padding: 6px 8px;\n    border: 1px solid var(--gris);\n    border-radius: 4px;\n    font-family: inherit;\n    font-size: 12.5px;\n  }\n.ajust-input:focus {\n    outline: none;\n    border-color: var(--accent);\n  }\n.ajust-add-btn {\n    padding: 6px 10px;\n    background: white;\n    border: 1px solid var(--accent-light);\n    border-radius: 4px;\n    color: var(--accent);\n    cursor: pointer;\n    font-family: inherit;\n    font-size: 12px;\n    white-space: nowrap;\n  }\n.ajust-add-btn:hover { background: var(--accent-bg); }\n.question.disabled .erreur { opacity: 0.4; pointer-events: none; }\n.question.disabled .commentaire textarea { opacity: 0.4; pointer-events: none; }\n.commentaire {\n    margin-top: 8px;\n  }\n.commentaire label {\n    display: block;\n    font-size: 11px;\n    color: var(--muted);\n    margin-bottom: 3px;\n    font-variant: small-caps;\n    letter-spacing: 0.5px;\n  }\n.commentaire textarea {\n    width: 100%;\n    padding: 6px 8px;\n    border: 1px solid var(--gris);\n    border-radius: 4px;\n    font-family: inherit;\n    font-size: 13px;\n    resize: vertical;\n    min-height: 32px;\n    background: #fdfcf8;\n  }\n.note-display {\n    font-size: 18px;\n    font-weight: bold;\n    color: var(--accent);\n  }\n.note-display .malus {\n    font-size: 13px;\n    color: var(--rouge);\n    font-weight: normal;\n    margin-left: 6px;\n  }\n.note-display .sim-dnb {\n    display: block;\n    font-size: 12px;\n    color: var(--rouge);\n    font-weight: 500;\n    margin-top: 2px;\n    background: #fff5f5;\n    padding: 3px 6px;\n    border-radius: 3px;\n    border-left: 2px solid var(--rouge);\n  }\n.note-display .sim-dnb strong { font-weight: bold; }\n.note-display .sim-dnb-info {\n    display: block;\n    font-size: 11px;\n    color: var(--muted);\n    font-weight: normal;\n    margin-top: 2px;\n  }\n.question-stat {\n    background: #faf8f3;\n    border: 1px solid #e8d8b8;\n    border-radius: 4px;\n    padding: 8px 10px;\n    margin-bottom: 6px;\n  }\n.question-stat .qs-head {\n    display: flex;\n    justify-content: space-between;\n    align-items: baseline;\n    margin-bottom: 4px;\n  }\n.question-stat .qs-num {\n    font-weight: bold;\n    color: var(--accent);\n    font-size: 13px;\n  }\n.question-stat .qs-enonce {\n    font-style: italic;\n    color: var(--muted);\n    font-size: 11px;\n    margin-bottom: 6px;\n  }\n.question-stat .qs-progress {\n    background: #f0ebe0;\n    height: 14px;\n    border-radius: 7px;\n    overflow: hidden;\n    position: relative;\n    margin: 4px 0;\n  }\n.question-stat .qs-progress-fill {\n    height: 100%;\n    background: var(--accent);\n    border-radius: 7px;\n  }\n.question-stat .qs-pct {\n    font-weight: bold;\n    color: var(--accent);\n    font-variant: tabular-nums;\n    font-size: 12px;\n  }\n.critere-stat {\n    background: #faf8f3;\n    border-left: 3px solid var(--accent-light);\n    border-radius: 0 4px 4px 0;\n    padding: 8px 10px;\n    margin-bottom: 6px;\n    cursor: pointer;\n    transition: background 0.15s;\n  }\n.critere-stat:hover { background: #f4f1e8; }\n.critere-stat .cs-head {\n    display: flex;\n    justify-content: space-between;\n    align-items: baseline;\n    gap: 8px;\n  }\n.critere-stat .cs-label {\n    font-size: 12.5px;\n    color: var(--text);\n    flex: 1;\n  }\n.critere-stat .cs-pct {\n    font-weight: bold;\n    font-variant: tabular-nums;\n    font-size: 12.5px;\n    white-space: nowrap;\n  }\n.critere-stat .cs-pct.good { color: var(--vert); }\n.critere-stat .cs-pct.medium { color: #c89a3a; }\n.critere-stat .cs-pct.bad { color: var(--rouge); }\n.critere-stat .cs-q-context {\n    font-size: 10.5px;\n    color: var(--muted);\n    margin-top: 2px;\n  }\n.critere-stat .cs-detail {\n    margin-top: 6px;\n    padding-top: 6px;\n    border-top: 1px dashed #ddd;\n    font-size: 11.5px;\n    color: var(--text);\n    display: none;\n  }\n.critere-stat.expanded .cs-detail { display: block; }",
+    /* le contexte d'une copie : ses questions, son état (au format d'etude_dugain), le total et les règles du sujet ; la racine (l'ombre du bloc) ; sauver, note */
+    poser(o) { QUESTIONS = o.questions; state = { e: o.ed }; currentEleve = "e"; TOTAL = o.total; NR_REGLE = o.nonRedigees; PLAFOND_REGLE = o.plafondLangue; RACINE = o.racine || RACINE; CTX = o.ctx || CTX; },
+    rendre(q) { return renderQuestion(q); }, note() { return renderNoteHtml(); }, brancher() { bindMain(); bindInfoTriggers(); },
+    /* un calcul pour une autre copie (la note dans le flux, l'arrêt de la question) ne touche pas au bloc ouvert : son état est remis après */
+    avec(o, fn) { const sv = [QUESTIONS, state, currentEleve, TOTAL, NR_REGLE, PLAFOND_REGLE]; QUESTIONS = o.questions; state = { e: o.ed }; currentEleve = "e"; TOTAL = o.total; NR_REGLE = o.nonRedigees; PLAFOND_REGLE = o.plafondLangue;
+      try { return fn(); } finally { [QUESTIONS, state, currentEleve, TOTAL, NR_REGLE, PLAFOND_REGLE] = sv; } },
+    etat() { return state.e; },
+    score(q) { return questionScore(state.e, q); }, total() { return totalScore(state.e); }, ll() { return totalLangueLisibilite(state.e); }, sim(f, ll) { return simulationDnb(f, ll); }, touchee(q) { return questionTouched(state.e, q); }
+  };
+})();
+
+/* ═══ [C20-nuit N2, E3, 1.4.39-RU] L'ÉTUDE DE TEXTE : L'EXPORT VERS L'IA, LE CHARGEMENT DU CORRIGÉ, LA BANDE QUESTION PAR QUESTION
+   Mandat de nuit (13/12/2026), N2 ; mandat de l'étude, décidé 6 et 7 ; images validées du 106. La chaîne de la rédaction est reprise telle quelle (décidé 1) :
+   les lignes partent et reviennent comme en rédaction (mêmes fautes, mêmes arrêts, même bande) ; s'y ajoutent, pour une étude :
+   - à l'export : une réponse par question, découpée par les débuts GARDÉS ; le numéro recopié en tête de ligne ne part jamais (il revient à sa place, jamais une faute) ;
+     une ligne hors de toute réponse, une partie (« I. Compréhension »), une réponse de réécriture ne partent pas ; le sujet (texte support, questions, critères, erreurs) ;
+   - au chargement : « etude » (par copie et par réponse : critères atteints et leur passage, erreurs typiques, non rédigée), vérifié avant tout changement ;
+   - dans la bande : après les fautes de chaque réponse, l'arrêt de sa question : les lignes de la réponse, chacune sous sa photo ; à droite, le bloc d'etude_dugain entier
+     (ETD), les propositions de l'IA déjà cochées ; Entrée garde la question. Rien ne compte avant ce geste. La Q10 : la comparaison de reecriture.html. ═══ */
+
+/* ── la copie, découpée en réponses par les débuts gardés (jamais par les débuts proposés) ── */
+function etDocsDe(k) { const src = (((state.copies[k] || {}).scan || {}).recopie || {}).pages || {}; return pid => (RC.copie === k && RC.documents && RC.documents[pid]) || src[pid] || null; }
+/* les morceaux de la copie : une ligne entière, ou ses deux moitiés quand un début est posé au milieu (point 410) ; chaque morceau a sa question (la suite d'une réponse,
+   point 409, a celle de sa réponse) ; une réponse commune (point 408) appartient à sa première question, et vaut aussi pour les autres (aussiDe) */
+function etDecoupe(k) {
+  const docs = etDocsDe(k), A = etAnalyse(k, docs), de = {}, textes = [], segs = [], aussiDe = {}; let cur = null;
+  Object.keys(A.communes).forEach(id => { const C = A.communes[id]; C.slice(1).forEach(q => { aussiDe[q] = C[0]; }); });
+  scPagesDe(k).forEach(p => { const d = docs(p.id); if (!d) return; const h = id => (d.lignes[id].y0 || 0) + (d.lignes[id].y1 || 0);   // l'ordre de rcLignesEcrites
+    rcListe(d.ordre).filter(id => d.lignes[id] && !d.lignes[id].retiree).sort((a, b) => h(a) - h(b)).forEach(id => { const l = d.lignes[id], tete = typeof l.q === "string" && A.gardes[l.q] === id ? l.q : A.suites[id] || null, M = A.milieux[id];
+      if (tete) cur = tete; de[id] = cur; textes.push(l.texte || "");
+      if (M) { segs.push({ id, q: cur, de: 0, a: M.de }); segs.push({ id, q: M.q, de: M.de, a: null, milieu: true }); cur = M.q; } else segs.push({ id, q: cur, de: 0, a: null }); }); });
+  return { Q: A.Q, de, segs, gardes: A.gardes, communes: A.communes, aussiDe, CR: etContexteRomains(A.Q, textes) };
+}
+/* la question d'une faute (son mot) : sur une ligne coupée, la moitié où est le mot */
+function etQDuMot(D, id, t, mot) { const S = D.segs.filter(s => s.id === id); if (S.length < 2) return S.length ? S[0].q : D.de[id]; const P = rcPosMots(t || ""), w = P.findIndex(p => p[0] >= S[1].de); return w >= 0 && mot >= w ? S[1].q : S[0].q; }
+function etLignesQ(k, q, D) { const L = rcLignesEcrites(k), base = D.aussiDe[q] || q, ids = new Set(D.segs.filter(s => s.q === base).map(s => s.id)); return L.filter(x => ids.has(x.id)); }
+/* le numéro recopié en tête de ligne (chiffres, chiffre romain, lettre, barré ou non), avec ses espaces : il ne part jamais à l'IA et ne compte jamais comme une faute */
+function etPrefixe(t, CR, debut) {   // [N2] mesuré au vrai hub : « I. 1. a) », « II. 7. », « I) 1a », « b) 1. » : la partie, puis la question, puis une lettre ; tout part
+  t = String(t || ""); let n = 0; for (let i = 0; i < 4; i++) { const p = etPrefixe1(t.slice(n), CR, debut && i === 0); if (!p) break; n += p.length; } return t.slice(0, n);
+}
+function etPrefixe1(t, CR, debut) {
+  let r = etRepere(t, true);
+  if (!r) { const m = /^\s*(?=[IVX])(?:X{0,2}(?:IX|IV|V?I{0,3}))\s+(?=\d)/.exec(t), s = m && etRepere(t.slice(m[0].length), false); if (s && s.n) r = { m: m[0].length + s.m }; }   // « II 8 Les… »
+  if (!r && debut) { const n = etPrefixeLache(t, CR); if (n) r = { m: n }; }   // un début sans ponctuation (« 4 a le contraste… ») : seulement sur un début gardé
+  if (!r) return ""; const m = /^\s*\]?\s*/.exec(t.slice(r.m)); return t.slice(0, r.m + m[0].length);
+}
+function etPrefixeLache(t, CR) {
+  const r = etRepereLache(t, CR); if (!r) return 0; const U = ET_SOULIGNE.test(t), T = U ? etTete(t) : { s: t };
+  const re = r.romain ? /^\s*(?:X{0,2}(?:IX|IV|V?I{0,3}))\s+/ : r.n ? /^\s*\d{1,2}(?:\s*[a-hA-H](?![\p{L}'’]))?\s+/u : /^\s*[b-h]\s+/; const m = re.exec(T.s); if (!m) return 0;
+  let n = m[0].length; if (r.romain && r.l) { const a = ET_LETTRE_APRES.exec(T.s.slice(n)); if (a) n += a[0].length; }
+  if (U) { n = T.map[n - 1] + 1; while (n < t.length && ET_SOULIGNE.test(t[n])) n++; } return n;
+}
+function etPartieDeLigne(t, CR) { const r = etRepere(t, true); if (!r || !r.romain) return false; const s = etRomainSuite(t, r, CR); return s === "partie" || (s === "seul" && !CR.copieRomaine); }
+function etPart(q, D) { const Q = q ? D.Q.find(y => y.id === q) : null; return Q && !etReecriture(Q) ? Q : null; }
+/* ce qui part à l'IA pour une ligne : un morceau par moitié ; le numéro recopié en tête (de la ligne, ou de la moitié) ne part jamais */
+function etLigneIA(x, D) {
+  const t = x.l.texte || "", S = D.segs.filter(s => s.id === x.id);
+  if (S.length === 2) { const QA = etPart(S[0].q, D), QB = etPart(S[1].q, D), A0 = t.slice(0, S[1].de), pre = etPrefixe(A0, D.CR, false), core = A0.slice(pre.length).replace(/\s+$/, ""), gap = A0.slice(pre.length + core.length), B0 = t.slice(S[1].de), pre2 = etPrefixe(B0, D.CR, true);
+    const P = []; if (QA && !etPartieDeLigne(t, D.CR) && core.trim()) P.push({ id: x.id, q: QA.id, texte: core }); if (QB) P.push({ id: x.id + "~2", q: QB.id, texte: B0.slice(pre2.length) });
+    return { pieces: P, envoi: { pre, coupe: { a: core, gap, pre2, b: B0.slice(pre2.length), envA: P.some(p => p.id === x.id), envB: P.some(p => p.id !== x.id) } }, hors: !P.length }; }
+  const Q = etPart(D.de[x.id], D); if (!Q || etPartieDeLigne(t, D.CR)) return { pieces: [], envoi: {}, hors: true };
+  const pre = etPrefixe(t, D.CR, D.gardes[Q.id] === x.id); return { pieces: [{ id: x.id, q: Q.id, texte: t.slice(pre.length) }], envoi: { pre } };
+}
+/* ── le sujet prêt d'où vient le sujet (✏️ ou « Un sujet prêt ») : le texte support et la compétence d'un critère, quand le sujet du site ne les a pas (une seule lecture, rien d'écrit) ── */
+function etPret(cfg) { const e = ((cfg || SUJET || {}).etude) || {}; return ET_SUJETS_PRETS.find(s => s.id === e.depuis || s.id === (cfg || SUJET || {}).nomCourt) || null; }
+function etTexteSupport(cfg) { const e = ((cfg || SUJET || {}).etude) || {}, p = etPret(cfg); return e.texte || (p && p.texte) || ""; }
+function etCompetence(q, c, cfg) { if (c && c.competence) return c.competence; if (q && q.competence && !c) return q.competence; const p = etPret(cfg), pq = p && (p.questions || []).find(x => x.id === (q && q.id)); if (!pq) return null;
+  if (!c) return pq.competence || null; const pc = (pq.criteres || []).find(x => x.id === c.id); return (pc && pc.competence) || null; }
+function etSujetIA() {
+  const Q = etQuestions(SUJET), e = SUJET.etude || {}, tx = etTexteSupport();
+  return Object.assign({ titre: SUJET.titre || "", total: etTotal(SUJET) }, e.oeuvre ? { oeuvre: e.oeuvre } : {}, tx ? { texte: tx } : {}, {
+    questions: Q.map(q => etReecriture(q) ? { id: q.id, num: q.num, enonce: q.enonce, bareme: q.bareme, reecriture: true }
+      : { id: q.id, num: q.num, section: q.section, enonce: q.enonce, bareme: q.bareme, criteres: q.criteres.map(c => ({ id: c.id, label: c.label, pts: c.pts })), erreurs: q.erreurs.map(x => ({ id: x.id, categorie: x.categorie, label: x.label, pts: x.pts })) }) });
+}
+/* ── la consigne : celle de la rédaction (fautes de langue, leurs lettres, le pourquoi), dite pour une étude, puis ce que l'IA rend pour chaque réponse ── */
+const ET_CONSIGNE_DIRE = [["Tu reçois des rédactions d'élèves de 3e, recopiées ligne par ligne par leur professeur, fautes comprises.", "Tu reçois les réponses d'élèves de 3e à une étude de texte, recopiées ligne par ligne par leur professeur, fautes comprises."],
+  ["elles relèvent de la grille et des stickers", "elles relèvent des critères de chaque question"]];
+function etConsigneLangue() { let c = RC_CONSIGNE_IA; ET_CONSIGNE_DIRE.forEach(([a, b]) => { if (c.indexOf(a) < 0) throw new Error("la consigne de la rédaction a changé : « " + a.slice(0, 40) + "… »"); c = c.replace(a, b); }); return c; }
+const ET_CONSIGNE_REPONSES = " Chaque copie te donne ses réponses, question par question (« reponses » : la question, puis ses lignes) ; le numéro que l'élève a écrit en tête de sa réponse n'est pas recopié. Le sujet est dans « sujet » : le texte (ses lignes sont numérotées : les questions y renvoient) et chaque question, avec son barème, ses critères (un critère par point du barème) et ses erreurs typiques. Pour chaque réponse, dis : les critères atteints, chacun avec le passage de la réponse qui le montre, recopié mot pour mot ; les erreurs typiques que tu y vois, chacune avec son passage ; « nonRedigee » : true quand la réponse n'est pas rédigée (des mots en liste, sans phrase). Propose toujours, même quand tu n'es pas sûr : le professeur décide de tout. Une réponse commune à plusieurs questions (« questions ») : juge-la pour chacune, une entrée par question. Une ligne coupée en deux (son identifiant suivi de « ~2 ») : rends ses deux morceaux, chacun sous son identifiant. Une question de réécriture (« reecriture » : true) n'est pas dans les réponses : le professeur la corrige lui-même. Ajoute au JSON \"etude\":{\"identité de la copie (son champ copie)\":{\"identifiant de la question\":{\"criteres\":[{\"id\":\"identifiant du critère\",\"passage\":\"les mots de l'élève\"}],\"erreurs\":[{\"id\":\"identifiant de l'erreur\",\"passage\":\"les mots de l'élève\"}],\"nonRedigee\":false}}}, une entrée pour chaque réponse reçue, même sans critère atteint. N'écris jamais de note ni de nom.";
+/* ── « ⇪ Exporter pour l'IA » d'une étude : comme la rédaction (paquets de 8, l'envoi de chaque copie numéroté et daté, « ↻ Renvoyer »), sans stickers ── */
+function etSansDebut(k) { return !Object.keys(etDecoupe(k).gardes).length; }
+function etRaisonExport() {
+  if (!etActif()) return null; const R = SC.copies.filter(k => rcLignesEcrites(k).length);
+  if (R.length && R.every(etSansDebut)) return "aucune copie n’a de début de réponse gardé : dans « ✍ Recopier », « ✓ Garder les débuts proposés », ou clique le numéro de la question sur la ligne où la réponse commence";
+  return null;
+}
+function etExportIA(renvoi) {
+  if (RC.page) rcGarder();
+  if (typeof stTaxo === "function" && typeof ST === "object" && ST && !ST.taxo) { stTaxo().then(() => etExportIA(renvoi)); return; }   // les compétences de la langue partent avec l'envoi, comme en rédaction
+  const g = etRaisonExport(); if (g) { toast("Pas encore d’export : " + g + "."); rcEtatIA(); return; }
+  const besoin = SC.copies.filter(k => rcLignesEcrites(k).length && rcCopieACorriger(k)), sans = besoin.filter(etSansDebut), pret = besoin.filter(k => !sans.includes(k)), attente = pret.filter(rcEnAttente);
+  const aFaire = renvoi ? attente.slice().sort((a, b) => ((scCopie(a).recopie.envoi || {}).n || 0) - ((scCopie(b).recopie.envoi || {}).n || 0)) : pret.filter(k => !attente.includes(k));
+  const dSans = sans.length ? " " + sans.length + " copie" + (sans.length > 1 ? "s" : "") + " sans début de réponse gardé ne part" + (sans.length > 1 ? "ent" : "") + " pas : « ✓ Garder les débuts proposés » d’abord." : "";
+  if (!aFaire.length) { toast((!renvoi && attente.length ? "Toutes tes copies à corriger sont parties : " + attente.length + " attend" + (attente.length > 1 ? "ent" : "") + " son retour. Charge les retours ; si l’un s’est perdu : « ↻ Renvoyer les copies en attente »." : !renvoi ? (SC.copies.some(k => rcLignesEcrites(k).length) ? "Rien à envoyer : toutes tes copies recopiées sont revenues de l’IA, et rien n’a changé depuis leur retour." : "Rien à envoyer : recopie d’abord une copie.") : "") + dSans); rcEtatIA(); return; }
+  const paquetsEnAttente = new Set(attente.map(k => (scCopie(k).recopie.envoi || {}).n)).size;
+  const copies = aFaire.slice(0, RC_PAQUET_IA), le = new Date().toISOString(), nEnvoi = 1 + SC.copies.reduce((m, k) => Math.max(m, (((scCopie(k).recopie || {}).envoi) || {}).n || 0), 0);
+  const o = { consigne: etConsigneLangue() + RC_CONSIGNE_ERREUR + RC_CONSIGNE_JUSTIFIER + ET_CONSIGNE_REPONSES, format: "mjpc-recopie-ia-3", sujet: etSujetIA(), copies: [] };
+  copies.forEach((k, i) => { const s = scCopie(k), c = state.copies[k]; if (c && !c.id) { c.id = idCopie(); if (!c.creeLe) c.creeLe = le; }
+    const D = etDecoupe(k), L = rcLignesEcrites(k), PAR = rcParagraphes(k), parQ = {}; let n = 0;
+    L.forEach(x => { const e = etLigneIA(x, D); n++;
+      e.pieces.forEach((p, j) => (parQ[p.q] = parQ[p.q] || []).push(Object.assign({ id: p.id, n, texte: p.texte }, PAR.has(x.id) && j === 0 ? { par: true } : {})));
+      rcLigneMaj(k, x.pid, x.id, l => { l.envoiIA = Object.assign({ texte: l.texte, le }, e.hors ? { hors: true } : e.envoi); }); });
+    const aussi = q => D.Q.filter(y => D.aussiDe[y.id] === q.id);
+    const reponses = D.Q.filter(q => parQ[q.id]).map(q => Object.assign({ question: q.id, num: [q].concat(aussi(q)).map(y => y.num).join(" + "), lignes: parQ[q.id] }, aussi(q).length ? { questions: [q.id].concat(aussi(q).map(y => y.id)) } : {}));
+    const parties = [].concat(...reponses.map(r => r.questions || [r.question]));
+    s.recopie = s.recopie || {}; s.recopie.envoi = { n: nEnvoi, le, lignes: L.length, par: true, paras: rcParasDe(k), etude: parties };
+    o.copies.push({ numero: i + 1, copie: (state.copies[k] || {}).id || null, reponses, sansReponse: D.Q.filter(q => !etReecriture(q) && !parties.includes(q.id)).map(q => q.id) }); });
+  { const cp = rcCompetencesLangue(); if (cp.length) o.competences = cp; }
+  const nom = rcNomEnvoi({ n: copies.length, seuls: -1, renvoi, rang: paquetsEnAttente + 1, total: paquetsEnAttente + Math.ceil(aFaire.length / RC_PAQUET_IA) });
+  o.fichier = nom; o.consigne += RC_CONSIGNE_FICHIER;
+  saveState();
+  const a = document.createElement("a"); a.href = URL.createObjectURL(new Blob([JSON.stringify(o, null, 1)], { type: "application/json" }));
+  a.download = nom; document.body.appendChild(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 1000);
+  if (dSans) toast(dSans.trim());
+  rcEtatIA();
+}
+/* ── « ⇩ Charger le corrigé de l'IA » d'une étude : vérifié avant tout changement ── */
+function etQDe(id) { return etQuestions(SUJET).find(q => q.id === id) || null; }
+/* rien ne s'écrit si l'IA cite une copie, une question, un critère ou une erreur qui n'existent pas (la phrase dit lesquels) */
+function etVerifierRetour(o) {
+  o.etMilieu = {}; Object.keys(o.lignes || {}).forEach(id => { if (/~2$/.test(id)) { o.etMilieu[id.slice(0, -2)] = o.lignes[id]; delete o.lignes[id]; } });   // la moitié d'une ligne coupée (point 410) : remise à sa ligne dans etRecu
+  const E = o.etude || {}, ids = {}, err = []; SC.copies.forEach(k => { const id = (state.copies[k] || {}).id; if (id) ids[id] = k; });
+  Object.keys(E).forEach(cid => { if (!ids[cid]) { err.push("une copie du retour n’existe pas ici (« " + cid + " »)"); return; } const R = E[cid];
+    if (!R || typeof R !== "object" || Array.isArray(R)) { err.push("la copie « " + cid + " » n’a pas ses réponses sous la forme attendue"); return; }
+    Object.keys(R).forEach(qid => { const q = etQDe(qid), r = R[qid] || {}; if (!q || etReecriture(q)) { err.push("une question du retour n’est pas dans le sujet (« " + qid + " »)"); return; }
+      rcListeIA(r.criteres).forEach(c => { if (!c || !q.criteres.some(x => x.id === c.id)) err.push("le critère « " + (c && c.id) + " » n’est pas un critère de la question " + q.num); });
+      rcListeIA(r.erreurs).forEach(c => { if (!c || !q.erreurs.some(x => x.id === c.id)) err.push("l’erreur « " + (c && c.id) + " » n’est pas une erreur de la question " + q.num); }); }); });
+  return err.length ? "Rien n’a changé : " + [...new Set(err)].slice(0, 4).join(" ; ") + "." : null;
+}
+/* les lignes revenues, remises entières : le numéro recopié devant (jamais une faute) ; une ligne qui n'est pas partie (hors réponse, partie, réécriture) revient telle quelle */
+function etRecu(recu, ici, o) {
+  const M = (o && o.etMilieu) || {}, copies = new Set(Object.keys(recu).concat(Object.keys(M)).map(id => ici[id] && ici[id].k).filter(Boolean));
+  Object.keys(ici).forEach(id => { const x = ici[id], e = x.l.envoiIA, c = e && e.coupe; if (!c || e.texte !== x.l.texte || (recu[id] === undefined && M[id] === undefined)) return;   // une ligne coupée : ses deux moitiés remises bout à bout
+    recu[id] = (e.pre || "") + (c.envA && recu[id] !== undefined ? String(recu[id]).replace(/^\s+/, "").replace(/\s+$/, "") : c.a) + c.gap + c.pre2 + (c.envB && M[id] !== undefined ? String(M[id]).replace(/^\s+/, "") : c.b); });
+  Object.keys(recu).forEach(id => { const x = ici[id], e = x && x.l.envoiIA; if (!e || e.coupe) return; if (e.hors) recu[id] = x.l.texte; else if (e.pre && recu[id].indexOf(e.pre) !== 0) recu[id] = e.pre + recu[id].replace(/^\s+/, ""); });
+  copies.forEach(k => { const ev = (scCopie(k).recopie || {}).envoi || {}; rcLignesEcrites(k).forEach(x => { const e = x.l.envoiIA; if (recu[x.id] === undefined && e && e.hors && e.le === ev.le && e.texte === x.l.texte) recu[x.id] = x.l.texte; }); });
+}
+/* une copie se charge si chaque réponse partie a son entrée dans « etude » ; sinon elle attend le prochain export, comme une copie coupée */
+function etFiltrerOk(o, ok, coupees) {
+  const E = o.etude || {}; for (let i = ok.length - 1; i >= 0; i--) { const k = ok[i], id = (state.copies[k] || {}).id, ev = (scCopie(k).recopie || {}).envoi || {}, R = (id && E[id]) || null;
+    if (!etListe(ev.etude).every(q => R && R[q])) { ok.splice(i, 1); coupees.push(k); } }
+}
+function etIACharger(o, ok) {
+  const E = o.etude || {}, quand = new Date().toISOString(); let nq = 0, nc = 0, ne = 0, nr = 0;
+  ok.forEach(k => { const id = (state.copies[k] || {}).id, R = (id && E[id]) || {}, s = scCopie(k), q = {};
+    Object.keys(R).forEach(qid => { const r = R[qid] || {}, c = {}, e = {}; rcListeIA(r.criteres).forEach(x => { c[x.id] = String(x.passage || "").slice(0, 300); nc++; }); rcListeIA(r.erreurs).forEach(x => { e[x.id] = String(x.passage || "").slice(0, 300); ne++; });
+      q[qid] = { c, e, nr: !!r.nonRedigee }; nq++; if (r.nonRedigee) nr++; });
+    s.etude = s.etude || {}; s.etude.ia = { le: quand, q }; });
+  return ok.length ? " L’étude : " + nq + " réponse" + (nq > 1 ? "s" : "") + " · " + nc + " critère" + (nc > 1 ? "s" : "") + " atteint" + (nc > 1 ? "s" : "") + " et " + ne + " erreur" + (ne > 1 ? "s" : "") + " proposés · " + nr + " non rédigée" + (nr > 1 ? "s" : "") + " ; rien ne compte avant que tu gardes chaque question dans la bande." : "";
+}
+/* ══ L'état d'une copie d'étude, au format d'etude_dugain (state[élève]) : ce que Paul a gardé, sinon ce que l'IA propose ══
+   scan.etude = { ia: { le, q: { <question>: { c: {critère: passage}, e: {erreur: passage}, nr } } },   ← les propositions de l'IA
+                  criteres, erreurs, nonRedigee, lisibilite, comm, manque, reussi, ajustementsLibres, commGenere,   ← tes gestes, question par question
+                  valide: { <question>: heure }, reecriture: { <question>: { err: { t<rang>: "modif" | "copie" }, trop: { s<rang>: true }, auto } } } */
+function etE(k) { const s = scCopie(k); s.etude = s.etude || {}; return s.etude; }
+function etLangueQ(k, qid, D) { const s = scCopie(k), L = {}; D = D || etDecoupe(k); if (D.aussiDe[qid]) return 0;   // une réponse commune : ses fautes comptent une fois, à sa première question
+  rcLignesEcrites(k).forEach(x => { L[x.id] = x.l.texte || ""; });
+  return Object.values(s.marques || {}).filter(m => m && m.forme === "faute" && m.bande && L[m.bande.ligne] !== undefined && etQDuMot(D, m.bande.ligne, L[m.bande.ligne], +(String(m.bande.cle || "").split("-")[0]) || 0) === qid).length; }
+function etEd(k, D) {
+  D = D || etDecoupe(k); const E = etE(k), ia = (E.ia || {}).q || {}, P = E.criteres || {}, Pe = E.erreurs || {}, Pnr = E.nonRedigee || {}, o = x => Object.assign({}, x || {});
+  const ed = { criteres: {}, criteresPartiels: {}, erreurs: {}, nonRedigee: {}, langue: {}, lisibilite: o(E.lisibilite), comm: o(E.comm), manque: o(E.manque), reussi: o(E.reussi), ajustementsLibres: {}, commGenere: o(E.commGenere) };
+  D.Q.forEach(q => { const p = ia[q.id] || {}; ed.nonRedigee[q.id] = q.id in Pnr ? !!Pnr[q.id] : !!p.nr; ed.langue[q.id] = etLangueQ(k, q.id, D);
+    if (etReecriture(q)) { const R = etReEtat(k, q, D); q.modifs.forEach((m, i) => { ed.criteres[etReId(q, i)] = !R.modifRatee[i]; }); ed.ajustementsLibres[q.id] = R.copies.slice(0, R.max).map(t => ({ label: "Erreur de copie : « " + t + " »", pts: -R.pts })); return; }
+    q.criteres.forEach(c => { ed.criteres[c.id] = c.id in P ? !!P[c.id] : !!(p.c && p.c[c.id] != null); });
+    q.erreurs.forEach(e => { ed.erreurs[e.id] = e.id in Pe ? !!Pe[e.id] : !!(p.e && p.e[e.id] != null); });
+    ed.ajustementsLibres[q.id] = etListe((E.ajustementsLibres || {})[q.id]); });
+  return ed;
+}
+/* les questions vues par le bloc : une réécriture y a pour critères ses modifications (1 pt chacune) ; ses erreurs de copie sont ses « erreurs libres » (−0,5, dans la limite du plafond) */
+function etReId(q, i) { return q.id + "_m" + (i + 1); }
+function etQBloc(q) { return etReecriture(q) ? Object.assign({}, q, { criteres: q.modifs.map((m, i) => ({ id: etReId(q, i), label: "« " + m.original + " » → « " + m.attendu + " » (" + m.categorie + ")", labelTu: "Tu écris « " + m.attendu + " ».", pts: +m.bareme || 1 })), erreurs: [] }) : q; }
+/* Paul garde la question : tout ce que le bloc montre pour elle devient le sien */
+function etGarderQ(k, qid, ed) {
+  const E = etE(k), q = etQDe(qid); if (!q) return; const put = (n, c, v) => { E[n] = Object.assign({}, E[n]); E[n][c] = v; };
+  if (!etReecriture(q)) { q.criteres.forEach(c => put("criteres", c.id, !!ed.criteres[c.id])); q.erreurs.forEach(e => put("erreurs", e.id, !!ed.erreurs[e.id])); put("ajustementsLibres", qid, etListe(ed.ajustementsLibres[qid]).length ? ed.ajustementsLibres[qid] : null); }
+  put("nonRedigee", qid, !!ed.nonRedigee[qid]); ["lisibilite", "comm", "manque", "reussi", "commGenere"].forEach(n => { if (ed[n] && ed[n][qid] != null && ed[n][qid] !== "") put(n, qid, ed[n][qid]); else if (E[n]) { E[n] = Object.assign({}, E[n]); delete E[n][qid]; } });
+}
+function etDecisionQ(k, qid) { const v = (etE(k).valide || {})[qid]; return v ? "o" : null; }
+function etDeciderQ(k, a, v) { if (v !== "o") return; const ed = etEd(k); etGarderQ(k, a.qid, ed); const E = etE(k); E.valide = Object.assign({}, E.valide, { [a.qid]: new Date().toISOString() }); saveState(); }
+/* la note de la copie, par le code d'etude_dugain ; « incomplète » tant qu'une question n'est pas gardée */
+function etNoteCopie(k) { const D = etDecoupe(k), ed = etEd(k, D); return ETD.avec(etContexteBloc(ed), () => { const t = ETD.total(), ll = ETD.ll(), sim = ETD.sim(t.finale, ll), fini = D.Q.every(q => etDecisionQ(k, q.id)); return { t, ll, sim, fini, total: etTotal(SUJET) }; }); }
+function etNoteTexte(k) { if (!etActif()) return null; const n = etNoteCopie(k); return n.fini ? (Math.round(n.sim.noteDnb * 100) / 100) + " / " + n.total : "incomplète"; }
+function etContexteBloc(ed, racine, ctx) { const e = SUJET.etude || {}; return { questions: etQuestions(SUJET).map(etQBloc), ed, total: etTotal(SUJET), nonRedigees: etListe(e.nonRedigees).length ? etListe(e.nonRedigees) : ET_NR_DEFAUT, plafondLangue: etListe(e.plafondLangue).length ? etListe(e.plafondLangue) : ET_PLAFOND_DEFAUT, racine, ctx }; }
+/* ══ La bande d'une étude : les fautes de chaque réponse, puis l'arrêt de sa question, dans l'ordre du sujet ══ */
+function etArretsBande(k, A) {
+  const D = etDecoupe(k), out = [], L = rcLignesEcrites(k);
+  const qDe = a => a.id && a.g ? etQDuMot(D, a.id, a.l && a.l.texte, a.g.de) : null;
+  D.Q.forEach(q => { A.filter(a => qDe(a) === q.id).forEach(a => out.push(a));
+    const x = etLignesQ(k, q.id, D)[0], i = x ? L.indexOf(x) : -1;
+    out.push(Object.assign({ q: true, k, qid: q.id, num: q.num, cle: "q:" + q.id, g: { de: 0, a: 0, de2: 0, a2: 0, eleve: "", corrige: "" } }, x ? { id: x.id, pid: x.pid, n: i + 1, l: x.l } : {})); });
+  A.filter(a => !D.Q.some(q => qDe(a) === q.id)).forEach(a => out.push(a));
+  return out;
+}
+function etBandeNom(a) { return "question " + a.num; }
+/* le bloc d'etude_dugain, à droite, sous « Les arrêts de cette copie » : celui de la question de l'arrêt en cours, et la note de la copie */
+function etBloc() {
+  const d = RC.ui && RC.ui.querySelector(".rc-bande-d"); if (!d) return null; let h = d.querySelector("#etBloc");
+  if (!h) { h = document.createElement("div"); h.id = "etBloc"; h.className = "et-bloc"; d.appendChild(h); const r = h.attachShadow({ mode: "open" });
+    r.innerHTML = "<style>" + ETD.CSS + ET_BLOC_CSS + '</style><div class="et-q"></div><div class="note-display et-note"></div>'; }
+  return h;
+}
+const ET_BLOC_CSS = ":host{display:block;margin-top:12px;font-family:'EB Garamond',Georgia,serif;font-size:15px;line-height:1.45;color:var(--text)} .et-note{margin-top:10px;padding:10px 12px;border:1px solid var(--gris);border-radius:8px;background:#fff;font-size:1.25em;font-weight:600} .q-num{cursor:default}";
+function etBandeBloc(B, a) {
+  const h = etBloc(); if (!h) return; const D = etDecoupe(B.k), qid = a ? (a.q ? a.qid : a.id && a.g ? etQDuMot(D, a.id, a.l && a.l.texte, a.g.de) : D.de[a.id]) : null, q = qid ? etQDe(qid) : null;
+  h.hidden = !q && !a; if (h.hidden) return; const R = h.shadowRoot, ed = etEd(B.k, D);
+  const ctx = { sauver() { etGarderQ(B.k, qid, ETD.etat()); saveState(); }, note() { R.querySelector(".et-note").innerHTML = ETD.note(); } };   // ce que le bloc montre, au moment du geste
+  ETD.poser(etContexteBloc(ed, R, ctx));
+  const box = R.querySelector(".et-q"), qb = q && etQBloc(q);
+  if (qb) { box.innerHTML = ETD.rendre(qb); ETD.brancher(); if (etReecriture(q)) etReBrancherBloc(B, q, R); } else box.innerHTML = "";
+  R.querySelector(".et-note").innerHTML = ETD.note();
+}
+/* l'arrêt d'une question : les lignes de la réponse, chacune collée sous sa photo (comme N1 : l'œil passe de l'écriture à la recopie sans bouger), ses fautes marquées */
+function etBandeQuestion(B, a, ctx, carte, touches) {
+  const q = etQDe(a.qid), D = etDecoupe(B.k), L = etLignesQ(B.k, a.qid, D), d = etDecisionQ(B.k, a.qid), ed = etEd(B.k, D), base = D.aussiDe[a.qid] || a.qid, seg = x => D.segs.find(s => s.id === x.id && s.q === base) || {};
+  const sc = ETD.avec(etContexteBloc(ed), () => ETD.score(etQBloc(q)));
+  carte.style.borderColor = "#739a5c"; ctx.innerHTML = ""; rcBandePhoto(null); ["#rcBandePhoto", "#rcBandeContexte"].forEach(s => { const n = RC.ui.querySelector(s); if (n) n.style.display = "none"; });   // les lignes de la réponse prennent leur place
+  carte.innerHTML = '<div class="rc-bande-mot et-bq-titre">Question ' + escapeHtml(q.num) + ' <span class="et-bq-note">' + sc + " / " + q.bareme + "</span></div>"
+    + '<div class="rc-bande-pied">' + escapeHtml(q.enonce) + "</div>"
+    + (etReecriture(q) ? etReRendre(B.k, q, D) : "")
+    + (D.aussiDe[a.qid] || (D.communes[(L[0] || {}).id] || []).length ? '<div class="rc-bande-pied">Une réponse commune aux questions ' + escapeHtml((D.communes[(L[0] || {}).id] || []).map(y => (etQDe(y) || {}).num).join(" et ")) + " : elle est corrigée pour chacune ; ses fautes de langue comptent une fois.</div>" : "")
+    + '<div class="et-bq-lignes">' + (L.length ? L.map(x => etLignePhotoHtml(x, seg(x))).join("") : '<p class="et-bq-vide">Pas de réponse à cette question sur la copie : aucun début de réponse gardé.</p>') + "</div>"
+    + '<div class="rc-bande-pied">' + (d ? "✓ question gardée · " : "") + "arrêt " + (B.i + 1) + " sur " + B.A.length + "</div>";
+  carte.querySelectorAll("canvas.et-bq-photo").forEach(cv => etLignePhotoDessiner(cv, B.k));
+  if (etReecriture(q)) etReBrancherCarte(B, q, carte);
+  touches.innerHTML = '<b class="rc-bande-mode">La question</b><span><kbd>Entrée</kbd> ou <kbd>Espace</kbd> : je garde la question telle que le bloc la montre</span><span>à droite : coche, décoche, écris (le bloc d’etude_dugain)</span><span><kbd>Retour</kbd> l’arrêt d’avant</span><span><kbd>Échap</kbd> revenir à la recopie</span>' + (B.note ? '<em class="rc-bande-note">' + escapeHtml(B.note) + "</em>" : "");
+}
+/* une ligne de la réponse : sa photo (de la marge rouge au bord de la copie), puis sa recopie juste dessous, les fautes proposées ou gardées soulignées */
+function etLignePhotoHtml(x, sg) {
+  const T = x.l.texte || "", A = rcArretsLigne(x.l), d0 = (sg && sg.de) || 0, a0 = sg && sg.a != null ? sg.a : T.length; let h = "", c = 0; const P = rcPosMots(T);   // une ligne coupée : l'autre moitié en gris
+  P.forEach((p, i) => { h += escapeHtml(T.slice(c, p[0])); const w = escapeHtml(T.slice(p[0], p[1])), f = A.find(g => i >= g.de && i < g.a), hors = p[0] < d0 || p[0] >= a0; h += hors ? '<span class="et-bq-hors">' + w + "</span>" : f ? '<mark class="et-bq-f" title="' + escapeAttr((f.eleve || "∅") + " → " + (f.corrige || "∅")) + '">' + w + "</mark>" : w; c = p[1]; });
+  h += escapeHtml(T.slice(c));
+  return '<div class="et-bq-l"><canvas class="et-bq-photo" data-pid="' + escapeAttr(x.pid) + '" data-ligne="' + escapeAttr(x.id) + '"></canvas><div class="et-bq-t">' + h + "</div></div>";
+}
+function etLignePhotoDessiner(cv, k) {
+  const pid = cv.dataset.pid, im = SC.imgs[pid], d = etDocsDe(k)(pid), l = d && d.lignes[cv.dataset.ligne], w = Math.max(200, Math.round(cv.parentElement.clientWidth || 600));
+  if (!im || !im.el || !im.el.complete || !im.el.naturalWidth || !l) { cv.replaceWith(Object.assign(document.createElement("p"), { className: "et-bq-vide", textContent: "La photo manque dans ce navigateur. Remets ton paquet." })); return; }
+  const pas = rcPasDoc(d), m = d.marge && !d.marge.absente ? rcBorne(rcMargeX(d, (l.y0 + l.y1) / 2), 0, 0.6) : Math.max(0, Math.min(l.x0, l.x1) - 0.01), x0 = m * im.w, x1 = Math.min(1, Math.max(l.x0, l.x1) + 0.01) * im.w;
+  const y0 = (Math.min(l.y0, l.y1) - 0.625 * pas) * im.h, y1 = (Math.max(l.y0, l.y1) + 0.45 * pas) * im.h, k2 = w / Math.max(1, x1 - x0), h = Math.max(24, Math.round((y1 - y0) * k2));
+  cv.width = w; cv.height = h; cv.style.height = h + "px"; const g = cv.getContext("2d"); g.fillStyle = "#fffdf8"; g.fillRect(0, 0, w, h); g.drawImage(im.el, x0 / im.w * im.el.naturalWidth, y0 / im.h * im.el.naturalHeight, (x1 - x0) / im.w * im.el.naturalWidth, (y1 - y0) / im.h * im.el.naturalHeight, 0, 0, w, h);
+}
+/* ══ La Q10 : la comparaison de reecriture.html (tokenizeForCorrection, computeReecritureNote) ══
+   Le texte attendu, ses modifications surlignées ; la réponse de l'élève comparée mot à mot : un mot attendu qui manque ou diffère est une erreur, dans une modification
+   une modification ratée (son barème), ailleurs une erreur de copie ; un mot de l'élève en trop, une erreur de copie. L'appli propose ; un clic sur un mot du texte attendu
+   pose ou retire l'erreur, un clic sur un mot en trop de l'élève aussi. Les erreurs de copie coûtent erreurCopie.bareme chacune, dans la limite d'erreurCopie.plafond. */
+function etReTokens(t) { const T = [], re = /([\s]+)|([.,;:!?…«»“”‘’'()\-–—]+)|([^\s.,;:!?…«»“”‘’'()\-–—]+)/g; let m; t = String(t || ""); while ((m = re.exec(t)) !== null) { if (m[1]) T.push({ type: "space", text: m[1] }); else if (m[2]) T.push({ type: "punct", text: m[2] }); else T.push({ type: "word", text: m[3] }); } return T; }   // tokenizeForCorrection de reecriture.html
+function etReTexteEleve(k, q, D) { const L = {}; rcLignesEcrites(k).forEach(x => { L[x.id] = x.l.texte || ""; });
+  return D.segs.filter(s => s.q === q.id && L[s.id] !== undefined).map((s, i) => { const t = L[s.id].slice(s.de, s.a == null ? undefined : s.a); return i === 0 || s.milieu ? t.slice(etPrefixe(t, D.CR, true).length) : t; }).join(" ").replace(/\s+/g, " ").trim(); }
+/* les modifications, posées sur les mots du texte attendu, dans l'ordre */
+function etReModifsPlaces(q, Ta) {
+  const W = Ta.map((t, i) => ({ t, i })).filter(o => o.t.type !== "space"), out = []; let from = 0;
+  q.modifs.forEach(m => { const want = etReTokens(m.attendu).filter(t => t.type !== "space").map(t => t.text); let at = -1;
+    for (let j = from; j + want.length <= W.length && at < 0; j++) if (want.every((w, u) => W[j + u].t.text === w)) at = j;
+    if (at < 0) { out.push([]); return; } const orig = etReTokens(m.original).filter(t => t.type !== "space").map(t => t.text.toLowerCase());
+    out.push(W.slice(at, at + want.length).filter((o, u) => o.t.type === "word" && orig[u] !== want[u].toLowerCase()).map(o => o.i)); from = at + want.length; });
+  return out;
+}
+/* la comparaison mot à mot (plus longue suite commune), comme un correcteur qui suit les deux textes */
+function etReComparer(Ta, Te) {
+  const a = Ta.map((t, i) => ({ t, i })).filter(o => o.t.type !== "space"), b = Te.map((t, i) => ({ t, i })).filter(o => o.t.type !== "space"), n = a.length, m = b.length, M = [];
+  for (let i = 0; i <= n; i++) { M.push(new Uint16Array(m + 1)); } for (let i = n - 1; i >= 0; i--) for (let j = m - 1; j >= 0; j--) M[i][j] = a[i].t.text === b[j].t.text ? M[i + 1][j + 1] + 1 : Math.max(M[i + 1][j], M[i][j + 1]);
+  /* entre deux mots communs, un mot attendu remplacé par un mot de l'élève est une erreur sur le mot attendu (comme un clic dans reecriture.html) ; seuls les mots de l'élève
+     sans mot attendu en face sont « en trop » */
+  const manque = [], trop = []; let i = 0, j = 0, gA = [], gE = [];
+  const vider = () => { manque.push(...gA); trop.push(...gE.slice(gA.length)); gA = []; gE = []; };
+  while (i < n && j < m) { if (a[i].t.text === b[j].t.text) { vider(); i++; j++; } else if (M[i + 1][j] >= M[i][j + 1]) gA.push(a[i++].i); else gE.push(b[j++].i); }
+  while (i < n) gA.push(a[i++].i); while (j < m) gE.push(b[j++].i); vider();
+  return { manque, trop };
+}
+function etReEtat(k, q, D) {
+  const Ta = etReTokens(q.attendu), Te = etReTokens(etReTexteEleve(k, q, D)), places = etReModifsPlaces(q, Ta), dans = {}; places.forEach((P, mi) => P.forEach(t => { dans[t] = mi; }));
+  const S = ((etE(k).reecriture || {})[q.id]) || null, C = S ? null : etReComparer(Ta, Te), err = {}, trop = {};
+  if (S) { Object.keys(S.err || {}).forEach(c => { err[+c.slice(1)] = S.err[c]; }); Object.keys(S.trop || {}).forEach(c => { if (S.trop[c]) trop[+c.slice(1)] = true; }); }
+  else { C.manque.forEach(t => { if (Ta[t].type === "word" || dans[t] == null) err[t] = dans[t] != null ? "modif" : "copie"; }); C.trop.forEach(t => { trop[t] = true; }); }
+  const modifRatee = places.map((P, mi) => P.some(t => err[t] === "modif") || (!P.length && false)), copies = [];
+  Object.keys(err).map(Number).sort((x, y) => x - y).forEach(t => { if (err[t] === "copie") copies.push(Ta[t].text); }); Object.keys(trop).map(Number).sort((x, y) => x - y).forEach(t => { copies.push(Te[t].text + " (en trop)"); });
+  const ec = q.erreurCopie || { bareme: 0.5, plafond: 2 }, pts = +ec.bareme || 0.5, max = ec.plafond != null ? Math.floor((+ec.plafond + 1e-9) / pts) : copies.length;
+  return { Ta, Te, places, dans, err, trop, modifRatee, copies, pts, max, auto: !S };
+}
+function etReGarder(k, q, R) { const E = etE(k), o = { err: {}, trop: {} }; Object.keys(R.err).forEach(t => { o.err["t" + t] = R.err[t]; }); Object.keys(R.trop).forEach(t => { o.trop["s" + t] = true; }); if (!Object.keys(o.err).length) o.err = { aucune: "rien" }; if (!Object.keys(o.trop).length) delete o.trop; E.reecriture = Object.assign({}, E.reecriture, { [q.id]: o }); }
+function etReRendre(k, q, D) {
+  const R = etReEtat(k, q, D), tok = (T, cls) => T.map((t, i) => t.type === "space" ? escapeHtml(t.text) : '<span class="et-re-t' + cls(i) + '" data-t="' + i + '">' + escapeHtml(t.text) + "</span>").join("");
+  const nm = R.modifRatee.filter(Boolean).length, nc = R.copies.length, ded = nm * 1 + Math.min(nc, R.max) * R.pts;
+  return '<div class="et-re"><div class="et-re-h">Le texte attendu <small>(clic sur un mot : une erreur, encore un clic : plus d’erreur ; en bleu, les modifications)</small></div><div class="et-re-a">' + tok(R.Ta, i => (R.dans[i] != null ? " et-re-modif" : "") + (R.err[i] ? " et-re-err" : "")) + "</div>"
+    + '<div class="et-re-h">La réponse de l’élève <small>(clic sur un mot en trop : le retirer des erreurs)</small></div><div class="et-re-e">' + (R.Te.length ? tok(R.Te, i => R.trop[i] ? " et-re-trop" : "") : "—") + "</div>"
+    + '<div class="rc-bande-pied">' + nm + " modif. ratée" + (nm > 1 ? "s" : "") + " · " + nc + " erreur" + (nc > 1 ? "s" : "") + " de copie (dont mots en trop), " + R.pts + " pt chacune dans la limite de " + (R.max * R.pts) + " pt" + (R.auto ? " · proposé par la comparaison" : "") + "</div></div>";
+}
+function etReBasculer(B, q, t, cote) {
+  const D = etDecoupe(B.k), R = etReEtat(B.k, q, D);
+  if (cote === "a") { if (R.err[t]) delete R.err[t]; else R.err[t] = R.dans[t] != null ? "modif" : "copie"; } else { if (R.trop[t]) delete R.trop[t]; else R.trop[t] = true; }
+  etReGarder(B.k, q, R); saveState(); rcBandeRendre();
+}
+function etReBrancherCarte(B, q, carte) {
+  carte.querySelectorAll(".et-re-a .et-re-t").forEach(s => { s.onclick = () => etReBasculer(B, q, +s.dataset.t, "a"); });
+  carte.querySelectorAll(".et-re-e .et-re-t.et-re-trop").forEach(s => { s.onclick = () => etReBasculer(B, q, +s.dataset.t, "e"); });
+}
+/* dans le bloc, une modification de la réécriture se coche ou se décoche par ses mots (la comparaison) ; une erreur de copie s'y retire par la comparaison */
+function etReBrancherBloc(B, q, R) {
+  R.querySelectorAll(".critere").forEach(el => { const n = el.cloneNode(true); el.replaceWith(n); n.addEventListener("click", () => {
+    const D = etDecoupe(B.k), S = etReEtat(B.k, q, D), mi = q.modifs.findIndex((m, i) => etReId(q, i) === n.dataset.crit); if (mi < 0) return;
+    const P = S.places[mi]; if (S.modifRatee[mi]) P.forEach(t => { if (S.err[t] === "modif") delete S.err[t]; }); else if (P.length) S.err[P[0]] = "modif";
+    etReGarder(B.k, q, S); saveState(); rcBandeRendre(); }); });
+  R.querySelectorAll(".ajust-del, .ajout-libre").forEach(el => { el.hidden = true; el.style.display = "none"; });
+}
+
+(function () { const s = document.createElement("style"); s.textContent = "/* L'étude de texte (C20-étude, E1 + E2). La rangée et les ronds : les images validées du point 106 (le style de « 5 lignes écrites sur la copie », le vert de la ligne en cours). */\n.rp-onglets{display:flex;gap:8px;margin:0 0 12px}\n.rp-onglet{font:600 15px system-ui,sans-serif;padding:8px 18px;border-radius:9px;border:1px solid #d4b87a;background:#fdfbf7;color:#5a4a32;cursor:pointer}\n.rp-onglet[aria-selected=true]{background:#8b2e2e;border-color:#8b2e2e;color:#fff}\n.rp-onglet:disabled{opacity:.5;cursor:not-allowed}\n.et-prets{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin:6px 0;font-size:.9em;color:#555}\n.et-pret{font-size:.95em;padding:4px 10px;border-radius:7px;border:1px solid #c9bba5;background:#fffdf8;cursor:pointer}\n.et-rangee{display:flex;align-items:center;gap:0;padding:6px 14px;border-bottom:1px solid #e5dccd;background:#fffdf8;flex:0 0 auto;overflow-x:auto}\n#etRangeeTitre{font-weight:650;white-space:nowrap}\n.et-nums{display:flex;gap:6px;align-items:center;flex-wrap:nowrap;margin-left:14px}\n.et-num-b{min-width:46px;justify-content:center;font-weight:700}\n.et-num-b[data-etat=encours]{border:2px solid #739a5c;background:#fbfff5;color:#2f5a1f;box-shadow:0 0 0 3px rgba(115,154,92,.25)}\n.et-num-b[data-etat=vide]{border:1.5px dashed #c9bba5;background:transparent;color:#a8977d;font-weight:400}\n.et-num-b[data-etat=proposee]{border:1.5px dashed #739a5c;color:#4a6b38}\n.et-garder{margin-left:14px;white-space:nowrap}\n.rc-mode-bande .et-rangee{display:none}\n.rc-ligne .et-num{position:absolute;left:-52px;top:50%;transform:translateY(-50%);min-width:26px;height:24px;line-height:22px;padding:0 4px;text-align:center;border-radius:12px;font:700 14px system-ui,sans-serif;box-sizing:border-box;background:#fff;color:#4a3c2a;border:1px solid #c9bba5}\n.rc-ligne .et-num[data-etat=encours]{background:#739a5c;color:#fff;border-color:#739a5c}\n.rc-ligne .et-num[data-etat=proposee]{border:1.5px dashed #739a5c;color:#4a6b38;background:#fbfff5}\n.rc-ligne.et-rep{background:rgba(115,154,92,.10);box-shadow:-10px 0 0 rgba(115,154,92,.10),-15px 0 0 #739a5c}\n.et-rep-photo{fill:rgba(115,154,92,.13);pointer-events:none}\n.et-rep-trait{stroke:#739a5c;stroke-width:5;vector-effect:non-scaling-stroke;pointer-events:none}\n.et-h3{margin:16px 0 6px;font-size:1.05em}\n.et-somme{font-weight:400;font-size:.85em;color:#685b4a;margin-left:8px}\n.et-somme.ko{color:#b3261e}\n.et-ligne{display:flex;gap:12px;align-items:flex-start;border-top:1px solid #eee3d2;padding:8px 0}\n.et-l-g{flex:1;min-width:0}\n.et-l-d{width:110px;flex:none}\n.et-pts{width:90px;font-size:1em;padding:4px 6px}\n.et-modif{display:grid;grid-template-columns:28px minmax(0,1fr) minmax(0,1fr) minmax(0,1.3fr) 90px;gap:8px;align-items:center;padding:4px 0;border-top:1px solid #eee3d2}\n.et-modif-t{border-top:none;font-size:.85em;color:#685b4a}\n.et-texte{font-size:1em;padding:4px 6px;min-width:0}\n/* [C20-nuit N2, E3] la bande d'une étude : l'arrêt de la question (les lignes de la réponse, chacune sous sa photo), la comparaison de la réécriture, le bloc d'etude_dugain à droite */\n.et-bq-titre{color:#2f5a1f}.et-bq-note{font:600 15px system-ui,sans-serif;color:#4a6b38;margin-left:10px}\n.et-bq-lignes{display:flex;flex-direction:column;gap:2px;padding:8px 14px;max-height:none}\n.et-bq-l{display:flex;flex-direction:column;gap:0;border-left:4px solid #739a5c;padding-left:8px}\n.et-bq-photo{display:block;width:100%;border-radius:4px;background:#fffdf8}\n.et-bq-t{font:17px/1.35 Georgia,serif;color:#2b2520;padding:1px 0 6px}\n.et-bq-f{background:#fee2e2;color:#9b1c1c;box-shadow:inset 0 -2px 0 #c53030}\n.et-bq-vide{margin:6px 0;color:#7a6a55;font-style:italic}\n.et-re{padding:8px 14px}.et-re-h{font:600 13px system-ui;color:#5a4a32;margin:6px 0 2px}.et-re-h small{font-weight:400;color:#7a6a55}\n.et-re-a,.et-re-e{font:17px/1.6 Georgia,serif;background:#fffdf8;border:1px solid #e3d8c6;border-radius:6px;padding:6px 10px}\n.et-re-t{cursor:pointer;border-radius:3px}.et-re-modif{background:#dbeafe;color:#1e3a8a}.et-re-err{background:#fee2e2;color:#9b1c1c;text-decoration:line-through}.et-re-trop{background:#fde68a;color:#7c2d12;text-decoration:line-through}\n.rc-bande-d .et-q-li small{color:#4a6b38}\n.et-bq-hors{color:#b3a68f}\n.et-comp{margin:4px 0 8px;color:#4a3c2a}.et-texte-support{margin:14px 0}.et-texte-support pre{white-space:pre-wrap;font:14px/1.5 Georgia,serif;background:#fffdf8;border:1px solid #e3d8c6;border-radius:6px;padding:8px 12px}\n.rc-bande-d.et-bande #rcBandeListe{max-height:22vh;overflow:auto}   /* [N2] une étude : la liste des arrêts, courte, laisse voir le bloc de la question */\n"; (document.head || document.documentElement).appendChild(s); })();

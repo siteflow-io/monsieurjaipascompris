@@ -29,7 +29,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Rédaction et étude de texte</title>
-<script src="etude-de-texte.js?v=1.4.38-RU"></script>
+<script src="etude-de-texte.js?v=1.4.39-RU"></script>
 <style>/* [C20-étude, audit des captures] « ＋ Nouvelle rédaction / étude de texte » : les boutons restent entiers et visibles, ce qui est au-dessus défile */ #modalNouveau .modal-actions{position:sticky;bottom:-24px;margin:4px -24px -24px;padding:10px 24px 24px;background:#fff;z-index:1}</style>
 <style>
   :root {
@@ -2357,7 +2357,7 @@ if(typeof window!=="undefined"&&window.addEventListener){
 /* ═══ fin M-SÉCU-2 ═══ */
 
 // ── DÉCLARATION DE L'APP (redaction) ──
-var APP_VERSION = "1.4.38-RU";
+var APP_VERSION = "1.4.39-RU";
 var MJPC_APP = { id: "redaction", nom: "Rédaction universelle", contenant: "aucun" };
 var MJPC_MANIFESTE = { notions: [], noeuds: ["redactions", "redactions_communes"] };
 var MJPC_PURGE = { preserver: ["redactions", "redactions_communes"], purger: [] };
@@ -9406,7 +9406,7 @@ function rcReprendreLigne(k, pid, id, ancTexte, ancCorr, ancL) {
 /* ce qui a changé, dit en clair pour le flux */
 function rcRepriseTexte(rp) { const pl = (n, m) => n + " " + m + (n > 1 ? "s" : ""); return [rp.lignes.length ? pl(rp.lignes.length, "ligne") + " à corriger" : "", rp.paras ? "ses paragraphes" : "", rp.stickers.length ? pl(rp.stickers.length, "sticker") + " à revoir" : ""].filter(Boolean).join(", "); }
 function rcExportIA(renvoi) {
-  if (typeof etExportArret === "function" && etExportArret()) return;   // [C20-étude E2] rien d’une étude de texte ne part à l’IA avant E3 : les numéros recopiés ne partent jamais comme du texte à corriger
+  if (typeof etActif === "function" && etActif()) { etExportIA(renvoi); return; }   // [C20-nuit N2, E3] une étude : une réponse par question, découpée par les débuts gardés ; les numéros recopiés ne partent jamais
   { const g = typeof stGardeExport === "function" ? stGardeExport() : null; if (g) { toast("Pas encore d’export : " + g + "."); rcEtatIA(); return; } }   // [C14 1.4.18] (Paul 20:31, C14 565) le sujet complet d'abord
   if (typeof stTaxo === "function" && typeof ST === "object" && ST && !ST.taxo) { stTaxo().then(() => rcExportIA(renvoi)); return; }   // [C20 M1-43] les compétences de la taxonomie partent avec l'envoi
   if (RC.page) rcGarder();
@@ -9512,6 +9512,7 @@ function rcIALire(txt) {
     if (o.aReprendre && typeof o.aReprendre === "object" && !Array.isArray(o.aReprendre)) Object.keys(o.aReprendre).forEach(c => { r.aReprendre[c] = rcListeIA(o.aReprendre[c]); });
     if (o.pourquoi && typeof o.pourquoi === "object" && !Array.isArray(o.pourquoi)) Object.keys(o.pourquoi).forEach(id => { r.pourquoi[id] = rcListeIA(o.pourquoi[id]); });   // [C20 M1-39] la phrase du pourquoi, par ligne
     if (o.contexte && (typeof o.contexte === "string" || typeof o.contexte === "object")) r.contexte = o.contexte;
+    if (o.etude && typeof o.etude === "object" && !Array.isArray(o.etude)) r.etude = Object.assign(r.etude || {}, o.etude);   // [C20-nuit N2, E3] ce que l’IA rend pour chaque réponse d’une étude
     if (o.commentaires && typeof o.commentaires === "object" && !Array.isArray(o.commentaires)) Object.keys(o.commentaires).forEach(c => { if (typeof o.commentaires[c] === "string") r.commentaires[c] = o.commentaires[c]; }); });   // [C14 704]   // [C14 669] ce que tu as donné à l'IA avant la correction
   /* [C14 1.4.10] un retour coupé : ses paires « identifiant : ligne » complètes sont gardées ; seules les copies entières se chargeront */
   if (r.coupe && deb >= 0) { const queue = t.slice(deb), re = /"([^"\\]+)"\s*:\s*"((?:[^"\\]|\\.)*)"/g; let m;
@@ -9560,12 +9561,14 @@ function rcIACharger(txt) {
 function rcIAChargerSuite(txt) {
   const msg = RC.ui.querySelector("#rcIAMessage"); let o;
   try { o = rcIALire(txt); } catch (e) { msg.textContent = "Rien n’a changé. " + e; return false; }
+  if (typeof etActif === "function" && etActif()) { const v = etVerifierRetour(o); if (v) { msg.textContent = v; return false; } }   // [C20-nuit N2, E3] l’étude vérifiée avant tout changement
   const ici = {}; SC.copies.forEach(k => rcLignesEcrites(k).forEach(x => { ici[x.id] = x; }));
   const erreurs = [], recu = {};
   if (o.sansId) erreurs.push("des lignes sans leur identifiant (l’IA les a enlevés : redemande-lui de garder chaque « id »)");
   Object.keys(o.lignes).forEach(id => { if (ici[id]) recu[id] = o.lignes[id]; else if (!o.repris.has(id)) erreurs.push("une ligne du retour n’existe pas, ou n’est plus écrite, dans tes recopies"); });
   if (o.doublons) erreurs.push(o.doublons + " ligne" + (o.doublons > 1 ? "s" : "") + " en double dans le retour");
   if (erreurs.length) { msg.textContent = "Rien n’a changé : " + [...new Set(erreurs)].slice(0, 4).join(" ; ") + "."; return false; }
+  if (typeof etActif === "function" && etActif()) etRecu(recu, ici, o);   // [C20-nuit N2, E3] chaque ligne revient entière : son numéro recopié devant (jamais une faute) ; une ligne qui n’est pas partie revient telle quelle
   /* [C14 1.4.10] (Paul 17:09, « ok » à 273) : une copie se charge si toutes ses lignes écrites sont dans le retour, et si aucune n'a changé depuis l'envoi
      (dette C14 296) ; sinon elle attend le prochain export. Une ligne d'une autre copie ne s'y mêle jamais : chaque ligne a son identité. */
   const pc = {}; Object.keys(recu).forEach(id => { (pc[ici[id].k] = pc[ici[id].k] || []).push(id); });
@@ -9574,6 +9577,7 @@ function rcIAChargerSuite(txt) {
     const Rl = rcPorteeLignes(k), Lr = Rl ? L.filter(x => Rl.has(x.id)) : L;   // [C14 1.4.28] une copie reprise : seules ses lignes reparties comptent
     if (!Lr.every(x => recu[x.id] !== undefined)) coupees.push(k); else if (L.some(x => x.l.envoiIA && x.l.envoiIA.texte !== x.l.texte)) changees.push(k);
     else if (Lr.some(x => (o.copieDe[x.id] && idc && o.copieDe[x.id] !== idc) || rcRessemblance(x.l.texte, rcLettres(recu[x.id], x.l.texte).texte) < RC_RESSEMBLANCE_IA)) melangees.push(k); else ok.push(k); });
+  if (typeof etActif === "function" && etActif()) { const n0 = ok.length; etFiltrerOk(o, ok, coupees); if (n0 && !ok.length) { msg.textContent = "Rien n’a changé : le retour de l’IA n’a pas, pour chaque copie, chacune de ses réponses dans « etude » : demande-lui de tout rendre, ou exporte à nouveau."; return false; } }   // [C20-nuit N2, E3]
   /* [C14 1.4.12] (Paul 15:59, « sinon c'est la porte ouverte au mélange de données ») : le refus est gardé dans la copie, pour le flux ; un chargement réussi l'efface */
   { const parId = {}; SC.copies.forEach(k => { const id = (state.copies[k] || {}).id; if (id) parId[id] = k; });   // [C14 1.4.19] (C14 591) un retour arrivé sans une copie de son envoi : elle repart au prochain export, comme le message le dit
     const touches = new Set(Object.keys(pc).concat(Object.keys(o.reussites || {}).map(id => parId[id]), Object.keys(o.aReprendre || {}).map(id => parId[id])).filter(Boolean).map(k => ((scCopie(k).recopie || {}).envoi || {}).n).filter(Boolean)), qt = new Date().toISOString();
@@ -9605,6 +9609,7 @@ function rcIAChargerSuite(txt) {
     Object.keys(x.l.marquesBande || {}).forEach(c => { const m = s.marques[x.l.marquesBande[c]]; if (m && m.bande && r.types && r.types[c]) m.bande.code = r.types[c]; if (m && m.bande && pq.o[c]) m.bande.pourquoi = { p: pq.o[c].p, e: pq.o[c].e }; });
     fautes += A.length; lignes++; }); });
   ok.forEach(k => { const s = scCopie(k), L = rcLignesEcrites(k); let f = 0, t = 0; L.forEach(x => rcArretsLigne(x.l).forEach(g => { f++; if (x.l.types && x.l.typesDe === x.l.corrige && x.l.types[rcCle(g)]) t++; })); s.recopie = s.recopie || {}; s.recopie.charge = { le: quand, fautes: f, types: t }; });   // [C14 1.4.11] le flux
+  const dEt = typeof etActif === "function" && etActif() ? etIACharger(o, ok) : "";   // [C20-nuit N2, E3] les propositions de l’étude, gardées avec chaque copie chargée
   saveState(); rcEtatIA(); if (RC.bd) rcBandeRendre(); if (typeof svVerifier === "function") svVerifier();
   const reste = coupees.length + changees.length, pl = (v, m) => v + " " + m + (v > 1 ? "s" : "");
   msg.textContent = "Chargé : " + pl(ok.length, "copie") + ", " + lignes + " lignes, " + fautes + " faute" + (fautes > 1 ? "s" : "") + " proposée" + (fautes > 1 ? "s" : "") + " par l’IA" + (fautes ? ", dont " + typees + " avec leur type" + (sansLettre ? " (" + sansLettre + " sans lettre : le type du moteur)" : "") : "") + "."
@@ -9612,7 +9617,7 @@ function rcIAChargerSuite(txt) {
     + (changees.length ? " " + pl(changees.length, "copie") + " dont une ligne a changé depuis l’envoi : au prochain export." : "") + dMel
     + (reprises ? " Dont " + reprises + " ligne" + (reprises > 1 ? "s" : "") + " reprise" + (reprises > 1 ? "s" : "") + " après ton changement : les autres lignes de ces copies et tes décisions n’ont pas bougé." : "")
     + rcPourquoiBilan(PQ)
-    + (o.coupe && !coupees.length ? " Le retour de l’IA était coupé : les copies qui manquent repartent au prochain export." : "") + (sujetsDits ? " Le sujet traité, dit par l’IA : " + sujetsDits + " copie" + (sujetsDits > 1 ? "s" : "") + "." : "") + dSt + dRq + dCx;
+    + (o.coupe && !coupees.length ? " Le retour de l’IA était coupé : les copies qui manquent repartent au prochain export." : "") + (sujetsDits ? " Le sujet traité, dit par l’IA : " + sujetsDits + " copie" + (sujetsDits > 1 ? "s" : "") + "." : "") + dSt + dRq + dCx + dEt;
   return true;
 }
 /* [C20 M1-39, 43] le pourquoi d'une faute : la phrase de l'IA pour Paul, suivie, entre parenthèses, du critère de son type et de la reformulation élève de la compétence choisie
@@ -9967,7 +9972,7 @@ function rcEtatIA() {
   const ici = !avec.length ? "" : "cette copie : " + f + " faute" + (f > 1 ? "s" : "") + " proposée" + (f > 1 ? "s" : "") + (change ? " · " + change + " ligne" + (change > 1 ? "s" : "") + " changée" + (change > 1 ? "s" : "") + " depuis" : "") + (sans ? " · " + sans + " sans corrigé" : "");
   const F = SC.copies.map(rcFluxCopie).filter(f => f.lignes), env = F.filter(f => f.envoi || f.charge).length, ch = F.filter(f => f.charge).length, fin = F.filter(f => { try { return typeof svCopieCorrigee === "function" ? svCopieCorrigee(f.k) : f.fini; } catch (e) { return f.fini; } }).length;   /* [C14 638] une copie entièrement corrigée, comme sa carte à 100 % (une copie sans faute avait « 0 bande finie ») */
   const finies = F.filter(f => f.finie).length, flux = F.length ? "Le flux : " + F.length + " recopiée" + (F.length > 1 ? "s" : "") + " · " + env + " envoyée" + (env > 1 ? "s" : "") + " · " + ch + " chargée" + (ch > 1 ? "s" : "") + " · " + fin + " corrigée" + (fin > 1 ? "s" : "") + (finies < F.length ? " · la phrase qui m’a marqué : " + finies + " sur " + F.length : "") : "";
-  const et = typeof etRaisonExport === "function" ? etRaisonExport() : null, g = et || (typeof stGardeExport === "function" ? stGardeExport() : null); { const b = RC.ui.querySelector("#rcExportIA");   // [C20-étude E2] une étude : sa propre raison   // [C14 1.4.18] (C14 565) l'export grisé dit sa raison, à l'écran
+  const et = typeof etRaisonExport === "function" ? etRaisonExport() : null, g = et || (typeof etActif === "function" && etActif() ? null : typeof stGardeExport === "function" ? stGardeExport() : null);   /* [C20-nuit N2] une étude n’a pas de grille de stickers */ { const b = RC.ui.querySelector("#rcExportIA");   // [C20-étude E2] une étude : sa propre raison   // [C14 1.4.18] (C14 565) l'export grisé dit sa raison, à l'écran
     const rv = RC.ui.querySelector("#rcRenvoyerIA"); if (rv) rv.hidden = !c.attente || !!et;   // [C14 1.4.19] (C14 571)
     if (b) { b.classList.toggle("rc-gris", !!g); b.setAttribute("aria-disabled", g ? "true" : "false"); b.title = et ? et : g ? "Pas encore : " + g + ". L’export partira quand le sujet sera complet." : "Télécharger un fichier pour l’IA : ta consigne, puis tes copies recopiées, numérotées, sans aucun nom. Donne-le à l’IA, elle te rend le même fichier corrigé."; }
   }
@@ -10168,12 +10173,13 @@ function rcCodeValide(t, g) { if (!RC_TYPES[t]) return rcCodeFaute(g); if (rcTyp
 function rcCodeArret(a) { if (a && a.pf) return RC_TYPES[a.code] ? a.code : "G"; const l = a && a.l, t = l && l.types && l.typesDe === l.corrige && l.types[a.cle]; return RC_TYPES[t] ? rcCodeValide(t, a.g) : rcCodeFaute(a.g); }
 /* le type d'une faute posée, tel qu'il se lit : celui qu'elle porte, s'il dit vrai de ses mots ; une faute oubliée par l'IA garde le sien (aucun) */
 function rcCodeMarque(m) { const b = m && m.bande; if (!b) return null; if (b.pf) return RC_TYPES[b.code] ? b.code : null;   /* [C20 M1-42] une faute venue d'une remarque : le type que Paul lui a donné */ return RC_TYPES[b.code] ? rcCodeValide(b.code, { eleve: b.eleve || "", corrige: b.corrige || "" }) : (b.code || null); }
-function rcStyleArret(a) { return a && a.fp ? RC_NEUTRE : a && (a.st || a.rq) ? stStyle(a) : RC_TYPES[rcCodeArret(a)]; }
+function rcStyleArret(a) { return a && a.q ? { couleur: "#739a5c", fond: "#fbfff5", libelle: "Question" } : a && a.fp ? RC_NEUTRE : a && (a.st || a.rq) ? stStyle(a) : RC_TYPES[rcCodeArret(a)]; }
 function rcPosMots(t) { const T = rcTokenize(t || ""), P = []; let i = 0; T.forEach(w => { const j = t.indexOf(w, i); P.push([j, j + w.length]); i = j + w.length; }); return P; }
 function rcArretsBande(k) {   // [C14 1.4.16] après les fautes, les stickers proposés ; [C20 M1-5, 42] les remarques : « langue » à leur ligne, juste après ses fautes ; les autres à la fin
   const A = rcArrets(k).filter(a => !rcReunieDans(k, a)), Q = typeof stRqArrets === "function" ? stRqArrets(k) : [];   // [C20 M1, complément 3, point 48] une Construction réunie à celle d'une remarque ne s'arrête plus
   rcFPerduesArrets(k).concat(Q.filter(q => q.langue && q.n)).forEach(q => { let j = -1; A.forEach((x, t) => { if ((x.n || 0) <= q.n) j = t; }); A.splice(j + 1, 0, q); });   // [C20 M1, complément 4, dette E] une faute F dont le mot n'est plus dans la ligne, à sa ligne
-  return A.concat(typeof stArrets === "function" ? stArrets(k) : [], Q.filter(q => !(q.langue && q.n)));
+  const T = A.concat(typeof stArrets === "function" ? stArrets(k) : [], Q.filter(q => !(q.langue && q.n)));
+  return typeof etActif === "function" && etActif() ? etArretsBande(k, T) : T;   // [C20-nuit N2, E3] une étude : question par question, chaque question après ses fautes
 }
 function rcArrets(k) {
   const A = []; rcLignesEcrites(k).forEach((x, i) => { const l = x.l; if (typeof l.corrige !== "string" || l.texte !== l.corrigeDe) return;
@@ -10274,7 +10280,7 @@ function rcRecalerPage(k, pid) {
   return " ; " + (ids.length <= L.length ? "les " + ids.length + " lignes de ta recopie recalées sur la nouvelle photo" : ids.length + " lignes recopiées, " + L.length + " trouvées sur la nouvelle photo : vérifie les poignées vertes des dernières");
 }
 function rcLigneMaj(k, pid, id, fn) { const pgs = (scCopie(k).recopie || {}).pages || {}; [pgs[pid] && pgs[pid].lignes[id], RC.copie === k && RC.documents[pid] && RC.documents[pid].lignes[id]].forEach(l => { if (l) fn(l); }); }
-function rcNoteTexte(k) { const r = scNote(k); return r.ok ? (Math.round(r.n * 10) / 10) + " / " + r.tot : "incomplète"; }
+function rcNoteTexte(k) { if (typeof etNoteTexte === "function") { const t = etNoteTexte(k); if (t) return t; }   /* [C20-nuit N2] une étude : sa note, par le code d’etude_dugain */ const r = scNote(k); return r.ok ? (Math.round(r.n * 10) / 10) + " / " + r.tot : "incomplète"; }
 function rcBandeOuvrir(reprise, deCopieEnCopie) {
   if (RC.page && !reprise) rcGarder(); const k = RC.copie; rcSeparerAnciens(k); rcLignesEcrites(k).forEach(x => rcRetroactif(k, x.pid, x.id)); const A = rcArretsBande(k);
   if (!A.length && !(typeof stRqARelire === "function" && stRqARelire(k)) && !(rcRevenue(k) && (rcCgARelire(k) || deCopieEnCopie))) { toast(rcRevenue(k) ? "Rien à revoir dans la bande de cette copie : ni faute ni sticker proposés, et son commentaire général est gardé." : "Pas de faute ni de sticker proposés sur cette copie : charge d’abord le corrigé de l’IA."); return; }   // [C14] (trouvé par le banc de la sauvegarde) une copie sans arrêt mais avec des remarques de l'IA : la bande s'ouvre sur leur relecture, sinon l'élève ne les lirait jamais
@@ -10371,16 +10377,16 @@ function rcBandeGarderRq() { const B = RC.bd; if (!B) return; stRqGarder(B.k); B
   toast(ok ? "Remarques gardées. Copie corrigée : " + nomEleveDe(B.k) + ", 100 %." : "Remarques gardées : l’élève les lira."); }
 /* ce qui manque encore à une copie dont la bande est finie, dit en clair */
 function rcBandeManque(k) { const f = rcFluxCopie(k); if (!f.finie) return "« ★ La phrase qui m’a marqué » (ou « Pas de phrase »)"; if (!f.charge) return "le corrigé de l’IA";
-  if (typeof stFinie === "function" && typeof stActifs === "function" && stActifs().some(s => s.etat === "valide") && !stFinie(k)) return "la fin de la liste des stickers de l’IA (elle est revenue coupée : elle repartira au prochain export)"; return "une étape"; }
+  if (!(typeof etActif === "function" && etActif()) && typeof stFinie === "function" && typeof stActifs === "function" && stActifs().some(s => s.etat === "valide") && !stFinie(k)) return "la fin de la liste des stickers de l’IA (elle est revenue coupée : elle repartira au prochain export)"; return "une étape"; }
 /* [C14 633] les arrêts pas encore décidés, et le nom d'un arrêt (son sticker, ou sa faute) */
 function rcBandeNonDecides(B) { return B.A.map((a, i) => !rcArretDecision(B.k, a) ? i : -1).filter(i => i >= 0); }
-function rcBandeNom(a) { return a.fp ? "F « " + (a.f.eleve || "") + " »" : a.rq ? (a.sticker.num || "★") + " remarque" : a.pf ? "« " + a.g.eleve + " »" : a.st ? (a.sticker.num || "★") : "« " + (a.g.eleve || "∅") + " → " + (a.g.corrige || "∅") + " »"; }
+function rcBandeNom(a) { return a.q ? etBandeNom(a) : a.fp ? "F « " + (a.f.eleve || "") + " »" : a.rq ? (a.sticker.num || "★") + " remarque" : a.pf ? "« " + a.g.eleve + " »" : a.st ? (a.sticker.num || "★") : "« " + (a.g.eleve || "∅") + " → " + (a.g.corrige || "∅") + " »"; }
 function rcBandeDecider(v) {
   const B = RC.bd, a = B.A[B.i]; if (!a) return; B.choix = null; rcBandeChampsGarder(B, a);   // [C20 M1] ce que tu as écrit dans la carte (le pourquoi, le texte d'une remarque) est gardé d'abord
   const suivant = B.A[B.i + 1], ident = x => !x ? "" : x.pf ? "pf" + x.i : x.rq ? "rq" + x.i : x.st ? "st" + x.stId : x.id + "|" + x.cle;   // [C20 M1, complément 3, point 48] l'arrêt d'après, retrouvé si une Construction réunie quitte la liste
   if (a.fp) { const r = rcFPerdueDecider(B.k, a, v, rcFPerdueMot(B, a)); B.note = r.note; if (r.reste) { rcBandeRendre(); return; } B.fp = null; B.A = rcArretsBande(B.k);   // [C20 M1, complément 4, dette E] l'arrêt quitte la bande : l'arrêt suivant prend sa place
     if (B.reste) { const nd = rcBandeNonDecides(B); B.i = nd.length ? nd[0] : B.A.length; if (!nd.length) B.reste = false; } else B.i = Math.min(B.i, B.A.length); rcBandeRendre(); if (typeof svVerifier === "function") svVerifier(); return; }
-  let ann = [], nR = 0; if (a.rq) stRqDecider(B.k, a.i, v); else if (a.pf) nR = stRqFauteDecider(B.k, a, v) || 0; else if (a.st) stDeciderArret(B.k, a, v); else ann = rcDeciderArret(B.k, a, v);
+  let ann = [], nR = 0; if (a.q) { if (v !== "o") return; etDeciderQ(B.k, a, v); } else if (a.rq) stRqDecider(B.k, a.i, v); else if (a.pf) nR = stRqFauteDecider(B.k, a, v) || 0; else if (a.st) stDeciderArret(B.k, a, v); else ann = rcDeciderArret(B.k, a, v);
   if (a.pf && v === "n") { B.A = rcArretsBande(B.k); B.note = ""; rcBandeRendre(); return; }   // [C20 M1-42] la faute annulée : la remarque revient à sa place, sans décision
   if (ann.length) B.A = rcArretsBande(B.k);   // [C20 M1, complément 2, dette B] une faute venue d'une remarque sur le même mot s'est annulée : sa remarque revient (plus loin sur la ligne)
   const reunie = nR ? a : ann.reunie || null; let tout = "";
@@ -10524,9 +10530,9 @@ const RC_LETTRES_TYPE = ["G", "L", "C", "M", "I", "A", "B", "U", "R"];
 /* [C20 M1-36] le prénom de l'élève : les mots de son nom qui ne sont pas en capitales (« CHAUVIN Emma » → « Emma ») */
 function rcPrenom(k) { const n = String((typeof nomEleveDe === "function" && nomEleveDe(k)) || "").trim(); return n.split(/\s+/).filter(w => /\p{Ll}/u.test(w)).join(" "); }
 /* la décision d'un arrêt, quel qu'il soit, lue à un seul endroit : une faute de l'IA, un sticker, une remarque, une faute venue d'une remarque */
-function rcArretDecision(k, a) { if (!a) return null; if (a.pf) return (a.e && a.e.faute && a.e.faute.v) || null; if (a.rq) return typeof stRqDecisionE === "function" ? stRqDecisionE(a.e, stRq(k)) : null;
+function rcArretDecision(k, a) { if (!a) return null; if (a.q) return etDecisionQ(k, a.qid);   /* [C20-nuit N2] la question d’une étude, gardée */ if (a.pf) return (a.e && a.e.faute && a.e.faute.v) || null; if (a.rq) return typeof stRqDecisionE === "function" ? stRqDecisionE(a.e, stRq(k)) : null;
   if (a.st) return stDecision(k, a.stId); return (a.l && a.l.decisions && a.l.decisions[a.cle]) || null; }
-function rcEstFaute(a) { return !!a && !a.st && !a.rq && !a.fp; }   // [complément 4, dette E] l'arrêt d'une faute F perdue n'est pas une faute à garder : elle attend son mot
+function rcEstFaute(a) { return !!a && !a.st && !a.rq && !a.fp && !a.q; }   // [complément 4, dette E] l'arrêt d'une faute F perdue n'est pas une faute à garder : elle attend son mot
 /* M s'adapte, comme en dictée : sur un signe, la ponctuation ; sur une apostrophe, l'élision ; sur un mot en trop, « en trop » ; sinon, le mot manquant */
 function rcLettreM(g) { return rcEstPonct(g.corrige) || rcEstPonct(g.eleve) ? "P" : /['’]/.test((g.eleve || "") + (g.corrige || "")) ? "E" : !g.corrige ? "X" : "M"; }
 function rcLibelleM(g) { const t = rcLettreM(g); return t === "P" ? "· Ponct. (M)" : t === "E" ? "' Élision (M)" : t === "X" ? "+ En trop (M)" : "∅ Manquant"; }
@@ -10658,13 +10664,16 @@ function rcBandeRendre() {
   const liste = e.querySelector("#rcBandeListe"), wc = B.mot ? B.W[B.j] : null, estOn = (x, i) => B.mot ? !!(wc && wc.ia === x) : i === B.i;
   if (B.choix && (!a || a.i !== B.choix.i || !(a.rq || a.pf))) B.choix = null;   // [C20 M1-42] le choix d'un mot ne survit pas à l'arrêt
   if (B.fp && (!a || !a.fp || a.cle !== B.fp.cle)) B.fp = null;   // [complément 4, dette E] le mot choisi ne survit pas à l'arrêt
-  liste.innerHTML = B.A.map((x, i) => { if (x.fp) return '<li class="' + (estOn(x, i) ? "on" : "") + '" data-i="' + i + '" style="border-left-color:' + RC_NEUTRE.couleur + (estOn(x, i) ? ";background:" + RC_NEUTRE.fond : "") + '"><span>F « ' + escapeHtml(x.f.eleve || "") + " »</span><small>ligne " + x.n + "</small></li>";   /* [C20 M1, complément 4, dette E] */
+  liste.innerHTML = B.A.map((x, i) => { if (x.q) { const d = rcArretDecision(B.k, x); return '<li class="et-q-li' + (estOn(x, i) ? " on" : "") + '" data-i="' + i + '" style="border-left-color:#739a5c' + (estOn(x, i) ? ";background:#fbfff5" : "") + '"><span><b>Question ' + escapeHtml(x.num) + "</b></span><small>" + (d === "o" ? "gardée ✓" : "à garder") + "</small></li>"; }   /* [C20-nuit N2] */
+    if (x.fp) return '<li class="' + (estOn(x, i) ? "on" : "") + '" data-i="' + i + '" style="border-left-color:' + RC_NEUTRE.couleur + (estOn(x, i) ? ";background:" + RC_NEUTRE.fond : "") + '"><span>F « ' + escapeHtml(x.f.eleve || "") + " »</span><small>ligne " + x.n + "</small></li>";   /* [C20 M1, complément 4, dette E] */
     if (x.rq) { const d = rcArretDecision(B.k, x), c = stCouleur(x.sticker); return '<li class="rc-st-li' + (estOn(x, i) ? " on" : "") + '" data-i="' + i + '" style="border-left-color:' + c + (estOn(x, i) ? ";background:" + c + "18" : "") + '"><span><b style="color:' + c + '">' + escapeHtml(x.sticker.num || "★") + "</b> remarque</span><small>" + (x.n ? "ligne " + x.n : "dans la grille") + (d === "o" ? " ✓" : d === "n" ? " ✗" : "") + "</small></li>"; }   /* [C20 M1-5] une remarque, à sa place */
     if (x.st) { const d = stDecision(B.k, x.stId), c = stCouleur(x.sticker); return '<li class="rc-st-li' + (estOn(x, i) ? " on" : "") + '" data-i="' + i + '" style="border-left-color:' + c + (estOn(x, i) ? ";background:" + c + "18" : "") + '"><span><b style="color:' + c + '">' + escapeHtml(x.sticker.num || "★") + "</b> " + escapeHtml(stDire(B.k, x.sticker, x.sticker.texteEleve)) + "</span><small>" + (x.lettre ? "toute la lettre" : "ligne " + x.n) + (d === "o" ? " ✓" : d === "n" ? " ✗" : "") + "</small></li>"; }
     const d = rcArretDecision(B.k, x); return '<li class="' + (estOn(x, i) ? "on" : "") + '" data-i="' + i + '" style="border-left-color:' + rcStyleArret(x).couleur + (estOn(x, i) ? ";background:" + rcStyleArret(x).fond : "") + '"><span>' + (x.pf ? escapeHtml(x.g.eleve) : escapeHtml(x.g.eleve || "∅") + " → " + escapeHtml(x.g.corrige || "∅")) + '</span><small>ligne ' + x.n + (d === "o" ? " ✓" : d === "n" ? " ✗" : "") + "</small></li>"; }).join("");
   liste.querySelectorAll("li").forEach(li => li.onclick = () => { B.mot = false; B.reste = false; B.i = +li.dataset.i; B.note = ""; rcBandeRendre(); });
   const on = liste.querySelector("li.on"); if (on) on.scrollIntoView({ block: "nearest" });
   const ctx = e.querySelector("#rcBandeContexte"), carte = e.querySelector("#rcBandeCarte"), touches = e.querySelector("#rcBandeTouches");
+  { const eb = e.querySelector("#etBloc"), et = typeof etActif === "function" && etActif(); e.querySelector(".rc-bande-d").classList.toggle("et-bande", !!et); ["#rcBandePhoto", "#rcBandeContexte"].forEach(s => { const n = e.querySelector(s); if (n) n.style.display = ""; });
+    if (et && !B.attente) etBandeBloc(B, B.mot ? null : a); else if (eb) eb.hidden = true; }   // [C20-nuit N2, E3] à droite, le bloc d’etude_dugain de la question en cours
   { const q = e.querySelector("#rcRqListe"), h = !a && !B.attente && !B.mot && typeof stRqRelecture === "function" ? stRqRelecture(B.k) : "";   // [C14 1.4.17] les remarques, relues à la fin de la bande
     if (q) { if (q.dataset.h !== h && !q.contains(document.activeElement)) { q.innerHTML = h; q.dataset.h = h; } q.hidden = !h; } }
   carte.style.borderColor = a && !B.attente ? rcStyleArret(a).couleur : "";
@@ -10673,6 +10682,7 @@ function rcBandeRendre() {
   if (!a || B.attente || B.mot || a.st || a.fp) rcBandeTypesRendre(B, null);   // [C20 M1-33] les types ne s'ouvrent que sous une faute (et sous une remarque « langue »)
   if (B.attente) { carte.innerHTML = ""; ctx.innerHTML = ""; touches.innerHTML = ""; rcBandePhoto(null); return; }
   if (B.mot) { rcBandeRendreMots(B, ctx, carte, touches); return; }
+  if (a && a.q) { etBandeQuestion(B, a, ctx, carte, touches); return; }   // [C20-nuit N2, E3] la question d’une étude
   if (a && a.rq) { carte.style.borderColor = stCouleur(a.sticker); stBandeRemarque(B, a, ctx, carte, touches); return; }   // [C20 M1-5]
   if (a && a.st) { stBandeCarte(B, a, ctx, carte, touches); return; }
   if (a && a.fp) { rcBandeFPerdue(B, a, ctx, carte, touches); return; }   // [C20 M1, complément 4, dette E]
@@ -10907,6 +10917,8 @@ function rcBandeClavier(ev) {
     if (ev.key === "Escape") { ev.preventDefault(); ev.target.blur(); return true; }
     if (ev.key === "Enter" && !ev.shiftKey && !ev.ctrlKey && !ev.metaKey && !ev.altKey) { ev.preventDefault(); rcCgGarder(); return true; }
     return true; }
+  if (ev.target && ev.target.closest && ev.target.closest("#etBloc")) {   // [C20-nuit N2, E3] le bloc d’etude_dugain : on y écrit (Échap quitte le champ)
+    if (ev.key === "Escape") { ev.preventDefault(); if (document.activeElement && document.activeElement.blur) document.activeElement.blur(); } return true; }
   if (ev.target && ev.target.closest && ev.target.closest("#rcRqListe")) {   // [C14 1.4.17] tu corriges une remarque : les touches écrivent
     if (ev.key === "Escape") { ev.preventDefault(); ev.target.blur(); return true; }
     /* [C14 638] (Paul 02/11 07:32 : « c'est le bouton valider (entrée) qui ne fonctionne pas alors, il ne semble rien faire ») : mesuré, un clic dans une remarque
@@ -10935,7 +10947,7 @@ function rcBandeClavier(ev) {
   if (ev.key === "Enter" && !B.A[B.i] && !B.mot) { ev.preventDefault(); const nx = rcBandeSuivanteAReVoir(B.k); if (nx) rcBandeAller(nx); else { B.note = "Toutes les copies revenues de l’IA sont corrigées."; rcBandeRendre(); } return true; }   // [C14 1.4.28] (C14 73)
   if ((ev.key === "Enter" || ev.key === " ") && !ev.ctrlKey && !ev.metaKey) { ev.preventDefault(); const a = B.A[B.i], c = RC.ui.querySelector("#rcCase");
     if (a && rcEstFaute(a) && c && c.value.replace(/\s+/g, " ").trim() !== String(a.g.eleve || "").replace(/\s+/g, " ").trim()) rcBandeCaseValider(); else rcBandeDecider("o"); return true; }   // [C20 M1-41] ce que la case dit compte
-  if ((ev.key === "n" || ev.key === "N" || ev.key === "Delete") && !ev.ctrlKey && !ev.metaKey) { ev.preventDefault(); const a = B.A[B.i]; if (ev.key === "Delete" && a && a.st) return true; rcBandeDecider("n"); return true; }   // [C20 M1-33] Suppr, comme en dictée
+  if ((ev.key === "n" || ev.key === "N" || ev.key === "Delete") && !ev.ctrlKey && !ev.metaKey) { ev.preventDefault(); const a = B.A[B.i]; if ((ev.key === "Delete" && a && a.st) || (a && a.q)) return true; rcBandeDecider("n"); return true; }   // [C20 M1-33] Suppr, comme en dictée
   { const a = B.A[B.i], L = ev.key && ev.key.length === 1 ? ev.key.toUpperCase() : "";   // [C20 M1-10, 33] les lettres de type, comme en dictée (⇧R reste le mot par mot)
     if (a && !ev.ctrlKey && !ev.metaKey && !ev.altKey && (RC_LETTRES_TYPE.includes(L) || ev.key === "/")) { ev.preventDefault(); if (rcEstFaute(a) || (a.rq && a.langue && a.g)) rcBandeType(ev.key === "/" ? "M" : L); return true; }
     if (a && a.rq && a.g && (ev.key === "f" || ev.key === "F") && !ev.ctrlKey && !ev.metaKey && !ev.altKey) { ev.preventDefault(); rcBandeBasculer(); return true; } }   // [C20 M1-34] F, une faute ici : le mot par mot sur son passage
@@ -11750,7 +11762,7 @@ function svCopieCorrigee(k) {
   if (typeof stRqARelire === "function" && stRqARelire(k)) return false;
   if (typeof rcCgARelire === "function" && rcCgARelire(k)) return false;   // [C14 704] le commentaire général gardé
   if (typeof rcReprise === "function" && rcReprise(k)) return false;   // [C14 1.4.28] (Paul 02/11 20:37, C14 66) changée depuis son retour de l'IA : elle repart, sa carte redescend sous 100 %
-  if (typeof stActifs === "function" && stActifs().some(s => s.etat === "valide") && typeof stFinie === "function" && !stFinie(k)) return false;   // avec une grille de stickers : ses réussites revenues de l'IA et décidées
+  if (!(typeof etActif === "function" && etActif()) && typeof stActifs === "function" && stActifs().some(s => s.etat === "valide") && typeof stFinie === "function" && !stFinie(k)) return false;   // [C20-nuit N2] une étude n’a pas de stickers   // avec une grille de stickers : ses réussites revenues de l'IA et décidées
   return rcArretsBande(k).every(a => !!rcArretDecision(k, a));   // [C20 M1] la décision d'un arrêt (faute, sticker, remarque), lue à un seul endroit
 }
 function svPaquet() { const Q = typeof scCopiesED === "function" ? scCopiesED() : []; const ok = Q.filter(svCopieCorrigee); return { n: Q.length, ok: ok.length, complet: Q.length > 0 && ok.length === Q.length }; }
@@ -12170,6 +12182,7 @@ function stDesParagraphes(s) { const l = stLigne(s.ligne), c = stConf(s.ligne); 
 function stPorteeReprise(k) { const r = scCopie(k).recopie || {}, rp = r.envoi && r.envoi.reprise; if (!rp || !r.stickersIA) return null; return rp.stickers === "tous" ? "tous" : new Set(rp.stickers || []); }
 /* les arrêts des stickers d'une copie, après ceux des fautes : dans l'ordre de la grille ; ceux de toute la lettre en dernier */
 function stArrets(k) {
+  if (typeof etActif === "function" && etActif()) return [];   // [C20-nuit N2] une étude n’a pas de stickers : la grille de la rédaction d’avant reste rangée dans le sujet, elle ne s’arrête pas dans la bande
   const r = (scCopie(k).recopie || {}).stickersIA; if (!r || !Array.isArray(r.liste)) return []; const L = rcLignesEcrites(k), ordre = stSujetLignes().map(l => l.id), A = [];
   r.liste.forEach(e => { const st = stActifs().find(x => x.id === e.st); if (!st) return; const x = e.l && L.find(y => y.id === e.l), i = x ? L.indexOf(x) : -1;   // [C14 710] un sticker enlevé de la grille ne s'arrête plus dans la bande
     const a = { st: true, k, sticker: st, stId: st.id, cle: "stk:" + st.id, lettre: !x || e.lettre || e.sansPlace, mots: e.mots || "", p: e.p || "", l2: e.l2 || null, manque: e.manque || "", plusVu: e.plusVu || "", perdus: !!(x && e.sansPlace && e.motsPerdus && e.mots) };   // [C20 M1, complément 7, point 57] ses mots ne sont plus dans ta recopie
