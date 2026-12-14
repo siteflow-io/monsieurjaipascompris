@@ -3279,3 +3279,10 @@ QCM 8.2.7 (`evaluation-qcm.html`, sources au sas `code-qcm-827`) : `motsCoursNF`
 | `ruF2Fondre`, `ruF2Appliquer`, `rcF2Distant`, `rcF2Bande`, `ruF2Redessiner`, `rcF2Sans` | ce qui vient d'une autre fenêtre se fond avec ce qui n'est pas encore envoyé (la ligne la plus récente gagne), puis « Recopier » et la bande se redessinent sans toucher la case en cours |
 | `rcLigneMaj`, `rcF2Estamper` | l'heure d'une ligne, posée seulement quand elle change |
 
+## Ajout du 14/12/2026 — 1.4.48-RU (l'export au fil de la relecture, X, C20-étude)
+| Fonctions | Ce qu'elles font |
+|---|---|
+| `etAvecDoute`, `etPretes` (etude-de-texte.js) | une copie garde-t-elle un doute (absents ignorés) ; les copies prêtes à partir (écrites, à corriger, débuts gardés, pas en attente, sans doute) |
+| `etRaisonExport(renvoi)` | l'export attend tant qu'il reste un doute et que moins de 8 copies sont prêtes ; le renvoi n'attend pas les doutes |
+| `etExportIA` | une copie qui garde un doute ne part pas, et le message le dit |
+
