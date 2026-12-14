@@ -29,7 +29,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Rédaction et étude de texte</title>
-<script src="etude-de-texte.js?v=1.4.46-RU"></script>
+<script src="etude-de-texte.js?v=1.4.47-RU"></script>
 <style>/* [C20-étude, audit des captures] « ＋ Nouvelle rédaction / étude de texte » : les boutons restent entiers et visibles, ce qui est au-dessus défile */ #modalNouveau .modal-actions{position:sticky;bottom:-24px;margin:4px -24px -24px;padding:10px 24px 24px;background:#fff;z-index:1}</style>
 <style>
   :root {
@@ -2357,7 +2357,7 @@ if(typeof window!=="undefined"&&window.addEventListener){
 /* ═══ fin M-SÉCU-2 ═══ */
 
 // ── DÉCLARATION DE L'APP (redaction) ──
-var APP_VERSION = "1.4.46-RU";
+var APP_VERSION = "1.4.47-RU";
 var MJPC_APP = { id: "redaction", nom: "Rédaction universelle", contenant: "aucun" };
 var MJPC_MANIFESTE = { notions: [], noeuds: ["redactions", "redactions_communes"] };
 var MJPC_PURGE = { preserver: ["redactions", "redactions_communes"], purger: [] };
@@ -2462,7 +2462,7 @@ function ruEcrireCopie(k) {   // [C20 P1 bis] la copie au site si elle a changé
     cp.eleve = k; cp.classe = RU.classe; cp.sujetId = (SUJET && SUJET.idInterne) || RU.id; cp.modifieLe = maintenant;
     const v = Object.assign({}, cp, { nom: nomEleveDe(k) || cp.nom || "" });
     const sg = JSON.stringify(scFb(scCles(v, true))); if (RU.sig[k] === sg) return Promise.resolve({ etat: MJPC_ISSUE.ACCEPTEE, rien: true }); RU.sig[k] = sg; if (typeof ruMien === "function") ruMien(k, sg);   /* [C14 1.4.27] la forme du site : ses champs rangés comme il les renvoie */
-    return ruEcrire(ruCheminCopies().concat(k), JSON.parse(sg), "la copie de " + (v.nom || k)).then(i => { if (i.etat !== MJPC_ISSUE.ACCEPTEE) { delete RU.sig[k]; if (RU.sigCorps) delete RU.sigCorps[k]; } return i; });
+    return ruF2Envoyer(k, "la copie de " + (v.nom || k)).then(i => { if (i.etat !== MJPC_ISSUE.ACCEPTEE) { delete RU.sig[k]; if (RU.sigCorps) delete RU.sigCorps[k]; } return i; });   // [C20-étude F2] seulement ce qui a changé
 }
 function synchroniser() {
   if (!RU.id || !RU.classe) return;
@@ -2502,13 +2502,14 @@ function ruAbonner() {
     let change = false;
     const touchees = seg.length ? [seg[0]] : Object.keys(RU.miroir || {});   /* [C14 1.4.27] seulement les copies que ce message touche : l'écho d'une copie ne remet jamais une autre comme le site l'avait avant son écho à elle */
     touchees.filter(k => (RU.miroir || {})[k] != null).forEach(k => {
-      const sg = JSON.stringify(scFb(RU.miroir[k])); if (RU.sig[k] === sg || (typeof ruEchoAncien === "function" && ruEchoAncien(k, sg))) return;   // l'écho de notre écriture, ou rien de neuf
-      if (typeof ruGarderLocal === "function" && ruGarderLocal(k)) { planifierSync(); return; }   /* [C14 1.4.27] la copie que tu corriges : ta décision pas encore enregistrée passe d'abord */
+      const sg = JSON.stringify(scFb(RU.miroir[k])), f2B = RU.site && RU.site[k]; if (typeof ruF2Site === "function") ruF2Site(k, sg); if (RU.sig[k] === sg || (typeof ruEchoAncien === "function" && ruEchoAncien(k, sg))) return;   // l'écho de notre écriture, ou rien de neuf
+      if (typeof ruF2Fondre === "function") { if (ruF2Fondre(k, sg, f2B)) change = true; return; }   /* [C20-étude F2] fondue avec ce qui n'est pas encore envoyé (avant : la copie ouverte ignorait le site et le réécrasait) */ if (typeof ruGarderLocal === "function" && ruGarderLocal(k)) { planifierSync(); return; }   /* [C14 1.4.27] la copie que tu corriges : ta décision pas encore enregistrée passe d'abord */
       RU.sig[k] = sg; const v = scCles(ruCopie(RU.miroir[k]), false); delete v.nom; state.copies[k] = v; change = true;
       { const corps = Object.assign({}, v); RU_IDENTITE.forEach(f => delete corps[f]); RU.sigCorps = RU.sigCorps || {}; RU.sigCorps[k] = JSON.stringify(scFb(corps)); }   // reçue d'ailleurs : pas à réécrire d'ici
     });
     const parties = avant.filter(k => (RU.miroir || {})[k] == null && state.copies[k]); parties.forEach(k => { scOublierCopie(k); change = true; });   // [C14 dette ⑤] une copie effacée au site (remise à zéro ailleurs) quitte aussi cette page : sinon le geste suivant la réécrirait
     if (change) { try { localStorage.setItem(ruCleSecours(), JSON.stringify(state)); } catch (e) {} ruRedessiner(); }
+    if (typeof ruF2Redessiner === "function") ruF2Redessiner();   // [C20-étude F2] « Recopier » et « La bande » de la copie ouverte
     parties.forEach(scApresOubli);
   };
   es.addEventListener("put", ev => appliquer(ev, false));
@@ -2557,12 +2558,12 @@ function ruEntete() {
 }
 function ruOuvrirClasse(k) {
   try { if (RU.flux) RU.flux.close(); } catch (e) {}
-  RU.classe = k; RU.classeNom = (RU.classes[k] && RU.classes[k].nom) || k; RU.sig = {}; RU.sigSuivi = null;
+  RU.classe = k; RU.classeNom = (RU.classes[k] && RU.classes[k].nom) || k; RU.sig = {}; RU.site = {}; RU.f2File = {}; RU.sigSuivi = null;
   try { localStorage.setItem("mjpc_redaction_classe_" + RU.id, k); } catch (e) {}
   state = { classe: extractEleves(RU.classes[k], []), sujet: SUJET.enonce || "", copies: {}, current: null, tri: "ordre", paquetOrdre: [], interroBookmark: {}, modeOuvert: null };
   ruEntete(); ruEcran("ruApp");
   return Promise.all([ruLire(ruCheminCopies()), ruLire(ruCheminSuivi())]).then(([cp, su]) => {
-    Object.keys(cp || {}).forEach(e => { RU.sig[e] = JSON.stringify(scFb(cp[e])); const v = scCles(ruCopie(cp[e]), false); delete v.nom; state.copies[e] = v;
+    Object.keys(cp || {}).forEach(e => { RU.sig[e] = JSON.stringify(scFb(cp[e])); (RU.site = RU.site || {})[e] = RU.sig[e]; const v = scCles(ruCopie(cp[e]), false); delete v.nom; state.copies[e] = v;
       const corps = Object.assign({}, v); RU_IDENTITE.forEach(f => delete corps[f]); RU.sigCorps = RU.sigCorps || {}; RU.sigCorps[e] = JSON.stringify(scFb(corps)); });
     // une copie dont la clé d'élève n'est plus celle d'un élève de la classe (un nom corrigé au site) : elle n'est pas perdue — le tableau de bord la montre, et « Rattacher » la remet à un élève, avec son id interne
     RU.orphelines = Object.keys(cp || {}).filter(e => !state.classe.some(n => eleveId(n) === e) && !ruVierge(cp[e]));
@@ -8982,7 +8983,7 @@ function rcGarder() {
   const s = scCopie(RC.copie); s.recopie = s.recopie || {}; s.recopie.schema = 1;
   s.recopie.pages = s.recopie.pages || {};
   /* [C14 1.4.15] rien de neuf sur la page (ouvrir la phrase, une copie demandée puis retenue) : son heure ne bouge pas, la copie ne se réécrit pas au site */
-  const d = rcDocument(RC.page), anc = s.recopie.pages[RC.page], canon = o => JSON.stringify(o, (c, v) => v && typeof v === "object" && !Array.isArray(v) ? Object.keys(v).sort().reduce((r, x) => (r[x] = v[x], r), {}) : v);
+  const d = rcDocument(RC.page), anc = s.recopie.pages[RC.page]; rcF2Estamper(anc, d); const canon = o => JSON.stringify(o, (c, v) => v && typeof v === "object" && !Array.isArray(v) ? Object.keys(v).sort().reduce((r, x) => (r[x] = v[x], r), {}) : v);
   if (anc && canon(Object.assign({}, anc, { modifieLe: 0 })) === canon(Object.assign({}, d, { modifieLe: 0 }))) d.modifieLe = anc.modifieLe; else d.modifieLe = new Date().toISOString();
   s.recopie.pages[RC.page] = JSON.parse(JSON.stringify(d)); if (!s.recopie.reprise || s.recopie.reprise.page !== RC.page || s.recopie.reprise.ligne !== RC.ligne) s.recopie.reprise = { page: RC.page, ligne: RC.ligne };
   state.scanRecopie = { ouverte: true, copie: RC.copie, page: RC.page, ligne: RC.ligne };
@@ -10293,7 +10294,7 @@ function rcRecalerPage(k, pid) {
   scNumeroter(k); saveState();
   return " ; " + (ids.length <= L.length ? "les " + ids.length + " lignes de ta recopie recalées sur la nouvelle photo" : ids.length + " lignes recopiées, " + L.length + " trouvées sur la nouvelle photo : vérifie les poignées vertes des dernières");
 }
-function rcLigneMaj(k, pid, id, fn) { const pgs = (scCopie(k).recopie || {}).pages || {}; [pgs[pid] && pgs[pid].lignes[id], RC.copie === k && RC.documents[pid] && RC.documents[pid].lignes[id]].forEach(l => { if (l) fn(l); }); }
+function rcLigneMaj(k, pid, id, fn) { const pgs = (scCopie(k).recopie || {}).pages || {}, q = new Date().toISOString(); [pgs[pid] && pgs[pid].lignes[id], RC.copie === k && RC.documents[pid] && RC.documents[pid].lignes[id]].forEach(l => { if (l) { const av = rcF2Sans(l); fn(l); if (rcF2Sans(l) !== av) l.modifieLe = q; } }); }   // [C20-étude F2] l'heure de la ligne, seulement quand elle change (une ouverture n'est pas un geste)
 function rcNoteTexte(k) { if (typeof etNoteTexte === "function") { const t = etNoteTexte(k); if (t) return t; }   /* [C20-nuit N2] une étude : sa note, par le code d’etude_dugain */ const r = scNote(k); return r.ok ? (Math.round(r.n * 10) / 10) + " / " + r.tot : "incomplète"; }
 function rcBandeOuvrir(reprise, deCopieEnCopie) {
   if (RC.page && !reprise) rcGarder(); const k = RC.copie; rcSeparerAnciens(k); rcLignesEcrites(k).forEach(x => rcRetroactif(k, x.pid, x.id)); const A = rcArretsBande(k);
@@ -11588,6 +11589,7 @@ function rcDecaler(k, pid, id, sens, trace) {
   if (sens > 0) { for (let j = i; j < m; j++) poser(C[j], geo[j + 1]); poser(C[m], geo[i]); } else { for (let j = i; j <= m; j++) poser(C[j], geo[j - 1]); poser(C[i - 1], geo[m]); }
   d.ordre = rcListe(d.ordre).filter(x => d.lignes[x]); rcTrier(d);
   if (trace) d.replacements = Object.assign({}, d.replacements || {}, trace);   // ajoutée, jamais réécrite
+  rcF2Estamper(((s.recopie || {}).pages || {})[pid], d);   // [C20-étude F2]
   d.modifieLe = new Date().toISOString(); s.recopie = s.recopie || {}; s.recopie.schema = 1; s.recopie.pages = s.recopie.pages || {}; s.recopie.pages[pid] = JSON.parse(JSON.stringify(d));
   if (rcPhotoPrete(pid)) rcReplacerBande(k, true);   // les cadres de la bande suivent leur texte sur l'écriture
   scNumeroter(k); saveState();
@@ -11617,6 +11619,7 @@ function rcRemiseAnnuler(a) {
   a.liste.forEach(({ id, avant }) => { const l = d.lignes[id]; if (!l) return; RC_DEC_GEO.concat(RC_DEC_PLACES).forEach(f => { delete l[f]; }); Object.assign(l, JSON.parse(JSON.stringify(avant))); });
   d.ordre = rcListe(d.ordre).filter(x => d.lignes[x]); rcTrier(d);
   d.replacements = Object.assign({}, d.replacements || {}, { [rcDecCle()]: { le: new Date().toISOString(), annule: a.cle, id: a.id, sens: rcDecSens(a.sens) } });
+  rcF2Estamper(s.recopie.pages[a.pid], d);   // [C20-étude F2]
   d.modifieLe = new Date().toISOString(); s.recopie.pages[a.pid] = JSON.parse(JSON.stringify(d));
   if (rcPhotoPrete(a.pid)) rcReplacerBande(a.k, true); scNumeroter(a.k); saveState();
   if (RC.ui && RC.copie === a.k && rcBloc(a.pid)) rcPourPage(a.pid, () => { rcRapprocherLignes(); rcMettreEnPage(); });
@@ -11660,6 +11663,29 @@ RU_AIDES.bande = { ou: "La bande", l: [
   ["« Copie 5 sur 24 · 3 à revoir » · ← Copie · Copie →", "ta place parmi les copies revenues de l'IA ; aller à la bande de la copie d'avant ou de la suivante"],
   ["après un changement", "une copie que tu changes après le retour de l'IA (une ligne retapée, un ¶, un sticker de la grille) repart seule à l'export ; au retour, la bande ne s'arrête que sur ce qui a changé ; un sticker gardé que l'IA ne voit plus s'arrête aussi ; le nouveau commentaire de l'IA vient à côté du tien"],
   ["Échap", "revenir à ta recopie : tes réponses sont gardées"]] };
+/* [C20-étude F2] « ✍ Recopier » et « La bande » suivent leur source : la copie ouverte a changé ailleurs (ruF2Fondre) ; sa mémoire est relue, ses rangées et sa bande se
+   redessinent ; la case qui a le focus garde sa frappe jusqu'à ce qu'on la quitte (rcRapprocherLignes ne touche pas le champ en cours) ; le défilement ne bouge pas */
+function rcF2Distant(k) {
+  if (typeof RC !== "object" || !RC.ui || !RC.ouvert || RC.copie !== k) return;
+  const focus = document.activeElement, dansBande = !!(RC.bd && focus && RC.ui.querySelector("#rcBande") && RC.ui.querySelector("#rcBande").contains(focus) && /^(INPUT|TEXTAREA)$/.test(focus.tagName));
+  RC.documents = {}; RC.encre = {}; RC.f2Attente = true;
+  const z = RC.ui.querySelector("#rcDefile"), haut = z ? z.scrollTop : 0;
+  rcActualiser(false); if (z) z.scrollTop = haut;
+  if (RC.bd && RC.bd.k === k) { if (dansBande) { RC.f2Bande = true; return; } rcF2Bande(); }
+}
+function rcF2Bande() { const B = RC.bd; if (!B) return; RC.f2Bande = false;
+  const cur = B.A[B.i], cle = a => a ? (a.q ? "q:" + a.qid : a.id + "|" + a.cle) : "", A = rcArretsBande(B.k), i = cur ? A.findIndex(a => cle(a) === cle(cur)) : -1;
+  B.A = A; B.i = i >= 0 ? i : Math.min(B.i, A.length);
+  if (B.mot && B.W) { const w = B.W[B.j]; B.W = rcMotsCopie(B.k, A); const j = w ? B.W.findIndex(x => x.id === w.id && x.m === w.m) : -1; B.j = j >= 0 ? j : Math.min(B.j, B.W.length); }
+  rcBandeRendre(); }
+document.addEventListener("focusout", () => setTimeout(() => {   // la case quittée prend ce qui est venu d'ailleurs pendant qu'on y tapait
+  if (typeof RC !== "object" || !RC.ui || !RC.ouvert) return; const a = document.activeElement, saisie = a && /^(INPUT|TEXTAREA)$/.test(a.tagName) && RC.ui.contains(a);
+  if (RC.f2Attente && !(saisie && a.classList.contains("rc-saisie"))) { RC.f2Attente = false; rcToutesPages(rcRapprocherLignes); }
+  if (RC.f2Bande && !(saisie && RC.ui.querySelector("#rcBande").contains(a))) rcF2Bande(); }, 0));
+/* l'heure de changement de chaque ligne (la plus récente gagne quand deux fenêtres changent la même) : les lignes de d qui diffèrent de celles de anc */
+function rcF2Sans(l) { const o = Object.assign({}, l); delete o.modifieLe; return JSON.stringify(o); }
+function rcF2Estamper(anc, d) { if (!d || !d.lignes) return; const q = new Date().toISOString(), sans = rcF2Sans;
+  Object.keys(d.lignes).forEach(id => { const a = anc && anc.lignes && anc.lignes[id], l = d.lignes[id]; if (!l) return; if (!a || sans(a) !== sans(l)) l.modifieLe = q; }); }
 
 // Le tableau lit la correction des scans sans initialiser ni réécrire une copie.
 // Une rubrique terminée est une case complète ; une marque seule commence la lecture.
@@ -11947,6 +11973,69 @@ function ruGarderLocal(k) {
   try { if (typeof RC === "undefined" || !RC.ouvert || RC.copie !== k) return false; const cp = state.copies[k]; if (!cp) return false;
     const v = Object.assign({}, cp, { nom: nomEleveDe(k) || cp.nom || "" }); return JSON.stringify(scFb(scCles(v, true))) !== RU.sig[k]; } catch (e) { return false; }
 }
+/* ═══ [C20-étude F2, 1.4.47-RU] DEUX FENÊTRES SUR LA MÊME COPIE : RIEN NE S'EFFACE PLUS (mandat F2 du 14/12/2026 ; règle de Paul du 04/10 : chaque donnée est abonnée à sa
+   source, tout changement, ici ou ailleurs, redessine aussitôt ; jamais de perte silencieuse). Mesuré par l'exécutant DT sur la 1.4.43 en ligne : un geste dans « ✍ Recopier »
+   effaçait les décisions de la bande ouverte dans une autre fenêtre sur la même copie (2 → 0), et le mot changé dans un autre « Recopier ». La cause : chaque geste réécrivait
+   toute la copie (PUT du nœud de la copie) depuis la mémoire de sa fenêtre, et la mémoire de « Recopier » n'était jamais mise à jour par ce que l'autre fenêtre avait écrit.
+   1. ÉCRIRE SEULEMENT CE QUI A CHANGÉ : la page garde la forme du site de chaque copie (RU.site[k] : la lecture, le flux, puis chaque écriture acceptée) ; une écriture
+      envoie la différence, champ par champ, dans un PATCH (une clé par chemin) ; une chose retirée part par un null explicite, jamais par une absence ; la première écriture
+      d'une copie que le site n'a pas encore reste un PUT. Les écritures d'une copie partent l'une après l'autre, chacune calculée au moment de partir. Tous les gestes de
+      « Recopier » et de la bande passent par là (saveState → synchroniser → ruEcrireCopie), la remise du décalage (D2) et « ↶ Annuler » compris.
+   2. CE QUI VIENT D'AILLEURS SE FOND avec ce que la page n'a pas encore envoyé (la différence entre la forme du site d'avant et la copie d'ici) ; pour un même champ d'une
+      ligne, la ligne la plus récente gagne (son modifieLe) ; ailleurs, ce qui n'est pas encore envoyé, plus récent, gagne. Puis « Recopier » et « La bande » se redessinent :
+      la case qui a le focus attend qu'on l'ait quittée, le défilement est gardé. Le flux du site se rebranche seul : sa reprise redonne toute la classe, fondue de même.
+   3. Ce que le site rend passe par une seule fonction qui le rend sûr (scFb : objet ou tableau, trous null) : on compare toujours dans sa forme à lui.
+   Le mode test n'écrit rien au vrai hub (ruEcrirePatch, comme ruEcrire). ═══ */
+function ruF2Objet(v) { return !!v && typeof v === "object" && !Array.isArray(v); }
+/* la différence de a (le site) à b (ici), dans la forme du site : { "chemin/du/champ": valeur, ou null pour une chose retirée } */
+function ruF2Diff(a, b, pre, out) { out = out || {}; pre = pre || "";
+  const A = ruF2Objet(a) ? a : {}, B = ruF2Objet(b) ? b : {};
+  new Set(Object.keys(A).concat(Object.keys(B))).forEach(c => { const x = A[c], y = B[c], p = pre + c;
+    if (y === undefined || y === null) { if (x !== undefined && x !== null) out[p] = null; return; }
+    if (ruF2Objet(x) && ruF2Objet(y)) { ruF2Diff(x, y, p + "/", out); return; }
+    if (JSON.stringify(x) !== JSON.stringify(y)) out[p] = y; });
+  return out; }
+function ruF2Poser(o, p, v) { const s = p.split("/"); let n = o; for (let i = 0; i < s.length - 1; i++) { if (!ruF2Objet(n[s[i]])) { if (v === null) return o; n[s[i]] = {}; } n = n[s[i]]; } if (v === null) delete n[s[s.length - 1]]; else n[s[s.length - 1]] = JSON.parse(JSON.stringify(v)); return o; }
+function ruF2Lire(o, s) { let n = o; for (const c of s) { if (!ruF2Objet(n)) return undefined; n = n[c]; } return n; }
+/* le patch posé sur une copie ; avec R (ce que le site vient de rendre), un champ d'une ligne n'est pas posé quand la ligne du site est plus récente que celle d'ici */
+function ruF2Appliquer(base, P, local) { const o = JSON.parse(JSON.stringify(base || {}));
+  Object.keys(P).sort().forEach(p => { const m = /^scan\/recopie\/pages\/([^/]+)\/lignes\/([^/]+)(\/|$)/.exec(p);
+    if (m && local) { const lr = ruF2Lire(base, ["scan", "recopie", "pages", m[1], "lignes", m[2]]), ll = ruF2Lire(local, ["scan", "recopie", "pages", m[1], "lignes", m[2]]);
+      if (ruF2Objet(lr) && lr.modifieLe && (!ruF2Objet(ll) || !ll.modifieLe || lr.modifieLe > ll.modifieLe)) return; }
+    ruF2Poser(o, p, P[p]); });
+  return scFb(o) || {}; }
+function ruF2Forme(k) { const cp = state.copies[k]; if (!cp) return null; const v = Object.assign({}, cp, { nom: nomEleveDe(k) || cp.nom || "" }); return JSON.stringify(scFb(scCles(v, true))); }
+function ruF2Site(k, sg) { RU.site = RU.site || {}; if (sg == null) delete RU.site[k]; else RU.site[k] = sg; }
+/* le PATCH au site ; en mode test, rien ne part (comme ruEcrire) */
+function ruEcrirePatch(chemin, P, libelle) {
+  const seg = ruSeg(chemin);
+  if (RU.test) { RU.ecritsTest.push({ seg, patch: JSON.parse(JSON.stringify(P)) }); ruTemoin("test", libelle); return Promise.resolve({ etat: MJPC_ISSUE.ACCEPTEE, test: true }); }
+  return new Promise(res => mjpcEcrireRest(ruUrl(seg), { method: "PATCH", headers: { "Content-Type": "application/json" }, body: JSON.stringify(P) }, issue => { ruTemoin(issue && issue.etat, libelle); res(issue || {}); }));
+}
+/* l'écriture d'une copie : à son tour, la différence entre la forme du site et la copie d'ici à ce moment-là */
+function ruF2Envoyer(k, libelle) {
+  RU.f2File = RU.f2File || {};
+  const p = (RU.f2File[k] || Promise.resolve()).then(() => {
+    const sg = ruF2Forme(k); if (!sg) return { etat: MJPC_ISSUE.ACCEPTEE, rien: true }; if (typeof ruMien === "function") ruMien(k, sg);
+    const chemin = ruCheminCopies().concat(k), B = RU.site && RU.site[k];
+    if (!B) return ruEcrire(chemin, JSON.parse(sg), libelle).then(i => { if (i.etat === MJPC_ISSUE.ACCEPTEE) ruF2Site(k, sg); return i; });   // la première écriture d'une copie que le site n'a pas
+    const P = ruF2Diff(JSON.parse(B), JSON.parse(sg)); if (!Object.keys(P).length) return { etat: MJPC_ISSUE.ACCEPTEE, rien: true };
+    return ruEcrirePatch(chemin, P, libelle).then(i => { if (i.etat === MJPC_ISSUE.ACCEPTEE) ruF2Site(k, JSON.stringify(ruF2Appliquer(JSON.parse((RU.site && RU.site[k]) || B), P))); return i; });
+  });
+  RU.f2File[k] = p.then(() => null, () => null); return p;
+}
+/* une copie changée ailleurs : fondue avec ce que la page n'a pas encore envoyé ; B0, la forme du site d'avant ; sg, celle d'aujourd'hui ; true : la copie est traitée */
+function ruF2Fondre(k, sg, B0) {
+  const L = ruF2Forme(k), R = JSON.parse(sg); let res = R, attente = false;
+  if (L && L !== sg) { const P = ruF2Diff(JSON.parse(B0 || "{}"), JSON.parse(L)); if (Object.keys(P).length) { res = ruF2Appliquer(R, P, JSON.parse(L)); attente = JSON.stringify(res) !== sg; } }
+  RU.sig[k] = sg; const res0 = JSON.stringify(scFb(res));
+  if (res0 !== L) { const v = scCles(ruCopie(res), false); delete v.nom; state.copies[k] = v; RU.f2Change = RU.f2Change || new Set(); RU.f2Change.add(k); }
+  if (attente) { if (RU.sigCorps) delete RU.sigCorps[k]; planifierSync(); }
+  else { const v = state.copies[k], corps = Object.assign({}, v); RU_IDENTITE.forEach(f => delete corps[f]); RU.sigCorps = RU.sigCorps || {}; RU.sigCorps[k] = JSON.stringify(scFb(corps)); }
+  return res0 !== L;
+}
+/* après le flux : « ✍ Recopier » et « La bande » de la copie ouverte se redessinent avec ce qui vient d'ailleurs */
+function ruF2Redessiner() { const S = RU.f2Change; RU.f2Change = null; if (!S || !S.size) return; if (typeof rcF2Distant === "function") S.forEach(k => rcF2Distant(k)); }
 
 /* ═══ [C14 1.4.16] LES STICKERS, OBJETS DU SUJET (Paul 01/11 07:59 : « La grille de stickers doit être évidemment modifiable et attachée à un sujet. À placer dans
    les paramètres. Un sticker est un objet, et il se rattache à un descripteur dans la grille d'évaluation ou un sous-descripteur, et à une compétence et à la
