@@ -3242,3 +3242,8 @@ QCM 8.2.7 (`evaluation-qcm.html`, sources au sas `code-qcm-827`) : `motsCoursNF`
 | Où | Rôle |
 | --- | --- |
 | `etude-de-texte.js` (export, chargement, bande d'une étude, réponse commune, suite, début au milieu d'une ligne, compétences) et ses points d'entrée dans `redaction.html` | voir `LIVRAISON-C20-NUIT-N2.md` § 1 au sas (`c20-nuit`) pour la liste des fonctions |
+
+## Ajout du 14/12/2026 — 1.4.40-RU (N3, C20-étude)
+| Fonction | Rôle |
+| --- | --- |
+| `etAnalyse` (`doubles`, `horsOrdre`), `etGarderPropositions`, `etReponsesVides`, `etSansReponseOuvrir`, `etDebutsCarte` (etude-de-texte.js) ; `avCarteFlux` (redaction.html) | « à vérifier », « Pas de réponse », réponse vide, hors de l'ordre, deux fois la même question, « débuts : n/14 » |

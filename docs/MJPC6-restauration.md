@@ -1850,3 +1850,6 @@ Les codes SITE-COURS-2a/2b/2c/2e ont servi une PREMIÈRE fois sous la conscience
 ### POINT DE RETOUR — `redaction.html` AVANT 1.4.39-RU (14/12/2026 01:40, C20-étude)
 - Avant : 1.4.38-RU, `39717e5abe03c0debe10f7080369b7b7` et `df48a300628708470c23966f9db5f265`, commit `5c4cb04` ; copie au sas `SAUVEGARDES/redaction-1.4.38-RU-avant-1.4.39-RU-2026-12-14.html`.
 - Après : 1.4.39-RU, `1fabb1e6…` et `40610c70…`, commit `556735c`. Revenir : `git show 5c4cb04:<fichier>` pour les deux. Une étude déjà envoyée à l'IA ou corrigée avec la 1.4.39 garde ses données ; la 1.4.38 ne les montre pas.
+
+### POINT DE RETOUR — `redaction.html` AVANT 1.4.40-RU (14/12/2026 02:50, C20-étude)
+- Avant : 1.4.39-RU, `1fabb1e672a5b7d3726c0863418c59fd` et `40610c700ee7940e51b7623c67089a06`, commit `556735c` ; copie au sas `SAUVEGARDES/redaction-1.4.39-RU-avant-1.4.40-RU-2026-12-14.html`. Après : 1.4.40-RU, `dc2b66a5…` et `5611e015…`, commit `89df757`. Revenir : `git show 556735c:<fichier>` pour les deux ; « Pas de réponse » (`scan.recopie.sansReponse`) est ignoré par la 1.4.39.
