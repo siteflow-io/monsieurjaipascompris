@@ -7,10 +7,10 @@
  1. LA TABLETTE PARTAGÉE EN DEUX, ET LES BINÔMES (Paul, 10/10/2026)
     À terme, toutes les apps MJPC partagent l'écran de la tablette en deux :
     deux élèves par tablette, une moitié chacun.
-    À faire dans cette app, exactement comme dans evaluation-qcm.html :
-    - la console reçoit la vue des tablettes et la connexion à deux
-      (« Combien êtes-vous sur cette tablette ? », le code de l'élève, puis
-      l'autre moitié nomme son binôme, qui entre son code à son tour) ;
+    Règle de l'entrée (Paul, 14/12/2026) : la tablette ne retient personne : à
+    chaque ouverture, « Combien êtes-vous ? », puis chaque élève tape son code
+    (ou confirme sa session MJPC par « Tu es bien … ? »).
+    Reste à faire, comme dans evaluation-qcm.html :
     - la console forme les binômes : d'abord la règle d'exclusion de MJPC
       (deux élèves exclus l'un de l'autre ne sont jamais ensemble, et aucun
       élève ne voit jamais de message à ce sujet), puis les règles d'entraide
@@ -397,14 +397,31 @@ function reglagesDicteeL19(cfg){cfg=cfg||{};return {publiee:cfg.published!==fals
 /* « Est-ce verrouillé pendant l'heure ? » — une seule fonction ; chaque contrôle verrouillé l'appelle et porte la même infobulle. Le verrou se lève
    à la clôture ou à la fermeture seule de l'heure (heureActive). « Regagner des points », lui, est figé pour toujours dès la première heure (Paul, 13/12). */
 var VERROU_HEURE_L19="Verrouillé pendant l’heure : clôture l’heure pour changer ce réglage.";
-function verrouHeureL19(heure){return heureActive(heure)}
+/* [L20-4 — 149, Paul 14/12] LA SEULE EXCEPTION AU VERROU : « Afficher la note de dictée aux élèves » (Suivi), pour afficher seulement,
+   quand tous les présents ont fini. Tout autre contrôle reste verrouillé pendant l'heure. */
+function verrouHeureL19(heure,ctl){if(ctl&&ctl.cle==="afficherNote"&&ctl.tousFini===true)return false;return heureActive(heure)}
+var TEXTES_NOTE_SUIVI_L20={bouton:"Afficher la note de dict\u00e9e aux \u00e9l\u00e8ves",
+  actif:"Tous les \u00e9l\u00e8ves pr\u00e9sents ont fini leur autocorrection : leurs tablettes affichent leur note de dict\u00e9e aussit\u00f4t. Tu ne pourras plus la cacher avant la cl\u00f4ture de l\u2019heure.",
+  attente:function(n){return n===1?"1 \u00e9l\u00e8ve pr\u00e9sent n\u2019a pas fini son autocorrection : le bouton s\u2019active quand tous ont fini.":n+" \u00e9l\u00e8ves pr\u00e9sents n\u2019ont pas fini leur autocorrection : le bouton s\u2019active quand tous ont fini."}};
+/* [L20-4, Paul 14/12, réponse 4] un présent : tout élève qui a sa copie et que Paul n'a pas coché absent à l'étape 2 */
+/* [L20-A] « Moy. correction » : la note d'autocorrection des élèves qui ont fini ET avaient des erreurs à retrouver ; un élève sans erreur n'y entre pas (avant : compté 0) */
+function moyenneCorrectionL20(rows){var l=rows.filter(function(r){return r.status==="done"&&r.nErrors>0&&r.score!=null});return {n:l.length,rows:l,moy:l.length?Math.round(l.reduce(function(a,r){return a+r.score},0)/l.length*100)/100:0};}
+function presentsNonFinisL20(rows,corrections,absJour){var aj=absentsDuJourL15k(absJour);return rows.filter(function(r){return !r.isTest&&(corrections||{})[r.key]&&!aj[r.key]&&r.status!=="done"});}
 function jjmmL19(t){var d=new Date(t);return String(d.getDate()).padStart(2,"0")+"/"+String(d.getMonth()+1).padStart(2,"0")}
 function regainFigeL19(cfg){var r=reglagesDicteeL19(cfg);return r.regainDecideLe?"🔒 Regagner des points : "+(r.regain?"Oui":"Non")+", décidé à la première heure ("+jjmmL19(r.regainDecideLe)+").":null}
 function styleVerrouL19(v,st){return v?Object.assign({},st,{opacity:.45,cursor:"not-allowed"}):st}
-/* Une écriture des réglages (geste 7) : limite de temps, relecture au hub ; la promesse ne réussit qu'après la réponse du hub. */
-function ecrireConfigL19(dicteeId,patch){var ref=db.ref("correction_dictee/"+dicteeId+"/config");
-  return Promise.race([ref.update(patch),new Promise(function(_,rej){setTimeout(function(){rej(new Error("le hub ne répond pas"))},8000)})])
-    .then(function(){return ref.once("value")}).then(function(sn){var v=sn.val()||{};Object.keys(patch).forEach(function(k){if(JSON.stringify(v[k])!==JSON.stringify(patch[k]))throw new Error("relu au hub, « "+k+" » n’a pas la valeur écrite");});return v;});}
+/* Une écriture des réglages (geste 7) : une seule écriture au hub (config et, pour une décision de l'étape 1, lancement/<clé>), puis relecture.
+   [L20-1] Plus de limite qui ment : au bout de ATTENTE_HUB_L20 ms sans réponse, onAttente() est appelé (l'écran le dit), mais la promesse attend
+   la vraie réponse du hub (avec le SDK, une écriture faite hors ligne part à la reconnexion) ; elle n'échoue que si le hub refuse l'écriture. */
+var ATTENTE_HUB_L20=8000;
+var LIBELLES_BADGE_L20={reglage:"Afficher le type des erreurs sur la copie",colonne:"Type des erreurs"};   /* [L20-2.5, Paul 14/12, réponse 2] la case showBadge */
+var TEXTES_LANCEMENT_L20={attente:"\u23f3 Le hub ne r\u00e9pond pas encore : ton choix sera enregistr\u00e9 d\u00e8s qu\u2019il r\u00e9pondra.",
+  refus:"\u274c Ce r\u00e9glage n\u2019a pas \u00e9t\u00e9 enregistr\u00e9 : le hub l\u2019a refus\u00e9. Recharge la page, puis choisis \u00e0 nouveau."};   /* textes validés par Paul (14/12, A-VALIDER 1.1, 1.2) */
+function ecrireConfigL19(dicteeId,patch,decision,onAttente){var racine="correction_dictee/"+dicteeId,maj={};
+  Object.keys(patch||{}).forEach(function(k){maj["config/"+k]=patch[k]});if(decision)maj["lancement/"+decision.cle]=decision.v;
+  var t=setTimeout(function(){if(onAttente)onAttente()},ATTENTE_HUB_L20);
+  return db.ref(racine).update(maj).then(function(){clearTimeout(t);return Promise.all([db.ref(racine+"/config").once("value"),db.ref(racine+"/lancement").once("value")])},function(e){clearTimeout(t);throw e})
+    .then(function(r){var v={config:r[0].val()||{},lancement:r[1].val()||{}};Object.keys(maj).forEach(function(c){var x=c.split("/");if(JSON.stringify(v[x[0]][x[1]])!==JSON.stringify(maj[c]))console.warn("[L20-1] relu au hub : « "+c+" » a une autre valeur (un autre onglet a choisi entre-temps)",v[x[0]][x[1]])});return v.config;});}
 /* Les options de la copie rendue, une seule fabrique (l'onglet 📄 Copies et l'étape 1). */
 function optionsCopiesL19(copyOpts,exOuverts){return {mode:copyOpts.mode,showOverlay:copyOpts.showOverlay,showBadge:copyOpts.showBadge,showPoints:copyOpts.showPoints,dueDate:copyOpts.dueDate||"",linkExercices:exOuverts,appUrl:copyOpts.appUrl||DEFAULT_APP_URL};}
 /* Rendre les copies : une seule fonction, appelée par l'onglet 📄 Copies et par l'étape 1, sa confirmation comprise (garde du 29/09).
@@ -1298,7 +1315,7 @@ if(typeof window!=="undefined"&&window.addEventListener){
 
 // ── DÉCLARATION DE L'APP (correction_dictee) ──
 /* Pastille de version — en dur (M6). Promotion au socle prévue M15. */
-var APP_VERSION="6.7.0-L19";   /* L19 (B3) : la case « Regagner des points » ; L19-2 (B2) : les réglages au lancement, le verrou pendant l’heure ; L19-1 (B1) : le tableau de la note lit computeNote ; la phrase compte comme l'écran ; le Bilan suit TYPE_ORDRE — nom à confirmer par Paul */
+var APP_VERSION="6.7.0-L20";   /* L20 (lot 1) : les bancs, l’étape 1 au hub, les textes de l’élève, le type des trous, le bouton de la note, la tablette partagée ; L19 (B3) : la case « Regagner des points » ; L19-2 (B2) : les réglages au lancement, le verrou pendant l’heure ; L19-1 (B1) : le tableau de la note lit computeNote ; la phrase compte comme l'écran ; le Bilan suit TYPE_ORDRE — nom à confirmer par Paul */
 /* L18 (13 · 61) : les écrans du professeur sur toute la largeur — sur la production 6.7.0-L17-1q3 (L17-1 fusionné sur 6.7.0-L15.1b-1q, par la conscience) */
 var APP_VERSION_DATE="2026-08-01";
 var MJPC_APP = {
@@ -1747,16 +1764,6 @@ function tokSp(curW,nextW){
    Mesure sur les 145 copies du hub : moyenne 4,17 → 4,47, quatre eleves
    sortent du zero, gain maximal 3,5 pts. */
 var TYPE_COST_BREVET={G:1,L:0.5,M:0.5,I:0.5,X:0.5,P:0,A:0,E:0.5,C:0};   /* [L15h] au brevet, C entre dans le forfait */
-function bonusRepetitions(errors){
-  /* les occurrences supplementaires d'une meme faute sur un meme mot */
-  var vus={},repetees=[];
-  (errors||[]).forEach(function(e,i){
-    if(!e) return;
-    var k=String(e.word||"").toLowerCase()+"|"+e.type;
-    if(vus[k]!==undefined) repetees.push(i); else vus[k]=i;
-  });
-  return repetees;   /* index, dans errors, des erreurs NON facturees */
-}
 function computeNote(errors,extras,base,bareme){   /* [L15g] l'ordre validé (C12 429), sous tout profil ; une seule fonction, partout */
   errors=errors||[];extras=extras||[];base=base||20;var P=profilDe(bareme),C=P.couts||{},fo=P.forfait||null,forf=fo?(fo.types||[]):[];
   var nSC=0;errors=errors.filter(function(e){if(e&&e.sansCout){nSC++;return false}return true});   /* (1) [L11][L14] sans coût : visibles, rien de compté */
@@ -1770,7 +1777,7 @@ function computeNote(errors,extras,base,bareme){   /* [L15g] l'ordre validé (C1
   errors.forEach(function(e){counts[e.type]=(counts[e.type]||0)+1});counts.P+=nXP;if(nSC)counts.sansCout=nSC;
   var lignes=[];TYPE_ORDRE.forEach(function(t){if(t==="A"||!parType[t])return;var c=C[t]||0;lignes.push({type:t,n:parType[t],cout:c,total:parType[t]*c});});   /* [L19 · B1] une ligne par type compté à l'unité, dans l'ordre TYPE_ORDRE */
   var detail={lignes:lignes,forfait:(fo&&nF)?{types:forf,n:nF,valeur:(fo.valeur||0)*(base/10),par:fo.par||1,plafond:fo.plafond!=null?fo.plafond*(base/10):null,total:totF}:null,
-    repetitions:{n:nRep,cout:Math.round(coutRep*10)/10},attention:counts.A||0,base:base,brut:Math.round((base-ded)*10)/10};   /* [L19 · B1] le tableau de la note ne lit que ceci : aucune autre fonction ne calcule de points */
+    repetitions:{n:nRep,cout:Math.round(coutRep*10)/10,places:horsCompte.map(function(i){return errors[i].idx})},   /* [L20-A] places : les erreurs hors compte (le Bilan et la copie les lisent ici) */attention:counts.A||0,base:base,brut:Math.round((base-ded)*10)/10};   /* [L19 · B1] le tableau de la note ne lit que ceci : aucune autre fonction ne calcule de points */
   return{note:Math.round(Math.max(0,base-ded)*10)/10,deduction:Math.round(ded*10)/10,counts:counts,total:errors.length+extras.length,repetees:horsCompte.length,bareme:P.id||"preparee",detail:detail}
 }
 /* [L15g] LES PROFILS DE BARÈME (dette 125) — au hub site/baremes/<id> (préservé par la purge). Brevet : verrouillé (le texte officiel DNB) ;
@@ -2695,9 +2702,8 @@ function generateBilan(corr,base,bareme){
   /* Regle des repetitions (bareme type brevet) : on la dit a l'eleve, sans
      laisser croire qu'il a gagne des points — la faute reste faite plusieurs fois. */
   var phraseRep = "";
-  if (bareme === "brevet") {
-    var errsR = toArr(corr.errors||[]).filter(function(e){return e!=null});
-    var nRep = bonusRepetitions(errsR).length;
+  {   /* [L20-A] les répétitions comptées une fois : lues dans le détail de computeNote (la règle du profil), plus « barème == brevet » */
+    var nRep = computeNote(toArr(corr.errors||[]).filter(function(e){return e!=null}),toArr(corr.extras||[]).filter(function(e){return e!=null}),base,bareme).detail.repetitions.n;
     if (nRep > 0) phraseRep = " Tu as \u00e9crit plusieurs fois un m\u00eame mot avec la m\u00eame faute : je ne l\u2019ai compt\u00e9e qu\u2019une fois, comme au brevet \u2014 mais tu dois quand m\u00eame la corriger \u00e0 chaque fois, pour que tu m\u00e9morises l\u2019orthographe.";
   }
   var counts=corr.counts||{G:0,L:0,M:0,I:0,P:0,A:0,E:0,X:0};
@@ -2882,9 +2888,74 @@ var ENGAGEMENTS_TYPE={   // J22 à J28
   P:"relire en marquant les pauses et la fin de chaque phrase",
   M:"relire ma dict\u00e9e mot \u00e0 mot pour ne pas en oublier",
   I:"former mes lettres plus lisiblement",
+  C:"relire chaque mot en v\u00e9rifiant ses accents et ses majuscules",   /* [L20-2, annexe § 1, Paul 14/12] */
   E:"faire l\u2019apostrophe devant une voyelle ou un h muet",
   X:"\u00e9crire seulement les mots dict\u00e9s, sans en ajouter"};
-var ERREURS_SURTOUT={G:"de grammaire",L:"de lexique",P:"de ponctuation",M:"de mots oubli\u00e9s",I:"d\u2019\u00e9criture illisible",E:"d\u2019apostrophe",X:"de mots en trop"};
+var ERREURS_SURTOUT={G:"de grammaire",L:"de lexique",C:"d\u2019accent ou de majuscule",P:"de ponctuation",M:"de mots oubli\u00e9s",I:"d\u2019\u00e9criture illisible",E:"d\u2019apostrophe",X:"de mots en trop"};
+/* [L20-2, annexe § 2, Paul 14/12] la phrase de la moitié 2 de la tablette : même choix d’engagement, autre formulation.
+   Clé : le mot témoin de ENGAGEMENTS_ASTUCE ou la lettre de ENGAGEMENTS_TYPE. */
+var ENGAGEMENTS_MOITIE2_L20={
+  "chantaient":"bien regarder la terminaison des verbes \u00e0 l\u2019imparfait : -ais, -ait, -aient",
+  "chant\u00e8rent":"mettre -\u00e8rent au pass\u00e9 simple quand le sujet est pluriel",
+  "chant\u00e9e":"trouver l\u2019auxiliaire (\u00eatre ou avoir) avant d\u2019accorder un participe pass\u00e9",
+  "chanter":"essayer \u00ab mordre \u00bb ou \u00ab mordu \u00bb \u00e0 la place du verbe pour choisir entre -er et -\u00e9",
+  "a":"essayer \u00ab avait \u00bb \u00e0 la place du mot pour choisir entre \u00ab a \u00bb et \u00ab \u00e0 \u00bb",
+  "et":"essayer \u00ab \u00e9tait \u00bb \u00e0 la place du mot pour choisir entre \u00ab et \u00bb et \u00ab est \u00bb",
+  "on":"essayer \u00ab avaient \u00bb \u00e0 la place du mot pour choisir entre \u00ab on \u00bb et \u00ab ont \u00bb",
+  "son":"essayer \u00ab \u00e9taient \u00bb \u00e0 la place du mot pour choisir entre \u00ab son \u00bb et \u00ab sont \u00bb",
+  "ses":"me demander \u00ab les siens ? \u00bb (ses) ou \u00ab ceux-l\u00e0 ? \u00bb (ces) avant d\u2019\u00e9crire",
+  "ce":"regarder le mot qui suit : un nom (ce) ou un verbe (se)",
+  "ou":"essayer \u00ab ou bien \u00bb \u00e0 la place du mot pour choisir entre \u00ab ou \u00bb et \u00ab o\u00f9 \u00bb",
+  "leur":"regarder ce qui suit \u00ab leur \u00bb : un verbe (pas de s) ou un nom au pluriel (leurs)",
+  "peu":"essayer \u00ab pouvait \u00bb \u00e0 la place du mot pour choisir entre \u00ab peu \u00bb et \u00ab peut \u00bb",
+  "les":"accorder chaque mot avec le d\u00e9terminant pluriel plac\u00e9 devant lui",
+  "belle":"chercher un mot de la m\u00eame famille pour savoir s\u2019il faut une ou deux consonnes",
+  "\u00e9t\u00e9":"bien \u00e9couter le son du \u00ab e \u00bb avant de choisir l\u2019accent",
+  "\u00e2ge":"apprendre par c\u0153ur les mots qui ont un accent circonflexe",
+  "le\u00e7on":"mettre la c\u00e9dille quand le \u00ab c \u00bb fait \u00ab s \u00bb devant a, o ou u",
+  "nation":"chercher la famille du mot pour choisir entre -tion, -sion et -xion",
+  "lentement":"\u00e9crire d\u2019abord l\u2019adjectif pour former l\u2019adverbe en -ment",
+  "photo":"apprendre les mots d\u2019origine grecque \u00e9crits avec \u00ab ph \u00bb",
+  "G":"trouver le sujet de chaque verbe et le nom de chaque adjectif avant d\u2019accorder",
+  "L":"revoir l\u2019orthographe des mots que j\u2019ai mal \u00e9crits",
+  "C":"v\u00e9rifier, mot par mot, les accents et les majuscules",
+  "P":"relire en respectant les pauses et la fin des phrases",
+  "M":"relire mot \u00e0 mot pour n\u2019en oublier aucun",
+  "I":"\u00e9crire mes lettres de fa\u00e7on plus lisible",
+  "E":"mettre l\u2019apostrophe devant une voyelle ou un h muet",
+  "X":"n\u2019\u00e9crire que les mots dict\u00e9s, sans en ajouter"};
+/* [L20-2] les deux formulations de la phrase à recopier ; forme 2 = l'élève de la moitié 2 (enregistrée au hub : autocorrection/<élève>/forme) */
+var CADRE_PHRASE_L20={
+  1:{aucune:"Pour cette dict\u00e9e, je n\u2019ai fait aucune erreur, et pour la prochaine, je devrai relire avec le m\u00eame soin.",
+     une:"Pour cette dict\u00e9e, j\u2019ai fait une seule erreur",plusieurs:function(n,t){return "Pour cette dict\u00e9e, j\u2019ai fait "+n+" erreurs, surtout "+t},
+     apresRegain:",",sansRegain:",",suite:" et pour la prochaine, je devrai "},
+  2:{aucune:"Dans cette dict\u00e9e, je n\u2019ai fait aucune erreur ; pour la prochaine, je m\u2019engage \u00e0 relire avec le m\u00eame soin.",
+     une:"Dans cette dict\u00e9e, je n\u2019ai fait qu\u2019une erreur",plusieurs:function(n,t){return "Dans cette dict\u00e9e, mes "+n+" erreurs sont surtout des erreurs "+t},
+     apresRegain:"",sansRegain:"",suite:" ; pour la prochaine, je m\u2019engage \u00e0 "}};
+function engagementFormeL20(eng,forme){if(forme!==2)return eng;var cle=null;
+  ENGAGEMENTS_ASTUCE.forEach(function(r){if(cle===null&&r[2]===eng)cle=r[0]});
+  if(cle===null)Object.keys(ENGAGEMENTS_TYPE).forEach(function(t){if(cle===null&&ENGAGEMENTS_TYPE[t]===eng)cle=t});
+  return (cle!==null&&ENGAGEMENTS_MOITIE2_L20[cle])||eng;}
+/* [L20-2.3] le badge de type que voit l'élève : la lettre, sauf C qui s'écrit « Acc. » (TYPE_STYLE.C.court) */
+function badgeTypeL20(t){return t==="C"?TYPE_STYLE.C.court:t}
+/* [L20-3 — 139, Paul 14/12] LE TYPE D'UN MOT À COMPLÉTER. Une règle : le type de l'écart du premier leurre reconnu
+   (les leurres viennent d'abord des vraies copies) ; « L » si rien n'est reconnu. Paul confirme ou change dans la fenêtre du mot. */
+var TEXTES_TROU_L20={ligne:"Si l’élève se trompe, l’erreur compte en :",propose:"proposé : ",infobulle:"Proposé d’après l’analyse du mot. Clique sur un autre type pour le changer."};
+var TYPES_TROU_L20=["G","L","C"];
+function typePourCategorieL20(a){if(!a||!a.categorie||a.categorie==="cat-autre")return null;var c=a.categorie;
+  if(c==="cat-accent"||c==="cat-cedille"||c==="cat-majuscule"||c==="cat-tiret")return "C";
+  if(a.famille==="accords"||a.famille==="conjugaison"||c==="cat-homophone"||c==="cat-verbe-pour-nom"||c==="cat-invariable")return "G";
+  return "L";}
+function typeProposeTrouL20(tokens,idx,propositions){var w=tokens&&tokens[idx];if(!w)return "L";
+  var fs=toArr(propositions||[]).slice(1).filter(function(x){return x&&x!==w});if(!fs.length)fs=propositionsPourL15a(tokens,idx,2,[]);
+  var ctx={categories:categoriesL151(),homophones:homophonesL151(),avant:motAvantL151(tokens,idx)};
+  for(var i=0;i<fs.length;i++){var t=typePourCategorieL20(analyserEcartL151(fs[i],w,null,ctx));if(t)return t;}
+  return "L";}
+/* la reprise des dictées déjà enregistrées (Franklin, Baudelaire) : la liste « mot → type actuel → type proposé », SANS écrire au hub */
+function repriseTypesTrousL20(amen,tokens){return fixLacunesIndices(toArr((amen&&amen.lacunes)||[]).filter(Boolean),tokens).map(function(l){
+  return {tokenIdx:l.tokenIdx,mot:l.word||tokens[l.tokenIdx],actuel:l.type||null,propose:typeProposeTrouL20(tokens,l.tokenIdx,l.propositions)};});}
+/* les types des trous, lus par la correction d'une copie aménagée (le choix présélectionné) */
+function typesTrousL20(amen){var m={};toArr((amen&&amen.lacunes)||[]).filter(Boolean).forEach(function(l){if(typeof l.tokenIdx==="number"&&TYPES_TROU_L20.indexOf(l.type)>=0)m[l.tokenIdx]=l.type;});return m;}
 var _engParAstuce=null;
 function engagementPourAstuce(t){
   if(!_engParAstuce){_engParAstuce={};ENGAGEMENTS_ASTUCE.forEach(function(r){_engParAstuce[generateIndice(r[0],r[1])]=r[2]})}
@@ -2892,6 +2963,7 @@ function engagementPourAstuce(t){
 }
 /* [L15.1b-1 — 477, Paul : oui] la catégorie de l'écart → un engagement DÉJÀ ÉCRIT (ENGAGEMENTS_ASTUCE / ENGAGEMENTS_TYPE) ; jamais une phrase nouvelle */
 function engagementPourCategorieL151(cat,e){var A=function(w,t){return engagementPourAstuce(generateIndice(w,t));},G=ENGAGEMENTS_TYPE.G,L=ENGAGEMENTS_TYPE.L;
+  if(e&&e.type==="C"&&cat!=="cat-accent"&&cat!=="cat-cedille")return ENGAGEMENTS_TYPE.C;   /* [L20-2, Paul 14/12, réponse 1] une erreur Acc. : l'engagement de sa catégorie s'il existe (accent, cédille), sinon celui de Acc. */
   switch(cat){
     case "cat-pluriel-manquant":case "cat-pluriel-en-trop":case "cat-fem-pl-manquant":case "cat-fem-pl-en-trop":return A("les","G")||G;
     case "cat-feminin-manquant":case "cat-feminin-en-trop":case "cat-eux-euse":case "cat-pluriel-aux":case "cat-invariable":
@@ -2907,9 +2979,12 @@ function engagementPourCategorieL151(cat,e){var A=function(w,t){return engagemen
 function categoriePourEngagementL151(e,tokens){var an=analyseErreurL151(e,tokens);if(!an||!an.reconnu)return null;var compat=FAMILLE_TYPE_L151[e.type]||[];
   var cs=categoriesL151(),parId={};cs.forEach(function(c){parId[c.id]=c});var ids=an.ecarts||[an.categorie];
   for(var i=0;i<ids.length;i++){var c=parId[ids[i]];if(c&&(c.tousTypes||compat.indexOf(c.famille)>=0))return ids[i];}return an.categorie;}   /* l'écart qui va avec le type posé (G : l'accord, pas la consonne double) */
-function phraseARecopier(errors,extras,regain,tokens){   /* [L15f] regain : {points, notions} ; [477] tokens : le mot d'avant */
+/* [L20-B] la forme de la phrase à recopier de cet élève : celle posée au hub à la fin de son autocorrection ; sinon, celle de la moitié où il est (2 en moitié 2, 1 ailleurs) */
+function formeEleveL20(formeHub,moitie){return (formeHub===1||formeHub===2)?formeHub:(moitie===2?2:1);}
+function phraseARecopier(errors,extras,regain,tokens,forme){   /* [L15f] regain : {points, notions} ; [477] tokens : le mot d'avant ; [L20-2] forme : 2 pour la moitié 2 */
+  var F=CADRE_PHRASE_L20[forme===2?2:1];
   var errs=(errors||[]).filter(function(e){return e&&e.type!=="A"}),n=nErreursARetrouver(errors);   /* [L19 · B1] le même nombre que l'écran (Paul, 13/12) : les mots en trop n'y sont pas */
-  if(n===0)return "Pour cette dict\u00e9e, je n\u2019ai fait aucune erreur, et pour la prochaine, je devrai relire avec le m\u00eame soin.";
+  if(n===0)return F.aucune;
   var parType={};errs.forEach(function(e){parType[e.type]=(parType[e.type]||0)+1});
   var tMax=null;TYPE_ORDRE.forEach(function(t){if(parType[t]&&(tMax===null||parType[t]>parType[tMax]))tMax=t});
   // Point 234 : l'engagement est cherché parmi les erreurs du type le plus fréquent (celui que la phrase annonce)
@@ -2919,9 +2994,9 @@ function phraseARecopier(errors,extras,regain,tokens){   /* [L15f] regain : {poi
     if(!g)return;if(!parEng[g]){parEng[g]=0;ordre.push(g)}parEng[g]++});
   var eng=null;ordre.forEach(function(g){if(eng===null||parEng[g]>parEng[eng])eng=g});
   if(!eng)eng=ENGAGEMENTS_TYPE[tMax]||ENGAGEMENTS_TYPE.G;
-  var debut=n===1?"j\u2019ai fait une seule erreur":"j\u2019ai fait "+n+" erreurs, surtout "+(ERREURS_SURTOUT[tMax]||"");
-  var rg=(regain&&regain.points>0)?" ; j\u2019ai regagn\u00e9 "+acNoteTexte(regain.points)+" point"+(regain.points>=2?"s":"")+(famillesEnMotsL17(regain.notions)?" en r\u00e9pondant sur "+famillesEnMotsL17(regain.notions):" en r\u00e9pondant \u00e0 des questions")+",":",";   /* [micro L17-175] jamais d'identifiant : le nom de la famille */   /* [L15f] */
-  return "Pour cette dict\u00e9e, "+debut+rg+" et pour la prochaine, je devrai "+eng+".";
+  var debut=n===1?F.une:F.plusieurs(n,ERREURS_SURTOUT[tMax]||"");
+  var rg=(regain&&regain.points>0)?" ; j\u2019ai regagn\u00e9 "+acNoteTexte(regain.points)+" point"+(regain.points>=2?"s":"")+(famillesEnMotsL17(regain.notions)?" en r\u00e9pondant sur "+famillesEnMotsL17(regain.notions):" en r\u00e9pondant \u00e0 des questions")+F.apresRegain:F.sansRegain;   /* [micro L17-175] jamais d'identifiant : le nom de la famille */   /* [L15f] */
+  return debut+rg+F.suite+engagementFormeL20(eng,forme)+".";
 }
 function dateHeureFr(t){var d=new Date(t);return d.toLocaleDateString("fr-FR",{day:"numeric",month:"long"})+" \u00e0 "+d.getHours()+" h "+String(d.getMinutes()).padStart(2,"0")}
 
@@ -3276,7 +3351,7 @@ function ImportPdfL15e(p){
     var reg=(CLASSES&&CLASSES[classe])||{},niveau=reg.niveau||"",id=san(titre)+"-"+san(classe);
     db.ref("correction_dictee/"+id+"/config").once("value").then(function(sn){if(sn.exists())id=id+"-"+Date.now().toString(36);
       var maj={};maj["correction_dictee/"+id+"/config"]={title:titre.trim(),text:texte.trim(),classe:classe,base:20,niveau:niveau,published:true,bareme:bareme,creeLe:Date.now(),importePdf:true};
-      if(amen&&lacs.length)maj["correction_dictee/"+id+"/dictee/amenagee"]={enabled:true,defaultMode:"A",base:baseAm||10,lacunes:lacs.map(function(l){var o={tokenIdx:l.tokenIdx,word:l.bonne,mode:l.mode||null,type:"L",propositions:[l.bonne].concat(l.options.filter(function(x){return x!==l.bonne})).slice(0,3)};if(l.indice){o.indice=l.indice;o.raisonnement="";}return o;})};
+      if(amen&&lacs.length)maj["correction_dictee/"+id+"/dictee/amenagee"]={enabled:true,defaultMode:"A",base:baseAm||10,lacunes:lacs.map(function(l){var o={tokenIdx:l.tokenIdx,word:l.bonne,mode:l.mode||null,propositions:[l.bonne].concat(l.options.filter(function(x){return x!==l.bonne})).slice(0,3)};o.type=typeProposeTrouL20(toks,l.tokenIdx,o.propositions);   /* [L20-3] */if(l.indice){o.indice=l.indice;o.raisonnement="";}return o;})};
       return db.ref().update(maj).then(function(){if(p.onEnregistre)p.onEnregistre(id);});});}
   var noms=Object.keys(CLASSES||{}).filter(function(k){return k&&k.charAt(0)!=="_"}).sort();
   return h("div",{className:"card",id:"carte-import-pdf"},
@@ -3837,7 +3912,13 @@ function emettreEvenementsProfilL151(dId,dData,cle,ancien,errs){if(!cle||!dId)re
     return e.evenement===key?e:Object.assign({},e,{evenement:key});});
   toArr((ancien&&ancien.errors)||[]).forEach(function(e){if(e&&e.evenement&&!gardes[e.evenement]){maj["profil/"+cle+"/events/"+e.evenement+"/retire"]=true;maj["profil/"+cle+"/events/"+e.evenement+"/modifieLe"]=now;}});
   try{db.ref().update(maj);}catch(x){}return out;}
+/* [L20-A — 172, L17-7 bis] le Panneau prof n'a pas encore l'onglet « Correspondances » : le bouton n'ouvre rien et le dit.
+   Le jour où le site sait l'ouvrir, passer la constante à true : le lien d'avant revient tel quel. */
+var CORRESPONDANCES_OUVRABLES_L20=false;
+function rattachementsEnAttenteL20(){var n=0;toArr((typeof TAXO_L151!=="undefined"&&TAXO_L151.table)||[]).forEach(function(a){if(a&&/^cat-/.test(a.terme||"")&&a.statut==="propose")n++;});return n;}
+function messageCorrespondancesL20(n){return "La validation des correspondances se fera dans le Panneau prof de MJPC ; l\u2019onglet n\u2019existe pas encore. "+n+" rattachement"+(n>1?"s":"")+" en attente.";}
 function CommentairesAnalyseL151(p){
+  var sMC=useState(""),msgCorrL20=sMC[0],setMsgCorrL20=sMC[1];
   var sE=useState({}),edits=sE[0],setEdits=sE[1],sSel=useState(null),sel=sSel[0],setSel=sSel[1],sIa=useState(false),ia=sIa[0],setIa=sIa[1],sPr=useState(""),prompt=sPr[0],setPrompt=sPr[1];
   var sJ=useState(""),jsonIa=sJ[0],setJsonIa=sJ[1],sV=useState(null),verif=sV[0],setVerif=sV[1],sM=useState(""),msg=sM[0],setMsg=sM[1],sH=useState({a:"",b:"",regle:""}),hp=sH[0],setHp=sH[1];
   var cats=categoriesL151(),err=erreursAnalyseesL151(p.corrections,p.texte),parCat={};err.forEach(function(x){parCat[x.a.categorie]=(parCat[x.a.categorie]||0)+1;});
@@ -3852,8 +3933,9 @@ function CommentairesAnalyseL151(p){
       h("h2",{style:{margin:0}},"Les commentaires de l\u2019analyse"),
       h("div",{style:{display:"flex",gap:8,alignItems:"center",flexWrap:"wrap"}},
         h("span",{style:{fontSize:".82rem",color:"var(--text-sub)"}},cats.length+" cat\u00e9gories \u00b7 objets au hub, chacune avec son id \u00b7 valables pour toutes tes dict\u00e9es"),
-        h("a",{className:"btn btn-ghost",id:"lien-correspondances-l151",href:MJPC_URL+"?panneau=taxonomie&onglet=correspondances&app=correction_dictee",target:"_blank",rel:"noopener",style:{width:"auto",textDecoration:"none"},title:"Ouvre le Panneau prof sur la taxonomie, onglet \u00ab Correspondances \u00b7 correction_dictee \u00bb, dans un nouvel onglet : c\u2019est l\u00e0 que tu valides (ou refuses) les rattachements propos\u00e9s. Le retour ici relit les rattachements en direct."},"\u2197 Correspondances"),
+        CORRESPONDANCES_OUVRABLES_L20?h("a",{className:"btn btn-ghost",id:"lien-correspondances-l151",href:MJPC_URL+"?panneau=taxonomie&onglet=correspondances&app=correction_dictee",target:"_blank",rel:"noopener",style:{width:"auto",textDecoration:"none"},title:"Ouvre le Panneau prof sur la taxonomie, onglet \u00ab Correspondances \u00b7 correction_dictee \u00bb, dans un nouvel onglet : c\u2019est l\u00e0 que tu valides (ou refuses) les rattachements propos\u00e9s. Le retour ici relit les rattachements en direct."},"\u2197 Correspondances"):h("button",{className:"btn btn-ghost",id:"lien-correspondances-l151",style:{width:"auto"},onClick:function(){setMsgCorrL20(messageCorrespondancesL20(rattachementsEnAttenteL20()))}},"\u2197 Correspondances"),
         h("button",{className:"btn",id:"btn-prompt-ia-l151",style:{width:"auto",background:"#2b6cb0",color:"#fff"},onClick:ouvrirIa,title:"Compose un prompt avec la taxonomie, les cat\u00e9gories existantes et TOUTES les erreurs de tes dict\u00e9es (les non reconnues en t\u00eate) ; l\u2019IA renvoie un JSON que tu colles ici : les nouvelles cat\u00e9gories et paires d\u2019homophones sont v\u00e9rifi\u00e9es, puis inject\u00e9es au hub (archive avant)."},"\ud83e\udd16 Prompt IA \u2014 cat\u00e9gories (JSON)"))),
+    msgCorrL20?h("div",{id:"msg-correspondances-l20",style:{margin:"8px 0 0",fontSize:".88rem",color:"var(--text-sub)"}},msgCorrL20):null,   /* [L20-A — 172] */
     ia?h("div",{id:"fenetre-ia-l151",style:{margin:"10px 0",padding:"12px 14px",border:"1.5px solid #2b6cb0",borderRadius:12,background:"#f4f8ff"}},
       h("div",{style:{display:"flex",justifyContent:"space-between",alignItems:"center",marginBottom:6}},h("b",null,"\ud83e\udd16 Prompt IA \u2014 nouvelles cat\u00e9gories d\u2019\u00e9cart"),h("button",{className:"btn-sm btn-ghost",onClick:function(){setIa(false)}},"Fermer")),
       h("div",{style:{fontSize:".85rem",color:"var(--text-sub)",marginBottom:6}},"1. Copie le prompt et donne-le \u00e0 l\u2019IA. 2. Colle sa r\u00e9ponse (un JSON) ci-dessous. 3. V\u00e9rifier : chaque cat\u00e9gorie est test\u00e9e sur ses exemples. 4. Injecter : archive avant, puis les cat\u00e9gories vivent au hub avec leur id, et les erreurs d\u00e9j\u00e0 corrig\u00e9es sont reclass\u00e9es (compt\u00e9)."),
@@ -3954,7 +4036,7 @@ function Reglages(pR){
     h("div",{className:"card"},
       h("h2",null,"Copies envoy\u00e9es aux familles"),
       h("p",{style:{fontSize:".85rem",color:"var(--text-sub)",marginTop:0}},"R\u00e9glages par d\u00e9faut des copies g\u00e9n\u00e9r\u00e9es depuis l\u2019onglet Copies."),
-      ligne("Afficher la note sur la copie",copt.showBadge!==false,function(e){majCopt({showBadge:e.target.checked})}),
+      ligne(LIBELLES_BADGE_L20.reglage,copt.showBadge!==false,function(e){majCopt({showBadge:e.target.checked})}),
       ligne("Afficher le d\u00e9tail des points",copt.showPoints!==false,function(e){majCopt({showPoints:e.target.checked})}),
       ligne("Surligner les erreurs dans le texte",copt.showOverlay!==false,function(e){majCopt({showOverlay:e.target.checked})})
     )
@@ -4337,7 +4419,7 @@ function CorrScreen(p){
     var curIsAmen=isEleveAmenage(curKey,amenagesDictee,classeAmenages);
     var dAmen=data.amenagee&&data.amenagee.enabled?data.amenagee:null;
     var effectiveBase=(curIsAmen&&dAmen)?(dAmen.base||10):data.base;
-    return h(CorrEleve,{key:curKey,data:data,eleve:cur,dicteeId:p.dicteeId,aideIci:true,   /* [L11] ; [L12] l'écran de la copie porte l'aide (la grille n'est plus dessous) */
+    return h(CorrEleve,{key:curKey,data:data,eleve:cur,dicteeId:p.dicteeId,aideIci:true,trousL20:isEleveAmenage(curKey,amenagesDictee,classeAmenages)?typesTrousL20(dAmenDe(data)):null,   /* [L20-3] */   /* [L11] ; [L12] l'écran de la copie porte l'aide (la grille n'est plus dessous) */
     existing:p.corrections[curKey]||null,
     effacee:p.corrections[curKey]?null:derniereEffacee(curKey),
     onCopiesRecalc:function(cp){if(cp&&Object.keys(cp).length)p.onResetCorrections(Object.assign({},p.corrections,cp));},   /* [L11] */
@@ -4824,6 +4906,8 @@ function RapideGlobal(p){
    ═════════════════════════════════════════════════════════════════════════ */
 function CorrEleve(p){
   var data=p.data,tokens=data.tokens;
+  function preTrouL20(){return (popupIdx!==null&&p.trousL20&&p.trousL20[popupIdx])||null}   /* [L20-3] le type du trou aménagé, présélectionné */
+  function styleTrouL20(t,st){return preTrouL20()===t?Object.assign({},st||{},{boxShadow:"0 0 0 3px "+typeCouleur(t)}):st}
   // Coût affiché sur les boutons de type : celui du barème de LA dictée (brevet : oubli et illisible à −0,5,
   // ponctuation au forfait). Avant, les boutons affichaient toujours les coûts de la dictée préparée.
   function coutType(t){var P=profilDe(data.bareme);if(P.forfait&&(P.forfait.types||[]).indexOf(t)>=0)return "forfait";var c=(P.couts||{})[t];return c?"\u2212"+String(c).replace(".",","):"0"}   /* [L15g] le profil */
@@ -5185,6 +5269,7 @@ function CorrEleve(p){
       if(e.ctrlKey||e.metaKey||e.altKey)return;
       if(popupIdx!==null){   /* le menu ouvert : les types au clavier */
         if(e.shiftKey)return;var k=String(e.key).toLowerCase();
+        if(e.key==="Enter"&&preTrouL20()){e.preventDefault();selectType(preTrouL20());return}   /* [L20-3] Entrée : le type présélectionné */
         if(k==="g"){e.preventDefault();selectType("G")}
         else if(k==="l"){e.preventDefault();selectType("L")}
         else if(k==="m"){e.preventDefault();selectType(typeAdapteM({text:tokens[popupIdx]}))}
@@ -5516,9 +5601,9 @@ function CorrEleve(p){
         h("div",{className:"popup-word"},"\u00ab "+tokens[popupIdx]+" \u00bb"),
         h("div",{className:"popup-hint"},"Type d\u2019erreur ?"),
         h("div",{className:"popup-grid"},
-          h("button",{className:"popup-btn popup-btn-g",onClick:function(){selectType("G")}},h("div",{style:{fontSize:"1.3rem"}},"G"),h("div",{style:{fontSize:".7rem",fontWeight:400,marginTop:2}},"Grammaire ("+coutType("G")+")")),
-          h("button",{className:"popup-btn popup-btn-l",onClick:function(){selectType("L")}},h("div",{style:{fontSize:"1.3rem"}},"L"),h("div",{style:{fontSize:".7rem",fontWeight:400,marginTop:2}},"Lexique ("+coutType("L")+")")),
-          h("button",{className:"popup-btn popup-btn-c",id:"popup-c-l15h",style:{color:TYPE_STYLE.C.couleur,background:TYPE_STYLE.C.fond},onClick:function(){selectType("C")},title:"Accent, majuscule ou trait d\u2019union (la recopie est demand\u00e9e). Raccourci : C"},h("div",{style:{fontSize:"1.3rem"}},"C"),h("div",{style:{fontSize:".7rem",fontWeight:400,marginTop:2}},"Accent / maj. ("+coutType("C")+")")),   /* [L15h] */
+          h("button",{className:"popup-btn popup-btn-g",style:styleTrouL20("G"),onClick:function(){selectType("G")}},h("div",{style:{fontSize:"1.3rem"}},"G"),h("div",{style:{fontSize:".7rem",fontWeight:400,marginTop:2}},"Grammaire ("+coutType("G")+")")),
+          h("button",{className:"popup-btn popup-btn-l",style:styleTrouL20("L"),onClick:function(){selectType("L")}},h("div",{style:{fontSize:"1.3rem"}},"L"),h("div",{style:{fontSize:".7rem",fontWeight:400,marginTop:2}},"Lexique ("+coutType("L")+")")),
+          h("button",{className:"popup-btn popup-btn-c",id:"popup-c-l15h",style:styleTrouL20("C",{color:TYPE_STYLE.C.couleur,background:TYPE_STYLE.C.fond}),onClick:function(){selectType("C")},title:"Accent, majuscule ou trait d\u2019union (la recopie est demand\u00e9e). Raccourci : C"},h("div",{style:{fontSize:"1.3rem"}},"C"),h("div",{style:{fontSize:".7rem",fontWeight:400,marginTop:2}},"Accent / maj. ("+coutType("C")+")")),   /* [L15h] */
           estApostrophe(tokens[popupIdx])
             ?h("button",{className:"popup-btn popup-btn-e",onClick:function(){selectType("E")}},h("div",{style:{fontSize:"1.3rem"}},"'"),h("div",{style:{fontSize:".7rem",fontWeight:400,marginTop:2}},"\u00c9lision ("+coutType("E")+")"))
             :isPunct(tokens[popupIdx])
@@ -5765,6 +5850,7 @@ function Suivi(p){
   var sAv=useState(""),avisHeure=sAv[0],setAvisHeure=sAv[1];
   var sFm=useState(null),finMasquee=sFm[0],setFinMasquee=sFm[1];   // fin d'heure dont la fenêtre a été refermée « plus tard »
   var sBn=useState({}),binomesHubS=sBn[0],setBinomesS=sBn[1];var sAj=useState(null),absJourS=sAj[0],setAbsJourS=sAj[1];   /* [micro L15k-b] */
+  var sMN=useState(null),msgNoteL20=sMN[0],setMsgNoteL20=sMN[1],sEN=useState(false),envoiNoteL20=sEN[0],setEnvoiNoteL20=sEN[1];   /* [L20-4] */
   var sCfgL19=useState(null),cfgS=sCfgL19[0],setCfgS=sCfgL19[1],sCpL19=useState(null),copiesRenduesS=sCpL19[0],setCopiesRenduesS=sCpL19[1],sTabL17=useState({}),tablettesS=sTabL17[0],setTablettesS=sTabL17[1];   /* [L17-1] les places des tablettes ; [L19 · B2] les réglages de la dictée, en direct */
   var imposesS=reglagesDicteeL19(cfgS).binomesImposes;   /* [L19 · B2] la lecture unique */
   useEffect(function(){var r=db.ref("correction_dictee/"+p.dicteeId+"/config"),r2=db.ref("correction_dictee/"+p.dicteeId+"/places"),r3=db.ref("correction_dictee/"+p.dicteeId+"/copyPublishedAt");function f(sn){setCfgS(sn.val()||{})}   /* [fusion L17-1q] le registre unique */function f2(sn){setTablettesS(sn.val()||{})}function f3(sn){setCopiesRenduesS(sn.val()||null)}r.on("value",f);r2.on("value",f2);r3.on("value",f3);return function(){r.off("value",f);r2.off("value",f2);r3.off("value",f3)}},[p.dicteeId]);
@@ -5897,7 +5983,7 @@ function Suivi(p){
   var nDone=rows.filter(function(r){return r.status==="done"}).length;
   var nStarted=rows.filter(function(r){return r.status!=="waiting"}).length;
   var nTotal=rows.length;
-  var avgScore=nDone>0?Math.round(rows.filter(function(r){return r.status==="done"}).reduce(function(a,r){return a+r.score},0)/nDone*100)/100:0;
+  var moyL20=moyenneCorrectionL20(rows),avgScore=moyL20.moy;   /* [L20-A] */
   var totalWrongAll=rows.reduce(function(a,r){return a+r.wrongAttempts},0);
   var totalAttAll=rows.reduce(function(a,r){return a+r.totalAttempts},0);
 
@@ -5930,7 +6016,8 @@ function Suivi(p){
     var t0L17=Date.now(),bL17=binomesSeanceL17(p.corrections,abs,absJourS);
     setAvisHeure("");db.ref("correction_dictee/"+p.dicteeId+"/heure").set({debut:t0L17,fin:fin,classe:data.classe||"",source:"dictee",seanceId:""});   /* [BRANCHEMENT MJPC — déroulé] l'écriture de l'heure : source "dictee" ; "mjpc" + seanceId quand une séance du déroulé sera reliée */
     db.ref("correction_dictee/"+p.dicteeId+"/binomes").set({seance:t0L17,paires:bL17,origine:bL17,maj:t0L17});   /* [L17-1] les binômes de la séance, lus en direct par les tablettes */
-    if(!reglagesDicteeL19(cfgS).regainDecideLe)db.ref("correction_dictee/"+p.dicteeId+"/config/regainDecideLe").set(t0L17);   /* [L19 · B2] la première heure : « Regagner des points » figé pour toujours (Paul, 13/12) */
+    if(!reglagesDicteeL19(cfgS).regainDecideLe)db.ref("correction_dictee/"+p.dicteeId+"/config/regainDecideLe").set(t0L17);
+    db.ref("correction_dictee/"+p.dicteeId+"/lancement").remove();   /* [L20-1] « Lancer » remet à zéro les ✅ de l'étape 1, pour l'heure suivante */   /* [L19 · B2] la première heure : « Regagner des points » figé pour toujours (Paul, 13/12) */
   }
   function prolonger(){if(!heure)return;db.ref("correction_dictee/"+p.dicteeId+"/heure/fin").set(Math.max(heure.fin,Date.now())+10*60000)}
   function cloturer(){db.ref("correction_dictee/"+p.dicteeId+"/heure").update({cloture:true,clotureA:Date.now()})}
@@ -5959,8 +6046,16 @@ function Suivi(p){
           h("span",{style:{marginLeft:"auto",display:"flex",gap:8}},
             h("button",{className:"btn btn-ghost",style:{width:"auto"},onClick:prolonger,title:"Repousse la fin de l\u2019heure de 10 minutes pour toute la classe. L\u2019alerte des 5 minutes se r\u00e9arme."},"+10 min"),
             h("button",{className:"btn",style:{width:"auto",background:"#c53030",color:"#fff"},onClick:cloturer,title:TX.cloturer+" Les corrections non finies restent ouvertes : ces élèves les termineront plus tard."},"\u25a0 Cl\u00f4turer l\u2019heure"))),
-        (function(){var r=reglagesDicteeL19(cfgS),oui=function(v){return v?"oui":"non"};return h("div",{id:"rappel-reglages-l19",style:{fontSize:".88rem",color:"var(--text-sub)",marginTop:8}},
-          "Note affich\u00e9e : "+oui(r.showNote)+" \u00b7 Questions pour regagner des points : "+oui(r.regain)+" \u00b7 Bin\u00f4mes impos\u00e9s : "+oui(r.binomesImposes));})(),   /* [L19 · B2] le rappel, en lecture seule */
+        (function(){var r=reglagesDicteeL19(cfgS),oui=function(v){return v?"oui":"non"};
+          var nf=presentsNonFinisL20(rows,p.corrections,absJourS).length,ferme=verrouHeureL19(heure,{cle:"afficherNote",tousFini:nf===0})||envoiNoteL20;   /* [L20-4] l'exception est dite dans le verrou */
+          function afficher(){if(ferme)return;setEnvoiNoteL20(true);setMsgNoteL20(null);
+            ecrireConfigL19(p.dicteeId,{showNote:true},null,function(){setMsgNoteL20(TEXTES_LANCEMENT_L20.attente)}).then(function(){setEnvoiNoteL20(false);setMsgNoteL20(null)},function(e){setEnvoiNoteL20(false);console.error("[L20-4] « Afficher la note » refus\u00e9 par le hub :",e);setMsgNoteL20(TEXTES_LANCEMENT_L20.refus)});}
+          return h("div",{id:"rappel-reglages-l19",style:{fontSize:".88rem",color:"var(--text-sub)",marginTop:8}},
+          "Note affich\u00e9e : "+oui(r.showNote)+" \u00b7 Questions pour regagner des points : "+oui(r.regain)+" \u00b7 Bin\u00f4mes impos\u00e9s : "+oui(r.binomesImposes),
+          r.showNote?null:h("button",{className:"btn "+(ferme?"btn-ghost":"btn-primary"),id:"afficher-note-l20",disabled:ferme,onClick:afficher,
+            title:nf>0?TEXTES_NOTE_SUIVI_L20.attente(nf):TEXTES_NOTE_SUIVI_L20.actif,
+            style:Object.assign({width:"auto",marginLeft:14,padding:"5px 14px",fontSize:".9rem"},ferme?{opacity:.45,cursor:"not-allowed"}:{})},TEXTES_NOTE_SUIVI_L20.bouton),
+          msgNoteL20?h("div",{id:"msg-note-l20",style:{marginTop:6,color:/^\u274c/.test(msgNoteL20)?"#b91c1c":"var(--text-sub)"}},msgNoteL20):null);})(),   /* [L19 · B2] le rappel, en lecture seule ; [L20-4] le bouton de la note */
         alerte?h("div",{style:{marginTop:8,fontWeight:700,color:"#9c4221"}},"\u23f0 La s\u00e9ance se termine dans "+Math.max(1,Math.ceil(reste/60000))+" minute"+(reste>60000?"s":"")+"."):null);
     }
     if(depasse&&finMasquee===heure.fin){
@@ -6065,7 +6160,7 @@ function Suivi(p){
       statCard(nActive,"En cours","var(--primary)",activeRows),
       statCard(nDone,"Termin\u00e9s","var(--green)",doneRows),
       statCard(nStarted+"/"+nTotal,"Ont commenc\u00e9",null,startedRows),
-      statCard(nDone?acNoteTexte(avgScore)+"/5":"\u2014","Moy. correction",nDone?noteColor(avgScore,5):"var(--muted)",doneRows),
+      statCard(moyL20.n?acNoteTexte(avgScore)+"/5":"\u2014","Moy. correction",moyL20.n?noteColor(avgScore,5):"var(--muted)",moyL20.rows),
       statCard(totalAttAll,"Essais total",null,null),
       statCard(totalWrongAll,"Essais rat\u00e9s",totalWrongAll>0?"var(--coral)":"var(--muted)",null)
     ),
@@ -6688,18 +6783,6 @@ function ConfigAmenagee(p){
   function effectiveLacunes(){return amen&&amen.lacunes?fixLacunesIndices(amen.lacunes,tokens):[]}
   function isLacune(idx){return effectiveLacunes().some(function(l){return l.tokenIdx===idx})}
   function getLacune(idx){return effectiveLacunes().find(function(l){return l.tokenIdx===idx})}
-  function addLacune(idx){
-    var w=tokens[idx];if(!w||isPunct(w))return;
-    // Détection type par GRAMM
-    var type="L";
-    var distr=suggestDistracteurs(w,2);
-    var indice=generateIndice(w,type);
-    var raison=generateRaisonnement(w,type);
-    var newLac={tokenIdx:idx,word:w,mode:null,type:type,propositions:[w,distr[0],distr[1]],indice:indice,raisonnement:raison};
-    var newLacunes=(amen.lacunes||[]).concat([newLac]).sort(function(a,b){return a.tokenIdx-b.tokenIdx});
-    saveAmen(Object.assign({},amen,{lacunes:newLacunes}));
-    setSelectedTokenIdx(idx);
-  }
   function removeLacune(idx){
     var newLacunes=(amen.lacunes||[]).filter(function(l){return l.tokenIdx!==idx});
     saveAmen(Object.assign({},amen,{lacunes:newLacunes}));
@@ -6714,11 +6797,12 @@ function ConfigAmenagee(p){
   }
 
   function ouvrirFenL15a(ti){var l=getLacune(ti),mode=l?(l.mode||null):null,eff=mode||amen.defaultMode||"A";
-    var base=l||{tokenIdx:ti,word:tokens[ti],mode:null,type:"L",propositions:[tokens[ti]]};base=completerPourMode(completerPourMode(base,"A"),"C");
-    setFen({idx:ti,nouveau:!l,mode:mode,propositions:(base.propositions||[]).slice(0,3),indice:base.indice||"",raisonnement:base.raisonnement||"",decalage:0});setSelectedTokenIdx(ti);}
+    var base=l||{tokenIdx:ti,word:tokens[ti],mode:null,propositions:[tokens[ti]]};base=completerPourMode(completerPourMode(base,"A"),"C");
+    var propose=typeProposeTrouL20(tokens,ti,base.propositions);   /* [L20-3] */
+    setFen({idx:ti,nouveau:!l,mode:mode,propositions:(base.propositions||[]).slice(0,3),indice:base.indice||"",raisonnement:base.raisonnement||"",decalage:0,type:(l&&TYPES_TROU_L20.indexOf(l.type)>=0)?l.type:propose,propose:propose});setSelectedTokenIdx(ti);}
   function enregistrerFenL15a(){if(!fen)return;var ti=fen.idx,eff=fen.mode||amen.defaultMode||"A";
     var props=fen.propositions.map(function(x){return String(x||"").trim()}).filter(Boolean);
-    var l=Object.assign({},getLacune(ti)||{tokenIdx:ti,word:tokens[ti],type:"L"},{mode:fen.mode||null,propositions:[tokens[ti]].concat(props.slice(1).filter(function(x){return x!==tokens[ti]})).slice(0,3),indice:fen.indice,raisonnement:fen.raisonnement});
+    var l=Object.assign({},getLacune(ti)||{tokenIdx:ti,word:tokens[ti]},{type:fen.type||fen.propose||"L",mode:fen.mode||null,propositions:[tokens[ti]].concat(props.slice(1).filter(function(x){return x!==tokens[ti]})).slice(0,3),indice:fen.indice,raisonnement:fen.raisonnement});
     l=completerPourMode(l,eff);
     var autres=(amen.lacunes||[]).filter(function(x){return x&&x.tokenIdx!==ti});var na=Object.assign({},amen,{lacunes:autres.concat([l]).sort(function(x,y){return x.tokenIdx-y.tokenIdx})});
     var auto=!amen.consigne||amen.consigne===generateConsigne(amen);if(auto)na.consigne=generateConsigne(na);
@@ -6803,6 +6887,11 @@ function ConfigAmenagee(p){
             h("select",{id:"mode-mot",value:fen.mode||"",title:"Le mode de ce mot ; \u00ab par d\u00e9faut \u00bb suit le mode de la dict\u00e9e.",onChange:function(e){var m=e.target.value||null,eff=m||amen.defaultMode||"A",nl=completerPourMode({tokenIdx:fen.idx,propositions:fen.propositions,indice:fen.indice,raisonnement:fen.raisonnement},eff);setFen(Object.assign({},fen,{mode:m,propositions:nl.propositions||fen.propositions,indice:nl.indice||fen.indice,raisonnement:nl.raisonnement||fen.raisonnement}))}},
               h("option",{value:""},"par d\u00e9faut \u2014 "+({A:"A : 3 propositions \u00e0 cocher",B:"B : trou simple (l\u2019\u00e9l\u00e8ve \u00e9crit)",C:"C : trou + indice grammatical"}[amen.defaultMode||"A"])),h("option",{value:"A"},"A \u2014 3 propositions \u00e0 cocher"),h("option",{value:"B"},"B \u2014 Trou simple (l\u2019\u00e9l\u00e8ve \u00e9crit)"),h("option",{value:"C"},"C \u2014 Trou + indice grammatical"))),
           h("button",{className:"btn-sm btn-ghost",id:"retirer-mot",style:{color:"#b91c1c"},onClick:retirerFenL15a,title:"Rendre ce mot au texte : il n\u2019est plus \u00e0 compl\u00e9ter."},"\ud83d\uddd1 Retirer ce mot")),
+        h("div",{id:"type-trou-l20",style:{display:"flex",alignItems:"center",gap:10,flexWrap:"wrap",margin:"10px 0 4px"}},   /* [L20-3] */
+          h("span",{style:{fontSize:".95rem"}},TEXTES_TROU_L20.ligne),
+          TYPES_TROU_L20.map(function(t){var on=fen.type===t;return h("button",{key:t,type:"button",className:"btn "+(on?"btn-primary":"btn-ghost"),style:{width:"auto",padding:"6px 16px",fontSize:".95rem"},
+            title:t===fen.propose?TEXTES_TROU_L20.infobulle:"",onClick:function(){setFen(Object.assign({},fen,{type:t}))}},badgeTypeL20(t))}),
+          h("span",{style:{fontSize:".82rem",color:"var(--muted)"},title:TEXTES_TROU_L20.infobulle},TEXTES_TROU_L20.propose+badgeTypeL20(fen.propose))),
         h("div",{style:{display:"flex",justifyContent:"flex-end",gap:8}},
           h("button",{className:"btn-sm btn-ghost",onClick:function(){setFen(null)},title:"Fermer sans rien changer (\u00c9chap)"},"Annuler (\u00c9chap)"),
           h("button",{className:"btn-sm btn-primary",id:"enregistrer-mot",onClick:enregistrerFenL15a,title:"Enregistrer ce mot \u00e0 compl\u00e9ter (Entr\u00e9e)"},"Enregistrer (Entr\u00e9e)")))),
@@ -6821,7 +6910,7 @@ function ConfigAmenagee(p){
             h("span",{style:{fontWeight:700,color:"#b45309"}},(li+1)+"."),
             h("span",null,w),
             h("span",{className:"mode-pill mode-"+mode},mode),
-            h("span",{style:{fontSize:".7rem",color:lac.type==="G"?"#c53030":"#2b6cb0",fontWeight:700}},lac.type)
+            h("span",{style:{fontSize:".7rem",color:typeCouleur(lac.type),fontWeight:700}},badgeTypeL20(lac.type))
           );
         })
       )
@@ -7157,8 +7246,8 @@ function buildCopieHtml(data,eleveName,eleveKey,c,ac,dicteeId,options){
      ne lui est comptee qu'une fois. Il devra quand meme la corriger a chaque
      occurrence en autocorrection, pour memoriser l'orthographe. */
   var errsCoutL11 = errors.filter(function(e){return e && !e.sansCout;});   /* [L11] les répétitions comme computeNote : sans les formes acceptées */
-  var repeteesIdx = (data.bareme === "brevet") ? bonusRepetitions(errsCoutL11).map(function(i){return errors.indexOf(errsCoutL11[i]);}) : [];
-  function estRepetee(e){ var i = errors.indexOf(e); return i >= 0 && repeteesIdx.indexOf(i) >= 0; }
+  var placesRepL20 = computeNote(errors, extras, data.base, data.bareme).detail.repetitions.places;   /* [L20-A] la règle du profil, lue dans computeNote */
+  function estRepetee(e){ return !!e && !e.sansCout && e.idx != null && placesRepL20.indexOf(e.idx) >= 0; }
   var copieRecopieeIci = errors.every(function(e){
     return !attendSaisie(e) || (e.fautif && String(e.fautif).trim() !== "");
   });
@@ -7267,7 +7356,7 @@ function buildCopieHtml(data,eleveName,eleveKey,c,ac,dicteeId,options){
       topHtml  = (sansForme && ev.type === "A") ? '' : '<span class="vert-top">' + escapeHtml(correctText) + '</span>';
     }
     var estRep = estRepetee(ev);
-    var afterHtml = '<span class="badge">' + ev.type + '</span>' +
+    var afterHtml = '<span class="badge">' + badgeTypeL20(ev.type) + '</span>' +
                     ((ev.sansCout && ev.motifSansCout === "amenage") ? '' :   /* [L14] hors des trous : le mot garde son type, sans coût affiché, sans autre marque */
                      ev.sansCout ? '<span class="points-perdus forme-acc" style="background:#e6f4ec;color:#1e6042">forme accept\u00e9e</span>' :   /* [L11] la mention remplace le coût */
                      estRep ? '<span class="deja-compte" title="Tu as d\u00e9j\u00e0 fait cette faute sur ce mot : elle n\u2019est compt\u00e9e qu\u2019une fois.">d\u00e9j\u00e0 compt\u00e9</span>'
@@ -7491,14 +7580,14 @@ function buildCopieHtml(data,eleveName,eleveKey,c,ac,dicteeId,options){
     '<div><div class="name">' + escapeHtml(eleveName) + '</div></div>' +
     '<div class="meta">' +
     (classeLib ? escapeHtml(classeLib) + '<br>' : '') +
-    (dateStr ? 'Corrigé le ' + dateStr + '<br>' : '') +
-    'Note : <strong>' + noteFr(c.note) + ' / ' + data.base + '</strong>' +
+    (dateStr ? 'Corrigé le ' + dateStr + (options.cacherNote ? '' : '<br>') : '') +
+    (options.cacherNote ? '' : 'Note : <strong>' + noteFr(c.note) + ' / ' + data.base + '</strong>') +   /* [L20-2.5] */
     '</div></div>' +
     (c.amenagee === true ? '<div class="phrase-amenage" style="margin:4px 0 10px;font-size:.95em">J\u2019ai corrig\u00e9 toute ta copie : tu dois faire l\u2019autocorrection compl\u00e8te, mais la note ne compte que pour les mots que tu avais \u00e0 compl\u00e9ter le jour de la dict\u00e9e.</div>' : '') +   /* [L14] la même phrase, sous l'en-tête */
     (data.title ? '<div class="copie-title">' + escapeHtml(data.title) + '</div>' : '') +
     '<div class="texte">' + textHtml + '</div>' +
     (bilan ? '<div class="bilan"><div class="bilan-title">Bilan</div>' + escapeHtml(bilan) + '</div>' : '') +
-    '<div class="bilan"><div class="bilan-title">\u00c0 recopier sur la copie</div><em>\u00ab ' + escapeHtml(phraseARecopier(errors, extras, null, (data&&(data.tokens||tokenize(data.text||"")))||null)) + ' \u00bb</em>' +
+    '<div class="bilan"><div class="bilan-title">\u00c0 recopier sur la copie</div><em>\u00ab ' + escapeHtml(phraseARecopier(errors, extras, null, (data&&(data.tokens||tokenize(data.text||"")))||null, formeEleveL20(ac&&ac.forme,null))) + ' \u00bb</em>' +
       ((ac && ac.attestation && ac.attestation.t) ? '<div style="margin-top:6px;font-size:.9em;opacity:.8">' + escapeHtml(eleveName.split(' ').pop()) + ' a lu et compris les consignes de l\u2019autocorrection le ' + dateHeureFr(ac.attestation.t) + '.</div>' : '') +
     '</div>' +
     (analyseHtml ? '<div class="analyse"><div class="analyse-title">Détail des erreurs (' + errors.length + ')</div>' + analyseHtml + '</div>' : '') +
@@ -7860,7 +7949,7 @@ function Copies(p){
         ),
         h("div",{style:{display:"flex",gap:14,flexWrap:"wrap",alignItems:"center",marginBottom:10}},
           h("span",{style:{fontSize:".78rem",color:"var(--muted)",fontWeight:600}},"Annotations :"),
-          [["showOverlay","Correction verte"],["showBadge","Badge type"],["showPoints","Points perdus"]].map(function(pair){
+          [["showOverlay","Correction verte"],["showBadge",LIBELLES_BADGE_L20.colonne],["showPoints","Points perdus"]].map(function(pair){
             var k=pair[0],lab=pair[1],isOn=!!copyOpts[k];
             return h("label",{key:k,title:lab,style:{display:"flex",alignItems:"center",gap:4,padding:"3px 8px",border:"1.5px solid "+(isOn?"var(--primary)":"var(--border)"),borderRadius:6,cursor:"pointer",background:isOn?"var(--primary-light)":"var(--card)",fontSize:".78rem",fontWeight:isOn?700:400}},
               h("input",{type:"checkbox",checked:isOn,onChange:function(){var patch={};patch[k]=!isOn;updCopyOpts(patch)},style:{margin:0}}),
@@ -7949,7 +8038,7 @@ function Copies(p){
           ),
           h("span",{style:{color:"var(--border)"}},"|"),
           h("div",{style:{display:"flex",alignItems:"center",gap:6,flexWrap:"wrap"}},
-            [["showOverlay","Corr. verte"],["showBadge","Badge"],["showPoints","Points"]].map(function(pair){
+            [["showOverlay","Corr. verte"],["showBadge",LIBELLES_BADGE_L20.colonne],["showPoints","Points"]].map(function(pair){
               var kk=pair[0],lab=pair[1],isOn=!!copyOpts[kk];
               return h("label",{key:kk,style:{display:"flex",alignItems:"center",gap:3,padding:"2px 7px",border:"1.5px solid "+(isOn?"var(--primary)":"var(--border)"),borderRadius:5,cursor:"pointer",background:isOn?"var(--primary-light)":"var(--card)",fontWeight:isOn?700:400}},
                 h("input",{type:"checkbox",checked:isOn,onChange:function(){var patch={};patch[kk]=!isOn;updCopyOpts(patch)},style:{margin:0}}),
@@ -8077,6 +8166,9 @@ function MaCopie(p){
   // hooks avant tout « return » anticipé — la fiche est relue au hub (voir plus bas)
   var sAcL=useState(null),acLive=sAcL[0],setAcLive=sAcL[1];
   useEffect(function(){db.ref("correction_dictee/"+dicteeId+"/autocorrection/"+data.key).once("value",function(sn){setAcLive(sn.val()||{})})},[dicteeId,data.key]);
+  /* [L20-2.5] « Afficher la note à l'élève », lu en direct : la note n'est pas sur la copie rendue tant que le hub n'a pas dit Oui */
+  var sNL=useState(null),noteLive=sNL[0],setNoteLive=sNL[1];
+  useEffect(function(){var r=db.ref("correction_dictee/"+dicteeId+"/config/showNote");r.on("value",function(sn){setNoteLive(reglagesDicteeL19({showNote:sn.val()}).showNote)});return function(){r.off()}},[dicteeId]);
   // Charger les options publiées (mode + toggles tels que le prof a publié)
   var sOpts=useState(null),pubOpts=sOpts[0],setPubOpts=sOpts[1];
   var sPubAt=useState(null),pubAt=sPubAt[0],setPubAt=sPubAt[1];
@@ -8124,7 +8216,8 @@ function MaCopie(p){
     mode:opts.mode,
     showOverlay:opts.showOverlay,
     showBadge:opts.showBadge,
-    showPoints:opts.showPoints
+    showPoints:opts.showPoints,
+    cacherNote:noteLive!==true
   };
   if(hasExos&&exOuvertsCopie){
     if(opts.dueDate)renderOpts.dueDate=opts.dueDate;
@@ -8573,17 +8666,17 @@ function etatDicteeEleve(d,cle){
 /* ═══ Lot 3b : la tablette partagée en deux moitiés (comme worktrack) ═══
    Au démarrage du mode élève, sur un écran assez large (≥ 880 px) et sans lien direct,
    on demande combien d'élèves sont sur la tablette. À deux, chaque moitié est une app
-   élève complète et indépendante. Chaque moitié garde son élève sur la tablette
-   (localStorage) pendant 70 minutes : un rechargement de page ne redemande pas de code. */
-var MOITIE_TTL=70*60000;
-function moitieLire(n){try{var o=JSON.parse(localStorage.getItem("cd_moitie_"+n)||"null");if(o&&o.identite&&!o.refusee&&Date.now()-o.t<MOITIE_TTL)return o.identite}catch(e){}return null}   /* [micro L15k-b] un élève refusé n'est jamais repris */
+   élève complète et indépendante. [L20-5 — 146, Paul 14/12] La tablette ne retient personne : au rechargement,
+   « Combien êtes-vous ? » revient et chacun retape son code (la progression, elle, est au hub). */
 function moitieEcrire(n,identite){try{localStorage.setItem("cd_moitie_"+n,JSON.stringify({identite:identite,t:Date.now(),arrivee:Date.now()}))}catch(e){}}   /* [micro L15k-b] arrivee : posée à la connexion seulement */
-function moitieDictee(n,id){try{var o=JSON.parse(localStorage.getItem("cd_moitie_"+n)||"null");if(!o)return;o.dictee=id||null;o.t=Date.now();localStorage.setItem("cd_moitie_"+n,JSON.stringify(o))}catch(e){}}
-function moitieDicteeLire(n){try{var o=JSON.parse(localStorage.getItem("cd_moitie_"+n)||"null");if(o&&Date.now()-o.t<MOITIE_TTL)return o.dictee||null}catch(e){}return null}
 function tabletteIdL17(){try{var t=localStorage.getItem("cd_tablette_id");if(!t){t="tab-"+Date.now().toString(36)+"-"+Math.random().toString(36).slice(2,7);localStorage.setItem("cd_tablette_id",t);}return t;}catch(e){return "tab-sans-stockage";}}   /* [L17-1] l'identité de la tablette (jamais vue de l'élève) */
+/* [L20-5] les textes de l'entrée (validés le 14/12 : 194 ; 174) */
+var TEXTES_ENTREE_L20={question:function(n){return "Tu es bien "+n+" ?"},oui:"Oui, c\u2019est moi",non:"Non",oubli:"Si tu as oubli\u00e9 ton code, l\u00e8ve la main."};
+/* « ZZBANC ALMA Léa » → « Léa ZZBANC ALMA » : le prénom d'abord, puis le nom (les mots en capitales) */
+function prenomNomL20(n){var w=String(n||"").trim().split(/\s+/),nom=w.filter(function(x){return x===x.toUpperCase()&&/[A-Z]/.test(x)}),pre=w.filter(function(x){return !(x===x.toUpperCase()&&/[A-Z]/.test(x))});return (pre.join(" ")+" "+nom.join(" ")).trim();}
 function moitieEffacer(n){try{localStorage.removeItem("cd_moitie_"+n)}catch(e){}}
-function placesLire(){try{var o=JSON.parse(localStorage.getItem("cd_places")||"null");if(o&&(o.n===1||o.n===2)&&Date.now()-o.t<MOITIE_TTL)return o.n}catch(e){}return null}
-function placesEcrire(n){try{if(n)localStorage.setItem("cd_places",JSON.stringify({n:n,t:Date.now()}));else localStorage.removeItem("cd_places")}catch(e){}}
+/* [L20-5] à l'ouverture, la tablette oublie tout ce qu'une version précédente gardait pour reprendre sans code */
+function oublierTabletteL20(){try{["cd_places","cd_moitie_1","cd_moitie_2","cd_frappe_1","cd_frappe_2"].forEach(function(k){localStorage.removeItem(k)})}catch(e){}}
 /* ═══ Lot 3b : le clavier dessiné dans chaque moitié de tablette ═══
    Le clavier de la tablette couvrirait les deux moitiés : en mode deux moitiés, les
    champs ne l'appellent pas (inputMode "none") et chaque moitié a le sien. */
@@ -8610,15 +8703,15 @@ function ClavierTablette(p){
     rang("qsdfghjklm".split("").map(function(c){return touche(c)})),
     rang([touche("MAJ",54,null,"\u21e7")].concat("wxcvbn".split("").map(function(c){return touche(c)}),[touche("\u2019"),touche("-"),touche("BACK",54,null,"\u232b")])),
     rang(["\u00e9","\u00e8","\u00ea","\u00eb","\u00e0","\u00e2","\u00e7","\u00f9","\u00fb","\u00ee","\u00f4","\u0153"].map(function(c){return touche(c,34,"#eef2ff")})),
-    rang([touche(","),touche("."),touche("?"),touche("!"),touche(" ",190,null,"espace")]));
+    rang([touche(","),touche("."),touche(";"),touche(":"),touche("?"),touche("!"),touche("\u00ab"),touche("\u00bb"),touche(" ",120,null,"espace")]));   /* [L20-2.4] */
 }
 
 function AppEleveTablette(p){
   var lienDirect=(function(){try{var q=new URLSearchParams(window.location.search);return !!(q.get("dictee")||q.get("dicteeId")||q.get("eleveKey")||q.get("screen")||q.get("incarner"))}catch(e){return false}})();
   var large=(typeof window!=="undefined")&&window.innerWidth>=880;
-  var sP=useState(function(){return (lienDirect||!large)?1:placesLire()}),places=sP[0],setPlaces=sP[1];
-  function choisir(n){placesEcrire(n);setPlaces(n)}
-  function recommencer(){placesEcrire(null);moitieEffacer(1);moitieEffacer(2);setPlaces(null)}
+  var sP=useState(function(){oublierTabletteL20();return (lienDirect||!large)?1:null}),places=sP[0],setPlaces=sP[1];   /* [L20-5] */
+  function choisir(n){setPlaces(n)}
+  function recommencer(){moitieEffacer(1);moitieEffacer(2);setPlaces(null)}
   if(!places) return h("div",{className:"container fade-up",style:{paddingTop:60}},
     h("div",{className:"card",style:{textAlign:"center",padding:"26px 16px"}},
       h("div",{style:{fontWeight:700,fontSize:"1.25rem",marginBottom:6}},"Combien \u00eates-vous sur cette tablette ?"),
@@ -8698,9 +8791,14 @@ function AbsentsEtBinomesL15k(p){
    décidée ou qu'une ligne rouge reste. « Regagner des points » est figé dès la première heure (regainDecideLe). */
 function ReglagesLancementL19(p){
   var r=reglagesDicteeL19(p.cfg),fige=regainFigeL19(p.cfg);
-  var sD=useState({}),dec=sD[0],setDec=sD[1],sP=useState({}),attente=sP[0],setAttente=sP[1],sM=useState(""),msg=sM[0],setMsg=sM[1],sR=useState(null),recopie=sR[0],setRecopie=sR[1];
-  function poser(cle,patch,v){setMsg("");setAttente(function(o){var n=Object.assign({},o);n[cle]=true;return n});
-    ecrireConfigL19(p.dicteeId,patch).then(function(){setDec(function(o){var n=Object.assign({},o);n[cle]=v;return n})},function(e){setMsg("\u274c "+e.message)})
+  /* [L20-1] les décisions vivent au hub (correction_dictee/<id>/lancement/<clé>) : elles restent jusqu'à « Lancer », qui les efface (lancerHeure) ;
+     un ✅ ne s'affiche que pour une valeur relue au hub et dont l'écriture a reçu sa réponse (attente[clé] levé). */
+  var sD=useState({}),decHub=sD[0],setDecHub=sD[1],sP=useState({}),attente=sP[0],setAttente=sP[1],sM=useState(""),msg=sM[0],setMsg=sM[1],sR=useState(null),recopie=sR[0],setRecopie=sR[1];
+  useEffect(function(){var rf=db.ref("correction_dictee/"+p.dicteeId+"/lancement");function f(sn){setDecHub(sn.val()||{})}rf.on("value",f);return function(){rf.off("value",f)}},[p.dicteeId]);
+  var dec={};Object.keys(decHub).forEach(function(k){if(!attente[k])dec[k]=decHub[k]});
+  function poser(cle,patch,v,decision){setMsg("");setAttente(function(o){var n=Object.assign({},o);n[cle]=true;return n});
+    ecrireConfigL19(p.dicteeId,patch,decision?{cle:cle,v:v}:null,function(){setMsg(TEXTES_LANCEMENT_L20.attente)})
+      .then(function(){setMsg(function(m){return m===TEXTES_LANCEMENT_L20.attente?"":m})},function(e){console.error("[L20-1] écriture refusée par le hub :",cle,e);setMsg(TEXTES_LANCEMENT_L20.refus)})
       .then(function(){setAttente(function(o){var n=Object.assign({},o);delete n[cle];return n})});}
   var manquent=(p.eleves||[]).filter(function(n){var k=san(n);return !(p.absents||{})[k]&&!(p.corrections||{})[k]});
   var ligne={display:"flex",alignItems:"center",gap:10,padding:"5px 0",fontSize:".95rem",flexWrap:"wrap"};
@@ -8708,7 +8806,7 @@ function ReglagesLancementL19(p){
   function rouge(t,bt,id,clic){return h("div",{className:"ligne-reglage-l19",id:id,style:{display:"flex",alignItems:"center",gap:12,flexWrap:"wrap",padding:"8px 12px",margin:"4px 0",borderRadius:10,border:"2px solid #dc2626",background:"#fee2e2",color:"#991b1b",fontWeight:700,fontSize:".95rem"}},
     t,h("button",{className:"btn btn-primary",disabled:!!attente[id],style:{width:"auto",padding:"6px 14px",fontSize:".9rem"},onClick:clic},bt))}
   function choix(t,cle,v,id){var pris=dec[cle];return h("div",{className:"ligne-reglage-l19",id:id,style:ligne},pris!==undefined?"\u2705 ":null,h("span",{style:{minWidth:230}},t),
-    [["Oui",true],["Non",false]].map(function(o){return h("button",{key:o[0],className:"btn "+(pris===o[1]?"btn-primary":"btn-ghost"),disabled:!!attente[cle],style:{width:"auto",padding:"4px 16px",fontSize:".9rem"},onClick:function(){var pa={};pa[cle]=o[1];poser(cle,pa,o[1])}},o[0])}))}
+    [["Oui",true],["Non",false]].map(function(o){return h("button",{key:o[0],className:"btn "+(pris===o[1]?"btn-primary":"btn-ghost"),disabled:!!attente[cle],style:{width:"auto",padding:"4px 16px",fontSize:".9rem"},onClick:function(){var pa={};pa[cle]=o[1];poser(cle,pa,o[1],true)}},o[0])}))}
   var lignes=[];
   lignes.push(r.publiee?ok("Publi\u00e9e","reglage-publiee-l19"):rouge("\u26a0\ufe0f La dict\u00e9e n\u2019est pas publi\u00e9e : tes \u00e9l\u00e8ves ne la voient pas.","Publier","reglage-publiee-l19",function(){poser("reglage-publiee-l19",{published:true},true)}));
   lignes.push(p.copiesRendues?ok("Copies rendues","reglage-copies-l19"):rouge("\u26a0\ufe0f Les copies ne sont pas rendues : tes \u00e9l\u00e8ves liront \u00ab Disponible apr\u00e8s la s\u00e9ance \u00bb.","Rendre les copies","reglage-copies-l19",function(){
@@ -8718,14 +8816,14 @@ function ReglagesLancementL19(p){
     h("div",{style:{fontWeight:700}},(dec.sansElles?"\u2705 ":"")+(un?"1 copie n\u2019est pas encore corrig\u00e9e : cet \u00e9l\u00e8ve ne pourra pas s\u2019autocorriger.":manquent.length+" copies ne sont pas encore corrig\u00e9es : ces \u00e9l\u00e8ves ne pourront pas s\u2019autocorriger.")),
     h("div",{style:{margin:"4px 0 6px"}},manquent.join(", ")),
     h("div",{style:{display:"flex",gap:8}},h("button",{className:"btn btn-primary",style:{width:"auto",padding:"5px 14px",fontSize:".9rem"},onClick:function(){if(p.onCorriger)p.onCorriger(manquent[0])}},"Corriger"),
-      h("button",{className:"btn "+(dec.sansElles?"btn-primary":"btn-ghost"),id:"sans-elles-l19",style:{width:"auto",padding:"5px 14px",fontSize:".9rem"},onClick:function(){setDec(function(o){return Object.assign({},o,{sansElles:true})})}},"Lancer sans elles"))));}
+      h("button",{className:"btn "+(dec.sansElles?"btn-primary":"btn-ghost"),id:"sans-elles-l19",style:{width:"auto",padding:"5px 14px",fontSize:".9rem"},disabled:!!attente.sansElles,onClick:function(){poser("sansElles",{},true,true)}},un?"Lancer sans elle":"Lancer sans elles"))));}
   else lignes.push(ok("Copies corrig\u00e9es","reglage-corrigees-l19"));
   lignes.push(choix("Afficher la note \u00e0 l\u2019\u00e9l\u00e8ve","showNote",r.showNote,"reglage-note-l19"));
   lignes.push(fige?h("div",{className:"ligne-reglage-l19",id:"reglage-regain-l19",style:ligne},fige):choix("Regagner des points","regain",r.regain,"reglage-regain-l19"));
   lignes.push(choix("Bin\u00f4mes impos\u00e9s","peerHelp",r.binomesImposes,"reglage-binomes-l19"));
   var vR=recopie!=null?recopie:r.recopieSec;
-  lignes.push(h("div",{className:"ligne-reglage-l19",id:"reglage-recopie-l19",style:Object.assign({},ligne,{gap:6})},"Recopie en vert : ",
-    h("input",{type:"number",min:15,max:600,step:15,value:vR,onChange:function(e){setRecopie(e.target.value)},onBlur:function(){var v=Math.max(15,Math.min(600,parseInt(recopie,10)||r.recopieSec));setRecopie(null);if(v!==r.recopieSec)poser("recopie",{recopieSec:v},v)},style:{width:64,padding:"3px 6px",fontSize:".88rem"}})," s"));
+  lignes.push(h("div",{className:"ligne-reglage-l19",id:"reglage-recopie-l19",style:Object.assign({},ligne,{gap:6})},dec.recopie!==undefined?"\u2705 ":null,"Recopie en vert : ",
+    h("input",{type:"number",min:15,max:600,step:15,value:vR,onChange:function(e){setRecopie(e.target.value)},onBlur:function(){var v=Math.max(15,Math.min(600,parseInt(recopie,10)||r.recopieSec));setRecopie(null);poser("recopie",v!==r.recopieSec?{recopieSec:v}:{},v,true)},style:{width:64,padding:"3px 6px",fontSize:".88rem"}})," s"));
   var reste=!r.publiee?"\u26a0\ufe0f La dict\u00e9e n\u2019est pas publi\u00e9e.":!p.copiesRendues?"\u26a0\ufe0f Les copies ne sont pas rendues.":(manquent.length&&!dec.sansElles)?"Reste \u00e0 d\u00e9cider : Copies corrig\u00e9es.":
     dec.showNote===undefined?"Reste \u00e0 d\u00e9cider : Afficher la note \u00e0 l\u2019\u00e9l\u00e8ve.":(!fige&&dec.regain===undefined)?"Reste \u00e0 d\u00e9cider : Regagner des points.":dec.peerHelp===undefined?"Reste \u00e0 d\u00e9cider : Bin\u00f4mes impos\u00e9s.":null;
   return h("div",{id:"absents-binomes-l15k","data-etape":"1",style:{marginBottom:14}},
@@ -8757,12 +8855,12 @@ function TabletteDeux(p){
     if(premier!==m)return false;
     var a=etats[m],b=etats[n];if(!a.identite||!b.identite||!a.dicteeCourante)return false;
     if(!a.binome)return false;   /* [L17-1] placement libre (ou élève seul, ou hors séance) : jamais de refus */
+    if(a.binome.libre)return false;   /* [L20-B] l'heure close : le binôme annoncé n'est qu'une proposition */
     return a.binome.cle!==b.identite.cle;
   }
-  function revenir(n){try{localStorage.removeItem("cd_moitie_"+n);localStorage.removeItem("cd_frappe_"+n);}catch(e){}
+  function revenir(n){moitieEffacer(n);
     setEtats(function(prev){var o={};o[1]=prev[1];o[2]=prev[2];o[n]={};return o});setClesM(function(prev){var o={};o[1]=prev[1];o[2]=prev[2];o[n]=(prev[n]||0)+1;return o});}
   /* [fusion L17-1q] le registre « tablettes/ » de L17-1 est remplacé par « places/ » (écrit par chaque moitié, voir AppEleveCoeur) */
-  useEffect(function(){[1,2].forEach(function(n){if(refusee(n)){try{var o=JSON.parse(localStorage.getItem("cd_moitie_"+n)||"null");if(o&&!o.refusee){o.refusee=true;localStorage.setItem("cd_moitie_"+n,JSON.stringify(o))}}catch(e){}}})});   /* au rechargement, la moitié refusée revient à zéro (son élève n'est pas repris) */
   return h("div",{className:"tablette-deux",style:{display:"flex",height:"100vh",overflow:"hidden",background:"var(--bg)"}},
     [1,2].map(function(n){var m=n===1?2:1,v=verrou(n);
       return h("div",{key:n,className:"moitie",
@@ -8799,11 +8897,11 @@ function AppEleveCoeurL15f(p){
   var sCo=useState(null),codesData=sCo[0],setCodesData=sCo[1];   /* /codes (lecture seule) */
   var sCl=useState(null),classesData=sCl[0],setClassesData=sCl[1];
   var sShunt=useState(false),shuntFait=sShunt[0],setShuntFait=sShunt[1];
+  var sACL20=useState(null),aConfirmerL20=sACL20[0],setAConfirmerL20=sACL20[1];   /* [L20-5] l'élève reconnu (code ou session MJPC), avant « Oui, c'est moi » */
   var sAt=useState(null),attente=sAt[0],setAttente=sAt[1];
   var sAO=useState(false),autoOuvert=sAO[0],setAutoOuvert=sAO[1];
   var sIn=useState(null),incarne=sIn[0],setIncarner=sIn[1];
   var sCh=useState("code"),champ=sCh[0],setChamp=sCh[1];   // lot 3b : champ que remplit le clavier dessiné
-  var repriseDicteeRef=React.useRef(false);
   var sAu=useState(false),choisirAutre=sAu[0],setChoisirAutre=sAu[1];   // lot 3c : « Pas là ? Choisir un autre élève »
 
   var s9=useState(null),autoLoginParams=s9[0],setAutoLoginParams=s9[1];
@@ -8887,11 +8985,11 @@ function AppEleveCoeurL15f(p){
   useEffect(function(){
     if(shuntFait||identite||!classesData)return;
     setShuntFait(true);
-    if(p.moitie){var dejaLa=moitieLire(p.moitie);if(dejaLa)setIdentite(dejaLa);return}   // lot 3b : reprise après rechargement
+    if(p.moitie)return;   /* [L20-5] une moitié ne reprend personne : le code, toujours */
     var sess=lireSessionMJPC();
     if(!sess||sess.is_prof)return;
     var val=validerEleveMJPC(sess,classesData);
-    if(val) setIdentite({nom:val.nom,cle:val.cle,classe:val.classe,via:"session"});
+    if(val) setAConfirmerL20({nom:val.nom,cle:val.cle,classe:val.classe,via:"session"});   /* [L20-5 — 194] l'élève confirme : « Tu es bien … ? » */
   },[classesData,shuntFait,identite]);
 
   var sCBL17=useState(null),courBinL17=sCBL17[0],setCourBinL17=sCBL17[1],courBinRefL17=React.useRef(null),excluRefL17=React.useRef(false);   /* [micro L17-1 bis] */
@@ -8908,8 +9006,8 @@ function AppEleveCoeurL15f(p){
       var a=heureActive(dd.heure)?1:0,b=cour&&heureActive(cour.heure)?1:0;
       if(!cour||a>b||(a===b&&dd.copyPublishedAt>cour.copyPublishedAt))cour=dd});
     var bin=null;
-    if(cour&&cour.binomesImposes!==false){var map=binomesActifsL17(cour.binomes,cour.heure)||binomesSeanceL17(cour.results,cour.absents,cour.absentsJour)||{};var k=map[identite.cle];   /* [L17-1] pendant la séance : les binômes fixés, lus au hub ; [fusion L17-1q — cadrage du 06/10, tour 521] avant « Lancer » : les paires calculées d'après les erreurs, exactement comme l'aperçu de la console (même fonction, mêmes données) — « Lancer » fige celles-là ; en placement libre : aucun */
-      if(k){var nomB=(cour.eleves||[]).find(function(n){return san(n)===k});if(nomB)bin={cle:k,nom:nomB,dictee:cour.id}}}
+    if(cour&&cour.binomesImposes!==false){var actifs=binomesActifsL17(cour.binomes,cour.heure),map=actifs||binomesSeanceL17(cour.results,cour.absents,cour.absentsJour)||{};var k=map[identite.cle];var libreL20=!actifs&&!!cour.heure&&!heureActive(cour.heure);   /* [L20-5, L20-B — mesuré] l'heure close : l'aperçu reste annoncé (« libérés »), mais il n'est qu'une proposition : aucun refus (« Ce n'est pas ta tablette » à tort) */   /* [L17-1] pendant la séance : les binômes fixés, lus au hub ; [fusion L17-1q — cadrage du 06/10, tour 521] avant « Lancer » : les paires calculées d'après les erreurs, exactement comme l'aperçu de la console (même fonction, mêmes données) — « Lancer » fige celles-là ; en placement libre : aucun */
+      if(k){var nomB=(cour.eleves||[]).find(function(n){return san(n)===k});if(nomB)bin={cle:k,nom:nomB,dictee:cour.id,libre:libreL20}}}
     p.onEtat({identite:identite,binome:bin,dicteeCourante:cour?cour.id:null});
     var cbL17=(cour&&bin)?cour.id+"|"+bin.cle+"|"+bin.nom:null;if(cbL17!==courBinRefL17.current){courBinRefL17.current=cbL17;setCourBinL17(cbL17);}   /* [micro L17-1 bis] */
     var ciL17=cour?cour.id:null;if(ciL17!==courIdRefL17.current){courIdRefL17.current=ciL17;setCourIdL17(ciL17);}   /* [fusion L17-1q] */
@@ -8943,16 +9041,6 @@ function AppEleveCoeurL15f(p){
     return function(){fini=true;if(sonRef)sonRef.off("value",onV);retirer();excluRefL17.current=false;if(p.onExclusionL17)p.onExclusionL17(null);};
   },[courIdL17,courBinL17,identite&&identite.cle]);
 
-  // ── Lot 3b : après un rechargement, la moitié rouvre la dictée où l'élève en était
-  useEffect(function(){
-    if(!p.moitie||repriseDicteeRef.current||!identite||!dictees.length)return;
-    repriseDicteeRef.current=true;
-    var id=moitieDicteeLire(p.moitie);if(!id)return;
-    var dd=dictees.find(function(x){return x.id===id});
-    // après les autres effets (celui qui affiche « Mes dictées » à la connexion passerait sinon par-dessus)
-    if(dd)setTimeout(function(){ouvrirDictee(dd)},0);
-  },[identite,dictees]);
-
   // ── Incarnation (mode test) : ouvre l'écran élève RÉEL sans passer par le code.
   // Strictement limité au bac à sable : un élève réel n'est jamais incarnable.
   useEffect(function(){
@@ -8981,7 +9069,6 @@ function AppEleveCoeurL15f(p){
   }
 
   function ouvrirDictee(d){
-    if(p.moitie)moitieDictee(p.moitie,d.id);   // lot 3b : un rechargement ramène la moitié sur cette dictée
     // Point 47 : une dictée dépubliée ne s'ouvre plus, même par un ancien lien
     // (copie des familles, lien des exercices) — la liste l'écartait déjà.
     if(d.published===false){setErrMsg("Cette dict\u00e9e n\u2019est plus disponible.");setScreen("mesdictees");return}
@@ -9069,8 +9156,7 @@ function AppEleveCoeurL15f(p){
       for(var ri=0;ri<rr.length;ri++){ if(san(rr[ri])===moi.cle){cls=kc[ci];break} }
       if(cls)break;
     }
-    setIdentite({nom:moi.nom,cle:moi.cle,classe:cls,via:"code"});
-    if(p.moitie)moitieEcrire(p.moitie,{nom:moi.nom,cle:moi.cle,classe:cls,via:"code"});
+    setAConfirmerL20({nom:moi.nom,cle:moi.cle,classe:cls,via:"code"});   /* [L20-5 — 194] après le code : « Tu es bien … ? » */
     }
   }
 
@@ -9083,6 +9169,14 @@ function AppEleveCoeurL15f(p){
     setErrMsg("");setScreen("login");
   }
 
+  // ── [L20-5 — 194, Paul 14/12] « Tu es bien … ? » : « Oui, c'est moi » entre ; « Non » ramène à l'écran de code ──
+  if(aConfirmerL20){var acf=aConfirmerL20;
+    return h("div",{className:"container fade-up",style:{paddingTop:60}},
+      h("div",{className:"card",style:{textAlign:"center",padding:"30px 18px"}},
+        h("div",{id:"tu-es-bien-l20",style:{fontWeight:700,fontSize:"1.3rem",marginBottom:22}},TEXTES_ENTREE_L20.question(prenomNomL20(acf.nom))),
+        h("div",{style:{display:"flex",gap:16,justifyContent:"center"}},
+          h("button",{className:"btn btn-primary",style:{width:"auto",fontSize:"1.1rem",padding:"14px 26px"},onClick:function(){setAConfirmerL20(null);setIdentite(acf);if(p.moitie)moitieEcrire(p.moitie,{nom:acf.nom,cle:acf.cle,classe:acf.classe,via:acf.via});}},TEXTES_ENTREE_L20.oui),
+          h("button",{className:"btn btn-ghost",style:{width:"auto",fontSize:"1.1rem",padding:"14px 26px"},onClick:function(){if(acf.via==="session")oublierSessionEleveL15f();setAConfirmerL20(null);setCodeInput("");setNomInput("");setPrenomInput("");setErrMsg("");setChamp("code");setScreen("login");}},TEXTES_ENTREE_L20.non))));}
   // ── Écran de connexion ──
   if(screen==="login"&&p.moitie&&p.binomePropose&&!choisirAutre){
     var bp=p.binomePropose.nom,bNom=bp.split(" ").filter(function(w){return w===w.toUpperCase()&&/[A-Z]/.test(w)}).join(" "),bPre=bp.slice(bNom.length).trim();
@@ -9117,7 +9211,7 @@ function AppEleveCoeurL15f(p){
         }}):null,
         errMsg&&h("p",{style:{color:"var(--coral)",fontSize:".88rem",marginBottom:8}},errMsg),
         h("button",{className:"btn btn-primary",style:{width:"100%"},onClick:doLogin},"Entrer"),
-        h("p",{style:{fontSize:".78rem",color:"var(--muted)",marginTop:10,marginBottom:0}},"Si tu as oubli\u00e9 ton code, viens me le demander.")
+        h("p",{style:{fontSize:".78rem",color:"var(--muted)",marginTop:10,marginBottom:0}},TEXTES_ENTREE_L20.oubli)
       )
     ),
     h("button",{className:"btn-sm btn-ghost",style:{marginTop:12},onClick:p.onBack},"\u2190 Retour")
@@ -9193,7 +9287,7 @@ function AppEleveCoeurL15f(p){
     );
   }
 
-  function retourListe(){ if(p.moitie)moitieDictee(p.moitie,null); setEleveData(null);setAttente(null);setScreen("mesdictees"); }
+  function retourListe(){ setEleveData(null);setAttente(null);setScreen("mesdictees"); }
 
   if(screen==="correction") return h(EleveCorrection,{onStyloActif:setStyloActifL15f,onDeconnecter:function(){deconnexionRefL15f.current()},moitie:p.moitie,onEtat:p.onEtat,voisinAide:p.voisinAide,voisinCorrige:p.voisinCorrige,data:eleveData,onBack:retourListe,onExercices:function(){setScreen("exercices")},onCopie:function(){setScreen("copie")},
     histoQuestions:(function(){var m={};(dictees||[]).forEach(function(dd){if(!identite||!eleveData||dd.id===eleveData.dictee.id)return;var f=dd.autocorrection&&dd.autocorrection[identite.cle];var qs=f&&f.questions;if(!qs)return;Object.keys(qs).forEach(function(k){var q=qs[k];if(!q||!q.id||(q.ok!==true&&q.ok!==false))return;if(!m[q.id]||m[q.id].t<q.t)m[q.id]={t:q.t,ok:q.ok}})});return m})()});
@@ -10799,6 +10893,7 @@ function EleveCorrection(p){
   // Ref persistante pour finished : la closure des setInterval (useEffect[]) capture la valeur initiale (false)
   // et continue d'écrire "active" même après done. Avec une ref, on lit la valeur courante à chaque tick.
   var finishedRef = React.useRef(false);
+  var sFL20=useState(null),formeHubL20=sFL20[0],setFormeHubL20=sFL20[1];   /* [L20-B] la forme posée au hub (1, 2 ou rien) */
   var s10=useState(true),loading=s10[0],setLoading=s10[1];
   var s12=useState(false),idleWarning=s12[0],setIdleWarning=s12[1];
   var s13=useState({b1:"",b2:"",b3:"",b4:""}),bilan=s13[0],setBilan=s13[1];
@@ -10959,6 +11054,7 @@ function EleveCorrection(p){
       setResults(loadedResults);
       setHistory(loadedHistory);
       questionsRef.current=val.questions||{};setQuestions(val.questions||{});
+      setFormeHubL20(val.forme===1||val.forme===2?val.forme:null);   /* [L20-B] */
       var nOkFinal=Object.keys(loadedResults).filter(function(k2){return loadedResults[k2]}).length;
       if((nOkFinal>=totalErrorsRef.current&&totalErrorsRef.current>0)||(totalErrorsRef.current===0&&errorsLenRef.current>0)){
         setFinished(true);
@@ -11005,7 +11101,6 @@ function EleveCorrection(p){
 
   var pendingRef=React.useRef({});
   function tryAnswer(){
-    if(p.moitie)frappeOublier();
     recordAction();
     if(activeErr===null)return;
     if(results[activeErr])return;
@@ -11112,14 +11207,8 @@ function EleveCorrection(p){
     p.onEtat({finished:finished,styloFin:styloFin,dicteeId:d.dictee.id});
   },[finished,styloFin]);
   useEffect(function(){return function(){if(p.moitie&&p.onEtat)p.onEtat({finished:false,styloFin:null,dicteeId:null})}},[]);
-  // Lot 3b — en moitié de tablette : les lettres tapées survivent à un rechargement,
-  // et le mot en cours de correction remonte au-dessus de la feuille du clavier.
-  var racineRef=React.useRef(null),frappeRepriseRef=React.useRef(false);
-  useEffect(function(){
-    if(!p.moitie||loading||frappeRepriseRef.current)return;frappeRepriseRef.current=true;
-    try{var o=JSON.parse(localStorage.getItem("cd_frappe_"+p.moitie)||"null");
-      if(o&&o.d===d.dictee.id&&o.k===d.key&&!results[o.err]&&errors[o.err]){setActiveErr(o.err);setInputVal(o.val||"")}}catch(e){}
-  },[loading]);
+  // Lot 3b — en moitié de tablette : le mot en cours de correction remonte au-dessus de la feuille du clavier.
+  var racineRef=React.useRef(null);
   useEffect(function(){
     if(!p.moitie||activeErr===null)return;
     var t=setTimeout(function(){var r=racineRef.current;if(!r)return;var el=r.querySelector('[data-err="'+activeErr+'"]');var c=el&&el.closest(".moitie-defil");if(!c)return;
@@ -11144,6 +11233,7 @@ function EleveCorrection(p){
   },[finished,sessionDebut,styloFin,heure]);
   // Lot 2c : une copie sans aucune erreur à retrouver arrive directement sur sa page de fin
   // (avant, elle restait sur un texte sans mot à corriger, sans jamais atteindre « Bravo pour tout »).
+  useEffect(function(){if(finished&&!loading)db.ref(acRef+"/forme").transaction(function(cur){return (cur===1||cur===2)?undefined:(p.moitie===2?2:1)})},[finished,loading]);   /* [L20-2, L20-B — geste 11] posée une seule fois : si le hub en a déjà une, rien n'est écrit (une réouverture n'est pas un geste) */
   useEffect(function(){
     if(loading||finished||totalErrors!==0)return;
     setFinished(true);
@@ -11153,14 +11243,12 @@ function EleveCorrection(p){
     h("p",{style:{color:"var(--muted)"}},"Chargement de ta progression..."));
 
   // ═══ Lot 3b : en moitié de tablette, la saisie d'un mot se fait dans une feuille en bas, au clavier dessiné ═══
-  function frappeGarder(err,v){if(!p.moitie)return;try{localStorage.setItem("cd_frappe_"+p.moitie,JSON.stringify({d:d.dictee.id,k:d.key,err:err,val:v}))}catch(e){}}
-  function frappeOublier(){if(!p.moitie)return;try{localStorage.removeItem("cd_frappe_"+p.moitie)}catch(e){}}
-  function fermerFeuille(){frappeOublier();setActiveErr(null);setInputVal("");setFeedback(null)}
+  function fermerFeuille(){setActiveErr(null);setInputVal("");setFeedback(null)}
   function feuilleClavier(){
     var e=errors[activeErr]||{};var n=attempts[activeErr]||0;
     return h("div",{style:{position:"fixed",left:0,right:0,bottom:0,zIndex:300,background:"var(--card)",borderTop:"2px solid var(--border)",boxShadow:"0 -6px 20px rgba(0,0,0,.12)",padding:"10px 10px 12px"}},
       h("div",{style:{display:"flex",alignItems:"center",gap:10,marginBottom:8}},
-        h("span",{className:"badge badge-"+String(e.type||"I").toLowerCase(),style:{padding:"3px 10px"}},e.type),
+        h("span",{className:"badge badge-"+String(e.type||"I").toLowerCase(),style:{padding:"3px 10px"}},badgeTypeL20(e.type)),
         h("b",null,"Erreur n\u00b0"+(activeErr+1)),
         (e.sansCout&&e.motifSansCout!=="amenage")?h("span",{className:"forme-acc",style:{fontSize:".78rem",padding:"2px 8px",borderRadius:6,background:"#e6f4ec",color:"#1e6042",fontWeight:600}},"forme accept\u00e9e"):null,   /* [L11] */
         h("span",{style:{marginLeft:"auto",color:"var(--muted)",fontSize:".85rem"}},n>0?(n+" essai"+(n>1?"s":"")):"premier essai"),
@@ -11169,7 +11257,7 @@ function EleveCorrection(p){
         h("div",{className:"saisie-moitie",style:{flex:1,border:"2px solid "+(feedback?(feedback.correct?"var(--green)":"var(--coral)"):"#2563eb"),borderRadius:10,padding:"9px 12px",fontSize:"1.15rem",background:"#fff",minHeight:24}},inputVal,h("span",{style:{borderLeft:"2px solid #2563eb",marginLeft:1}})),
         h("button",{className:"btn btn-primary",style:{width:"auto",padding:"0 16px"},onClick:tryAnswer},"\u2713 Valider")),
       feedback&&h("div",{style:{marginTop:6,fontSize:".88rem",fontWeight:600,color:feedback.correct?"var(--green)":"var(--coral)",textAlign:"center"}},feedback.correct?"\u2713 Correct ! \u00ab "+feedback.answer+" \u00bb":"\u2717 R\u00e9essaie !"),
-      h(ClavierTablette,{onTouche:function(t){recordAction();if(t==="OK"){tryAnswer();return}var v=t==="BACK"?inputVal.slice(0,-1):inputVal+t;setInputVal(v);frappeGarder(activeErr,v)}}));
+      h(ClavierTablette,{onTouche:function(t){recordAction();if(t==="OK"){tryAnswer();return}var v=t==="BACK"?inputVal.slice(0,-1):inputVal+t;setInputVal(v)}}));
   }
   // ═══ Lot 2 : l'encart « Regagner des points » et la fenêtre de question ═══
   var crans=acRatesChrono(history,attempts,results,errors,totalErrors);
@@ -11386,7 +11474,7 @@ function EleveCorrection(p){
   function blocARecopier(){
     return h("div",{className:"card",style:{marginBottom:14,borderLeft:"4px solid #276749"}},
       h("div",{style:{fontWeight:700,marginBottom:6}},"\u00c0 recopier chez toi, sur ta copie :"),
-      h("div",{style:{fontStyle:"italic",lineHeight:1.55,marginBottom:12}},"\u00ab "+phraseARecopier(errors,extras,{tokens:null,points:regainL15f(),notions:questionsTraiteesL15f().filter(function(q){return q.ok===true}).map(function(q){return q.notion}).filter(Boolean)},typeof tokens!=="undefined"?tokens:null)+" \u00bb"),
+      h("div",{style:{fontStyle:"italic",lineHeight:1.55,marginBottom:12}},"\u00ab "+phraseARecopier(errors,extras,{tokens:null,points:regainL15f(),notions:questionsTraiteesL15f().filter(function(q){return q.ok===true}).map(function(q){return q.notion}).filter(Boolean)},typeof tokens!=="undefined"?tokens:null,formeEleveL20(formeHubL20,p.moitie))+" \u00bb"),   /* [L20-B] la phrase qu'il a recopiée, même rouverte ailleurs */
       cacheCorrige?h("div",{style:{fontSize:".85rem",color:"var(--muted)"}},"\ud83d\udcc4 Ta dict\u00e9e autocorrig\u00e9e sera disponible \u00e0 la fin de l\u2019heure."):
       p.onCopie?h("button",{className:"btn btn-ghost",style:{width:"auto"},onClick:p.onCopie,"data-titre-retire":"Ouvre ta dict\u00e9e corrig\u00e9e. Tu peux la rouvrir quand tu veux, m\u00eame depuis chez toi."},"\ud83d\udcc4 Ma dict\u00e9e autocorrig\u00e9e"):null);
   }
@@ -11507,7 +11595,7 @@ function EleveCorrection(p){
           var isOublie=(ev.type==="M"||ev.type==="P");
           acc.push(h("span",{key:"t"+ti,style:{position:"relative",display:"inline",whiteSpace:"nowrap"}},
             h("span",{style:{fontWeight:700,color:color,borderBottom:"2px solid "+color,padding:"1px 4px",borderRadius:4}},ev.word),
-            h("span",{style:{position:"absolute",left:"50%",transform:"translateX(-50%)",top:"100%",fontSize:".65rem",fontWeight:700,color:color,whiteSpace:"nowrap"}},ev.type),
+            h("span",{style:{position:"absolute",left:"50%",transform:"translateX(-50%)",top:"100%",fontSize:".65rem",fontWeight:700,color:color,whiteSpace:"nowrap"}},badgeTypeL20(ev.type)),
             isOublie&&h("span",{style:{position:"absolute",left:"50%",transform:"translateX(-50%)",top:"calc(100% + 12px)",fontSize:".6rem",color:"#7c3aed",fontStyle:"italic",whiteSpace:"nowrap"}},"(oubli\u00e9)"),
             !isOublie&&ev.fautif&&h("span",{style:{position:"absolute",left:"50%",transform:"translateX(-50%)",top:"calc(100% + 12px)",fontSize:".6rem",color:"#999",textDecoration:"line-through",whiteSpace:"nowrap"}},ev.fautif),
             sp
@@ -11656,7 +11744,7 @@ function EleveCorrection(p){
     activeErr!==null&&!p.moitie&&h("div",{className:"popup-overlay",style:{alignItems:"flex-start",paddingTop:"25vh"},onClick:function(){setActiveErr(null);setInputVal("");setFeedback(null)}},
       h("div",{style:{background:"var(--card)",borderRadius:16,padding:"18px 20px",maxWidth:360,width:"100%",boxShadow:"0 12px 40px rgba(0,0,0,.2)",position:"relative"},onClick:function(e){e.stopPropagation()}},
         h("div",{style:{display:"flex",alignItems:"center",gap:10,marginBottom:10}},
-          h("span",{className:"badge badge-"+String(errors[activeErr].type||"I").toLowerCase(),style:{fontSize:".85rem",padding:"3px 10px"}},errors[activeErr].type),
+          h("span",{className:"badge badge-"+String(errors[activeErr].type||"I").toLowerCase(),style:{fontSize:".85rem",padding:"3px 10px"}},badgeTypeL20(errors[activeErr].type)),
           h("span",{style:{fontWeight:600,fontSize:".95rem"}},"Erreur n\u00b0"+(activeErr+1)),
           (errors[activeErr].sansCout&&errors[activeErr].motifSansCout!=="amenage")?h("span",{className:"forme-acc",style:{fontSize:".78rem",padding:"2px 8px",borderRadius:6,background:"#e6f4ec",color:"#1e6042",fontWeight:600}},"forme accept\u00e9e"):null,   /* [L11] la carte de l'erreur, sur ordinateur */
           (attempts[activeErr]||0)>0&&h("span",{style:{fontSize:".78rem",color:"var(--muted)",marginLeft:"auto"}},(attempts[activeErr]||0)+" essai"+(((attempts[activeErr]||0)>1)?"s":""))
