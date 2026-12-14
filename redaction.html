@@ -29,7 +29,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Rédaction et étude de texte</title>
-<script src="etude-de-texte.js?v=1.4.47-RU"></script>
+<script src="etude-de-texte.js?v=1.4.48-RU"></script>
 <style>/* [C20-étude, audit des captures] « ＋ Nouvelle rédaction / étude de texte » : les boutons restent entiers et visibles, ce qui est au-dessus défile */ #modalNouveau .modal-actions{position:sticky;bottom:-24px;margin:4px -24px -24px;padding:10px 24px 24px;background:#fff;z-index:1}</style>
 <style>
   :root {
@@ -2357,7 +2357,7 @@ if(typeof window!=="undefined"&&window.addEventListener){
 /* ═══ fin M-SÉCU-2 ═══ */
 
 // ── DÉCLARATION DE L'APP (redaction) ──
-var APP_VERSION = "1.4.47-RU";
+var APP_VERSION = "1.4.48-RU";
 var MJPC_APP = { id: "redaction", nom: "Rédaction universelle", contenant: "aucun" };
 var MJPC_MANIFESTE = { notions: [], noeuds: ["redactions", "redactions_communes"] };
 var MJPC_PURGE = { preserver: ["redactions", "redactions_communes"], purger: [] };
@@ -9952,7 +9952,7 @@ function rcCompteIA() {
   const rec = SC.copies.filter(k => rcLignesEcrites(k).length), corr = rec.filter(rcCopieACorriger), st = typeof stEnvoiGrille === "function" && !!stEnvoiGrille();
   const rep = rec.filter(k => rcRevenue(k) && rcReprise(k)), autres = st ? rep.filter(k => !corr.includes(k)) : [];   // [C14 1.4.28] (C14 71) une copie changée depuis son retour : à renvoyer
   const attente = rec.filter(k => (rcCopieACorriger(k) || (st && (stAEnvoyer(k) || rcReprise(k)))) && rcEnAttente(k)), aFaire = corr.concat(autres).filter(k => !attente.includes(k));   // [C14 1.4.19] une copie partie attend son retour (sa correction, ou ses seuls stickers)
-  return { rec: rec.length, ok: rec.length - corr.length, aFaire: aFaire.length, attente: attente.length, envois: Math.ceil(aFaire.length / RC_PAQUET_IA), changees: rep.filter(k => !attente.includes(k)).length };
+  return { rec: rec.length, ok: rec.length - corr.length, aFaire: aFaire.length, doute: aFaire.filter(k => typeof etAvecDoute === "function" && etAvecDoute(k)).length, attente: attente.length, envois: Math.ceil(aFaire.length / RC_PAQUET_IA), changees: rep.filter(k => !attente.includes(k)).length };
 }
 /* [C14 1.4.19] (C14 571) une copie partie chez l'IA, dont aucun retour n'est encore chargé et dont aucune ligne n'a changé depuis : elle attend son retour */
 function rcEnAttente(k) {
@@ -9988,11 +9988,11 @@ function rcEtatIA() {
   const F = SC.copies.map(rcFluxCopie).filter(f => f.lignes), env = F.filter(f => f.envoi || f.charge).length, ch = F.filter(f => f.charge).length, fin = F.filter(f => { try { return typeof svCopieCorrigee === "function" ? svCopieCorrigee(f.k) : f.fini; } catch (e) { return f.fini; } }).length;   /* [C14 638] une copie entièrement corrigée, comme sa carte à 100 % (une copie sans faute avait « 0 bande finie ») */
   const finies = F.filter(f => f.finie).length, flux = F.length ? "Le flux : " + F.length + " recopiée" + (F.length > 1 ? "s" : "") + " · " + env + " envoyée" + (env > 1 ? "s" : "") + " · " + ch + " chargée" + (ch > 1 ? "s" : "") + " · " + fin + " corrigée" + (fin > 1 ? "s" : "") + (finies < F.length && !(typeof etActif === "function" && etActif()) ? " · la phrase qui m’a marqué : " + finies + " sur " + F.length : "") : "";   /* [C20-étude N4] une étude n’exige pas la phrase */
   const et = typeof etRaisonExport === "function" ? etRaisonExport() : null, g = et || (typeof etActif === "function" && etActif() ? null : typeof stGardeExport === "function" ? stGardeExport() : null);   /* [C20-nuit N2] une étude n’a pas de grille de stickers */ { const b = RC.ui.querySelector("#rcExportIA");   // [C20-étude E2] une étude : sa propre raison   // [C14 1.4.18] (C14 565) l'export grisé dit sa raison, à l'écran
-    const rv = RC.ui.querySelector("#rcRenvoyerIA"); if (rv) rv.hidden = !c.attente || !!et;   // [C14 1.4.19] (C14 571)
+    const rv = RC.ui.querySelector("#rcRenvoyerIA"); if (rv) rv.hidden = !c.attente || !!(typeof etRaisonExport === "function" ? etRaisonExport(true) : null);   // [C14 1.4.19] (C14 571) [C20-étude 1.4.48] « ↻ Renvoyer » n'attend pas les doutes : sa raison est celle du renvoi (etRaisonExport(true)), pas celle de l'export
     if (b) { b.classList.toggle("rc-gris", !!g); b.setAttribute("aria-disabled", g ? "true" : "false"); b.title = et ? et : g ? "Pas encore : " + g + ". L’export partira quand le sujet sera complet." : "Télécharger un fichier pour l’IA : ta consigne, puis tes copies recopiées, numérotées, sans aucun nom. Donne-le à l’IA, elle te rend le même fichier corrigé."; }
   }
   const rpI = rcReprise(RC.copie), ici2 = rpI && !rcEnAttente(RC.copie) ? "cette copie a changé depuis son retour : " + rcRepriseTexte(rpI) + ", à renvoyer" : "";   // [C14 1.4.28] (C14 71)
-  e.textContent = [et ? "⇪ " + et : g ? "⇪ L’export attend : " + g : "", flux, c.changees ? c.changees + " changée" + (c.changees > 1 ? "s" : "") + " depuis leur retour" : "", c.aFaire && !g ? c.aFaire + " à exporter (" + c.envois + " envoi" + (c.envois > 1 ? "s" : "") + " de " + RC_PAQUET_IA + " au plus)" : "", c.attente ? c.attente + " en attente de leur retour" : "", ici, ici2].filter(Boolean).join(" · ");
+  e.textContent = [et ? "⇪ " + et : g ? "⇪ L’export attend : " + g : "", flux, c.changees ? c.changees + " changée" + (c.changees > 1 ? "s" : "") + " depuis leur retour" : "", c.aFaire && !g ? (c.aFaire - c.doute ? (c.aFaire - c.doute) + " à exporter (" + Math.ceil((c.aFaire - c.doute) / RC_PAQUET_IA) + " envoi" + (Math.ceil((c.aFaire - c.doute) / RC_PAQUET_IA) > 1 ? "s" : "") + " de " + RC_PAQUET_IA + " au plus)" : "") + (c.doute ? (c.aFaire - c.doute ? " · " : "") + c.doute + " avec un doute à lever" : "") : "", c.attente ? c.attente + " en attente de leur retour" : "", ici, ici2].filter(Boolean).join(" · ");
   /* [C20 R1-g] (dette vue en recopiant dans l'appli en ligne, 1.4.34 : « l'en-tête passe de 2 à 3 rangées selon l'état du flux, et la bande descend ») : la ligne du flux a sa
      rangée à elle, de hauteur fixe (deux lignes de texte), avec « La phrase », « La bande » et « La photo » (recopie.css, .rc-outils-2) : quand son texte change, rien ne bouge
      dessous. Le texte reste entier : s'il ne tient pas en deux lignes, il se resserre ; il est aussi tout entier dans son infobulle. */

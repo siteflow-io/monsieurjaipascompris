@@ -5,7 +5,7 @@
    décembre 2026), « Vérifier » / « Créer » / le prompt étude de texte, « Préparer le sujet » question par question, le genre dans ✏️ (un sujet d'avant devient
    une étude sans rien perdre), et dans « ✍ Recopier » la rangée « Réponse à la question » avec les débuts proposés par les numéros recopiés (242, 263, 273).
    Rien ici ne part à l'IA (E3) ; rien ne compte pour une note (E3, E4). ═══ */
-var ET = { version: "1.4.47-RU" };
+var ET = { version: "1.4.48-RU" };
 const ET_FORMAT = "mjpc-etude-sujet/1";
 const ET_TIP_RANGEE = "Clique le numéro écrit en marge quand une réponse commence : elle démarre à la ligne en cours, et les lignes suivantes lui appartiennent.";   // Paul, 08/12 (images du 106)
 /* les sujets prêts (MANDATS/ETUDE-TEXTE/sujets/…/sujet-etude.json, posés ici par le générateur) */
@@ -2673,17 +2673,25 @@ function etConsigneLangue() { let c = RC_CONSIGNE_IA; ET_CONSIGNE_DIRE.forEach((
 const ET_CONSIGNE_REPONSES = " Chaque copie te donne ses réponses, question par question (« reponses » : la question, puis ses lignes) ; le numéro que l'élève a écrit en tête de sa réponse n'est pas recopié. Le sujet est dans « sujet » : le texte (ses lignes sont numérotées : les questions y renvoient) et chaque question, avec son barème, ses critères (un critère par point du barème) et ses erreurs typiques. Pour chaque réponse, dis : les critères atteints, chacun avec le passage de la réponse qui le montre, recopié mot pour mot ; les erreurs typiques que tu y vois, chacune avec son passage ; « nonRedigee » : true quand la réponse n'est pas rédigée (des mots en liste, sans phrase). Propose toujours, même quand tu n'es pas sûr : le professeur décide de tout. Une réponse commune à plusieurs questions (« questions ») : juge-la pour chacune, une entrée par question. Une ligne coupée en deux (son identifiant suivi de « ~2 ») : rends ses deux morceaux, chacun sous son identifiant. Une question de réécriture (« reecriture » : true) n'est pas dans les réponses : le professeur la corrige lui-même. Ajoute au JSON \"etude\":{\"identité de la copie (son champ copie)\":{\"identifiant de la question\":{\"criteres\":[{\"id\":\"identifiant du critère\",\"passage\":\"les mots de l'élève\"}],\"erreurs\":[{\"id\":\"identifiant de l'erreur\",\"passage\":\"les mots de l'élève\"}],\"nonRedigee\":false}}}, une entrée pour chaque réponse reçue, même sans critère atteint. N'écris jamais de note ni de nom.";
 /* ── « ⇪ Exporter pour l'IA » d'une étude : comme la rédaction (paquets de 8, l'envoi de chaque copie numéroté et daté, « ↻ Renvoyer »), sans stickers ── */
 function etSansDebut(k) { return !Object.keys(etDecoupe(k).gardes).length; }
-function etRaisonExport() {
+/* [C20-étude 1.4.48, Paul 14/12 20:52 : « il faudrait que je puisse envoyer à l'ia au fur et à mesure de ma relecture, afin d'optimiser mon temps. débloque moi le bouton
+   d'export IA une fois le nombre de copies de chaque envoi atteint »] : une copie qui garde un doute ne part pas ; dès qu'un envoi entier (RC_PAQUET_IA copies prêtes) est
+   là, l'export part avec elles ; quand plus aucune copie n'a de doute, le dernier envoi part comme avant, même incomplet. « ↻ Renvoyer » n'attend pas les doutes. */
+function etAvecDoute(k) { return typeof dtActif === "function" && typeof dtCompte === "function" && dtActif() && !(typeof avAbsent === "function" && avAbsent(k)) && dtCompte(k) > 0; }   // un élève absent n'est pas compté, comme dtCopiesAvecDoutes
+function etPretes() { return SC.copies.filter(k => rcLignesEcrites(k).length && rcCopieACorriger(k) && !etSansDebut(k) && !rcEnAttente(k) && !etAvecDoute(k)); }
+function etRaisonExport(renvoi) {
   if (!etActif()) return null; const R = SC.copies.filter(k => rcLignesEcrites(k).length);
   if (R.length && R.every(etSansDebut)) return "aucune copie n’a de début de réponse gardé : dans « ✍ Recopier », « ✓ Garder les débuts proposés », ou clique le numéro de la question sur la ligne où la réponse commence";
-  return typeof dtRaisonExport === "function" ? dtRaisonExport() : null;   // [C20-étude DT] il reste un doute à lever
+  const d = !renvoi && typeof dtRaisonExport === "function" ? dtRaisonExport() : null; if (!d) return null;   // [C20-étude DT] il reste un doute à lever
+  const n = etPretes().length; if (n >= RC_PAQUET_IA) return null;   // [1.4.48] un envoi entier est prêt : il part
+  return n + " copie" + (n > 1 ? "s" : "") + " prête" + (n > 1 ? "s" : "") + " sur les " + RC_PAQUET_IA + " d’un envoi ; " + d;
 }
 function etExportIA(renvoi) {
   if (RC.page) rcGarder();
   if (typeof stTaxo === "function" && typeof ST === "object" && ST && !ST.taxo) { stTaxo().then(() => etExportIA(renvoi)); return; }   // les compétences de la langue partent avec l'envoi, comme en rédaction
-  const g = etRaisonExport(); if (g) { toast("Pas encore d’export : " + g + "."); rcEtatIA(); return; }
+  const g = etRaisonExport(renvoi); if (g) { toast("Pas encore d’export : " + g + "."); rcEtatIA(); return; }
   const besoin = SC.copies.filter(k => rcLignesEcrites(k).length && rcCopieACorriger(k)), sans = besoin.filter(etSansDebut), pret = besoin.filter(k => !sans.includes(k)), attente = pret.filter(rcEnAttente);
-  const aFaire = renvoi ? attente.slice().sort((a, b) => ((scCopie(a).recopie.envoi || {}).n || 0) - ((scCopie(b).recopie.envoi || {}).n || 0)) : pret.filter(k => !attente.includes(k));
+  const aFaire = renvoi ? attente.slice().sort((a, b) => ((scCopie(a).recopie.envoi || {}).n || 0) - ((scCopie(b).recopie.envoi || {}).n || 0)) : pret.filter(k => !attente.includes(k) && !etAvecDoute(k));   // [1.4.48] une copie qui garde un doute ne part pas
+  const nDoute = renvoi ? 0 : pret.filter(k => !attente.includes(k) && etAvecDoute(k)).length, dDoute = nDoute ? " " + nDoute + " copie" + (nDoute > 1 ? "s" : "") + " avec un doute à lever ne part" + (nDoute > 1 ? "ent" : "") + " pas encore." : "";
   const dSans = sans.length ? " " + sans.length + " copie" + (sans.length > 1 ? "s" : "") + " sans début de réponse gardé ne part" + (sans.length > 1 ? "ent" : "") + " pas : « ✓ Garder les débuts proposés » d’abord." : "";
   if (!aFaire.length) { toast((!renvoi && attente.length ? "Toutes tes copies à corriger sont parties : " + attente.length + " attend" + (attente.length > 1 ? "ent" : "") + " son retour. Charge les retours ; si l’un s’est perdu : « ↻ Renvoyer les copies en attente »." : !renvoi ? (SC.copies.some(k => rcLignesEcrites(k).length) ? "Rien à envoyer : toutes tes copies recopiées sont revenues de l’IA, et rien n’a changé depuis leur retour." : "Rien à envoyer : recopie d’abord une copie.") : "") + dSans); rcEtatIA(); return; }
   const paquetsEnAttente = new Set(attente.map(k => (scCopie(k).recopie.envoi || {}).n)).size;
@@ -2706,7 +2714,7 @@ function etExportIA(renvoi) {
   saveState();
   const a = document.createElement("a"); a.href = URL.createObjectURL(new Blob([JSON.stringify(o, null, 1)], { type: "application/json" }));
   a.download = nom; document.body.appendChild(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 1000);
-  if (dSans) toast(dSans.trim());
+  if (dSans || dDoute) toast((dSans + dDoute).trim());
   rcEtatIA();
 }
 /* ── « ⇩ Charger le corrigé de l'IA » d'une étude : vérifié avant tout changement ── */
