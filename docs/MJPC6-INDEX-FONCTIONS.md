@@ -3264,3 +3264,10 @@ QCM 8.2.7 (`evaluation-qcm.html`, sources au sas `code-qcm-827`) : `motsCoursNF`
 | `dtFinie`, `dtFinieRendre`, `dtFinaliser`, `dtExtension` | « Recopie de l'extension finie » |
 | `dtPromptOuvrir`, `dtPromptCopier`, `dtBoutons`, `dtLettre`, `dtActif` | « Copier le prompt de recopie » (lecture 1 / lecture 2) ; les boutons de la barre |
 
+## Ajout du 14/12/2026 — 1.4.46-RU (le décalage de la recopie, D2, C20-étude)
+| Fonctions | Ce qu'elles font |
+|---|---|
+| `rcDecalageTrouver`, `rcDecalages`, `rcDecCases`, `rcDecEncre`, `rcDecQuantile`, `rcDecSens`, `rcDecRefs`, `rcDecDoc`, `rcDecCle` (redaction.html) | le test sûr : la recopie colle-t-elle mieux à l'écriture de la photo une case plus bas ou plus haut, sur plusieurs lignes de suite (seuls les textes comptent) |
+| `rcQuitterPage`, `rcRemettrePage`, `rcDecaler` | en quittant une page : la remise de chaque texte sur sa ligne, avec tout ce qui lui est attaché ; rien ne bouge dans le doute ; la trace `replacements` |
+| `rcRemiseAnnuler` | « ↶ Annuler » défait la remise, même depuis la page ou la copie suivante ; elle ne se refait plus |
+
