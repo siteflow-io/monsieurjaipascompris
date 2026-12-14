@@ -5,7 +5,7 @@
    décembre 2026), « Vérifier » / « Créer » / le prompt étude de texte, « Préparer le sujet » question par question, le genre dans ✏️ (un sujet d'avant devient
    une étude sans rien perdre), et dans « ✍ Recopier » la rangée « Réponse à la question » avec les débuts proposés par les numéros recopiés (242, 263, 273).
    Rien ici ne part à l'IA (E3) ; rien ne compte pour une note (E3, E4). ═══ */
-var ET = { version: "1.4.43-RU" };
+var ET = { version: "1.4.45-RU" };
 const ET_FORMAT = "mjpc-etude-sujet/1";
 const ET_TIP_RANGEE = "Clique le numéro écrit en marge quand une réponse commence : elle démarre à la ligne en cours, et les lignes suivantes lui appartiennent.";   // Paul, 08/12 (images du 106)
 /* les sujets prêts (MANDATS/ETUDE-TEXTE/sujets/…/sujet-etude.json, posés ici par le générateur) */
@@ -373,6 +373,7 @@ function etAnalyse(k, docs) {
 }
 function etDocsCopie(pid) { return rcDocument(pid); }
 function etRecopieRendre() {
+  if (typeof dtRendre === "function") dtRendre();   // [C20-étude DT] les doutes de l’extension, ses deux boutons
   if (!RC.ui || !RC.ouvert) return; let r = RC.ui.querySelector("#etRangee"); if (typeof etN4Ui === "function") etN4Ui();   // [C20-étude N4] les textes de la recopie d’une étude
   if (!etActif() || !RC.copie) { if (r) r.hidden = true; RC.ui.querySelectorAll(".et-num").forEach(x => x.remove()); RC.ui.querySelectorAll(".rc-ligne.et-rep").forEach(x => x.classList.remove("et-rep")); return; }
   if (!r) { r = document.createElement("div"); r.id = "etRangee"; r.className = "et-rangee"; r.title = ET_TIP_RANGEE;
@@ -2675,7 +2676,7 @@ function etSansDebut(k) { return !Object.keys(etDecoupe(k).gardes).length; }
 function etRaisonExport() {
   if (!etActif()) return null; const R = SC.copies.filter(k => rcLignesEcrites(k).length);
   if (R.length && R.every(etSansDebut)) return "aucune copie n’a de début de réponse gardé : dans « ✍ Recopier », « ✓ Garder les débuts proposés », ou clique le numéro de la question sur la ligne où la réponse commence";
-  return null;
+  return typeof dtRaisonExport === "function" ? dtRaisonExport() : null;   // [C20-étude DT] il reste un doute à lever
 }
 function etExportIA(renvoi) {
   if (RC.page) rcGarder();
@@ -3058,7 +3059,7 @@ const ET_AIDES_N4 = {
   correction: { l: [["la carte", "les étapes de la copie : recopiée (sa dernière page recopiée), envoyée à l’IA, corrigé chargé, les débuts de réponses, la bande (ses fautes), les questions gardées ; quand elles le sont toutes, la note de la copie : la somme des questions, sur le total"]] },
   recopie: { l: [["Entrée · ↑ ↓", "la ligne suivante · changer de ligne"], ["« en-tête de la lettre »", null],
     ["★ La phrase qui m'a marqué", "facultative sur une étude de texte : premier mot, dernier mot, « ✓ C'est elle » (ou « Pas de phrase ») ; elle n’est pas exigée pour passer à la copie suivante"],
-    ["⇪ Exporter pour l'IA", "le paquet suivant, 8 copies au plus, sans nom d'élève : une réponse par question, découpée par les débuts gardés ; grisé tant qu’aucune copie n’a de début de réponse gardé, et il dit pourquoi ; quand rien ne part, il le dit ; « ↻ Renvoyer » si un retour s'est perdu"],
+    ["⇪ Exporter pour l'IA", "le paquet suivant, 8 copies au plus, sans nom d'élève : une réponse par question, découpée par les débuts gardés ; grisé tant qu’aucune copie n’a de début de réponse gardé, ou tant qu’il reste un doute de l’extension à lever, et il dit pourquoi ; quand rien ne part, il le dit ; « ↻ Renvoyer » si un retour s'est perdu"],
     ["▶ La bande", "réponse par réponse, dans l’ordre du sujet : chaque faute proposée par l'IA, puis la question"],
     ["📋 Le flux", "chaque copie : recopiée, envoyée, chargée, la bande et ses questions, ton temps ; en bas, toute la classe ; « 💾 Télécharger la sauvegarde » ; « 📎 Le contexte de l'IA » : ce que tu lui as donné pour cette étude de texte, gardé à part de celui de la rédaction et renvoyé à chaque envoi"]] },
   bande: { l: [["Entrée ou Espace", "sur une faute : c'est une faute, puis l'arrêt suivant ; sur une question : je garde la question telle que le bloc la montre"], ["N ou Suppr", "sur une faute : non, puis l'arrêt suivant"],
@@ -3192,5 +3193,250 @@ function etBilanDonnees(racine) {
     fautesType: () => { const tot = Object.values(ty).reduce((a, b) => a + b, 0), RT = typeof RC_TYPES === "object" ? RC_TYPES : {}; if (!tot) return '<div class="stat-block"><h3>Les fautes gardées, par type</h3><p style="font-size:12px;">Aucune faute gardée dans les copies corrigées.</p></div>';
       return '<div class="stat-block"><h3>Les fautes gardées, par type (copies corrigées)</h3><table class="et-ty"><tr><th>Type</th><th>Fautes</th><th>Part</th></tr>' + Object.keys(ty).sort((a, b) => ty[b] - ty[a]).map(c => "<tr><td>" + escapeHtml(c === "_" ? "sans type" : c + (RT[c] ? " — " + RT[c].libelle : "")) + "</td><td>" + ty[c] + "</td><td>" + Math.round(100 * ty[c] / tot) + " %</td></tr>").join("") + "<tr><th>Toutes</th><th>" + tot + "</th><th></th></tr></table></div>"; } };
 }
+
+/* ═══ [C20-étude DT, 1.4.45-RU] LES DOUTES DE L'EXTENSION ET LA RECOPIE STRICTE (mandat DT du 14/12/2026 ; cadrage 376 à 396, `CADRAGE-RECOPIE-STRICTE-13-12.md`).
+   Paul, 14/12 13:37 : « il me faut cette fonctionnalité très rapidement, car je commence ma correction à 14h et une extension va relire la recopie ».
+   Une étude de texte seulement (dtActif) : une rédaction ne change en rien (garde du mandat).
+   LA DONNÉE (une copie de classe, jamais la trame) : chaque ligne de la recopie (scan/recopie/pages/<pid>/lignes/<id>) porte ses doutes dans « doutes » :
+   { <identité> : { de, a, lu, le, inconnu? } } ; [de, a) est la place du mot dans le texte de la case (le texte reste propre : jamais d'accolade), « lu » ce que
+   l'extension a lu (absent pour [?] : un doute sans proposition, « inconnu »). Le doute suit sa ligne (son identité) : le décalage de la recopie le garde avec son texte.
+   Qui la crée : dtSaisie (la frappe, le collage, l'extension : l'événement « input » de la case). Qui l'écrit au site : la copie, comme le texte de la case
+   (rcGarder, puis la copie au site). Qui la lit : dtListe, et seulement elle (le compte, le rouge, l'export, la carte, le flux). Qui l'affiche : dtMiroirLigne.
+   Un doute se lève : par un clic sur le mot (« confirmé », dtConfirmer) ; en corrigeant le mot dans la case (« corrigé », dtSaisie, puis dtFinaliser quand la case
+   n'a plus le curseur, pour garder le mot tel que tu l'as laissé). ═══ */
+var DT = { prompt: 1 };
+const DT_MARQUE = /\{\{([^{}]*)\}\}|\[\?\]/g;
+function dtActif() { return typeof etActif === "function" && etActif(); }
+function dtListeObj(v) { return v && typeof v === "object" ? v : {}; }
+function dtLettre(c) { return !!c && /[\p{L}\p{N}'’\-]/u.test(c); }
+/* les doutes d'une ligne encore à lever, dans l'ordre de la ligne ; un doute qui n'est plus à sa place (le texte a changé par un autre chemin) se cherche à côté */
+function dtListe(l) {
+  const D = l && l.doutes; if (!D || typeof D !== "object") return []; const t = (l && l.texte) || "";
+  return Object.keys(D).map(id => { const d = D[id]; if (!d || d.leve) return null; const lu = String(d.lu || ""); let de = +d.de, a = +d.a;
+    if (!(de >= 0 && a >= de && a <= t.length && t.slice(de, a) === lu)) { if (!lu) { if (!(de >= 0 && de <= t.length)) return null; a = de; }
+      else { let best = -1; for (let i = t.indexOf(lu); i >= 0; i = t.indexOf(lu, i + 1)) if (best < 0 || Math.abs(i - de) < Math.abs(best - de)) best = i; if (best < 0) return null; de = best; a = best + lu.length; } }
+    return { id, de, a, lu, inconnu: !!d.inconnu || !lu, le: d.le || "" }; }).filter(Boolean).sort((x, y) => x.de - y.de || x.a - y.a);
+}
+function dtDocsDe(k) { const src = (((state.copies[k] || {}).scan || {}).recopie || {}).pages || {}; return pid => (RC.copie === k && RC.documents && RC.documents[pid]) || src[pid] || null; }
+/* les doutes d'une copie, dans l'ordre de la copie : page, ligne (de haut en bas), place dans la ligne */
+function dtDoutesCopie(k) {
+  if (!k || typeof scPagesDe !== "function") return []; const doc = dtDocsDe(k), out = [];
+  scPagesDe(k).forEach((p, j) => { const d = doc(p.id); if (!d || !d.lignes) return; const h = id => (+d.lignes[id].y0 || 0) + (+d.lignes[id].y1 || 0);
+    rcListe(d.ordre).filter(id => d.lignes[id] && !d.lignes[id].retiree).sort((a, b) => h(a) - h(b)).forEach(id => dtListe(d.lignes[id]).forEach(x => out.push(Object.assign({ k, pid: p.id, page: j + 1, ligne: id }, x)))); });
+  return out;
+}
+function dtCompte(k) { return dtDoutesCopie(k).length; }
+function dtCopiesAvecDoutes() { return (SC.copies || []).filter(k => !(typeof avAbsent === "function" && avAbsent(k))).map(k => ({ k, n: dtCompte(k) })).filter(x => x.n); }
+function dtTexteN(n) { return n + " doute" + (n > 1 ? "s" : "") + " à lever"; }
+function dtId() { return "d" + Date.now().toString(36) + Math.random().toString(36).slice(2, 6); }
+
+/* ── la frappe, le collage, l'extension : l'événement « input » de la case (accroche dans recopie.js, avant que le texte ne soit gardé) ── */
+function dtSaisie(input, pid, id) {
+  if (!dtActif() || !RC.copie) return; const d = rcDocument(pid), l = d && d.lignes[id]; if (!l) return;
+  const avant = l.texte || "", brut = input.value; let neu = brut; const N = [];
+  DT_MARQUE.lastIndex = 0;
+  if (DT_MARQUE.test(brut)) {
+    DT_MARQUE.lastIndex = 0; const c0 = input.selectionStart == null ? brut.length : input.selectionStart; let out = "", i = 0, enleves = 0, c1 = null, m;
+    while ((m = DT_MARQUE.exec(brut))) { const lu = m[1] != null ? m[1] : "", fin = m.index + m[0].length; if (c1 == null && c0 <= m.index) c1 = c0 - enleves;
+      out += brut.slice(i, m.index); const de = out.length; out += lu; N.push({ de, a: out.length, lu }); if (c1 == null && c0 < fin) c1 = out.length;
+      enleves += m[0].length - lu.length; i = fin; }
+    out += brut.slice(i); if (c1 == null) c1 = c0 - enleves; neu = out; input.value = out; try { input.setSelectionRange(c1, c1); } catch (e) { console.warn("[doutes] curseur", e); }
+  }
+  const avantN = dtListe(l).length; dtSuivreEdition(l, avant, neu);
+  N.forEach(x => { l.doutes = l.doutes || {}; const o = { de: x.de, a: x.a, le: new Date().toISOString() }; if (x.lu) o.lu = x.lu; else o.inconnu = true; l.doutes[dtId()] = o; });
+  if (l.doutes && !Object.keys(l.doutes).length) delete l.doutes;
+  const row = input.parentElement; Promise.resolve().then(() => { dtMiroirLigne(row); if (dtListe(Object.assign({}, l, { texte: input.value })).length !== avantN || N.length) { dtCompteRendre(); if (typeof rcEtatIA === "function") rcEtatIA(); } });
+}
+/* les doutes suivent une édition de la case : avant, inchangés ; après, décalés ; touchés, levés (« corrigé », le mot gardé est lu quand la case perd le curseur) */
+function dtSuivreEdition(l, avant, neu) {
+  const D = l.doutes; if (!D || avant === neu) return; let p = 0; const mn = Math.min(avant.length, neu.length); while (p < mn && avant[p] === neu[p]) p++;
+  let s = 0; while (s < mn - p && avant[avant.length - 1 - s] === neu[neu.length - 1 - s]) s++;
+  const fA = avant.length - s, fN = neu.length - s, delta = neu.length - avant.length, ins = neu.slice(p, fN), sup = avant.slice(p, fA);
+  Object.keys(D).forEach(k => { const x = D[k]; if (!x) return; const de = +x.de || 0, a = +x.a || 0, vide = de === a;
+    const touche = vide ? (p <= de && fA >= de && (ins.trim() || sup.trim()))
+      : x.leve ? (p <= a && fA >= de) : ((p < a && fA > de) || (p === a && dtLettre((ins || sup)[0])) || (fA === de && dtLettre((ins || sup).slice(-1))));
+    if (touche) { x.de = Math.min(de, p); x.a = Math.max(a + delta, fN, x.de); if (!x.leve) { x.leve = "corrige"; x.leveLe = new Date().toISOString(); } }
+    else if (de >= fA && !(vide && de === p && de === fA)) { x.de = de + delta; x.a = a + delta; } });
+}
+/* un doute levé en corrigeant : quand la case n'a plus le curseur, le mot gardé est lu (le mot entier autour de la place touchée) et le doute quitte la ligne */
+function dtFinaliser() {
+  if (!RC.copie) return; const k = RC.copie, act = document.activeElement; let change = false;
+  scPagesDe(k).forEach(p => { const d = RC.documents && RC.documents[p.id]; if (!d || !d.lignes) return;
+    Object.keys(d.lignes).forEach(id => { const l = d.lignes[id], D = l && l.doutes; if (!D) return; const ids = Object.keys(D).filter(x => D[x] && D[x].leve === "corrige"); if (!ids.length) return;
+      if (id === RC.ligne && act && act.classList && act.classList.contains("rc-saisie") && act.dataset.ligne === id) return;   // la case que tu tapes : le mot n'est pas fini
+      const t = l.texte || ""; ids.forEach(x => { const o = D[x]; let de = Math.max(0, Math.min(t.length, +o.de || 0)), a = Math.max(de, Math.min(t.length, +o.a || 0));
+        while (de > 0 && dtLettre(t[de - 1])) de--; while (a < t.length && dtLettre(t[a])) a++;
+        dtLeve(k, p.id, id, Object.assign({ id: x }, o), "corrige", t.slice(de, a).trim()); });
+      rcLigneMaj(k, p.id, id, L => { if (L.doutes) { ids.forEach(x => delete L.doutes[x]); if (!Object.keys(L.doutes).length) delete L.doutes; } }); change = true; }); });
+  if (change) { saveState(); dtCompteRendre(); }
+}
+/* un doute levé : la trace (le journal, DT2) */
+function dtLeve(k, pid, id, o, comment, garde) { if (typeof dtJournal === "function") dtJournal(k, pid, id, o, comment, garde); }
+/* ── un clic sur le mot rouge : tu confirmes ce que l'extension a lu ── */
+function dtConfirmer(pid, id, did) {
+  const k = RC.copie, d = rcDocument(pid), l = d && d.lignes[id], o = l && l.doutes && l.doutes[did]; if (!o) return;
+  const x = dtListe(l).find(y => y.id === did) || { de: +o.de, a: +o.a };
+  dtLeve(k, pid, id, Object.assign({ id: did }, o, { de: x.de, a: x.a }), "confirme", (l.texte || "").slice(x.de, x.a));
+  rcLigneMaj(k, pid, id, L => { if (L.doutes) { delete L.doutes[did]; if (!Object.keys(L.doutes).length) delete L.doutes; } });
+  if (pid !== RC.page) rcActiverPage(pid); rcGarder(); saveState();
+  rcSelectionner(id, true, false); const inp = Array.from(RC.ui.querySelectorAll(".rc-saisie")).find(n => n.dataset.ligne === id); if (inp) { try { inp.setSelectionRange(x.a, x.a); } catch (e) { console.warn("[doutes] curseur", e); } }
+  dtRendre(); if (typeof rcEtatIA === "function") rcEtatIA();
+}
+
+/* ── le rouge clignotant : un calque posé sur la case, le même texte à la même place, seul le mot douteux se voit ── */
+function dtEchap(t) { return String(t).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;"); }
+function dtMiroirLigne(row) {
+  if (!row || !row.isConnected) return; const inp = row.querySelector("input.rc-saisie"); if (!inp) return;
+  const bloc = row.closest(".rc-papiers"), pid = bloc && bloc.dataset.page, id = row.dataset.ligne, d = pid && RC.documents && RC.documents[pid], l = d && d.lignes[id];
+  const L = l && dtActif() ? dtListe(Object.assign({}, l, { texte: inp.value })) : [];
+  let m = row.querySelector(":scope > .dt-miroir"); if (!L.length) { if (m) m.remove(); return; }
+  const sig = JSON.stringify([inp.value, inp.style.fontSize, L.map(x => [x.id, x.de, x.a])]);
+  if (!m) { m = document.createElement("div"); m.className = "dt-miroir"; m.setAttribute("aria-hidden", "true"); row.appendChild(m);
+    m.addEventListener("mousedown", ev => { if (ev.target.closest(".dt-mot")) ev.preventDefault(); });
+    m.addEventListener("click", ev => { const s = ev.target.closest(".dt-mot"); if (!s) return; ev.preventDefault(); ev.stopPropagation(); dtConfirmer(s.dataset.page, s.dataset.ligne, s.dataset.doute); }); }
+  m.style.fontSize = inp.style.fontSize || ""; m.style.marginLeft = inp.scrollLeft ? -inp.scrollLeft + "px" : "";
+  if (m.dataset.sig === sig) return; m.dataset.sig = sig;
+  const t = inp.value, tip = x => x.inconnu ? "L’extension n’a pas reconnu ce mot ([?]) : tape-le dans la case, le doute se lève. Clic : tu confirmes qu’il n’y a rien à lire ici." : "L’extension doute : elle a lu « " + x.lu + " ». Clic sur le mot : tu confirmes sa lecture. Si elle s’est trompée, corrige le mot dans la case : le doute se lève aussi.";
+  let h = "", i = 0; L.forEach(x => { if (x.de < i) return; h += dtEchap(t.slice(i, x.de));
+    const at = ' data-page="' + escapeAttr(pid) + '" data-ligne="' + escapeAttr(id) + '" data-doute="' + escapeAttr(x.id) + '" title="' + escapeAttr(tip(x)) + '"';
+    h += x.inconnu && x.a === x.de ? '<span class="dt-mot dt-vide"' + at + ">?</span>" : '<span class="dt-mot"' + at + ">" + dtEchap(t.slice(x.de, x.a)) + "</span>"; i = x.a; });
+  m.innerHTML = h; const ph = -(Date.now() % 1100) + "ms"; m.querySelectorAll(".dt-mot").forEach(x => { x.style.animationDelay = ph; });   // tous les mots rouges clignotent ensemble
+}
+
+/* ── l'écran « ✍ Recopier » d'une étude : le compte des doutes, « Recopie de l'extension finie », « Copier le prompt de recopie » (accroche : etRecopieRendre) ── */
+function dtRendre() {
+  if (typeof RC !== "object" || !RC || !RC.ui) return; const on = dtActif() && RC.ouvert && !!RC.copie;
+  dtBoutons(on);
+  if (!on) { RC.ui.querySelectorAll(".dt-miroir").forEach(x => x.remove()); return; }
+  dtFinaliser();
+  RC.ui.querySelectorAll("#rcPages .rc-ligne").forEach(dtMiroirLigne);
+  dtCompteRendre();
+}
+function dtBoutons(on) {
+  const z = RC.ui.querySelector(".rc-outils-2"); if (!z) return; let c = RC.ui.querySelector("#dtCompte");
+  if (!c && on) {
+    c = document.createElement("button"); c.id = "dtCompte"; c.className = "sc-btn dt-compte"; c.type = "button"; c.onclick = () => dtAller(null); z.insertBefore(c, z.firstChild);
+    const f = document.createElement("button"); f.id = "dtFinie"; f.className = "sc-btn"; f.type = "button"; f.onclick = dtFinie;
+    const p = document.createElement("button"); p.id = "dtPromptOuvrir"; p.className = "sc-btn"; p.type = "button"; p.textContent = "📋 Copier le prompt de recopie"; p.onclick = dtPromptOuvrir;
+    p.title = "Copier le prompt de la recopie stricte, à coller à l’extension (lecture 1) ou à GPT (lecture 2, à l’aveugle) : lettre par lettre, fautes comprises ; une case = une ligne d’écriture ; ses doutes entre {{ }}. Rien n’est écrit au site.";
+    const ph = RC.ui.querySelector("#rcPhraseOuvrir"); z.insertBefore(f, ph); z.insertBefore(p, ph);
+  }
+  ["#dtCompte", "#dtFinie", "#dtPromptOuvrir"].forEach(s => { const b = RC.ui.querySelector(s); if (b) { b.hidden = !on; b.style.display = on ? "" : "none"; } });
+  if (on) dtFinieRendre();
+}
+function dtCompteRendre() {
+  const c = RC.ui && RC.ui.querySelector("#dtCompte"); if (!c || !RC.copie) return; const n = dtCompte(RC.copie), A = dtCopiesAvecDoutes(), autres = A.filter(x => x.k !== RC.copie), na = autres.reduce((s, x) => s + x.n, 0);
+  c.hidden = !n && !na; c.style.display = c.hidden ? "none" : "";
+  c.textContent = n ? "⚠ " + dtTexteN(n) : "⚠ " + na + " doute" + (na > 1 ? "s" : "") + " dans " + autres.length + " autre" + (autres.length > 1 ? "s" : "") + " copie" + (autres.length > 1 ? "s" : "");
+  c.title = (n ? "Sur cette copie, " + dtTexteN(n) + " : les mots en rouge qui clignotent. " : "Plus aucun doute sur cette copie. ") + (na ? "Sur les autres copies : " + na + "." : "") + " Clic : le doute suivant. Clic sur un mot rouge : tu confirmes ce que l’extension a lu ; tape la bonne forme dans la case : tu le corriges. Tant qu’il en reste un, « Exporter pour l’IA » attend.";
+}
+/* le doute suivant : sur cette copie après la ligne en cours, puis sur les copies suivantes, puis depuis le début */
+function dtAller(k0) {
+  if (!RC.ouvert) return false; const ordre = (SC.copies || []).filter(k => !(typeof avAbsent === "function" && avAbsent(k)));
+  const ici = k0 || RC.copie, i0 = Math.max(0, ordre.indexOf(ici)), tour = ordre.slice(i0).concat(ordre.slice(0, i0));
+  let cible = null, ici0 = null;
+  for (const k of tour) { const L = dtDoutesCopie(k); if (!L.length) continue;
+    if (!k0 && k === RC.copie) { const doc = dtDocsDe(k), y = (pid, id) => { const d = doc(pid), l = d && d.lignes[id]; return l ? (+l.y0 || 0) + (+l.y1 || 0) : 0; }, pg = pid => scPagesDe(k).findIndex(p => p.id === pid);
+      const i = L.findIndex(x => x.id === DT.dernier), apres = i >= 0 ? L.slice(i + 1) : L.filter(x => RC.ligne && (pg(x.pid) > pg(RC.page) || (pg(x.pid) === pg(RC.page) && (y(x.pid, x.ligne) >= y(RC.page, RC.ligne) - 1e-9))));
+      cible = apres[0] || null; if (cible) break; ici0 = L[0]; continue; }
+    cible = L[0]; break; }
+  cible = cible || ici0;
+  if (!cible) { toast("Plus aucun doute à lever."); dtCompteRendre(); return false; }
+  if (cible.k !== RC.copie) rcChoisirCopie(cible.k);
+  if (RC.copie !== cible.k) return false; DT.dernier = cible.id;
+  if (cible.pid !== RC.page) rcActiverPage(cible.pid);
+  rcSelectionner(cible.ligne, true, true); const inp = Array.from(RC.ui.querySelectorAll(".rc-saisie")).find(n => n.dataset.ligne === cible.ligne);
+  if (inp) { try { inp.setSelectionRange(cible.a, cible.a); } catch (e) { console.warn("[doutes] curseur", e); } }
+  return true;
+}
+/* depuis la carte (tableau des élèves) : la copie s'ouvre dans « ✍ Recopier », sur son premier doute */
+function dtAllerCarte(k) {
+  if (typeof avOuvrirCarte !== "function") return; state.scanDernier = "recopie"; avOuvrirCarte(k); const t0 = Date.now();
+  const voir = () => { if (RC.ouvert && RC.copie === k && RC.ui && !RC.ui.hidden) { dtAller(k); return; } if (Date.now() - t0 < 8000) setTimeout(voir, 200); else toast("La recopie ne s’est pas ouverte : ouvre la copie, puis clique « ⚠ doutes à lever »."); };
+  setTimeout(voir, 200);
+}
+/* ── la carte de la copie (accroche : le tableau des élèves) ── */
+function dtCarte(k) {
+  if (!dtActif() || (typeof avAbsent === "function" && avAbsent(k))) return ""; const n = dtCompte(k); if (!n) return "";
+  return '<div class="dt-carte"><span class="dt-a-lever" role="button" onclick="event.stopPropagation(); dtAllerCarte(\'' + escapeAttr(k) + '\')" title="' + escapeAttr("L’extension doute de " + n + " mot" + (n > 1 ? "s" : "") + " de cette recopie. Clic : la copie s’ouvre dans « ✍ Recopier », sur le premier. Tant qu’il en reste un, « Exporter pour l’IA » attend.") + '">⚠ ' + dtTexteN(n) + "</span></div>";
+}
+/* ── le flux (accroche : rcFluxRendre) : « N doutes à lever » et la recopie de l'extension, dans la colonne « Recopiée » ── */
+function dtFluxRendre(t) {
+  if (!dtActif() || !t) return;
+  t.querySelectorAll("tr[data-k]").forEach(tr => { const k = tr.dataset.k, td = tr.children[1]; if (!td || !rcLignesEcrites(k).length) return; const n = dtCompte(k), x = dtExtension(k);
+    const s = document.createElement("span"); s.className = "dt-flux";
+    s.innerHTML = (n ? ' · <span class="dt-a-lever" role="button" title="' + escapeAttr("Clic : le premier doute de cette copie, dans « ✍ Recopier ».") + '">⚠ ' + dtTexteN(n) + "</span>" : "")
+      + ' · <span class="' + (x ? "dt-ext-ok" : "dt-ext-non") + '" title="' + escapeAttr(x ? "L’extension a cliqué « Recopie de l’extension finie » à " + rcHeure(x.le) + " : ce qu’elle a tapé est gardé." : "« Recopie de l’extension finie » n’a pas été cliqué pour cette copie.") + '">' + (x ? "✓ extension finie " + rcHeure(x.le) : "extension : pas finie") + "</span>";
+    td.appendChild(s); const a = s.querySelector(".dt-a-lever"); if (a) a.onclick = ev => { ev.stopPropagation(); rcFluxFermer(); dtAller(k); }; });
+}
+/* ── « Tant qu'il reste un doute dans une copie, « Exporter pour l'IA » est grisé et dit pourquoi » (accroche : etRaisonExport) ── */
+function dtRaisonExport() {
+  if (!dtActif()) return null; const A = dtCopiesAvecDoutes(); if (!A.length) return null; const n = A.reduce((s, x) => s + x.n, 0);
+  return "il reste " + dtTexteN(n) + " (" + A.map(x => (nomEleveDe(x.k) || x.k) + " : " + x.n).join(" ; ") + "), et la bande se fie à la recopie";
+}
+
+/* ── « Recopie de l'extension finie » (383) : un clic garde ce que l'extension a tapé, copie par copie ── */
+function dtExtension(k) { const x = (((scCopie(k).recopie) || {}).extension) || null; return x && x.le ? x : null; }
+function dtFinieRendre() {
+  const b = RC.ui.querySelector("#dtFinie"); if (!b || !RC.copie) return; const x = dtExtension(RC.copie);
+  b.textContent = x ? "✓ Recopie de l’extension finie" : "Recopie de l’extension finie"; b.classList.toggle("on", !!x);
+  b.title = x ? "Marquée finie à " + rcHeure(x.le) + " : ce que l’extension a tapé sur cette copie est gardé. Chaque mot que tu changes ensuite est comparé à sa lecture." : "À cliquer par l’extension quand elle a fini de recopier cette copie : l’appli garde ce qu’elle a tapé. Le flux dit, pour chaque copie, si c’est fait.";
+}
+function dtFinie() {
+  if (!RC.copie || !dtActif()) return; if (RC.page) rcGarder(); const k = RC.copie, s = scCopie(k), doc = dtDocsDe(k), lignes = {}, doutes = {}; let n = 0;
+  if (typeof dtFinieRefus === "function") { const r = dtFinieRefus(k); if (r) { toast(r); return; } }
+  scPagesDe(k).forEach(p => { const d = doc(p.id); if (!d || !d.lignes) return; rcListe(d.ordre).forEach(id => { const l = d.lignes[id]; if (!l || l.retiree) return; const t = l.texte || ""; if (t.trim()) { lignes[id] = t; n++; }
+    const D = dtListe(l); if (D.length) { doutes[id] = {}; D.forEach(x => { const o = { de: x.de, a: x.a }; if (x.lu) o.lu = x.lu; else o.inconnu = true; doutes[id][x.id] = o; }); } }); });
+  if (!n) { toast("Rien à garder : cette copie n’a encore aucune ligne recopiée."); return; }
+  const deja = dtExtension(k); s.recopie = s.recopie || {}; s.recopie.extension = Object.assign({ le: new Date().toISOString(), lignes }, Object.keys(doutes).length ? { doutes } : {});
+  saveState(); dtFinieRendre(); if (RC.fluxOuvert) rcFluxRendre();
+  toast((deja ? "Recopie de l’extension finie, gardée à nouveau : " : "Recopie de l’extension finie : ") + n + " ligne" + (n > 1 ? "s" : "") + " de " + (nomEleveDe(k) || "cette copie") + " gardée" + (n > 1 ? "s" : "") + " telles qu’elle les a tapées.");
+}
+
+/* ── « Copier le prompt de recopie » (393) : lecture 1 (l'extension) ou lecture 2 (GPT, à l'aveugle) ; le texte est au sas, mot pour mot (PROMPTS-RECOPIE-STRICTE.md) ── */
+const DT_PROMPT_REGLES = "1. Recopie stricte. Recopie exactement ce que l’élève a écrit, lettre par lettre, fautes comprises. Ne corrige jamais l’orthographe, un accord, un accent, une majuscule ou la ponctuation. Ne t’aide jamais de l’orthographe ni du texte de l’auteur : quand l’élève cite le texte, recopie sa citation telle qu’il l’a écrite, avec ses erreurs. Recopie les numéros écrits en marge tels qu’ils sont écrits.\n"
+  + "2. Une case égale une ligne d’écriture de la photo. Ne retire jamais une case qui porte de l’écriture, ne fusionne jamais deux lignes, ne laisse jamais une ligne écrite sans sa case. Un mot écrit entre deux lignes va dans le texte de la ligne où l’élève l’a inséré, à sa place, sans toucher aux cases. Une ligne barrée garde sa case, vide.\n"
+  + "3. Les doutes. Quand tu n’es pas sûr d’un mot, d’un signe, d’un accent ou d’une ponctuation, écris ce que tu lis entre doubles accolades, {{comme ceci}}, un doute par mot. Un mot que tu ne reconnais pas du tout s’écrit [?]. L’appli retire les accolades et montre le mot en rouge au professeur : c’est lui qui lève le doute.\n"
+  + "4. En dehors de {{ }} et de [?], ne mets aucune marque dans le texte de la recopie : tout ce qui est dans une case part à l’IA comme le texte de l’élève.\n"
+  + "5. Ne clique jamais sur un mot rouge : ce clic est le geste du professeur, il confirme la lecture.\n";
+const DT_PROMPTS = {
+  1: "Tu recopies les copies d’élèves dans « ✍ Recopier », ligne par ligne, en face de la photo, la ligne en grand juste au-dessus. Tu es la lecture 1.\n\n" + DT_PROMPT_REGLES
+    + "6. Quand une copie est entièrement recopiée, clique « Recopie de l’extension finie », puis passe à la copie suivante.\n"
+    + "7. À la fin, ton rapport, une ligne par élément, avec le numéro de la copie, la page et le numéro de la ligne : tes doutes ; les endroits où la recopie te semble décalée d’une ligne par rapport à l’écriture (ne les répare pas, signale-les).",
+  2: "Tu recopies les copies d’élèves dans « ✍ Recopier », ligne par ligne, en face de la photo, la ligne en grand juste au-dessus. Tu es la lecture 2, à l’aveugle : clique « Lecture 2 (à l’aveugle) » ; la feuille est vide, tu ne vois pas la première lecture, et tu ne la cherches jamais. L’appli compare ensuite les deux lectures, mot par mot et signe par signe, et montre chaque différence au professeur, qui choisit.\n\n" + DT_PROMPT_REGLES
+    + "6. Quand une copie est entièrement recopiée, passe à la copie suivante.\n"
+    + "7. À la fin, ton rapport, une ligne par élément, avec le numéro de la copie, la page et le numéro de la ligne : tes doutes ; les endroits où la recopie te semble décalée d’une ligne par rapport à l’écriture (ne les répare pas, signale-les)."
+};
+function dtPromptOuvrir() {
+  let f = RC.ui.querySelector("#dtPromptF");
+  if (!f) { f = document.createElement("div"); f.id = "dtPromptF"; f.className = "rc-ia"; f.hidden = true;
+    f.innerHTML = '<div class="rc-ia-c dt-prompt-c" role="dialog" aria-label="Copier le prompt de recopie"><b>📋 Copier le prompt de recopie</b><span>La recopie stricte, à coller tel quel. Lecture 1 : l’extension, qui marque ses doutes entre {{ }} et clique « Recopie de l’extension finie ». Lecture 2 : GPT, à l’aveugle, sur la feuille vide.</span>'
+      + '<div class="dt-prompt-b"><button id="dtPrompt1" class="sc-btn" type="button" title="Copier le prompt de la lecture 1, pour l’extension.">Lecture 1 — l’extension</button><button id="dtPrompt2" class="sc-btn" type="button" title="Copier le prompt de la lecture 2, pour GPT, à l’aveugle.">Lecture 2 — GPT, à l’aveugle</button></div>'
+      + '<textarea id="dtPromptTexte" readonly spellcheck="false" title="Le prompt choisi, tel qu’il est copié."></textarea><p id="dtPromptMsg" class="rc-ia-msg" role="status"></p><div class="rc-ia-b"><button id="dtPromptFermer" class="sc-btn" type="button" title="Fermer : rien ne change.">Fermer</button></div></div>';
+    RC.ui.appendChild(f); f.querySelector("#dtPrompt1").onclick = () => dtPromptCopier(1); f.querySelector("#dtPrompt2").onclick = () => dtPromptCopier(2); f.querySelector("#dtPromptFermer").onclick = () => { f.hidden = true; }; }
+  f.hidden = false; const T = f.querySelector("#dtPromptTexte"); T.value = DT_PROMPTS[DT.prompt]; f.querySelector("#dtPrompt1").classList.toggle("on", DT.prompt === 1); f.querySelector("#dtPrompt2").classList.toggle("on", DT.prompt === 2); f.querySelector("#dtPromptMsg").textContent = "";
+}
+function dtPromptCopier(n) {
+  DT.prompt = n; const f = RC.ui.querySelector("#dtPromptF"), t = DT_PROMPTS[n], T = f.querySelector("#dtPromptTexte"), msg = f.querySelector("#dtPromptMsg"); T.value = t;
+  f.querySelector("#dtPrompt1").classList.toggle("on", n === 1); f.querySelector("#dtPrompt2").classList.toggle("on", n === 2);
+  const dit = ok => { msg.className = "rc-ia-msg " + (ok ? "ok" : "ko"); msg.textContent = ok ? "Le prompt de la lecture " + n + " est copié (" + t.length + " signes) : colle-le " + (n === 1 ? "à l’extension" : "à GPT") + "." : "Ton navigateur refuse la copie : le prompt est ci-dessus, déjà sélectionné ; copie-le (Ctrl + C)."; if (!ok) { T.focus(); T.select(); } return ok; };
+  const ancien = () => { let ok = false; try { T.focus(); T.select(); ok = document.execCommand("copy"); } catch (e) { console.warn("[doutes] copie", e); ok = false; } return ok; };
+  if (navigator.clipboard && navigator.clipboard.writeText && window.isSecureContext) return navigator.clipboard.writeText(t).then(() => dit(true), () => dit(ancien()));
+  return Promise.resolve(dit(ancien()));
+}
+
+/* ── l'aide « ? » de « ✍ Recopier » d'une étude ── */
+if (typeof ET_AIDES_N4 === "object" && ET_AIDES_N4.recopie) ET_AIDES_N4.recopie.l.push(
+  ["un mot rouge qui clignote", "un doute de l’extension : elle a écrit {{le mot}} ou [?] ; l’appli retire les accolades, le texte de la case reste propre. Clic sur le mot : tu confirmes ce qu’elle a lu. Tape la bonne forme dans la case : tu le corriges ; le doute se lève aussi"],
+  ["« ⚠ N doutes à lever »", "les doutes de cette copie ; clic : le doute suivant, puis ceux des copies suivantes. La carte et le flux le disent aussi. Tant qu’il en reste un, « ⇪ Exporter pour l’IA » attend, et dit pourquoi"],
+  ["« Recopie de l’extension finie »", "l’extension le clique quand elle a fini une copie : l’appli garde ce qu’elle a tapé ; le flux dit, copie par copie, si c’est fait"],
+  ["« 📋 Copier le prompt de recopie »", "la recopie stricte à coller à l’extension (lecture 1) ou à GPT (lecture 2, à l’aveugle) ; le texte se lit dans la fenêtre avant d’être copié"]);
+(function () { const s = document.createElement("style"); s.textContent = ".dt-miroir{position:absolute;left:0;top:0;width:100%;height:100%;box-sizing:border-box;padding:0 2px;border:1px solid transparent;display:flex;align-items:center;white-space:pre;overflow:hidden;pointer-events:none;font-family:Georgia,serif;line-height:calc(24px * var(--rc-echelle,1));color:transparent;z-index:2}"
+  + ".dt-mot{pointer-events:auto;cursor:pointer;color:#d10f0f;background:#fffdf8;border-radius:2px;animation:dtClign 1.1s infinite}.rc-ligne.on .dt-mot{background:#fbfff5}.dt-vide{display:inline-block;width:.6em;margin-left:-.3em;margin-right:-.3em;text-align:center;font-weight:700;font-size:.85em;background:transparent!important}"
+  + "@keyframes dtClign{0%,49%{color:#d10f0f}50%,100%{color:#f2a0a0}}"
+  + ".dt-compte{color:#a01010;border-color:#e3a1a1;background:#fff1f1;font-weight:650;white-space:nowrap}#dtFinie.on{color:#2f5a1f;border-color:#b9d6a4;background:#eef6e6}"
+  + ".dt-carte{margin-top:3px}.dt-a-lever{color:#a01010;font-weight:650;cursor:pointer;text-decoration:underline dotted}.dt-ext-ok{color:#2f5a1f}.dt-ext-non{color:#8a6d3b}"
+  + ".dt-prompt-c textarea{width:100%;min-height:220px;font:13px/1.45 system-ui,sans-serif;box-sizing:border-box}.dt-prompt-b{display:flex;gap:8px;margin:8px 0}.dt-prompt-b .on{outline:2px solid #86a96b}";
+  (document.head || document.documentElement).appendChild(s); })();
 
 (function () { const s = document.createElement("style"); s.textContent = "/* L'étude de texte (C20-étude, E1 + E2). La rangée et les ronds : les images validées du point 106 (le style de « 5 lignes écrites sur la copie », le vert de la ligne en cours). */\n.rp-onglets{display:flex;gap:8px;margin:0 0 12px}\n.rp-onglet{font:600 15px system-ui,sans-serif;padding:8px 18px;border-radius:9px;border:1px solid #d4b87a;background:#fdfbf7;color:#5a4a32;cursor:pointer}\n.rp-onglet[aria-selected=true]{background:#8b2e2e;border-color:#8b2e2e;color:#fff}\n.rp-onglet:disabled{opacity:.5;cursor:not-allowed}\n.et-prets{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin:6px 0;font-size:.9em;color:#555}\n.et-pret{font-size:.95em;padding:4px 10px;border-radius:7px;border:1px solid #c9bba5;background:#fffdf8;cursor:pointer}\n.et-rangee{display:flex;align-items:center;gap:0;padding:6px 14px;border-bottom:1px solid #e5dccd;background:#fffdf8;flex:0 0 auto;overflow-x:auto}\n#etRangeeTitre{font-weight:650;white-space:nowrap}\n.et-nums{display:flex;gap:6px;align-items:center;flex-wrap:nowrap;margin-left:14px}\n.et-num-b{min-width:46px;justify-content:center;font-weight:700}\n.et-num-b[data-etat=encours]{border:2px solid #739a5c;background:#fbfff5;color:#2f5a1f;box-shadow:0 0 0 3px rgba(115,154,92,.25)}\n.et-num-b[data-etat=vide]{border:1.5px dashed #c9bba5;background:transparent;color:#a8977d;font-weight:400}\n.et-num-b[data-etat=proposee]{border:1.5px dashed #739a5c;color:#4a6b38}\n.et-garder{margin-left:14px;white-space:nowrap}\n.rc-mode-bande .et-rangee{display:none}\n.rc-ligne .et-num{position:absolute;left:-52px;top:50%;transform:translateY(-50%);min-width:26px;height:24px;line-height:22px;padding:0 4px;text-align:center;border-radius:12px;font:700 14px system-ui,sans-serif;box-sizing:border-box;background:#fff;color:#4a3c2a;border:1px solid #c9bba5}\n.rc-ligne .et-num[data-etat=encours]{background:#739a5c;color:#fff;border-color:#739a5c}\n.rc-ligne .et-num[data-etat=proposee]{border:1.5px dashed #739a5c;color:#4a6b38;background:#fbfff5}\n.rc-ligne.et-rep{background:rgba(115,154,92,.10);box-shadow:-10px 0 0 rgba(115,154,92,.10),-15px 0 0 #739a5c}\n.et-rep-photo{fill:rgba(115,154,92,.13);pointer-events:none}\n.et-rep-trait{stroke:#739a5c;stroke-width:5;vector-effect:non-scaling-stroke;pointer-events:none}\n.et-h3{margin:16px 0 6px;font-size:1.05em}\n.et-somme{font-weight:400;font-size:.85em;color:#685b4a;margin-left:8px}\n.et-somme.ko{color:#b3261e}\n.et-ligne{display:flex;gap:12px;align-items:flex-start;border-top:1px solid #eee3d2;padding:8px 0}\n.et-l-g{flex:1;min-width:0}\n.et-l-d{width:110px;flex:none}\n.et-pts{width:90px;font-size:1em;padding:4px 6px}\n.et-modif{display:grid;grid-template-columns:28px minmax(0,1fr) minmax(0,1fr) minmax(0,1.3fr) 90px;gap:8px;align-items:center;padding:4px 0;border-top:1px solid #eee3d2}\n.et-modif-t{border-top:none;font-size:.85em;color:#685b4a}\n.et-texte{font-size:1em;padding:4px 6px;min-width:0}\n/* [C20-nuit N2, E3] la bande d'une étude : l'arrêt de la question (les lignes de la réponse, chacune sous sa photo), la comparaison de la réécriture, le bloc d'etude_dugain à droite */\n.et-bq-titre{color:#2f5a1f}.et-bq-note{font:600 15px system-ui,sans-serif;color:#4a6b38;margin-left:10px}\n.et-bq-lignes{display:flex;flex-direction:column;gap:2px;padding:8px 14px;max-height:none}\n.et-bq-l{display:flex;flex-direction:column;gap:0;border-left:4px solid #739a5c;padding-left:8px}\n.et-bq-photo{display:block;width:100%;border-radius:4px;background:#fffdf8}\n.et-bq-t{font:17px/1.35 Georgia,serif;color:#2b2520;padding:1px 0 6px}\n.et-bq-f{background:#fee2e2;color:#9b1c1c;box-shadow:inset 0 -2px 0 #c53030}\n.et-bq-vide{margin:6px 0;color:#7a6a55;font-style:italic}\n.et-re{padding:8px 14px}.et-re-h{font:600 13px system-ui;color:#5a4a32;margin:6px 0 2px}.et-re-h small{font-weight:400;color:#7a6a55}\n.et-re-a,.et-re-e{font:17px/1.6 Georgia,serif;background:#fffdf8;border:1px solid #e3d8c6;border-radius:6px;padding:6px 10px}\n.et-re-t{cursor:pointer;border-radius:3px}.et-re-modif{background:#dbeafe;color:#1e3a8a}.et-re-err{background:#fee2e2;color:#9b1c1c;text-decoration:line-through}.et-re-trop{background:#fde68a;color:#7c2d12;text-decoration:line-through}\n.rc-bande-d .et-q-li small{color:#4a6b38}\n.et-bq-hors{color:#b3a68f}\n.et-comp{margin:4px 0 8px;color:#4a3c2a}.et-texte-support{margin:14px 0}.et-texte-support pre{white-space:pre-wrap;font:14px/1.5 Georgia,serif;background:#fffdf8;border:1px solid #e3d8c6;border-radius:6px;padding:8px 12px}\n.rc-bande-d.et-bande #rcBandeListe{max-height:22vh;overflow:auto}   /* [N2] une étude : la liste des arrêts, courte, laisse voir le bloc de la question */\n/* [N3, 74 à 78] la rangée : à vérifier, pas de réponse, réponse vide, hors de l'ordre ; une question numérotée deux fois */\n.et-num-b[data-etat=averifier]{border:1.5px dashed #d08a2c;background:#fff8ec;color:#9a5b12;font-weight:400}\n.et-num-b[data-etat=sansrep]{border:1px solid #d6cdbd;background:#f3efe8;color:#9b8f7c;font-weight:400;text-decoration:line-through}\n.et-num-b[data-etat=repvide]{border:1.5px solid #c53030;color:#9b1c1c;background:#fff5f5}\n.et-num-b[data-etat=horsordre]{border:1.5px dashed #c53030;color:#9b1c1c}\n.et-double{margin-left:14px;white-space:nowrap;color:#9b1c1c;font-weight:600;cursor:help}\n"; (document.head || document.documentElement).appendChild(s); })();

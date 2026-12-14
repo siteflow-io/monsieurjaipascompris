@@ -29,7 +29,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Rédaction et étude de texte</title>
-<script src="etude-de-texte.js?v=1.4.43-RU"></script>
+<script src="etude-de-texte.js?v=1.4.45-RU"></script>
 <style>/* [C20-étude, audit des captures] « ＋ Nouvelle rédaction / étude de texte » : les boutons restent entiers et visibles, ce qui est au-dessus défile */ #modalNouveau .modal-actions{position:sticky;bottom:-24px;margin:4px -24px -24px;padding:10px 24px 24px;background:#fff;z-index:1}</style>
 <style>
   :root {
@@ -2357,7 +2357,7 @@ if(typeof window!=="undefined"&&window.addEventListener){
 /* ═══ fin M-SÉCU-2 ═══ */
 
 // ── DÉCLARATION DE L'APP (redaction) ──
-var APP_VERSION = "1.4.43-RU";
+var APP_VERSION = "1.4.45-RU";
 var MJPC_APP = { id: "redaction", nom: "Rédaction universelle", contenant: "aucun" };
 var MJPC_MANIFESTE = { notions: [], noeuds: ["redactions", "redactions_communes"] };
 var MJPC_PURGE = { preserver: ["redactions", "redactions_communes"], purger: [] };
@@ -4385,7 +4385,7 @@ function renderDashboard() {
         ${(() => { const d = null; if (!d) return ""; return `<div class="ru-desaccord" onclick="event.stopPropagation()" title="Le compteur juge avec la longueur notée : les deux ne s'accordent plus. La fiche attend que tu tranches.">⚠ Orthographe : choisi « ${ECHELON_COULEUR[d.choisi].label} », le compteur dit « ${ECHELON_COULEUR[d.compteur].label} » (${d.n} erreurs)
           <span><button onclick="event.stopPropagation(); ruTrancherCompteur('${id}','garder')" title="Garder ton niveau : la fiche dira seulement « Tu as fait ${d.n} erreurs d'orthographe et de grammaire dans ta copie. »">Garder « ${ECHELON_COULEUR[d.choisi].label} »</button>
           <button onclick="event.stopPropagation(); ruTrancherCompteur('${id}','prendre')" title="Prendre le niveau du compteur : la fiche dira « … ce qui correspond au niveau ${ECHELON_COULEUR[d.compteur].label.toLowerCase()} »">Prendre « ${ECHELON_COULEUR[d.compteur].label} »</button></span></div>`; })()}
-        <div class="eleve-nom">${escapeHtml(nom)}</div>${avCarteFlux(id)}
+        <div class="eleve-nom">${escapeHtml(nom)}</div>${avCarteFlux(id)}${typeof dtCarte === "function" ? dtCarte(id) : ""}
         <div class="eleve-statut">
           <span>${avCarteEtat(id, pct, suiviScan)}</span>
           ${avAbsent(id) ? "" : typeof etNoteCarte === "function" && etNoteCarte(id) ? etNoteCarte(id) : complete && pct >= 90 ? `<span class="eleve-note" title="Note totale sur ${totalPour(id)}">${total}/${totalPour(id)}</span>` : `<span style="font-size:0.85em;color:#aaa" title="${suiviScan ? escapeAttr(suiviScan.fait + ' rubriques corrigées sur ' + suiviScan.total + '. Une faute posée commence la correction ; elle ne termine pas seule une rubrique.') : 'Pourcentage d’avancement de la correction'}">${pct}%</span>`}
@@ -8817,7 +8817,8 @@ function rcRapprocherLignes() {
       input.onpointerdown = () => { RC.clicLigne = RC.ligne !== id || pageRow !== RC.page ? id : null; };   // [C20-nuit N1] un clic qui change la ligne en cours
       input.onfocus = () => { if (pageRow !== RC.page) rcActiverPage(pageRow); if (RC.ligne !== id) rcSelectionner(id, false, false); };
       input.onclick = () => { if (pageRow !== RC.page) rcActiverPage(pageRow); const coller = RC.clicLigne === id; RC.clicLigne = null; rcSelectionner(id, false, coller); rcGarder(); };   // … la colle sous la ligne en grand, au relâcher
-      input.oninput = () => { if (pageRow !== RC.page) rcActiverPage(pageRow); const ligne = rcDocument(pageRow).lignes[id]; const vide = !(ligne.texte || "").trim(); ligne.texte = input.value; rcAjusterTaille(input); if (vide !== !(input.value || "").trim()) { rcMarques(); rcEtatLigne(); rcRapprocherLignes(); } rcGarder(); };
+      input.oninput = () => { if (pageRow !== RC.page) rcActiverPage(pageRow); if (typeof dtSaisie === "function") dtSaisie(input, pageRow, id);   /* [C20-étude DT] les doutes {{mot}} et [?] d’une étude */
+        const ligne = rcDocument(pageRow).lignes[id]; const vide = !(ligne.texte || "").trim(); ligne.texte = input.value; rcAjusterTaille(input); if (vide !== !(input.value || "").trim()) { rcMarques(); rcEtatLigne(); rcRapprocherLignes(); } rcGarder(); };
       input.onchange = () => { if (rcRetroactif(RC.copie, pageRow, id)) { rcGarder(); rcEtatIA(); }   // [C14 1.4.12] une modif change partout (Paul 23:09)
         else { const l = rcDocument(pageRow).lignes[id]; if (l && rcMotsBase(l) == null && rcPhraseTexteSuivre(RC.copie, id)) { rcGarder(); rcEtatIA(); rcMarques(); } } };   // [C20 M1, complément 7, point 58] avant le premier retour de l'IA, la phrase se retrouve par son texte
       row.appendChild(input); feuille.appendChild(row);
@@ -9939,6 +9940,7 @@ function rcFluxRendre() {
     + "<td>" + (f.charge ? ok + rcHeure(f.charge.le) + " · " + f.charge.fautes + " faute" + (f.charge.fautes > 1 ? "s" : "") + (f.charge.types != null ? ", " + f.charge.types + " avec leur type" : "") : f.envoi ? "en attente" : non) + (f.refus ? ' <span class="rc-flux-non">⚠ copie refusée ' + rcHeure(f.refus.le) + " : lignes mélangées par l’IA, au prochain export</span>" : "") + (typeof etFluxIgnorees === "function" ? etFluxIgnorees(f) : "") + "</td>"
     + "<td>" + (f.questions && f.charge ? (f.fini ? ok : "") + (f.arrets ? f.decides + " / " + f.arrets + " · " : "") + "questions " + f.questions.n + "/" + f.questions.tot : f.arrets ? (f.fini ? ok : "") + f.decides + " / " + f.arrets : non) + "</td>"   /* [C20-étude N4] une étude : les questions gardées en plus des fautes */
     + "<td>" + (f.temps || f.gestes ? "recopie " + rcDuree((f.temps || {}).recopie) + " · bande " + rcDuree((f.temps || {}).bande) + " · " + (((f.gestes || {}).recopie || 0) + ((f.gestes || {}).bande || 0)) + " gestes" : non) + "</td></tr>").join("") + "</tbody>" + rcFluxTotal(F) + "</table>";
+  if (typeof dtFluxRendre === "function") dtFluxRendre(t);   // [C20-étude DT] « N doutes à lever » et la recopie de l’extension
   t.querySelectorAll("tr[data-k]").forEach(tr => tr.onclick = () => { const k = tr.dataset.k; rcFluxFermer(); const sel = RC.ui.querySelector("#rcCopie"); if (sel && sel.value !== k) { sel.value = k; sel.dispatchEvent(new Event("change")); } });
 }
 function rcCompteIA() {
