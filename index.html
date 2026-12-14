@@ -3223,7 +3223,7 @@ function mjpcEcrireRest(url,options,cb){
    (les 3 gestes, le geste conservatoire par app, ce qui ne peut pas arriver).
    RESTAURER LA VERSION PRÉCÉDENTE : docs/MJPC6-restauration.md (convention BUG).
    ═══════════════════════════════════════════════════════════════════════════ */
-var APP_VERSION="9.14.0-94";
+var APP_VERSION="9.14.0-95";
 var APP_VERSION_DATE="2026-10-01";
 // ── 11. Coffre : dérivation, chiffrement, empreinte (v1.3.0) ──
 // (Le canon porte deux sections « 8 » — dette de numérotation connue, non corrigée
@@ -11357,6 +11357,8 @@ function atelierPageHTML(doc,listeCtx,options){
     +'</head><body class="'+(doc.cases&&doc.cases.orientation_paysage?'b-paysage':'')+'">'
     +corps
     +(options.apercu?('<scr'+'ipt>try{'
+      /* C20 MINIATURES (13/12) : une image de l'aperçu ne se glisse pas — dès 4 points de mouvement, son glisser natif mangeait le clic qui ouvre son champ */
+      +'var I=document.querySelectorAll("img");for(var j=0;j<I.length;j++)I[j].setAttribute("draggable","false");'
       +(options.pulse?('var P='+JSON.stringify(String(options.pulse))+';var L=document.querySelectorAll(\'[data-c="\'+P+\'"]\');for(var i=0;i<L.length;i++)L[i].classList.add("at-pulse");if(L[0])L[0].scrollIntoView({block:"nearest"});'):'')
       /* FEUILLES-1 (dette 75) : le message porte aussi le RANG de la zone cliquée — même règle que le chapitre (ed2ClicPapier) : n-ième de .f-contenu [data-c=…] */
       +'document.addEventListener("click",function(ev){var t=ev.target&&ev.target.closest?ev.target.closest("[data-c]"):null;if(!t)return;var c=t.getAttribute("data-c"),r=0;if(t.closest(".f-contenu")){var F=document.querySelectorAll(".f-contenu [data-c=\\""+c+"\\"]");for(var i=0;i<F.length;i++)if(F[i]===t){r=i;break;}}parent.postMessage({type:"at-va",comp:c,rang:r},"*");});'
@@ -18275,37 +18277,6 @@ function atSommaireNatifHtml(){
 }
 
 
-function atSomEcransDe(seance){
-  var ec=AT.edChap||AT_FIL; if(!ec) return [];
-  if(AT.edChap&&typeof dr_trameDe==='function'){ try{ return dr_trameDe(String(seance)); }catch(e){} }   /* E1 : lisait DR.dr_exporterTrame() (le cadre) */
-  try{
-    var ch=(chapitresData[ec.level]||{})[ec.chnum]||{};
-    var sce=(ch.seances||{})[seance]||{};
-    return ((sce.deroule||{}).ecrans)||[];
-  }catch(e){ return []; }
-}
-
-
-function atSomEcransHtml(seance){
-  var ecr=atSomEcransDe(seance);
-  if(!ecr.length) return '';
-  var active=(String(seance)===String(ATVUES.snum));
-  var cour=-1; if(active){ try{ cour=(typeof S!=='undefined'&&S)?S.di:0; }catch(e){ cour=0; } }   /* E1 : lisait DR.dr_ecranCourant() */
-  var h='<div class="at-som-ecrans">';
-  var cumul=0;
-  ecr.forEach(function(e,n){
-    var hh=active?((e&&e.h)||''):('+'+cumul+'′');   /* [12e] le relatif hors séance ouverte */
-    cumul+=(+((e&&e.dur))||0);
-    var act=(e&&(e.act||e.titre))||('Diapo '+(n+1));
-    h+='<div class="at-ecr'+(n===cour?' at-ecr-sel':'')+'" data-ecr="'+n+'" data-ese="'+atEsc(String(seance))+'" title="Aller à cette diapo" onclick="atSomAllerEcran('+n+',\''+atEsc(String(seance))+'\')">'
-      +'<span class="at-ecr-mini"><i class="at-ecr-t"></i><i></i><i></i><i></i></span>'
-      +'<span class="at-ecr-txt">'+(hh?'<span class="at-ecr-h">'+atEsc(hh)+'</span><br>':'')
-      +'<span class="at-ecr-n">'+atEsc(act)+'</span></span></div>';
-  });
-  return h+'</div>';
-}
-
-
 function atSomInjecterEcrans(html){
   var parts=html.split('<div class="ed2-sce');
   if(parts.length<2) return html;
@@ -18374,11 +18345,6 @@ function atSomAllerEcran(n,seance){
       return; }
   }
   try{ if(typeof dr_aller==='function') dr_aller(n); }catch(e){}   /* E1 : lisait DR.va(n) (le cadre) */
-  /* [LOT1-①] SÉLECTION SEULE — on déplace le halo, on ne reconstruit RIEN */
-  var col=document.getElementById('at-arbre'); if(!col) return;
-  var lst=col.querySelectorAll('.at-ecr');
-  for(var k=0;k<lst.length;k++){ lst[k].classList.remove('at-ecr-sel'); }
-  if(lst[n]) lst[n].classList.add('at-ecr-sel');
 }
 
 
@@ -18419,8 +18385,6 @@ function atSomRafraichir(){
 function atSomSuivreCourant(){
   var col=document.getElementById('at-arbre'); if(!col||typeof S==='undefined'||typeof dr_actif!=='function'||!dr_actif()) return;   /* E1 : lisait window.DR / DR.dr_ecranCourant() (le cadre) */
   var n=S.di||0;
-  var lst=col.querySelectorAll('.at-ecr[data-ese="'+String(ATVUES.snum)+'"]');
-  for(var k=0;k<lst.length;k++){ lst[k].classList.toggle('at-ecr-sel', k===n); }
   /* E1 (relecture continue E4, 13:35) : la vignette courante reste en vue — le volet défile avec ▶ ◀, seulement quand la diapo change (le défilement à la main n'est pas repris) */
   var cle=String(ATVUES.snum)+'|'+n+'|'+(S.atelier?'a':'p'); if(col._drSuivi===cle) return;
   var cour=col.querySelector('#volet .vig.cour')||col.querySelector('#volet [data-at-di="'+n+'"]'); if(!cour) return; col._drSuivi=cle;
@@ -19662,6 +19626,11 @@ function dr_dimensionnerZone(){ const z = dr_zone(); if (!z || z.classList.conta
 function dr_ecouteDoc(type, fn, opt){ document.addEventListener(type, function(ev){ if (!dr_actif()) return; return fn.call(this, ev); }, opt); }
 function dr_imageAbsente(img){ /* E1 (relecture continue E4, B4 15:50) : une image absente montre toujours sa ligne « image absente de mjpc-medias · … », jamais l'icône cassée — même quand le redessin recrée l'<img> après coup */ if (!img || !img.closest || !img.closest('#mur, #vue-mini')) return; const v = img.nextElementSibling; if (!v || !v.classList.contains('img-vide')) return; img.style.display = 'none'; v.style.display = 'flex'; }
 function dr_imagesAbsentes(){ document.querySelectorAll('#mur .img-sup img, #vue-mini .img-sup img').forEach(i => { if (i.complete && !i.naturalWidth && i.getAttribute('src')) dr_imageAbsente(i); }); }
+/* C20 MINIATURES (13/12, Paul 10/12 : « on doit placer la souris d'une certaine façon sinon ça ne la détecte pas ») : une image de miniature ne se fait pas glisser par le navigateur.
+   La cause, mesurée dans redaction.html (P1) : dans Chromium, une <img> se glisse d'office ; dès 4 points de mouvement pendant l'appui, le glisser natif de l'image part,
+   et ni pointerup ni click n'arrivent : le clic de la vignette est perdu. Posée sur chaque image d'une miniature (la colonne du pilotage et de la Relecture, « Toutes les
+   diapos », « Diapo suivante », l'image de la carte d'ouverture ; la Relecture en grand, qu'un clic referme), après chaque dessin. Le grand mur, ses marques, la loupe et chaque glisser voulu ne changent pas. */
+function dr_imgSansGlisser(racine){ if (!racine || !racine.querySelectorAll) return; racine.querySelectorAll('img').forEach(i => { if (i.getAttribute('draggable') !== 'false') i.setAttribute('draggable', 'false'); }); }
 dr_ecouteDoc('error', ev => { if (ev.target && ev.target.tagName === 'IMG') dr_imageAbsente(ev.target); }, true);
 function dr_ecouteWin(type, fn, opt){ window.addEventListener(type, function(ev){ if (!dr_actif() && type !== 'message') return; return fn.call(this, ev); }, opt); }
 (function(){ /* le garde-fou : si le site efface la zone qui la portait, elle revient au garage (ses écoutes, son état et ses nœuds restent) */
@@ -21764,10 +21733,10 @@ function ligneSuite(){ const z = $('pv-suite'); if (!z) return; const su = suite
 
 function vueDroite(et){ const boite = $('vue-mini'); const w = boite.clientWidth || 300; const sc = w / 1096; boite.style.height = Math.round(616 * sc) + 'px'; let inner = boite.querySelector(':scope > .mur'); if (!inner) { inner = document.createElement('div'); inner.className = 'mur'; boite.appendChild(inner); } inner.style.transform = `scale(${sc})`;
   const suiv = document.querySelector('.suivante');
-  if (S.vueTableau) { suiv.classList.add('tableau'); const dcOn = !!(S.gel && S.gel.decompte); $('vue-titre').textContent = dcOn ? 'Ce que voit la classe' : 'Le tableau, en ce moment'; /* C17 BX : pendant le décompte, comme les captures validées */ const etT = S.gel ? S.gel : (S.mur || et); const copie = Object.assign({}, etT, { pilote: false, _pageManuelle: etT._pageManuelle }); if (!(typeof dr_tabVignette === 'function' && dr_tabVignette(boite, inner, true))) { inner.className = 'mur tableau'; rendre(inner, copie); }   /* C16 677 : « Ce que voit la classe » est la page du tableau elle-même (dr-tableau.js) */ /* (p8-5h, 12) la vue « ⧉ Tableau » montre la page du tableau et porte son compteur « page i / n », comme la fenêtre — lisait pages: null (d'avant p8-5f) */ $('suiv-titre').textContent = dcOn ? '— le tableau, en ce moment —' : S.gel ? 'gelé — la classe est sur la ' + libDiapo(S.gel.di) : 'la classe voit la ' + libDiapo((S.mur || et).di); /* C17 BQ : l'ancien témoin (« tableau en Win K », écrit dans #vue-temoin caché) retiré — le témoin vrai est dans dr-tableau.js (BP) */ }
+  if (S.vueTableau) { suiv.classList.add('tableau'); const dcOn = !!(S.gel && S.gel.decompte); $('vue-titre').textContent = dcOn ? 'Ce que voit la classe' : 'Le tableau, en ce moment'; /* C17 BX : pendant le décompte, comme les captures validées */ const etT = S.gel ? S.gel : (S.mur || et); const copie = Object.assign({}, etT, { pilote: false, _pageManuelle: etT._pageManuelle }); if (!(typeof dr_tabVignette === 'function' && dr_tabVignette(boite, inner, true))) { inner.className = 'mur tableau'; rendre(inner, copie); dr_imgSansGlisser(inner); }   /* C16 677 : « Ce que voit la classe » est la page du tableau elle-même (dr-tableau.js) */ /* (p8-5h, 12) la vue « ⧉ Tableau » montre la page du tableau et porte son compteur « page i / n », comme la fenêtre — lisait pages: null (d'avant p8-5f) */ $('suiv-titre').textContent = dcOn ? '— le tableau, en ce moment —' : S.gel ? 'gelé — la classe est sur la ' + libDiapo(S.gel.di) : 'la classe voit la ' + libDiapo((S.mur || et).di); /* C17 BQ : l'ancien témoin (« tableau en Win K », écrit dans #vue-temoin caché) retiré — le témoin vrai est dans dr-tableau.js (BP) */ }
   else { if (typeof dr_tabVignette === 'function') dr_tabVignette(boite, inner, false); suiv.classList.remove('tableau'); $('vue-titre').textContent = 'Diapo suivante'; const o = ordreHeure(S.heure); const k = o.indexOf(S.di); const ni = k >= 0 ? o[k + 1] : S.di + 1; const sv = ni != null ? seance().ecrans[ni] : null;
     if (!sv) { inner.innerHTML = ''; inner.className = 'mur'; $('suiv-titre').innerHTML = '<span style="color:var(--sourd)">— fin de l\'heure —</span>'; return; }
-    const st = parDiapo[K(ni)] || {}; const etS = { si: S.si, di: ni, nDev: elements(sv).length, lum: [], ecr: [], taille: 1, page: 0, reps: st.reps || {}, tailles: st.tailles || {}, textes: st.textes || {}, fsBloc: {}, pilote: false, videoPos: S.videoPos[sv.eid] || 0, sansPages: true }; inner.className = 'mur'; rendre(inner, etS); const pg = inner.querySelector('.page'); if (pg) pg.textContent = ''; $('suiv-titre').innerHTML = `<b>${dr_esc(sv.act)}</b>${numDe(sv) ? ' · activité ' + numDe(sv) : ''}${typeof dr_libGlissee === 'function' && dr_libGlissee(sv) ? ' · ' + dr_libGlissee(sv) : ''}`; /* E1 (relecture continue E4, ligne 144) : le libellé de l'ouverture (§12.17), par dr_libGlissee d'E2 */ } }
+    const st = parDiapo[K(ni)] || {}; const etS = { si: S.si, di: ni, nDev: elements(sv).length, lum: [], ecr: [], taille: 1, page: 0, reps: st.reps || {}, tailles: st.tailles || {}, textes: st.textes || {}, fsBloc: {}, pilote: false, videoPos: S.videoPos[sv.eid] || 0, sansPages: true }; inner.className = 'mur'; rendre(inner, etS); dr_imgSansGlisser(inner); const pg = inner.querySelector('.page'); if (pg) pg.textContent = ''; $('suiv-titre').innerHTML = `<b>${dr_esc(sv.act)}</b>${numDe(sv) ? ' · activité ' + numDe(sv) : ''}${typeof dr_libGlissee === 'function' && dr_libGlissee(sv) ? ' · ' + dr_libGlissee(sv) : ''}`; /* E1 (relecture continue E4, ligne 144) : le libellé de l'ouverture (§12.17), par dr_libGlissee d'E2 */ } }
 
 $('btableau').onclick = () => { S.vueTableau = !S.vueTableau; journal(S.vueTableau ? 'vue-tableau' : 'vue-suivante'); dr_tout(); };
 /* C21 GEL-134 (dette 134, décision 112 de Paul, 08/12) — POSER LE GEL BASCULE LA VIGNETTE SUR « LE TABLEAU, EN CE MOMENT » ; AU DÉGEL ELLE RESTE. Une seule écriture de la
@@ -22366,7 +22335,7 @@ function dr_ouvAlertes(E, sk){ const out = []; (E || []).forEach((e, i) => { if 
 const DR_OUV_TYPE = { 'presentation-chapitre': 'présentation du chapitre', 'competences-chapitre': 'les compétences du chapitre', plan: 'le parcours du chapitre', 'presentation-seance': 'début de séance', problematique: 'la problématique', 'competences-bilan': 'les compétences du chapitre, en bilan' };
 const DR_OUV_OU = { 'presentation-chapitre': 'au début de la première séance du chapitre', 'competences-chapitre': 'au début de la première séance du chapitre, après la présentation', plan: 'au début de chaque séance', 'presentation-seance': 'au début de chaque séance, après le parcours', problematique: 'au début de chaque séance, après le début de séance', 'competences-bilan': 'à la dernière séance, juste avant le bilan' };
 function dr_ouvChampsChapitre(e){ return e.role === 'presentation-chapitre' || e.role === 'problematique'; }
-function dr_ouvMiniature(x){ if (!x) return '<span class="dr-ouv-sans">aucune</span>'; if (x.ref) return `<img class="dr-ouv-mini" src="${dr_esc(x.ref)}" alt="" title="${dr_esc(typeof dr_refRelative === 'function' ? dr_refRelative(x.ref) : x.ref)}">`; return `<span class="dr-ouv-sans" title="sur la clé USB">🔑 ${dr_esc(x.fichier)}</span>`; }
+function dr_ouvMiniature(x){ if (!x) return '<span class="dr-ouv-sans">aucune</span>'; if (x.ref) return `<img class="dr-ouv-mini" draggable="false" src="${dr_esc(x.ref)}" alt="" title="${dr_esc(typeof dr_refRelative === 'function' ? dr_refRelative(x.ref) : x.ref)}">`; return `<span class="dr-ouv-sans" title="sur la clé USB">🔑 ${dr_esc(x.fichier)}</span>`; }
 function dr_ouvCarteHtml(e, durChamp, masq){
   const sk = dr_cleSeance(S.si); const c = dr_chapitre() || {}; const se = dr_seance(sk) || {}; const intacte = dr_invIntacte(e); const k = dr_invContenu(e.role, sk);
   const lab = t => `<div class="dr-ouv-lab">${t}</div>`; const vise = ch => (S.ouvChamp === ch && S.ouvChampEid === e.eid) ? ' dr-ouv-vise' : '';
@@ -23454,7 +23423,7 @@ function miniatures(v){ /* chaque vignette est la diapo elle-même, rendue et r�
     if (ev) et.ecranVu = ev;
     if (e.role === 'fin' && pgI != null && typeof dr_cahierMini === 'function') { const c = dr_cahierMini(pgI); if (c) et.cahier = c; }   /* C17 BH */
     if (pgI != null && P && P.pages) { delete et.sansPages; Object.assign(et, { nDev: nDevV, taille: S.taille, pages: P.pages, pagesP: P.pagesP, policeRatio: P.ratio, page: pgI }); }   /* (p8-5h, 1) à la police de la page, avec ses pages */
-    rendre(inner, et); const pg = inner.querySelector('.page'); if (pg) pg.textContent = ''; }); }
+    rendre(inner, et); dr_imgSansGlisser(inner); const pg = inner.querySelector('.page'); if (pg) pg.textContent = ''; }); }
 
 /* (p8-5h, points 1-5) les pages d'une diapo, telles que le tableau les montrera : la diapo courante en classe → ses pages réelles ;
    les autres (et toutes, dans l'atelier) → rendues hors de l'écran à la taille du tableau du pilote et paginées (comme p8MesureDiapo). En cache. */
@@ -29407,7 +29376,7 @@ function dr_relGrand(i, pg){ /* (1) la diapo de la colonne de gauche, en grand :
   const st = parDiapo[K(i)] || {}; const pgI = pg != null && pg !== '' ? +pg : null; const P = pgI != null ? p85hPages(i) : null; const et = { si: S.si, di: i, nDev: elements(e).length, lum: [], ecr: [], taille: 1, page: 0, reps: dr_relRepsCorrigees(i, st.reps || {}), surl: dr_bRelEt(i).surl /* C16 mandat S4 (1) : la marque B */, tailles: st.tailles || {}, textes: st.textes || {}, fsBloc: {}, pilote: false, videoPos: S.videoPos[e.eid] || 0, sansPages: true }; if (ev) et.ecranVu = ev;
   if (e.role === 'fin' && pgI != null && typeof dr_cahierMini === 'function') { const h0 = S.heure; S.heure = S.faceH || S.heure; try { const c = dr_cahierMini(pgI); if (c) et.cahier = c; } finally { S.heure = h0; } }   /* C20 RELEC-1 : la fin d'heure ① ② comme sa vignette (miniatures, dr-atelier.js), pour l'heure relue (comme dr_voletRelu) */
   g.dataset.i = i; g.dataset.pg = pgI != null ? String(pgI) : '';   /* C20 RELEC-1 : la vignette montrée, par son identité (diapo, page) */
-  if (pgI != null && P && P.pages) { delete et.sansPages; Object.assign(et, { taille: S.taille, pages: P.pages, pagesP: P.pagesP, policeRatio: P.ratio, page: pgI }); } try { rendre(inner, et); const pp = inner.querySelector('.page'); if (pp) pp.textContent = ''; } catch (x) {} g.classList.add('on'); }
+  if (pgI != null && P && P.pages) { delete et.sansPages; Object.assign(et, { taille: S.taille, pages: P.pages, pagesP: P.pagesP, policeRatio: P.ratio, page: pgI }); } try { rendre(inner, et); dr_imgSansGlisser(inner); /* C20 MINIATURES : « un clic la referme », même avec un mouvement sur son image */ const pp = inner.querySelector('.page'); if (pp) pp.textContent = ''; } catch (x) {} g.classList.add('on'); }
 function dr_relGrandFermer(){ const g = document.getElementById('dr-rel-grand'); if (g) { g.classList.remove('on'); g.innerHTML = ''; } }
 document.addEventListener('click', ev => { if (!document.body.classList.contains('vue-relecture')) return; const v = ev.target && ev.target.closest ? ev.target.closest('.at-som-volet .vig[data-i], #volet .vig[data-i]') : null; if (!v) return; ev.preventDefault(); ev.stopPropagation(); dr_relGrand(+v.dataset.i, v.dataset.pg); }, true);
 /* C20 RELEC-1 (dette 41, Paul 25/11 : « les mêmes commandes que pour le diaporama classique ») : la grande vue ouverte, les touches qui passent d'une diapo à l'autre au pilotage
@@ -36782,16 +36751,6 @@ html.at-gauche-repliee .at-arbre-poignee span{background:#c4a05a}
 .at-som-titre,.at-som-prog{cursor:pointer}
 .at-som-titre:hover,.at-som-prog:hover .at-som-lien{text-decoration:underline}
 .at-som-lien{text-decoration:underline;white-space:nowrap}
-.at-som-ecrans{margin:4px 0 8px 10px;display:flex;flex-direction:column;gap:5px}
-.at-ecr{display:flex;gap:8px;align-items:center;padding:5px 7px;border:1px solid rgba(255,255,255,.09);border-radius:8px;cursor:pointer;background:rgba(255,255,255,.02)}
-.at-ecr:hover{border-color:rgba(196,160,90,.45)}
-.at-ecr-sel{border-color:rgba(196,160,90,.75);background:rgba(196,160,90,.12)}
-.at-ecr-mini{flex:0 0 34px;height:24px;background:#f6f1e4;border-radius:3px;display:flex;flex-direction:column;gap:2px;padding:3px 4px}
-.at-ecr-mini i{display:block;height:2px;background:#c9bfa4;border-radius:2px}
-.at-ecr-mini .at-ecr-t{background:#8a7a52;height:3px}
-.at-ecr-txt{min-width:0;font-size:.78rem;line-height:1.25;color:#d8cfba}
-.at-ecr-h{color:#9c8f74;font-size:.72rem}
-.at-ecr-n{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .at-dr-tete{display:flex;align-items:center;gap:7px;flex-wrap:wrap;padding:6px 10px;margin:0 0 8px;border:1px solid rgba(255,255,255,.12);border-radius:10px;background:rgba(255,255,255,.03)}
 /* [PONT] pilotable : la tête tient sur UNE ligne — les champs du site (at-edch-in, larges
    par nature dans l'éditeur) reprennent ici une taille de commande, pas de formulaire */
@@ -36805,7 +36764,6 @@ html.at-gauche-repliee .at-arbre-poignee span{background:#c4a05a}
    plus basse déclenche la scission automatique du moteur plus tôt que chez lui. */
 .at-som-pli{cursor:pointer;margin-right:6px;user-select:none;color:#c9a25a;display:inline-block;width:14px}
 .ctx-menu{z-index:9000}
-.at-ecr[draggable]{cursor:grab}
 /* E1 (§12.27-4, dette 13 · 37) : tout l'écran, tout le temps. Quand la rangée des onglets existe (un chapitre ouvert), « ✕ Fermer l'atelier » y est
    et la bande du haut (.at-fermer) tombe ; la rangée reste en haut quand Structure défile. Quand la zone du déroulé est montrée (Atelier, Pilotage,
    Relecture), rien ne défile : la zone va du dessous des onglets au bas de la fenêtre (dr_dimensionnerZone), la colonne du chapitre défile chez elle. */
