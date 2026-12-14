@@ -1797,6 +1797,11 @@ Les codes SITE-COURS-2a/2b/2c/2e ont servi une PREMIÈRE fois sous la conscience
 - **Ce que revenir ferait** : plus de deuxième ligne grise (la bulle noire revient), plus d'écoute de l'appel : les tablettes ne choisissent plus de groupe, ne se figent plus, ne peuvent plus envoyer au tableau. Le pilotage de MJPC continuerait d'écrire l'appel sans que personne l'entende. Rien à défaire dans la base (les nœuds `site/ardoise/…` restent, inoffensifs).
 - Revenir : `git show 4b81b89:ardoise.html > ardoise.html`, pousser, vérifier le md5 en ligne `22698ce8`.
 
+### POINT DE RETOUR — `ardoise.html` AVANT la 2.1 (14/12/2026)
+- Avant : 2.0 modifiée par C21 (`ARDOISE_VERSION` 2026-12-08), md5 `b4ae0d7350548d1c67b34fab443167e0`, blob `739b30361b48`, commit `8044c5c`. Promu : 2.1, md5 `fe7fa0b76daad42f367252d4ae2e65e3`, blob `e1c3857c3f13`, commit `fc6dfdc`.
+- **Ce que revenir ferait** : la gomme emporte de nouveau la phrase avec la marque ; une phrase neuve se pose de nouveau là où l'élève clique (le clavier peut la cacher). Rien avec MJPC ni dans la base.
+- Revenir : `git show 8044c5c:ardoise.html > ardoise.html`, pousser, vérifier le md5 en ligne `b4ae0d73`.
+
 ### POINT DE RETOUR — `evaluation-qcm.html` AVANT la 8.2.15 (07/12/2026, C17-QCM)
 - Avant : 8.2.14, md5 `950d271d5638c28f74a937087a1be212`, blob `2922d3ac6723`, copie au sas `SAUVEGARDES/evaluation-qcm-8.2.14-950d271d.html`. Promu : 8.2.15, md5 `a390fe86…`, blob `f3ce89261bee`, commit `1106792`.
 
