@@ -5,7 +5,7 @@
    décembre 2026), « Vérifier » / « Créer » / le prompt étude de texte, « Préparer le sujet » question par question, le genre dans ✏️ (un sujet d'avant devient
    une étude sans rien perdre), et dans « ✍ Recopier » la rangée « Réponse à la question » avec les débuts proposés par les numéros recopiés (242, 263, 273).
    Rien ici ne part à l'IA (E3) ; rien ne compte pour une note (E3, E4). ═══ */
-var ET = { version: "1.4.42-RU" };
+var ET = { version: "1.4.43-RU" };
 const ET_FORMAT = "mjpc-etude-sujet/1";
 const ET_TIP_RANGEE = "Clique le numéro écrit en marge quand une réponse commence : elle démarre à la ligne en cours, et les lignes suivantes lui appartiennent.";   // Paul, 08/12 (images du 106)
 /* les sujets prêts (MANDATS/ETUDE-TEXTE/sujets/…/sujet-etude.json, posés ici par le générateur) */
@@ -2734,14 +2734,22 @@ function etFiltrerOk(o, ok, coupees) {
   const E = o.etude || {}; for (let i = ok.length - 1; i >= 0; i--) { const k = ok[i], id = (state.copies[k] || {}).id, ev = (scCopie(k).recopie || {}).envoi || {}, R = (id && E[id]) || null;
     if (!etListe(ev.etude).every(q => R && R[q])) { ok.splice(i, 1); coupees.push(k); } }
 }
+/* [C20-étude 1.4.43, tranché par la conscience : « vérifié avant tout changement »] ce que l'IA rend pour une question qui n'est pas partie à l'export (sans début
+   de réponse gardé, « Pas de réponse », absente du fichier) est laissé de côté : rien ne s'y coche ni ne compte ; le message et le flux nomment la question */
 function etIACharger(o, ok) {
-  const E = o.etude || {}, quand = new Date().toISOString(); let nq = 0, nc = 0, ne = 0, nr = 0;
-  ok.forEach(k => { const id = (state.copies[k] || {}).id, R = (id && E[id]) || {}, s = scCopie(k), q = {};
-    Object.keys(R).forEach(qid => { const r = R[qid] || {}, c = {}, e = {}; rcListeIA(r.criteres).forEach(x => { c[x.id] = String(x.passage || "").slice(0, 300); nc++; }); rcListeIA(r.erreurs).forEach(x => { e[x.id] = String(x.passage || "").slice(0, 300); ne++; });
+  const E = o.etude || {}, quand = new Date().toISOString(), ign = []; let nq = 0, nc = 0, ne = 0, nr = 0;
+  ok.forEach(k => { const id = (state.copies[k] || {}).id, R = (id && E[id]) || {}, s = scCopie(k), q = {}, parties = etListe(((s.recopie || {}).envoi || {}).etude), iq = [];
+    Object.keys(R).forEach(qid => { if (!parties.includes(qid)) { iq.push(qid); return; }
+      const r = R[qid] || {}, c = {}, e = {}; rcListeIA(r.criteres).forEach(x => { c[x.id] = String(x.passage || "").slice(0, 300); nc++; }); rcListeIA(r.erreurs).forEach(x => { e[x.id] = String(x.passage || "").slice(0, 300); ne++; });
       q[qid] = { c, e, nr: !!r.nonRedigee }; nq++; if (r.nonRedigee) nr++; });
-    s.etude = s.etude || {}; s.etude.ia = { le: quand, q }; });
-  return ok.length ? " L’étude : " + nq + " réponse" + (nq > 1 ? "s" : "") + " · " + nc + " critère" + (nc > 1 ? "s" : "") + " atteint" + (nc > 1 ? "s" : "") + " et " + ne + " erreur" + (ne > 1 ? "s" : "") + " proposés · " + nr + " non rédigée" + (nr > 1 ? "s" : "") + " ; rien ne compte avant que tu gardes chaque question dans la bande." : "";
+    s.etude = s.etude || {}; s.etude.ia = Object.assign({ le: quand, q }, iq.length ? { ignorees: iq } : {});
+    if (iq.length) ign.push(etNumsQ(iq) + " de " + (nomEleveDe(k) || k)); });
+  return ok.length ? " L’étude : " + nq + " réponse" + (nq > 1 ? "s" : "") + " · " + nc + " critère" + (nc > 1 ? "s" : "") + " atteint" + (nc > 1 ? "s" : "") + " et " + ne + " erreur" + (ne > 1 ? "s" : "") + " proposés · " + nr + " non rédigée" + (nr > 1 ? "s" : "") + " ; rien ne compte avant que tu gardes chaque question dans la bande."
+    + (ign.length ? " Laissé de côté, car la question n’est pas partie à l’IA (pas de début de réponse gardé, « Pas de réponse ») : " + ign.join(" ; ") + ". Rien ne s’y coche ni ne compte." : "") : "";
 }
+function etNumsQ(L) { const n = L.map(qid => (etQDe(qid) || { num: qid }).num); return (n.length > 1 ? "questions " : "question ") + n.join(", "); }
+/* le flux d'une copie chargée : les questions rendues par l'IA sans être parties, laissées de côté */
+function etFluxIgnorees(f) { if (!etActif() || !f || !f.charge) return ""; const I = etListe((((scCopie(f.k).etude || {}).ia) || {}).ignorees); return I.length ? ' <span class="rc-flux-non">⚠ ' + etNumsQ(I) + " : rendue" + (I.length > 1 ? "s" : "") + " par l’IA sans être partie" + (I.length > 1 ? "s" : "") + ", laissée" + (I.length > 1 ? "s" : "") + " de côté (rien ne s’y coche)</span>" : ""; }
 /* ══ L'état d'une copie d'étude, au format d'etude_dugain (state[élève]) : ce que Paul a gardé, sinon ce que l'IA propose ══
    scan.etude = { ia: { le, q: { <question>: { c: {critère: passage}, e: {erreur: passage}, nr } } },   ← les propositions de l'IA
                   criteres, erreurs, nonRedigee, lisibilite, comm, manque, reussi, ajustementsLibres, commGenere,   ← tes gestes, question par question
@@ -3101,7 +3109,9 @@ function etReponseEleve(k, q, D, CD, T, detail) {
   return '<div class="et-rep">' + Lq.map(x => { const S = (CD && CD[idx[x.id]]) || [{ x: x.l.texte || "" }];
     return "<p>" + S.map(s => { if (s.x != null) return escapeHtml(s.x); const t = T[s.t] || T._; return '<span class="et-f" style="border-bottom-color:' + t.couleur + '" title="' + escapeAttr(t.libelle || "") + '">' + escapeHtml(s.e || "∧") + "</span>" + (detail && s.c ? ' <span class="et-c" style="color:' + t.couleur + '">' + escapeHtml(s.c) + "</span>" : ""); }).join("") + "</p>"; }).join("") + "</div>";
 }
-const ET_FICHIER_CSS = ".et-rep{margin:.2em 0 .35em 1em;padding:.25em .6em;border-left:3px solid #b8a88a;background:#faf7f0;font-size:10.5pt}.et-rep p{margin:.1em 0}.et-rep-vide{font-style:italic;color:#7a6a55}"
+/* [C20-étude 1.4.43] les lignes des critères et des erreurs alignées à gauche : dans le diagnostic d'etude_dugain, la ligne est une boîte flexible (justify-content: space-between) à trois
+   morceaux, le ✓ / ✗ (::before), le texte et les points ; un texte plus court que la ligne se retrouvait au milieu. Le texte suit le ✓, les points restent à droite. */
+const ET_FICHIER_CSS = ".criteres li,.erreurs-diag li{justify-content:flex-start}.criteres li>.pts-ligne,.erreurs-diag li>.pts-ligne{margin-left:auto}.et-rep{margin:.2em 0 .35em 1em;padding:.25em .6em;border-left:3px solid #b8a88a;background:#faf7f0;font-size:10.5pt}.et-rep p{margin:.1em 0}.et-rep-vide{font-style:italic;color:#7a6a55}"
   + ".et-f{border-bottom:2px solid #c54040}.et-c{font-weight:600}.et-avis{margin:.6em 0;padding:.5em .8em;border:1px solid #c89a3a;background:#fef5e0;border-radius:6px;font-size:10.5pt}"
   + ".et-copie h2{font-size:13pt;margin:1.2em 0 .4em;border-bottom:1px solid #1a1a1a}.et-pg{position:relative;width:100%;margin-bottom:10px;background:#fff;box-shadow:0 1px 4px rgba(0,0,0,.15)}.et-pg img{display:block;width:100%}.et-mk{position:absolute;height:0;border-top:3px solid #c54040;border-radius:2px}";
 function etEleveFichier(k, test) {
