@@ -29,7 +29,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Rédaction et étude de texte</title>
-<script src="etude-de-texte.js?v=1.4.40-RU"></script>
+<script src="etude-de-texte.js?v=1.4.42-RU"></script>
 <style>/* [C20-étude, audit des captures] « ＋ Nouvelle rédaction / étude de texte » : les boutons restent entiers et visibles, ce qui est au-dessus défile */ #modalNouveau .modal-actions{position:sticky;bottom:-24px;margin:4px -24px -24px;padding:10px 24px 24px;background:#fff;z-index:1}</style>
 <style>
   :root {
@@ -2357,7 +2357,7 @@ if(typeof window!=="undefined"&&window.addEventListener){
 /* ═══ fin M-SÉCU-2 ═══ */
 
 // ── DÉCLARATION DE L'APP (redaction) ──
-var APP_VERSION = "1.4.40-RU";
+var APP_VERSION = "1.4.42-RU";
 var MJPC_APP = { id: "redaction", nom: "Rédaction universelle", contenant: "aucun" };
 var MJPC_MANIFESTE = { notions: [], noeuds: ["redactions", "redactions_communes"] };
 var MJPC_PURGE = { preserver: ["redactions", "redactions_communes"], purger: [] };
@@ -2940,7 +2940,7 @@ function ruGenresRendre() {
   bR.setAttribute("aria-selected", String(!et)); bE.setAttribute("aria-selected", String(et)); bE.disabled = !!ferme && !et; if (ferme) bE.title = ferme;
   const p = document.getElementById("ruOngletPourquoi"); p.hidden = !ferme; p.textContent = ferme;
   document.getElementById("ruListeTitre").textContent = et ? "Mes études de texte" : "Mes rédactions";
-  const st = document.getElementById("ruAccueilSous"); if (st) { if (!st.dataset.redaction) st.dataset.redaction = st.textContent; st.textContent = et ? "Corrige les études de texte avec ta grille : chaque fiche se compose de phrases que tu as lues." : st.dataset.redaction; }
+  const st = document.getElementById("ruAccueilSous"); if (st) { if (!st.dataset.redaction) st.dataset.redaction = st.textContent; st.textContent = et ? "Corrige les études de texte question par question, avec les critères de chaque question." : st.dataset.redaction;   /* [C20-étude N4] une étude n’a ni grille ni phrases lues */ }
   const nb = document.getElementById("ruNvBouton"); if (!nb.dataset.titre) nb.dataset.titre = nb.title;
   nb.textContent = et ? "＋ Nouvelle étude de texte" : "＋ Nouvelle rédaction"; nb.disabled = et && !!ferme;
   nb.title = et ? (ferme || "Coller le JSON du sujet préparé avec Claude (le « prompt étude de texte »), ou prendre un sujet prêt ; le vérifier, choisir la classe, créer") : nb.dataset.titre;
@@ -2965,9 +2965,9 @@ function ruListeSujets() {   // l'accueil « Mes rédactions »
             <div class="rp-ligne-t"><strong>${escapeHtml(x.cfg.titre || x.id)}</strong> <span>${escapeHtml(ruNomClasse(x.classe))} · sur ${ruTotalLigne(x.cfg)}${x.cfg.creeLe ? " · créée le " + ruDate(x.cfg.creeLe) : ""}${x.ancienne ? " · une des classes de ce sujet" : ""}</span></div>
             <div class="rp-ligne-a"><span class="rp-barre" title="${finies} copie${finies > 1 ? "s" : ""} entièrement corrigée${finies > 1 ? "s" : ""} sur ${presents} élève${presents > 1 ? "s" : ""} présent${presents > 1 ? "s" : ""}. La barre et le pourcentage : la moyenne de leurs cartes, telle que tu l’as laissée à ta dernière ouverture de la classe."><i style="width:${pct}%"></i></span><span class="rp-pct">${finies} corrigée${finies > 1 ? "s" : ""} sur ${presents} · ${pct} %</span>
               <button class="rp-ic" onclick="ruCrayon('${ref}','${cl}')" title="Changer le titre, la classe ou le genre de ce sujet (rédaction, étude de texte)">✏️</button>
-              <button class="rp-ic" onclick="ruDupliquer('${ref}')" title="Dupliquer pour une autre classe : la grille, l’énoncé et les phrases déjà lues ; aucune copie d’élève">⧉</button>
+              <button class="rp-ic" onclick="ruDupliquer('${ref}')" title="${ruEstEtude(x.cfg) && typeof ET_T_DUPLIQUER === "string" ? ET_T_DUPLIQUER : "Dupliquer pour une autre classe : la grille, l’énoncé et les phrases déjà lues ; aucune copie d’élève"}">⧉</button>
               <button class="rp-ic" onclick="ruSupprimer('${ref}','${cl}')" title="Supprimer (archivée dans la corbeille MJPC, avec un export JSON téléchargé)">🗑️</button>
-              <button class="rp-ouvrir" onclick="location.href=ruAdresse({id:'${ref}'${x.classe ? `,classe:'${cl}'` : ""}})" title="Ouvrir cette rédaction : préparer le sujet, corriger les copies de la classe, les fiches">Ouvrir →</button></div></div>`;
+              <button class="rp-ouvrir" onclick="location.href=ruAdresse({id:'${ref}'${x.classe ? `,classe:'${cl}'` : ""}})" title="${ruEstEtude(x.cfg) && typeof ET_T_OUVRIR === "string" ? ET_T_OUVRIR : "Ouvrir cette rédaction : préparer le sujet, corriger les copies de la classe, les fiches"}">Ouvrir →</button></div></div>`;
         }).join("") : `<p class="rp-vide">vide pour l’instant</p>`) + `</details>`;
     }).join("");
   }, () => { l.innerHTML = "<p class=\"ru-vide\">⚠ Le site ne répond pas : les rédactions n'ont pas pu être lues. Vérifie la connexion et recharge la page.</p>"; });
@@ -3002,7 +3002,7 @@ function ruDupliquer(id) {
   const copie = { config: cfg }; if (n.validations) copie.validations = JSON.parse(JSON.stringify(n.validations));
   ruEcrire(["redactions", nid], copie, "la rédaction dupliquée").then(i => {
     if (i.etat !== MJPC_ISSUE.ACCEPTEE) { alert("La duplication n’a pas pu s’écrire au site : rien n’a changé."); return; }
-    alert("Rédaction dupliquée : " + cfg.titre + " (la grille, l’énoncé, " + Object.keys(copie.validations || {}).length + " phrase(s) déjà lue(s) ; aucune copie d’élève). Réaffecte-la à une classe avec le crayon ✏️.");
+    alert((typeof etDupliquerDit === "function" && etDupliquerDit(cfg, copie)) || "Rédaction dupliquée : " + cfg.titre + " (la grille, l’énoncé, " + Object.keys(copie.validations || {}).length + " phrase(s) déjà lue(s) ; aucune copie d’élève). Réaffecte-la à une classe avec le crayon ✏️.");   // [C20-étude N4] une étude dit ce qu’elle a copié
     ruListeSujets();
   });
 }
@@ -3036,6 +3036,7 @@ function ruEnteteRedaction() {
   const t = document.getElementById("ruTitre"); if (t) t.textContent = (SUJET && SUJET.titre) || "Rédaction";
   const s = document.getElementById("ruSousTitre"); if (s) s.textContent = (RU.classeNom || "aucune classe choisie") + " · " + finies + "/" + n + " · " + pct + " %" + (nAbs ? " · " + nAbs + " absent" + (nAbs > 1 ? "s" : "") : "");
   const b = document.getElementById("ruBarreRed"); if (b) b.style.width = pct + "%";
+  if (typeof etN4Textes === "function") etN4Textes();   // [C20-étude N4] l’en-tête et l’écran des scans d’une étude
 }
 function ruOnglet(o, sous) {
   RU.onglet = o; RU.sous = sous || (RU_ONGLETS[o][0] || [])[0] || null;
@@ -3054,6 +3055,7 @@ function ruOnglet(o, sous) {
   aidePoser(vue);
 }
 function ruRendrePreparation() {
+  if (typeof etPreparationRendre === "function" && etPreparationRendre()) return;   // [C20-étude N4] une étude : ses questions
   const st = etatValidationSujet(SUJET, RU_VALID);
   const vs = (SUJET.variantes || []).filter(v => v.enonce != null);
   document.getElementById("ruVue_preparation").innerHTML = `<div class="rp-carte"><h2>Les phrases de la grille</h2>
@@ -3125,7 +3127,7 @@ const RU_AIDES = {
 };
 const AIDE = { courant: "accueil" };
 function aidePoser(cle) { AIDE.courant = cle; const p = document.getElementById("ruAide"); if (p && !p.hidden) aideRendre(); }
-function aideRendre() { const a = RU_AIDES[AIDE.courant] || RU_AIDES.accueil; document.getElementById("ruAide").innerHTML = `<h3>${escapeHtml(a.ou)}</h3><dl>${a.l.concat([["? ou F1", "cette aide ; Échap la ferme"]]).map(([k, v]) => `<dt>${escapeHtml(k)}</dt><dd>${escapeHtml(v)}</dd>`).join("")}</dl>`; }
+function aideRendre() { const a = (typeof etAideEtude === "function" && etAideEtude(AIDE.courant)) || RU_AIDES[AIDE.courant] || RU_AIDES.accueil;   /* [C20-étude N4] une étude : ses lignes */ document.getElementById("ruAide").innerHTML = `<h3>${escapeHtml(a.ou)}</h3><dl>${a.l.concat([["? ou F1", "cette aide ; Échap la ferme"]]).map(([k, v]) => `<dt>${escapeHtml(k)}</dt><dd>${escapeHtml(v)}</dd>`).join("")}</dl>`; }
 function aideBasculer() { const p = document.getElementById("ruAide"); p.hidden = !p.hidden; if (!p.hidden) aideRendre(); }
 document.addEventListener("keydown", e => {
   const a = document.activeElement; const champ = a && (a.tagName === "INPUT" || a.tagName === "TEXTAREA" || a.tagName === "SELECT");
@@ -4386,7 +4388,7 @@ function renderDashboard() {
         <div class="eleve-nom">${escapeHtml(nom)}</div>${avCarteFlux(id)}
         <div class="eleve-statut">
           <span>${avCarteEtat(id, pct, suiviScan)}</span>
-          ${avAbsent(id) ? "" : complete && pct >= 90 ? `<span class="eleve-note" title="Note totale sur ${totalPour(id)}">${total}/${totalPour(id)}</span>` : `<span style="font-size:0.85em;color:#aaa" title="${suiviScan ? escapeAttr(suiviScan.fait + ' rubriques corrigées sur ' + suiviScan.total + '. Une faute posée commence la correction ; elle ne termine pas seule une rubrique.') : 'Pourcentage d’avancement de la correction'}">${pct}%</span>`}
+          ${avAbsent(id) ? "" : typeof etNoteCarte === "function" && etNoteCarte(id) ? etNoteCarte(id) : complete && pct >= 90 ? `<span class="eleve-note" title="Note totale sur ${totalPour(id)}">${total}/${totalPour(id)}</span>` : `<span style="font-size:0.85em;color:#aaa" title="${suiviScan ? escapeAttr(suiviScan.fait + ' rubriques corrigées sur ' + suiviScan.total + '. Une faute posée commence la correction ; elle ne termine pas seule une rubrique.') : 'Pourcentage d’avancement de la correction'}">${pct}%</span>`}
         </div>
         <div class="barre-progression" title="Avancement visuel : ${pct}%"><div class="barre-progression-fill" style="width:${pct}%;background:${couleur}"></div></div>
       </div>
@@ -8041,6 +8043,7 @@ function scCadresStickers(L, lAcc, px, py) {
   return { cadres: F.sort((a, b) => a.niv - b.niv).map(f => ({ i: f.i, j: f.j, ph: f.ph, niv: f.niv, r: f.r })), acc: A.map(a => ({ i: a.i, x: a.x, y0: a.y0, y1: a.y1 })) };
 }
 function scEleveFichier(k, test) {
+  if (typeof etActif === "function" && etActif() && typeof etEleveFichier === "function") return etEleveFichier(k, test);   // [C20-étude E4a] une étude : son diagnostic, ses réponses, sa copie
   const D = scEleveDonnees(k, test); const ps = scPagesDe(k);
   return Promise.all(ps.map(p => SC.imgs[p.id] ? scBlobUrl(SC.imgs[p.id].blob) : Promise.resolve(""))).then(srcs => {
     const pc = (v) => (v * 100).toFixed(3) + "%";
@@ -8365,6 +8368,7 @@ button{font:inherit;border:0;border-radius:8px;background:#6b1a2a;color:#fff;pad
 }
 // ── la fenêtre des fichiers : un par élève, à déposer sur École Directe ──
 function scFichiersED() {
+  if (typeof etFichiersED === "function" && etFichiersED()) return;   // [C20-étude E4a] une étude : ses mots, chaque fichier prêt ou sa raison
   if (!SC.copies.length) { toast("Aucune copie : charge d'abord ton paquet."); return; }
   const Q = scCopiesED(), nAbs = SC.copies.length - Q.length;   // [C14 1.4.13] un élève marqué absent n'a pas de fichier
   const lignes = Q.map((k, i) => { const nt = typeof stCorrigeeAvec === "function" && stCorrigeeAvec(k) ? stNoteBilan(k) : scNote(k); const faits = scTousPoints().filter(pt => { const r = scCase(pt, k); return r && r.complet; }).length; const tous = scTousPoints().length;
@@ -8399,6 +8403,7 @@ function scZip(F) {   // [{ nom, octets: Uint8Array }] → un zip « stocké »,
   return new Blob(parts.concat(centre, [e.buffer]), { type: "application/zip" });
 }
 function scToutTelecharger() {
+  if (typeof etActif === "function" && etActif() && typeof etToutTelecharger === "function") return etToutTelecharger();   // [C20-étude E4a] une étude : les fichiers prêts seulement
   const Q = scCopiesED(), etat = t => { const o = document.getElementById("scZipEtat"); if (o) o.textContent = t; }, b = document.getElementById("scToutRendre"), enc = new TextEncoder(), F = [], vus = {};
   if (!Q.length) { toast("Aucun fichier à rendre : aucune copie, ou tous les élèves sont absents."); return Promise.resolve(); }
   if (b) b.disabled = true; let ch = Promise.resolve();
@@ -8820,7 +8825,7 @@ function rcRapprocherLignes() {
     const place = feuille.children[rang]; if (place !== row) feuille.insertBefore(row, place || null);
     { const inp = row.querySelector("input.rc-saisie"); if (inp && document.activeElement !== inp && inp.value !== (d.lignes[id].texte || "")) inp.value = d.lignes[id].texte || ""; }
     const num = rcNumeros(d)[id], input = row.querySelector("input.rc-saisie"); input.setAttribute("aria-label", "Recopie de la ligne " + (num || "vide"));
-    input.placeholder = enTete.has(id) ? "en-tête de la lettre : sa date, son lieu, s’il y en a" : "";   // [C14 669] l'IA ne voyait pas la date laissée sur une ligne vide
+    input.placeholder = enTete.has(id) && !(typeof etActif === "function" && etActif()) ? "en-tête de la lettre : sa date, son lieu, s’il y en a" : "";   // [C14 669] l'IA ne voyait pas la date laissée sur une ligne vide
     input.title = "Recopie de la ligne" + (num ? " " + num : " (vide : elle n'aura un numéro que si tu y écris)") + " : garde les fautes, les mots barrés et la ponctuation. Entrée passe à la suivante.";
     row.classList.toggle("on", id === RC.ligne); row.classList.toggle("rc-par", PAR.has(id));
   });
@@ -9561,7 +9566,8 @@ function rcIACharger(txt) {
 function rcIAChargerSuite(txt) {
   const msg = RC.ui.querySelector("#rcIAMessage"); let o;
   try { o = rcIALire(txt); } catch (e) { msg.textContent = "Rien n’a changé. " + e; return false; }
-  if (typeof etActif === "function" && etActif()) { const v = etVerifierRetour(o); if (v) { msg.textContent = v; return false; } }   // [C20-nuit N2, E3] l’étude vérifiée avant tout changement
+  if (typeof etActif === "function" && etActif()) { const v = etVerifierRetour(o); if (v) { msg.textContent = v; return false; } }
+  const dEtIgn = typeof etIgnorerRedaction === "function" ? etIgnorerRedaction(o) : "";   // [C20-étude N4, audit 6] commentaires, réussites, remarques : propres à la rédaction   // [C20-nuit N2, E3] l’étude vérifiée avant tout changement
   const ici = {}; SC.copies.forEach(k => rcLignesEcrites(k).forEach(x => { ici[x.id] = x; }));
   const erreurs = [], recu = {};
   if (o.sansId) erreurs.push("des lignes sans leur identifiant (l’IA les a enlevés : redemande-lui de garder chaque « id »)");
@@ -9617,7 +9623,7 @@ function rcIAChargerSuite(txt) {
     + (changees.length ? " " + pl(changees.length, "copie") + " dont une ligne a changé depuis l’envoi : au prochain export." : "") + dMel
     + (reprises ? " Dont " + reprises + " ligne" + (reprises > 1 ? "s" : "") + " reprise" + (reprises > 1 ? "s" : "") + " après ton changement : les autres lignes de ces copies et tes décisions n’ont pas bougé." : "")
     + rcPourquoiBilan(PQ)
-    + (o.coupe && !coupees.length ? " Le retour de l’IA était coupé : les copies qui manquent repartent au prochain export." : "") + (sujetsDits ? " Le sujet traité, dit par l’IA : " + sujetsDits + " copie" + (sujetsDits > 1 ? "s" : "") + "." : "") + dSt + dRq + dCx + dEt;
+    + (o.coupe && !coupees.length ? " Le retour de l’IA était coupé : les copies qui manquent repartent au prochain export." : "") + (sujetsDits ? " Le sujet traité, dit par l’IA : " + sujetsDits + " copie" + (sujetsDits > 1 ? "s" : "") + "." : "") + dSt + dRq + dCx + dEt + dEtIgn;
   return true;
 }
 /* [C20 M1-39, 43] le pourquoi d'une faute : la phrase de l'IA pour Paul, suivie, entre parenthèses, du critère de son type et de la reformulation élève de la compétence choisie
@@ -9829,7 +9835,9 @@ function rcHeure(iso) { if (!iso) return ""; const d = new Date(iso), j = new Da
 function rcFluxCopie(k) {
   const s = scCopie(k), rec = s.recopie || {}, L = rcLignesEcrites(k); let modif = ""; Object.values(rec.pages || {}).forEach(p => { if (p && p.modifieLe && p.modifieLe > modif) modif = p.modifieLe; });
   const A = rcArrets(k), dec = A.filter(a => a.l.decisions && a.l.decisions[a.cle]).length, corr = L.length && !rcCopieACorriger(k);
-  return { k, nom: nomEleveDe(k) || k, lignes: L.length, modif, envoi: rec.envoi || null, envoiAJour: !!(rec.envoi && L.length && L.every(x => x.l.envoiIA && x.l.envoiIA.texte === x.l.texte)), charge: corr ? (rec.charge || { le: (L.map(x => x.l.corrigeLe || "").sort().pop() || ""), fautes: A.length, types: null }) : null, arrets: A.length, decides: dec, fini: A.length > 0 && dec === A.length, refus: rec.refusIA || null, finie: !!rec.phrase, temps: rec.temps || null, gestes: rec.gestes || null };
+  const o = { k, nom: nomEleveDe(k) || k, lignes: L.length, modif, envoi: rec.envoi || null, envoiAJour: !!(rec.envoi && L.length && L.every(x => x.l.envoiIA && x.l.envoiIA.texte === x.l.texte)), charge: corr ? (rec.charge || { le: (L.map(x => x.l.corrigeLe || "").sort().pop() || ""), fautes: A.length, types: null }) : null, arrets: A.length, decides: dec, fini: A.length > 0 && dec === A.length, refus: rec.refusIA || null, finie: !!rec.phrase, temps: rec.temps || null, gestes: rec.gestes || null };
+  if (typeof etFluxEtude === "function") etFluxEtude(k, o, rec);   // [C20-étude N4] une étude : « questions n/14 » ; la bande finie avec ses questions ; la phrase plus exigée
+  return o;
 }
 /* [C14 1.4.12] (Paul 31/10 23:09 : « à la fin d'une recopie je dois pouvoir surligner facilement la phrase qui m'a marqué ( pas touché, marqué). Si pas de
    phrase, pas de phrase ( coche pas de phrase ). Cette phase là marque la fin d'une recopie. ») : clic sur le premier mot, puis sur le dernier ;
@@ -9843,7 +9851,7 @@ function rcPhraseOuvrir() {
 function rcPhraseFermer() { RC.phrase = null; RC.phraseApres = null; RC.ui.querySelector("#rcPhrase").hidden = true; const T = RC.ui.querySelector("#rcPhraseTexte"); if (T) { T.dataset.k = ""; T.dataset.n = ""; } const sel = RC.ui.querySelector("#rcCopie"); if (sel && RC.copie) sel.value = RC.copie; }
 /* [C14 1.4.15] (Paul 01/11 13:12 : « à la fin d'une recopie, la phrase qui m'a marqué doit s'ouvrir toute seule et est bloquante pour passer à la copie suivante ») :
    la recopie d'une copie est au bout quand sa dernière page a une ligne recopiée ; sans phrase (ni « Pas de phrase »), on ne quitte pas la copie pour une autre */
-function rcPhraseManque(k) { if (!k) return false; const s = scCopie(k), rec = s.recopie || {}; if (rec.phrase) return false; const P = scPagesDe(k), der = P.length && P[P.length - 1].id; return !!der && rcLignesEcrites(k).some(x => x.pid === der); }
+function rcPhraseManque(k) { if (!k || (typeof etActif === "function" && etActif())) return false;   /* [C20-étude N4, décidé 425] une étude : la phrase est possible, plus exigée */ const s = scCopie(k), rec = s.recopie || {}; if (rec.phrase) return false; const P = scPagesDe(k), der = P.length && P[P.length - 1].id; return !!der && rcLignesEcrites(k).some(x => x.pid === der); }
 /* [C14 1.4.15] (Paul 01/11 13:12 : « quand je clique sur un mot, le texte se peint aléatoirement […] il faut que le premier mot s'affiche en dessous, une fois que
    j'ai cliqué dessus, et quand je clique le deuxième, tous les mots entre le premier mot cliqué et le deuxième mot s'affichent en reconstituant la phrase d'un coup ») :
    avant, le premier clic peignait tout depuis le début du texte (le bas de l'intervalle valait -1). Le texte n'est dessiné qu'une fois ; un clic ne change que des couleurs. */
@@ -9926,10 +9934,10 @@ function rcFluxTotal(F) {
 function rcFluxRendre() {
   const t = RC.ui.querySelector("#rcFluxTable"), F = SC.copies.map(rcFluxCopie), ok = '<span class="rc-flux-ok">✓</span> ', non = '<span class="rc-flux-non">—</span>';
   t.innerHTML = '<table><thead><tr><th>Copie</th><th>Recopiée</th><th>Envoyée à l’IA</th><th>Corrigé chargé</th><th>Bande</th><th title="Comptés seuls : une minute sans geste ne compte pas ; la frappe de ta recopie compte du temps, pas des gestes.">Temps et gestes</th></tr></thead><tbody>' + F.map(f => '<tr data-k="' + escapeAttr(f.k) + '"' + (f.k === RC.copie ? ' class="on"' : "") + '><td>' + escapeHtml(f.nom) + "</td>"
-    + "<td>" + (f.lignes ? (f.finie ? ok : "") + f.lignes + " ligne" + (f.lignes > 1 ? "s" : "") + (f.modif ? " · " + rcHeure(f.modif) : "") + (f.finie ? "" : " · la phrase qui m’a marqué : pas encore") : non) + "</td>"
+    + "<td>" + (f.lignes ? (f.finie ? ok : "") + f.lignes + " ligne" + (f.lignes > 1 ? "s" : "") + (f.modif ? " · " + rcHeure(f.modif) : "") + (f.finie ? "" : f.questions ? " · sa dernière page : pas encore recopiée" : " · la phrase qui m’a marqué : pas encore") : non) + "</td>"
     + "<td>" + (f.envoi ? (f.envoiAJour || f.charge ? ok : "⚠ ") + "envoi " + f.envoi.n + " · " + rcHeure(f.envoi.le) + (!f.envoiAJour && !f.charge ? " · retapée depuis" : "") : f.charge ? ok + "avant le flux" : non) + "</td>"
     + "<td>" + (f.charge ? ok + rcHeure(f.charge.le) + " · " + f.charge.fautes + " faute" + (f.charge.fautes > 1 ? "s" : "") + (f.charge.types != null ? ", " + f.charge.types + " avec leur type" : "") : f.envoi ? "en attente" : non) + (f.refus ? ' <span class="rc-flux-non">⚠ copie refusée ' + rcHeure(f.refus.le) + " : lignes mélangées par l’IA, au prochain export</span>" : "") + "</td>"
-    + "<td>" + (f.arrets ? (f.fini ? ok : "") + f.decides + " / " + f.arrets : non) + "</td>"
+    + "<td>" + (f.questions && f.charge ? (f.fini ? ok : "") + (f.arrets ? f.decides + " / " + f.arrets + " · " : "") + "questions " + f.questions.n + "/" + f.questions.tot : f.arrets ? (f.fini ? ok : "") + f.decides + " / " + f.arrets : non) + "</td>"   /* [C20-étude N4] une étude : les questions gardées en plus des fautes */
     + "<td>" + (f.temps || f.gestes ? "recopie " + rcDuree((f.temps || {}).recopie) + " · bande " + rcDuree((f.temps || {}).bande) + " · " + (((f.gestes || {}).recopie || 0) + ((f.gestes || {}).bande || 0)) + " gestes" : non) + "</td></tr>").join("") + "</tbody>" + rcFluxTotal(F) + "</table>";
   t.querySelectorAll("tr[data-k]").forEach(tr => tr.onclick = () => { const k = tr.dataset.k; rcFluxFermer(); const sel = RC.ui.querySelector("#rcCopie"); if (sel && sel.value !== k) { sel.value = k; sel.dispatchEvent(new Event("change")); } });
 }
@@ -9971,7 +9979,7 @@ function rcEtatIA() {
      nouveau texte et l'ancien corrigé ; M1 les grossit (chaque mot que l'IA n'a pas vu y est un écart, point 59). */
   const ici = !avec.length ? "" : "cette copie : " + f + " faute" + (f > 1 ? "s" : "") + " proposée" + (f > 1 ? "s" : "") + (change ? " · " + change + " ligne" + (change > 1 ? "s" : "") + " changée" + (change > 1 ? "s" : "") + " depuis" : "") + (sans ? " · " + sans + " sans corrigé" : "");
   const F = SC.copies.map(rcFluxCopie).filter(f => f.lignes), env = F.filter(f => f.envoi || f.charge).length, ch = F.filter(f => f.charge).length, fin = F.filter(f => { try { return typeof svCopieCorrigee === "function" ? svCopieCorrigee(f.k) : f.fini; } catch (e) { return f.fini; } }).length;   /* [C14 638] une copie entièrement corrigée, comme sa carte à 100 % (une copie sans faute avait « 0 bande finie ») */
-  const finies = F.filter(f => f.finie).length, flux = F.length ? "Le flux : " + F.length + " recopiée" + (F.length > 1 ? "s" : "") + " · " + env + " envoyée" + (env > 1 ? "s" : "") + " · " + ch + " chargée" + (ch > 1 ? "s" : "") + " · " + fin + " corrigée" + (fin > 1 ? "s" : "") + (finies < F.length ? " · la phrase qui m’a marqué : " + finies + " sur " + F.length : "") : "";
+  const finies = F.filter(f => f.finie).length, flux = F.length ? "Le flux : " + F.length + " recopiée" + (F.length > 1 ? "s" : "") + " · " + env + " envoyée" + (env > 1 ? "s" : "") + " · " + ch + " chargée" + (ch > 1 ? "s" : "") + " · " + fin + " corrigée" + (fin > 1 ? "s" : "") + (finies < F.length && !(typeof etActif === "function" && etActif()) ? " · la phrase qui m’a marqué : " + finies + " sur " + F.length : "") : "";   /* [C20-étude N4] une étude n’exige pas la phrase */
   const et = typeof etRaisonExport === "function" ? etRaisonExport() : null, g = et || (typeof etActif === "function" && etActif() ? null : typeof stGardeExport === "function" ? stGardeExport() : null);   /* [C20-nuit N2] une étude n’a pas de grille de stickers */ { const b = RC.ui.querySelector("#rcExportIA");   // [C20-étude E2] une étude : sa propre raison   // [C14 1.4.18] (C14 565) l'export grisé dit sa raison, à l'écran
     const rv = RC.ui.querySelector("#rcRenvoyerIA"); if (rv) rv.hidden = !c.attente || !!et;   // [C14 1.4.19] (C14 571)
     if (b) { b.classList.toggle("rc-gris", !!g); b.setAttribute("aria-disabled", g ? "true" : "false"); b.title = et ? et : g ? "Pas encore : " + g + ". L’export partira quand le sujet sera complet." : "Télécharger un fichier pour l’IA : ta consigne, puis tes copies recopiées, numérotées, sans aucun nom. Donne-le à l’IA, elle te rend le même fichier corrigé."; }
@@ -10284,7 +10292,7 @@ function rcNoteTexte(k) { if (typeof etNoteTexte === "function") { const t = etN
 function rcBandeOuvrir(reprise, deCopieEnCopie) {
   if (RC.page && !reprise) rcGarder(); const k = RC.copie; rcSeparerAnciens(k); rcLignesEcrites(k).forEach(x => rcRetroactif(k, x.pid, x.id)); const A = rcArretsBande(k);
   if (!A.length && !(typeof stRqARelire === "function" && stRqARelire(k)) && !(rcRevenue(k) && (rcCgARelire(k) || deCopieEnCopie))) { toast(rcRevenue(k) ? "Rien à revoir dans la bande de cette copie : ni faute ni sticker proposés, et son commentaire général est gardé." : "Pas de faute ni de sticker proposés sur cette copie : charge d’abord le corrigé de l’IA."); return; }   // [C14] (trouvé par le banc de la sauvegarde) une copie sans arrêt mais avec des remarques de l'IA : la bande s'ouvre sur leur relecture, sinon l'élève ne les lirait jamais
-  RC.bd = { k, i: 0, A }; RC.bdReste = {}; aidePoser("bande"); rcBandeSouris(); RC.ui.classList.add("rc-mode-bande"); RC.ui.querySelector("#rcBandeOuvrir").textContent = "■ Fermer la bande";
+  RC.bd = { k, i: 0, A }; RC.bdReste = {}; aidePoser("bande"); if (typeof etN4Ui === "function") etN4Ui();   /* [C20-étude N4] */ rcBandeSouris(); RC.ui.classList.add("rc-mode-bande"); RC.ui.querySelector("#rcBandeOuvrir").textContent = "■ Fermer la bande";
   RC.ui.querySelector("#rcBandeTitre").textContent = "La bande de " + nomEleveDe(k); if (document.activeElement && document.activeElement.blur) document.activeElement.blur();
   rcReplacerBande(k);
   const s = scCopie(k), anc = Object.values(s.marques).filter(m => m.forme === "faute" && !m.bande).length, av = RC.ui.querySelector("#rcBandeAvis");
@@ -10343,7 +10351,7 @@ function rcCg(k) { const s = scCopie(k), c = s.commentaire; return c && c.texte 
 function rcCgPropose(k) { const c = ((scCopie(k).recopie || {}).commentaireIA) || null; return c && c.texte ? c.texte : ""; }
 /* [C14 1.4.28] (C14 70) après un changement, l'IA propose un nouveau commentaire : au bout de la bande, le tien et le sien côte à côte ; Entrée garde celui du champ */
 function rcCgNouveau(k) { const c = rcCg(k), p = (scCopie(k).recopie || {}).commentaireIA; return !!(c && p && p.texte && p.le && p.le > c.le && p.texte.trim() !== c.texte.trim()); }
-function rcCgARelire(k) { return !rcCg(k) || rcCgNouveau(k); }
+function rcCgARelire(k) { if (typeof etActif === "function" && etActif()) return false;   /* [C20-étude N4, décidé 420] une étude : le commentaire général est possible, plus demandé */ return !rcCg(k) || rcCgNouveau(k); }
 function rcCgCharger(o, copiesOk) {
   const C = (o && o.commentaires) || {}; let n = 0; const quand = new Date().toISOString();
   copiesOk.forEach(k => { const id = (state.copies[k] || {}).id, v = id && C[id]; if (!v || !String(v).trim()) return; const s = scCopie(k); s.recopie = s.recopie || {};
@@ -10360,6 +10368,7 @@ function rcCgRendre(B, montrer) {
     + '<textarea id="rcCgTexte" rows="3" title="Ce que l’élève doit faire de sa copie quand il la reçoit. Il le lit à la toute fin de son fichier, sous « 💬 Commentaire général ». Entrée le garde ; Maj + Entrée va à la ligne."></textarea>'
     + (nv ? '<div class="rc-cg-nouveau"><b>La proposition de l’IA :</b> <span id="rcCgSien">' + escapeHtml(rcCgPropose(B.k)) + '</span> <button class="sc-btn" id="rcCgPrendre" title="Mettre la proposition de l’IA dans le champ, à la place du tien. Rien n’est gardé avant ton Entrée.">↧ Prendre la sienne</button></div>' : "")
     + (c && !nv ? "" : '<button class="sc-btn" id="rcCgGarder" title="Garder ce commentaire : l’élève le lira à la fin de son fichier (Entrée).">✓ Je le garde (Entrée)</button>');
+  if (typeof etCgAjuster === "function") etCgAjuster(z, c, nv, v);   // [C20-étude N4] facultatif sur une étude, et dit
   z.querySelector("#rcCgTexte").value = v; const b = z.querySelector("#rcCgGarder"); if (b) b.onclick = () => { b.blur(); rcCgGarder(); };
   const pr = z.querySelector("#rcCgPrendre"); if (pr) pr.onclick = () => { const ta = z.querySelector("#rcCgTexte"); ta.value = rcCgPropose(B.k); pr.blur(); ta.focus(); };
 }
@@ -10376,7 +10385,7 @@ function rcBandeGarderRq() { const B = RC.bd; if (!B) return; stRqGarder(B.k); B
   const ok = typeof svCopieCorrigee === "function" && svCopieCorrigee(B.k); rcBandeRendre(); if (typeof rcEtatIA === "function") rcEtatIA();
   toast(ok ? "Remarques gardées. Copie corrigée : " + nomEleveDe(B.k) + ", 100 %." : "Remarques gardées : l’élève les lira."); }
 /* ce qui manque encore à une copie dont la bande est finie, dit en clair */
-function rcBandeManque(k) { const f = rcFluxCopie(k); if (!f.finie) return "« ★ La phrase qui m’a marqué » (ou « Pas de phrase »)"; if (!f.charge) return "le corrigé de l’IA";
+function rcBandeManque(k) { const f = rcFluxCopie(k); if (!f.finie) return (typeof etManqueRecopie === "function" && etManqueRecopie()) || "« ★ La phrase qui m’a marqué » (ou « Pas de phrase »)"; if (!f.charge) return "le corrigé de l’IA";
   if (!(typeof etActif === "function" && etActif()) && typeof stFinie === "function" && typeof stActifs === "function" && stActifs().some(s => s.etat === "valide") && !stFinie(k)) return "la fin de la liste des stickers de l’IA (elle est revenue coupée : elle repartira au prochain export)"; return "une étape"; }
 /* [C14 633] les arrêts pas encore décidés, et le nom d'un arrêt (son sticker, ou sa faute) */
 function rcBandeNonDecides(B) { return B.A.map((a, i) => !rcArretDecision(B.k, a) ? i : -1).filter(i => i >= 0); }
@@ -10695,7 +10704,7 @@ function rcBandeRendre() {
     const rien = !nd.length && !rq && !cg, nx = rien ? rcBandeSuivanteAReVoir(B.k) : null;   /* [C14 1.4.28] (C14 73) au bout, Entrée : la copie suivante qui a quelque chose à revoir */
     const suite = rien ? '<div class="rc-bande-pied rc-bande-suite">' + (nx ? "<kbd>Entrée</kbd> : la bande de " + escapeHtml(nomEleveDe(nx)) + ", la copie suivante qui a quelque chose à revoir." : "Toutes les copies revenues de l’IA sont corrigées.") + "</div>" : "";
     carte.classList.toggle("rc-bande-ok", !!ok);
-    carte.innerHTML = '<div class="rc-bande-mot">' + escapeHtml(titre) + '</div>' + (nd.length ? '<div class="rc-bande-pied rc-bande-reste"><kbd>Entrée</kbd> : y aller. Tant qu’un arrêt n’est pas décidé, la copie n’est pas corrigée.</div>' : rq ? '<div class="rc-bande-pied rc-bande-reste">Relis-les ci-dessous, puis <kbd>Entrée</kbd> (ou « ✓ Je les garde ») : l’élève les lira. Tant qu’elles ne sont pas gardées, la copie n’est pas corrigée.</div>' : cg ? '<div class="rc-bande-pied rc-bande-reste">Ci-dessous : ce que l’élève doit faire de sa copie quand il la reçoit. Relis-le ou écris-le, puis <kbd>Entrée</kbd>. Tant qu’il n’est pas gardé, la copie n’est pas corrigée.</div>' : ok ? '<div class="rc-bande-pied rc-bande-reste">Sa carte est à 100 % ; son fichier pour École Directe est prêt, avec ses remarques et ton commentaire général.</div>' : manque ? '<div class="rc-bande-pied rc-bande-reste">La copie n’est pas encore corrigée : il manque ' + escapeHtml(manque) + ".</div>" : "") + '<div class="rc-bande-pied">' + faites + " faute" + (faites > 1 ? "s" : "") + " gardée" + (faites > 1 ? "s" : "") + " sur " + F.length + " arrêts" + (Sx.length ? " · " + gard + " sticker" + (gard > 1 ? "s" : "") + " gardé" + (gard > 1 ? "s" : "") + " sur " + Sx.length + " · note : " + stNb(nt.n) + " / " + stNb(nt.tot) : "") + (Sx.length ? "" : " · note avant : " + escapeHtml((s.bandeDebut && s.bandeDebut.noteAvant) || "—") + " · note maintenant : " + escapeHtml(rcNoteTexte(B.k))) + "</div>" + suite;   // [C14 1.4.17] (C14 467) avec les stickers, l'ancienne grille ne parle plus
+    carte.innerHTML = '<div class="rc-bande-mot">' + escapeHtml(titre) + '</div>' + (nd.length ? '<div class="rc-bande-pied rc-bande-reste"><kbd>Entrée</kbd> : y aller. Tant qu’un arrêt n’est pas décidé, la copie n’est pas corrigée.</div>' : rq ? '<div class="rc-bande-pied rc-bande-reste">Relis-les ci-dessous, puis <kbd>Entrée</kbd> (ou « ✓ Je les garde ») : l’élève les lira. Tant qu’elles ne sont pas gardées, la copie n’est pas corrigée.</div>' : cg ? '<div class="rc-bande-pied rc-bande-reste">Ci-dessous : ce que l’élève doit faire de sa copie quand il la reçoit. Relis-le ou écris-le, puis <kbd>Entrée</kbd>. Tant qu’il n’est pas gardé, la copie n’est pas corrigée.</div>' : ok ? '<div class="rc-bande-pied rc-bande-reste">' + escapeHtml((typeof etTexteCopieCorrigee === "function" && etTexteCopieCorrigee()) || "Sa carte est à 100 % ; son fichier pour École Directe est prêt, avec ses remarques et ton commentaire général.") + '</div>' : manque ? '<div class="rc-bande-pied rc-bande-reste">La copie n’est pas encore corrigée : il manque ' + escapeHtml(manque) + ".</div>" : "") + '<div class="rc-bande-pied">' + faites + " faute" + (faites > 1 ? "s" : "") + " gardée" + (faites > 1 ? "s" : "") + " sur " + F.length + " arrêts" + (typeof etFinBande === "function" ? escapeHtml(etFinBande(B)) : "") + (Sx.length ? " · " + gard + " sticker" + (gard > 1 ? "s" : "") + " gardé" + (gard > 1 ? "s" : "") + " sur " + Sx.length + " · note : " + stNb(nt.n) + " / " + stNb(nt.tot) : "") + (Sx.length ? "" : " · note avant : " + escapeHtml((s.bandeDebut && s.bandeDebut.noteAvant) || "—") + " · note maintenant : " + escapeHtml(rcNoteTexte(B.k)) + (typeof etNoteDnbTexte === "function" ? escapeHtml(etNoteDnbTexte(B.k)) : "")) + "</div>" + suite;   /* [C20-étude N4] une étude : la vraie note, le DNB simulé à côté */   // [C14 1.4.17] (C14 467) avec les stickers, l'ancienne grille ne parle plus
     ctx.innerHTML = ""; touches.innerHTML = '<b class="rc-bande-mode">Les arrêts</b><span><kbd>Retour</kbd> l’arrêt d’avant</span><span><kbd>⇧</kbd> + <kbd>R</kbd> mot par mot</span><span><kbd>Ctrl</kbd> + <kbd>Z</kbd> : remettre une faute</span><span><kbd>Échap</kbd> revenir à la recopie</span>' + (B.note ? '<em class="rc-bande-note">' + escapeHtml(B.note) + "</em>" : ""); rcBandePhoto(null); return;
   }
   const P = rcPosMots(a.l.texte), d = rcArretDecision(B.k, a), code = rcCodeArret(a), T = rcStyleArret(a), st = ' style="background:' + T.fond + ";color:" + (T.texte || T.couleur) + ";box-shadow:inset 0 -2px 0 " + T.couleur + '"';
@@ -11563,7 +11572,7 @@ function scAvancement(k) {
   /* [C14 401] une copie du flux unique (recopie, corrigé de l'IA, bande) : 100 % quand elle est entièrement corrigée (recopiée jusqu'à sa phrase, chargée,
      chaque arrêt de sa bande décidé, ses remarques relues) ; sinon ses étapes : la phrase 25, le corrigé chargé 25, la bande au prorata de ses arrêts 50 */
   { const f = typeof avFlux === "function" ? avFlux(k) : null; if (f && (f.lignes || f.arrets)) { let fini = false; try { fini = typeof svCopieCorrigee === "function" ? svCopieCorrigee(k) : !!f.fini; } catch (e) { fini = !!f.fini; }
-    const p = fini ? 100 : Math.min(99, Math.round(25 * !!f.finie + 25 * !!f.charge + (f.arrets ? 50 * f.decides / f.arrets : 0))); return { commence: true, fait: p, total: 100, pct: p, flux: true }; } }
+    const p = fini ? 100 : Math.min(99, Math.round(25 * !!f.finie + 25 * !!f.charge + (f.questions ? (f.arrets + f.questions.tot ? 50 * (f.decides + f.questions.n) / (f.arrets + f.questions.tot) : 0) : f.arrets ? 50 * f.decides / f.arrets : 0)));   /* [C20-étude N4] une étude : la bande compte ses questions gardées avec ses fautes */ return { commence: true, fait: p, total: 100, pct: p, flux: true }; } }
   const rep = s.rep || {}, marques = s.marques || {}, vu = s.vu || {};
   const commence = Object.keys(marques).length > 0 || Number(s.lignes) > 0
     || Object.values(vu).some(Boolean)
@@ -11607,11 +11616,14 @@ function avCarteFlux(k) {
   avPagesCharger(); if (avAbsent(k)) return ""; if (avPret() && !scPagesDe(k).length) return '<div class="av-flux"><span class="av-et" title="Aucune page du paquet n’est à son nom : sa carte n’ouvre jamais la copie d’un autre élève. Clic sur sa carte : « 📄 Charger sa copie ».">pas de copie dans le paquet</span></div>';
   const f = avFlux(k); if (!f || (!f.lignes && !f.arrets)) return "";
   const pl = (n, m) => n + " " + m + (n > 1 ? "s" : ""), e = (fait, txt, tip) => '<span class="av-et' + (fait ? " ok" : "") + '" title="' + escapeAttr(tip) + '">' + (fait ? "✓ " : "") + escapeHtml(txt) + "</span>";
-  return '<div class="av-flux">' + e(f.finie, "recopiée", f.lignes ? pl(f.lignes, "ligne") + (f.finie ? ", avec la phrase qui m’a marqué : la recopie est finie." : " ; la recopie se finit avec « ★ La phrase qui m’a marqué ».") : "Pas encore recopiée.")
+  const etTip = typeof etCarteRecopieTip === "function" ? etCarteRecopieTip(f) : null;   // [C20-étude N4] une étude : la phrase n’est plus exigée
+  return '<div class="av-flux">' + e(f.finie, "recopiée", f.lignes ? pl(f.lignes, "ligne") + (etTip != null ? etTip : f.finie ? ", avec la phrase qui m’a marqué : la recopie est finie." : " ; la recopie se finit avec « ★ La phrase qui m’a marqué ».") : "Pas encore recopiée.")
     + e(!!(f.envoi || f.charge), "envoyée", f.envoi ? "Envoi " + f.envoi.n + " à l’IA, " + rcHeure(f.envoi.le) + "." : f.charge ? "Envoyée avant le flux." : "Pas encore envoyée à l’IA.")
     + e(!!f.charge, "chargée", f.charge ? "Corrigé de l’IA chargé " + rcHeure(f.charge.le) + " : " + pl(f.charge.fautes, "faute") + " proposée" + (f.charge.fautes > 1 ? "s" : "") + "." : "Le corrigé de l’IA n’est pas encore chargé.")
     + (typeof etDebutsCarte === "function" ? (D => D ? e(D.fini, "débuts : " + D.n + "/" + D.tot, D.n + " début" + (D.n > 1 ? "s" : "") + " de réponse gardé" + (D.n > 1 ? "s" : "") + " sur " + D.tot + " questions" + (D.sr ? " ; " + D.sr + " sans réponse (tu l’as dit)" : "") + (D.fini ? "." : " ; les autres sont à vérifier dans « ✍ Recopier ».")) : "")(etDebutsCarte(k)) : "")   // [C20-nuit N3, 75]
-    + e(f.fini, f.arrets ? "bande " + f.decides + "/" + f.arrets : "bande", f.arrets ? f.decides + " arrêt" + (f.decides > 1 ? "s" : "") + " décidé" + (f.decides > 1 ? "s" : "") + " sur " + f.arrets + (f.fini ? " : la bande est finie." : ".") : "La bande attend le corrigé de l’IA.") + "</div>";
+    + (f.questions ? e(f.finiFautes || (f.charge && !f.arrets), f.arrets || f.charge ? "bande " + f.decides + "/" + f.arrets : "bande", f.arrets ? f.decides + " faute" + (f.decides > 1 ? "s" : "") + " décidée" + (f.decides > 1 ? "s" : "") + " sur " + f.arrets + " proposée" + (f.arrets > 1 ? "s" : "") + " par l’IA." : f.charge ? "Aucune faute proposée par l’IA." : "La bande attend le corrigé de l’IA.")
+      + (f.charge ? e(f.questions.n === f.questions.tot, "questions " + f.questions.n + "/" + f.questions.tot, f.questions.n + " question" + (f.questions.n > 1 ? "s" : "") + " gardée" + (f.questions.n > 1 ? "s" : "") + " sur " + f.questions.tot + " dans la bande" + (f.fini ? " : la bande est finie." : ".")) : "")   // [C20-étude N4, décidé 420] une étude : ses fautes, puis ses questions
+      : e(f.fini, f.arrets ? "bande " + f.decides + "/" + f.arrets : "bande", f.arrets ? f.decides + " arrêt" + (f.decides > 1 ? "s" : "") + " décidé" + (f.decides > 1 ? "s" : "") + " sur " + f.arrets + (f.fini ? " : la bande est finie." : ".") : "La bande attend le corrigé de l’IA.")) + "</div>";
 }
 function avCarteEtat(k, pct, suivi) { if (avAbsent(k)) return '<b class="av-abs" title="Marqué absent : il ne compte ni dans le compteur, ni dans le Bilan, ni dans les fichiers École Directe. Clic droit sur sa carte : le marquer présent.">ABS</b>'; const f = avFlux(k); if ((f && (f.lignes || f.arrets)) || suivi || pct > 0) return pct === 100 ? "Corrigé" : "En cours"; return "Non commencé"; }   // [C14 401] « Corrigé » et 100 % disent la même chose : entièrement corrigée (scAvancement)
 /* [C14 1.4.12.1] (Paul 01/11 08:47 : « quand je clique sur la carte d'un élève sans copie, ça affiche la copie et l'espace de correction d'un autre élève ») :
@@ -11661,6 +11673,7 @@ const AV_ORDRE = ["G", "L", "C", "P", "E", "M", "X", "I", "A", "B", "U", "R"];  
 function avFautes(k) { const ids = new Set(scPagesDe(k).map(p => p.id)), o = {}; Object.values(((state.copies[k] || {}).scan || {}).marques || {}).filter(m => m && m.forme === "faute" && !(typeof rcFauteDeLigature === "function" && rcFauteDeLigature(m)) && (!ids.size || ids.has(m.page))).forEach(m => { const cm = typeof rcCodeMarque === "function" ? rcCodeMarque(m) : m.bande && m.bande.code, c = RC_TYPES[cm] ? cm : "_"; o[c] = (o[c] || 0) + 1; }); return o; }   // [C14 1.4.30] le type contrôlé
 function avCritere(k, c) { let n = 0, tot = 0, ok = true; c.points.forEach(pt => { tot += pt.poids; const r = scCase(pt, k); if (!r || !r.complet) ok = false; else n += pt.bareme[String(r.c.niveau)]; }); return { n, tot, ok }; }
 function avBilanClasse() {
+  if (typeof etBilanRendre === "function" && etBilanRendre()) return;   // [C20-étude E4a] une étude : les six onglets d’etude_dugain, sur son total
   const v = document.getElementById("ruVue_bilan"); if (!v) return; avPagesCharger();
   if (!avPret() || !avGrille()) { v.innerHTML = '<div class="rp-carte"><h2>Bilan de la classe</h2><p>' + (SUJET && SUJET.grille2 ? "Lecture du paquet…" : "Ce sujet n’a pas encore de grille à cases : le bilan se tire de la correction sur les scans.") + "</p></div>"; return; }
   const al = (SUJET && SUJET.fiche && SUJET.fiche.alerte) || {}, lg = SC.grille.criteres.find(c => c.id === "langue"), pO = lg && lg.points.find(p => p.calcul === "fautes"), seuil = al.echelon != null ? al.echelon : 0;
@@ -11701,6 +11714,7 @@ function avGrilleDetail(k, n) {
 }
 /* l'onglet « Fiches élèves » : les fichiers École Directe des scans (la fiche HTML d'origine est rangée) */
 function avFiches() {
+  if (typeof etFiches === "function" && etFiches()) return;   // [C20-étude E4a] une étude : sa vraie note, son fichier prêt ou sa raison
   const v = document.getElementById("ruVue_fiches"); if (!v) return; avPagesCharger(); avGrille();
   const L = state.classe.map(nm => { const k = eleveId(nm); if (avAbsent(k)) return "<tr><td>" + escapeHtml(nm) + '</td><td class="av-n"><b class="av-abs">ABS</b></td><td>absent : pas de fichier</td></tr>'; const f = avFlux(k), nt = typeof stCorrigeeAvec === "function" && stCorrigeeAvec(k) ? stNoteBilan(k) : avPret() && SC.grille ? scNote(k) : { ok: false }; return "<tr><td>" + escapeHtml(nm) + '</td><td class="av-n">' + (nt.ok ? "<b>" + String(Math.round(nt.n * 10) / 10).replace(".", ",") + " / " + nt.tot + "</b>" : "—") + '</td><td class="' + (nt.ok ? "rp-ok" : "") + '">' + (nt.ok ? "prête : la correction est finie" : f && (f.lignes || f.arrets) ? "pas encore : la correction est en cours" : "pas encore commencée") + "</td></tr>"; }).join("");
   v.innerHTML = '<div class="rp-carte"><h2>Fiches élèves</h2><p>Le fichier de chaque élève se fabrique dans l’écran des scans : sa copie scannée et tes marques, à déposer sur École Directe. Les photos ne quittent jamais ce navigateur.</p>'
@@ -11743,10 +11757,13 @@ function svCompter(d) {
   return { copies: ks.length, recopiees: nb(k => lignes(k) > 0), lignes: ks.reduce((s, k) => s + lignes(k), 0), envoyees: nb(k => !!rc(k).envoi), phrases: nb(k => !!rc(k).phrase),
     marques: ks.reduce((s, k) => s + Object.keys(sc(k).marques || {}).length, 0), stickersDecides: ks.reduce((s, k) => s + Object.keys(sc(k).stickers || {}).length, 0),
     stickersGrille: Object.keys(cfg.stickers || {}).length, lignesGrille: Object.keys(cfg.stickersLignes || {}).length,
-    pages: Object.keys((((d.scan || {})[RU.classe]) || {}).pages || {}).length, retours: Object.keys(((d.retours || {})[RU.classe]) || {}).length };
+    pages: Object.keys((((d.scan || {})[RU.classe]) || {}).pages || {}).length, retours: Object.keys(((d.retours || {})[RU.classe]) || {}).length,
+    etude: cfg.genre === "etude" ? { gardees: ks.reduce((s, k) => s + Object.keys((sc(k).etude || {}).valide || {}).length, 0), questions: (Array.isArray((cfg.etude || {}).questions) ? cfg.etude.questions : Object.values((cfg.etude || {}).questions || {})).filter(Boolean).length } : null };   // [C20-étude N4] les questions gardées
 }
-function svDire(c) { const p = (n, m, s) => n + " " + m + (n > 1 ? (s || "s") : ""); return [p(c.copies, "copie"), p(c.recopiees, "recopiée") + " (" + p(c.lignes, "ligne") + ")", p(c.envoyees, "envoyée") + " à l’IA", p(c.phrases, "phrase") + " qui t’a marqué", p(c.marques, "marque"), p(c.stickersDecides, "sticker") + " décidé" + (c.stickersDecides > 1 ? "s" : ""), "la grille : " + p(c.stickersGrille, "sticker") + ", " + p(c.lignesGrille, "ligne"), p(c.pages, "page") + " du paquet", p(c.retours, "retour") + " d’élève"].join(" · "); }
-function svNom(d) { const z = n => String(n).padStart(2, "0"); return "Sauvegarde_" + scTitreFichier() + "_" + scSlug(RU.classeNom || RU.classe || "") + "_" + d.getFullYear() + "-" + z(d.getMonth() + 1) + "-" + z(d.getDate()) + "_" + z(d.getHours()) + "h" + z(d.getMinutes()) + ".json"; }
+function svDire(c) { const p = (n, m, s) => n + " " + m + (n > 1 ? (s || "s") : "");
+  if (c.etude) return [p(c.copies, "copie"), p(c.recopiees, "recopiée") + " (" + p(c.lignes, "ligne") + ")", p(c.envoyees, "envoyée") + " à l’IA", p(c.etude.gardees, "question") + " gardée" + (c.etude.gardees > 1 ? "s" : "") + " sur " + (c.recopiees * c.etude.questions) + " (" + c.etude.questions + " par copie recopiée)", p(c.phrases, "phrase") + " qui t’a marqué", p(c.marques, "marque"), p(c.pages, "page") + " du paquet", p(c.retours, "retour") + " d’élève"].join(" · ");   /* [C20-étude N4] une étude : ni sticker ni grille */
+  return [p(c.copies, "copie"), p(c.recopiees, "recopiée") + " (" + p(c.lignes, "ligne") + ")", p(c.envoyees, "envoyée") + " à l’IA", p(c.phrases, "phrase") + " qui t’a marqué", p(c.marques, "marque"), p(c.stickersDecides, "sticker") + " décidé" + (c.stickersDecides > 1 ? "s" : ""), "la grille : " + p(c.stickersGrille, "sticker") + ", " + p(c.lignesGrille, "ligne"), p(c.pages, "page") + " du paquet", p(c.retours, "retour") + " d’élève"].join(" · "); }
+function svNom(d) { const z = n => String(n).padStart(2, "0"); return "Sauvegarde_" + (typeof etActif === "function" && etActif() ? etTitreFichier() : scTitreFichier()) + "_" + scSlug(RU.classeNom || RU.classe || "") + "_" + d.getFullYear() + "-" + z(d.getMonth() + 1) + "-" + z(d.getDate()) + "_" + z(d.getHours()) + "h" + z(d.getMinutes()) + ".json"; }
 function svFaire(raison) {
   // le dernier geste n'attend pas : les copies et le suivi partent tout de suite, et la sauvegarde les prend telles qu'elles s'écrivent (la forme du site)
   clearTimeout(RU.timer); try { synchroniser(); } catch (e) {}
@@ -11777,7 +11794,7 @@ function svVerifier() {   // après chaque geste qui peut finir une copie ; la c
 }
 function svProposer(e) {
   return svFaire("paquet-corrige").then(s => { SC.svDerniere = s;
-    scModale('<h3>💾 Le paquet est entièrement corrigé</h3><p>' + (e.n > 1 ? "Les " + e.n + " copies du paquet sont recopiées jusqu’à leur phrase, chargées, et leur bande est finie." : "La copie du paquet est recopiée jusqu’à sa phrase, chargée, et sa bande est finie.") + ' Ta sauvegarde est prête : toute la rédaction, telle qu’elle est au site (' + escapeHtml(svDire(s.o._meta.contenu)) + '). Les photos n’y sont pas : elles restent dans ce navigateur et sur ta clé.</p>'
+    scModale('<h3>💾 Le paquet est entièrement corrigé</h3><p>' + (typeof etActif === "function" && etActif() ? (e.n > 1 ? "Les " + e.n + " copies du paquet sont recopiées, chargées, et leurs fautes et leurs questions sont gardées." : "La copie du paquet est recopiée, chargée, et ses fautes et ses questions sont gardées.") + " Ta sauvegarde est prête : toute l’étude de texte, telle qu’elle est au site (" : (e.n > 1 ? "Les " + e.n + " copies du paquet sont recopiées jusqu’à leur phrase, chargées, et leur bande est finie." : "La copie du paquet est recopiée jusqu’à sa phrase, chargée, et sa bande est finie.") + ' Ta sauvegarde est prête : toute la rédaction, telle qu’elle est au site (') + escapeHtml(svDire(s.o._meta.contenu)) + '). Les photos n’y sont pas : elles restent dans ce navigateur et sur ta clé.</p>'
       + '<p id="svHub" class="sc-m" role="status">Je la range au site…</p><button class="sc-btn" id="svTelechargerBtn" title="Télécharger ce fichier de sauvegarde sur cet ordinateur (« ' + escapeAttr(s.nom) + ' »). « 📤 Restaurer » le relit.">💾 Télécharger la sauvegarde</button> <button class="sc-btn" onclick="scModaleFermer()" title="Fermer : la sauvegarde reste rangée au site ; « 💾 Télécharger la sauvegarde » du flux en refait une à tout moment.">Plus tard</button>');
     const b = document.getElementById("svTelechargerBtn"); if (b) b.onclick = () => { ruTelecharger(s.o, s.nom); b.textContent = "✓ Téléchargée"; };
     return ruEcrire(["sauvegardes", "redactions", RU.id, s.cle], s.o, "la sauvegarde du paquet corrigé").then(i => { const ok = i && i.etat === MJPC_ISSUE.ACCEPTEE, h = document.getElementById("svHub");
@@ -11949,6 +11966,7 @@ function stTaxo() {
 function stLib(id) { return (ST.taxo && ST.taxo.lib[id]) || id; }
 // ── Réglages → « La grille et ses stickers » : la grille en arbre, les stickers de la ligne choisie, les rattachements du sticker choisi ──
 function stRendre() {
+  if (typeof etReglagesRendre === "function" && etReglagesRendre()) return;   // [C20-étude N4, décidé 423] une étude : son barème, à lire ; la grille de la Lettre reste rangée
   const v = document.getElementById("ruVue_reglages"); if (!v) return;
   if (!ST.taxo) { stTaxo().then(() => stRendre()); }
   const L = stSujetLignes();
@@ -12292,6 +12310,7 @@ function stCritereBilan(k, c) { const nt = stNoteCopie(k), ok = stFinie(k); let 
 /* ＋ un sticker que l'IA n'a pas vu, posé depuis la bande (Paul 01/11 10:37 : « si j'ai des choses à rajouter ou enlever, je les rajoute directement dans la bande ») :
    sur le mot où tu es (mot par mot), ou sur le passage de l'arrêt en cours ; un sticker de toute la lettre, sans cadre. Seuls les stickers validés se posent. */
 function stPlusOuvrir() {
+  if (typeof etActif === "function" && etActif()) return;   // [C20-étude N4, décidé 423] une étude n’a pas de sticker (le bouton est caché)
   const B = RC.bd; if (!B) return; const S = stActifs().filter(s => s.etat === "valide"); if (!S.length) { toast("Aucun sticker validé pour ce sujet : Réglages → la grille et ses stickers."); return; }
   const D = scCopie(B.k).stickers || {}, L = stSujetLignes().filter(l => !l.calcul);
   scModale(`<h3>＋ Un sticker que l’IA n’a pas vu</h3><p>${B.mot ? "Il se pose sur le mot où tu es." : "Il se pose sur le passage de l’arrêt en cours."} Un sticker de toute la lettre se pose sans cadre. Tu peux ensuite glisser son cadre, ou régler sa longueur (double clic).</p>`
@@ -12399,8 +12418,9 @@ function stIARemarques(o, copiesOk) {
 /* [C14 669] (Paul 12:46 : « Quand j'envoie à l'IA elle doit me demander les textes lus, etc. Tout ce dont elle n'a pas connaissance en termes de contenus. Il y a donc une
    discussion préalable avec moi ») : ce que tu as donné à l'IA pendant cette discussion revient dans son fichier (« contexte ») ; l'app le garde avec la rédaction
    et l'envoie avec chaque paquet suivant : l'IA ne redemande que ce qui manque encore */
-function stContexte() { const c = typeof SUJET === "object" && SUJET && SUJET.contexteIA; return c && c.texte ? c : null; }
+function stContexte() { if (typeof etActif === "function" && etActif()) return etContexte();   /* [C20-étude N4, décidé 422] une étude : le sien (config/contexteEtude) ; celui de la Lettre n’est ni lu ni modifié */ const c = typeof SUJET === "object" && SUJET && SUJET.contexteIA; return c && c.texte ? c : null; }
 function stContexteGarder(o) {
+  if (typeof etActif === "function" && etActif()) return etContexteGarder(o);   // [C20-étude N4] ce que l’IA rend sur une étude met à jour le contexte de l’étude, jamais celui de la Lettre
   /* [C14 essai, 02/11 15:02] le contexte rendu par l'IA de Paul faisait 77 032 signes : il était coupé à 60 000, sans le dire. Il est gardé en entier jusqu'à 1 000 000 de signes ; au-delà, l'app le dit. */
   const v = o && o.contexte; if (!v) return ""; const tout = (typeof v === "string" ? v : JSON.stringify(v, null, 1)).trim(), texte = tout.slice(0, ST_CONTEXTE_MAX); if (!texte) return "";
   const coupe = tout.length > texte.length ? " ⚠ Il faisait " + tout.length + " signes : seuls les " + ST_CONTEXTE_MAX + " premiers sont gardés." : "";
@@ -12410,6 +12430,7 @@ function stContexteGarder(o) {
 }
 const ST_CONTEXTE_MAX = 1000000;
 function stContexteVoir() {
+  if (typeof etActif === "function" && etActif()) { etContexteVoir(); return; }   // [C20-étude N4] « 📎 » d’une étude : son contexte, ses mots
   const c = stContexte(); if (!c) { scModale("<h3>Le contexte donné à l’IA</h3><p>Rien encore : au premier envoi, l’IA te pose ses questions (les textes lus, ce que la grille cite) ; ce que tu lui donnes revient avec son fichier, et l’app le garde ici.</p>"); return; }
   scModale("<h3>Le contexte donné à l’IA</h3><p>Gardé le " + escapeHtml(rcHeure(c.le)) + ", " + c.texte.length + " signes. Il part avec chaque paquet de cette rédaction : l’IA ne te redemande que ce qui manque encore.</p><pre class=\"st-contexte\">" + escapeHtml(c.texte) + "</pre><button class=\"sc-btn\" id=\"stContexteEffacer\" title=\"L’IA te reposera ses questions au prochain envoi. Rien d’autre ne change.\">🗑 Effacer ce contexte</button>");
   const b = document.getElementById("stContexteEffacer"); if (b) b.onclick = () => { delete SUJET.contexteIA; ruEcrire(["redactions", RU.id, "config", "contexteIA"], null, "le contexte donné à l’IA, effacé"); scModaleFermer(); toast("Contexte effacé : l’IA te reposera ses questions au prochain envoi."); };

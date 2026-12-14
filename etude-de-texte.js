@@ -5,7 +5,7 @@
    décembre 2026), « Vérifier » / « Créer » / le prompt étude de texte, « Préparer le sujet » question par question, le genre dans ✏️ (un sujet d'avant devient
    une étude sans rien perdre), et dans « ✍ Recopier » la rangée « Réponse à la question » avec les débuts proposés par les numéros recopiés (242, 263, 273).
    Rien ici ne part à l'IA (E3) ; rien ne compte pour une note (E3, E4). ═══ */
-var ET = { version: "1.4.40-RU" };
+var ET = { version: "1.4.42-RU" };
 const ET_FORMAT = "mjpc-etude-sujet/1";
 const ET_TIP_RANGEE = "Clique le numéro écrit en marge quand une réponse commence : elle démarre à la ligne en cours, et les lignes suivantes lui appartiennent.";   // Paul, 08/12 (images du 106)
 /* les sujets prêts (MANDATS/ETUDE-TEXTE/sujets/…/sujet-etude.json, posés ici par le générateur) */
@@ -141,7 +141,7 @@ function etCrayonPreparer(n) {
   const g = document.getElementById("ruCrGenre"), mz = document.getElementById("ruCrModeleZone"), md = document.getElementById("ruCrModele"), note = document.getElementById("ruCrGenreNote");
   const a = etQuestions(c).length, h2 = document.querySelector("#modalCrayon h2"); if (h2) { if (!h2.dataset.etAvant) h2.dataset.etAvant = h2.textContent; h2.textContent = c.genre === "etude" ? "✏️ L’étude de texte" : h2.dataset.etAvant; }
   md.innerHTML = (a ? '<option value="garder">les questions déjà dans ce sujet (' + a + ")</option>" : "") + ET_SUJETS_PRETS.map((s, i) => '<option value="' + i + '">' + escapeHtml(s.titre) + " · " + s.questions.length + " questions · sur " + s.total + "</option>").join("");
-  g.value = c.genre === "etude" ? "etude" : "redaction";
+  g.value = c.genre === "etude" ? "etude" : "redaction"; if (typeof etCrayonTitres === "function") etCrayonTitres(c.genre === "etude");   // [C20-étude N4] le titre et la classe d’une étude
   const dire = () => { const e = g.value === "etude"; mz.hidden = !e; mz.style.display = e ? "block" : "none"; note.className = "ru-msg ok";
     note.textContent = e && c.genre !== "etude" ? "Ce sujet passera dans l’onglet « Étude de texte », avec les questions choisies. Ses pages, ses élèves, les photos et les recopies restent tels quels ; sa grille de rédaction reste rangée dans le sujet." : !e && c.genre === "etude" ? "Ce sujet repassera dans l’onglet « Rédaction » ; ses questions restent rangées dans le sujet." : ""; };
   g.onchange = dire; md.onchange = dire; z.hidden = false; dire();
@@ -373,7 +373,7 @@ function etAnalyse(k, docs) {
 }
 function etDocsCopie(pid) { return rcDocument(pid); }
 function etRecopieRendre() {
-  if (!RC.ui || !RC.ouvert) return; let r = RC.ui.querySelector("#etRangee");
+  if (!RC.ui || !RC.ouvert) return; let r = RC.ui.querySelector("#etRangee"); if (typeof etN4Ui === "function") etN4Ui();   // [C20-étude N4] les textes de la recopie d’une étude
   if (!etActif() || !RC.copie) { if (r) r.hidden = true; RC.ui.querySelectorAll(".et-num").forEach(x => x.remove()); RC.ui.querySelectorAll(".rc-ligne.et-rep").forEach(x => x.classList.remove("et-rep")); return; }
   if (!r) { r = document.createElement("div"); r.id = "etRangee"; r.className = "et-rangee"; r.title = ET_TIP_RANGEE;
     r.innerHTML = '<span id="etRangeeTitre">Réponse à la question</span><span id="etNums" class="et-nums"></span><button id="etGarder" class="sc-btn et-garder" hidden></button><button id="etSansRep" class="sc-btn et-garder" hidden>Pas de réponse…</button><span id="etDouble" class="et-double" hidden></span>';
@@ -497,13 +497,19 @@ function etDebutsCopie(k) {
   return { gardes: A.gardes, proposes: A.props, lignes: A.lignes.length, reponses: A.de };
 }
 /* ═══ [C20-nuit N2, E3] LE BLOC DE LA QUESTION D’ETUDE_DUGAIN.HTML, REPRIS PAR SON PROPRE CODE ═══
-   Produit par etude-dugain-reprendre.py depuis etude_dugain.html en ligne (md5 66cf38bfcfea2007259f2e7752883cba) : ses fonctions et 115 règles de style, mot pour mot,
+   Produit par etude-dugain-reprendre.py depuis etude_dugain.html en ligne (md5 66cf38bfcfea2007259f2e7752883cba) : ses fonctions et 153 règles de style, mot pour mot,
    sauf : 1. le malus des non rédigées et le plafond de la langue sont ceux du sujet (mêmes valeurs par défaut) ; 2. la note est sur le total du sujet, et rendue ;
    3. « ✏️ Langue » compte les fautes gardées dans la bande, sans + ni − (Paul, 243) ; 4. tout se cherche dans le bloc (une ombre : ses styles ne touchent pas l’appli) ;
    5. la case « Réponse non rédigée » redessine le bloc ; 6. garder = enregistrer la copie au site (CTX.sauver) ;
-   7. « Analyser » (les mots-clés de Dugain) ne sert que sur le sujet de Dugain : ailleurs il est grisé et dit pourquoi (N3). Rien d’autre. */
+   7. « Analyser » (les mots-clés de Dugain) ne sert que sur le sujet de Dugain : ailleurs il est grisé et dit pourquoi (N3) ;
+   8. le numéro de la question ne promet plus un mode qui n’existe pas ; l’« i » de « ✏️ Langue » ne parle plus de + ni de − ; hors de Dugain, les « i » de Manqué, Réussi et Composer sont sans ses exemples (N4) ;
+   9. le bilan (six onglets) et le diagnostic sur le total et les règles du sujet ; la réponse de l’élève sous chaque question et sa copie à la fin du diagnostic ; la compétence de chaque question et les fautes par type au bilan (E4a). Rien d’autre. */
 const ETD = (function () {
   let QUESTIONS = [], state = {}, currentEleve = "e", RACINE = null, CTX = null, TOTAL = 40, NR_REGLE = [], PLAFOND_REGLE = [], MOTS_CLES = false;
+  let ELEVES = [], META = {}, HIDE = false, REPONSE = null, APRES = "", CSS_PLUS = "", BILAN = null, COMPETENCE = null, FAUTES_TYPE = null;   /* [C20-étude E4a] le bilan et le diagnostic */
+  const isHideNotesInDiagnostic = () => HIDE;
+  function bilanPoser() { if (!BILAN) return; QUESTIONS = BILAN.questions; state = BILAN.etat; ELEVES = BILAN.eleves; TOTAL = BILAN.total; NR_REGLE = BILAN.nonRedigees; PLAFOND_REGLE = BILAN.plafondLangue; RACINE = BILAN.racine; COMPETENCE = BILAN.competence || null; FAUTES_TYPE = BILAN.fautesType || null; bilanState.open = true; }
+  const INFO_SANS_DUGAIN = { 'champ-manque': 'Tape ici, en télégraphique, ce que l\u2019élève a manqué pour cette question : c\u2019est gardé avec la question. Sur ce sujet, « Analyser » ne sert pas (il est grisé) : tu coches ou décoches les critères à la main.', 'champ-reussi': 'Tape ici ce que l\u2019élève a réussi sur cette question : c\u2019est gardé avec la question. Sur ce sujet, « Analyser » ne sert pas (il est grisé) : tu coches les critères à la main.', composer: 'Génère un commentaire en « tu » prêt à apparaître dans le diagnostic imprimé pour l\u2019élève. L\u2019app prend tous les critères cochés et décochés, plus les erreurs typiques cochées, et compose un texte structuré. Tu peux éditer ensuite à la main.' };   /* [C20-étude N4] hors du sujet de Dugain : sans ses exemples ni le mot magique */
   const SANS_MOTS_CLES = '« Analyser » coche ou décoche des critères d’après des mots-clés écrits pour le sujet de Dugain. Ce sujet n’en a pas : c’est l’IA qui propose les critères atteints (« ⇪ Exporter pour l’IA »), et tu les coches ou décoches ici.';
   const saveState = () => { if (CTX) CTX.sauver(); }, renderProgress = () => {}, renderSelectEleve = () => {};
   const renderNoteBloc = () => { if (CTX) CTX.note(); };
@@ -980,7 +986,7 @@ function renderQuestion(q) {
   return `
     <div class="question ${nr ? 'disabled' : ''} ${touched ? 'touched' : ''}" data-qid="${q.id}">
       <div class="q-head">
-        <span class="q-num" data-q-zoom="${q.id}" title="Cliquer pour ouvrir cette question en mode question par question">${escapeHtml(q.num)}.</span>
+        <span class="q-num" data-q-zoom="${q.id}">${escapeHtml(q.num)}.</span>
         <span class="q-score">${score} / ${q.bareme}</span>
       </div>
       <div class="q-enonce">${escapeHtml(q.enonce)}</div>
@@ -1554,7 +1560,7 @@ const INFO_TEXTS = {
   'classer-paquet': 'Sur ton bureau, les copies sont rangées dans un ordre précis (par exemple par ordre de remise, ou alphabétique). L\u2019app, elle, affiche les élèves par ordre alphabétique par défaut. Ce bouton te permet de saisir l\u2019ordre exact de ton paquet : tu tapes les initiales (ex : AE pour Audebert Elise), Entrée, et l\u2019app prend en compte cet ordre. Tu n\u2019auras plus à chercher l\u2019élève à chaque fois.',
   'autosave': 'Quand activé (vert), chaque fois que tu valides une copie, un fichier JSON de sauvegarde est téléchargé automatiquement. Ça crée plein de fichiers, mais ça te protège : si ton navigateur plante, tu retrouves le dernier état exact. Tu peux désactiver si ça pollue trop ton dossier Téléchargements.',
   'erreurs-section': 'Ce sont les erreurs typiques qu\u2019on peut anticiper sur cette question (un contre-sens fréquent, un hors-sujet courant). Tu coches celles que l\u2019élève a effectivement faites. Chaque erreur cochée retire 0,25 pt. Si une erreur n\u2019est jamais cochée par personne, c\u2019est qu\u2019elle ne se présente pas dans cette classe — utile à savoir pour la prochaine évaluation.',
-  'compteur-langue': 'Compte les fautes d\u2019orthographe, grammaire ou conjugaison sur cette question. Les + et − incrémentent ou réduisent. Au total sur la copie, à partir de 10 fautes, l\u2019app simule un plafonnement de la note au DNB.',
+  'compteur-langue': 'Compte les fautes d\u2019orthographe, grammaire ou conjugaison sur cette question : celles que tu as gardées dans la bande pour cette réponse ; le nombre se met à jour seul, sans + ni −. Au total sur la copie, à partir de 10 fautes, l\u2019app simule un plafonnement de la note au DNB.',
   'compteur-lisi': 'Compte les passages illisibles ou les écritures très difficiles à déchiffrer sur cette question. Au total sur la copie, à partir de 10 signalements, l\u2019app simule un plafonnement de la note au DNB.'
 };
 
@@ -1563,7 +1569,7 @@ function attachInfoPopup(triggerEl, key) {
   triggerEl.addEventListener('click', (e) => {
     e.stopPropagation();
     closeAllInfoPopups();
-    const text = INFO_TEXTS[key] || '(texte d\u2019aide manquant)';
+    const text = (!MOTS_CLES && INFO_SANS_DUGAIN[key]) || INFO_TEXTS[key] || '(texte d\u2019aide manquant)';
     const popup = document.createElement('div');
     popup.className = 'info-popup';
     popup.innerHTML = `<button class="info-popup-close" aria-label="Fermer">×</button>${escapeHtml(text)}`;
@@ -1591,8 +1597,996 @@ function bindInfoTriggers() {
   });
 }
 
+let bilanState = {
+  open: false,
+  tab: 'overview',
+  questionsTri: 'num',
+  questionsFiltre: 'all',
+  criteresTri: 'qnum',
+  criteresFiltre: 'all',
+  erreursTri: 'freq-desc',     // 'freq-desc' | 'freq-asc' | 'qnum'
+  erreursVue: 'parErreur'      // 'parErreur' | 'parCategorie'
+};
+
+function elevesActifs(stateObj, elevesList) {
+  return elevesList.filter(name => {
+    const ed = stateObj[name];
+    if (!ed) return false;
+    return ed.validee === true;
+  });
+}
+
+function statsGlobales(stateObj, elevesList) {
+  const actifs = elevesActifs(stateObj, elevesList);
+  // "Non corrigées" = ni vide ni validée (en cours, ou pas commencée)
+  const nonValidees = elevesList.filter(name => {
+    const ed = stateObj[name];
+    return !ed || ed.validee !== true;
+  });
+  if (actifs.length === 0) {
+    return {
+      nbActifs: 0,
+      nbNonCorriges: nonValidees.length,
+      nbTotal: elevesList.length,
+      moyenne: null,
+      mediane: null,
+      min: null,
+      max: null,
+      histo: [],
+      notes: [],
+      nonCorrigesNoms: nonValidees
+    };
+  }
+  const notes = actifs.map(name => totalScore(stateObj[name]).finale);
+  const sorted = [...notes].sort((a, b) => a - b);
+  const moy = notes.reduce((a, b) => a + b, 0) / notes.length;
+  const med = sorted.length % 2 === 0
+    ? (sorted[sorted.length / 2 - 1] + sorted[sorted.length / 2]) / 2
+    : sorted[Math.floor(sorted.length / 2)];
+  // Histogramme par tranches de 4 (0-3.99, 4-7.99, ..., 36-40)
+  const PAS = TOTAL / 10, fx = v => String(Math.round(v * 100) / 100), tranches = Array.from({ length: 10 }, (_, i) => i < 9 ? { min: i * PAS, max: (i + 1) * PAS, label: fx(i * PAS) + '–' + fx((i + 1) * PAS - 0.01) } : { min: 9 * PAS, max: TOTAL + 1, label: fx(9 * PAS) + '–' + fx(TOTAL) });   /* [C20-étude E4a] dix tranches du total du sujet (etude_dugain : 0–3.99 … 36–40) */
+  const histo = tranches.map(t => ({
+    label: t.label,
+    count: notes.filter(n => n >= t.min && n < t.max).length
+  }));
   return {
-    CSS: ":host {\n    --bg: #faf8f3;\n    --card: #ffffff;\n    --accent: #8a6a3b;\n    --accent-light: #d4b87a;\n    --accent-bg: #f4f1e8;\n    --text: #1a1a1a;\n    --muted: #666;\n    --vert: #2d6a2d;\n    --rouge: #a23a3a;\n    --gris: #ddd;\n    --gris-fonce: #bbb;\n  }\n* { box-sizing: border-box; }\n/* Tooltip persistant déclenché par icône ⓘ */\n  .info-trigger {\n    display: inline-flex;\n    align-items: center;\n    justify-content: center;\n    width: 16px;\n    height: 16px;\n    margin-left: 4px;\n    border-radius: 50%;\n    background: #e8e0d0;\n    color: var(--accent);\n    font-size: 10px;\n    font-weight: bold;\n    font-family: serif;\n    cursor: pointer;\n    user-select: none;\n    vertical-align: middle;\n    border: 1px solid #c8b890;\n    line-height: 1;\n  }\n.info-trigger:hover { background: var(--accent-bg); }\n.info-popup {\n    position: absolute;\n    background: white;\n    border: 1px solid var(--accent);\n    border-radius: 4px;\n    padding: 10px 12px;\n    box-shadow: 0 4px 12px rgba(0,0,0,0.15);\n    max-width: 320px;\n    z-index: 50;\n    font-size: 12.5px;\n    line-height: 1.45;\n    color: #333;\n  }\n.info-popup::before {\n    content: '';\n    position: absolute;\n    top: -6px;\n    left: 12px;\n    width: 10px;\n    height: 10px;\n    background: white;\n    border-top: 1px solid var(--accent);\n    border-left: 1px solid var(--accent);\n    transform: rotate(45deg);\n  }\n.info-popup-close {\n    float: right;\n    background: none;\n    border: none;\n    color: var(--muted);\n    cursor: pointer;\n    font-size: 14px;\n    line-height: 1;\n    padding: 0 0 0 8px;\n    margin-top: -2px;\n  }\n.info-popup-close:hover { color: var(--accent); }\n.diapo-body .question {\n    /* Question en plein écran, plus aérée que dans la vue main */\n    box-shadow: none;\n    border: none;\n    padding: 0;\n    margin: 0;\n  }\n.diapo-body .question .q-enonce {\n    font-size: 14px;\n    margin-bottom: 14px;\n  }\n/* Textareas plus généreux en mode question par question (plus de place dispo) */\n  .diapo-body .auto-field textarea,\n  .diapo-body .commentaire textarea {\n    min-height: 80px;\n    font-size: 14px;\n    line-height: 1.5;\n  }\n.diapo-body .commentaire textarea {\n    min-height: 110px;\n  }\n.ajust-del-interro {\n    background: white;\n    border: 1px solid #d8a890;\n    color: #c0502a;\n    width: 22px;\n    height: 22px;\n    border-radius: 50%;\n    cursor: pointer;\n    font-size: 14px;\n    padding: 0;\n    line-height: 1;\n  }\n.ajust-del-interro:hover { background: #ffd8c8; }\n.question {\n    background: var(--card);\n    border-radius: 6px;\n    padding: 12px;\n    margin-bottom: 10px;\n    border: 1px solid var(--gris);\n  }\n.q-head {\n    display: flex;\n    justify-content: space-between;\n    align-items: flex-start;\n    gap: 8px;\n    margin-bottom: 6px;\n  }\n.q-num {\n    font-weight: bold;\n    color: var(--accent);\n    font-size: 15px;\n    cursor: pointer;\n    transition: color 0.15s;\n  }\n.q-num:hover {\n    color: #8a5a2a;\n    text-decoration: underline;\n  }\n/* Question touchée : encadré complet à fond pulsant couleur franche\n     pour repérage visuel rapide entre les questions */\n  .question.touched {\n    background: #f5e6c8;\n    border: 1px solid #d4a85e;\n    border-radius: 6px;\n    padding: 10px 14px;\n    margin: 4px -14px;\n    animation: pulse-touched 1.2s ease-in-out infinite;\n  }\n.q-enonce {\n    font-style: italic;\n    color: var(--muted);\n    font-size: 12.5px;\n    margin-bottom: 8px;\n    line-height: 1.35;\n  }\n.q-score {\n    font-weight: bold;\n    background: var(--accent-bg);\n    color: var(--accent);\n    padding: 3px 8px;\n    border-radius: 4px;\n    font-size: 13px;\n    white-space: nowrap;\n  }\n.non-redigee {\n    display: flex;\n    align-items: center;\n    gap: 6px;\n    margin-bottom: 8px;\n    padding: 4px 8px;\n    background: #fff5f5;\n    border-radius: 4px;\n    font-size: 12px;\n    color: var(--rouge);\n  }\n.non-redigee input { margin: 0; }\n.non-redigee label { cursor: pointer; user-select: none; }\n.compteurs {\n    display: flex;\n    gap: 8px;\n    margin: 6px 0;\n    padding: 6px 8px;\n    background: #fff8f0;\n    border-radius: 4px;\n    border: 1px solid #f0d8b0;\n    flex-wrap: wrap;\n  }\n.compteur {\n    display: flex;\n    align-items: center;\n    gap: 4px;\n    font-size: 12.5px;\n    color: #6b4a1b;\n  }\n.compteur .lbl {\n    min-width: 80px;\n    font-weight: 500;\n  }\n.compteur .btn-cpt {\n    width: 28px;\n    height: 28px;\n    border: 1px solid #d4b87a;\n    background: white;\n    border-radius: 4px;\n    cursor: pointer;\n    font-weight: bold;\n    color: #8a6a3b;\n    font-size: 15px;\n    line-height: 1;\n    user-select: none;\n    padding: 0;\n  }\n.compteur .btn-cpt:disabled {\n    opacity: 0.3;\n    cursor: not-allowed;\n  }\n.compteur .btn-cpt:active { background: var(--accent-bg); }\n.compteur .val {\n    min-width: 22px;\n    text-align: center;\n    font-weight: bold;\n    font-size: 13px;\n  }\n.compteur .val.has-value { color: var(--rouge); }\n/* Champs Manqué / Réussi avec analyse */\n  .auto-fields {\n    display: flex;\n    flex-direction: column;\n    gap: 6px;\n    margin: 6px 0;\n  }\n.auto-field {\n    background: #fbf7ee;\n    border: 1px solid #e8d8b8;\n    border-radius: 4px;\n    padding: 6px 8px;\n  }\n.auto-field.reussi-field {\n    background: #f4f8ee;\n    border-color: #c0d8a0;\n  }\n.auto-field.manque-field {\n    background: #fdf3f0;\n    border-color: #e8c0b0;\n  }\n.af-head {\n    display: flex;\n    align-items: center;\n    gap: 6px;\n    margin-bottom: 3px;\n  }\n.af-head label {\n    flex: 1;\n    font-size: 11px;\n    color: var(--muted);\n    font-variant: small-caps;\n    letter-spacing: 0.5px;\n    margin: 0;\n  }\n.af-btn {\n    padding: 3px 8px;\n    background: white;\n    border: 1px solid var(--accent-light);\n    color: var(--accent);\n    border-radius: 3px;\n    font-family: inherit;\n    font-size: 11px;\n    cursor: pointer;\n    font-weight: 500;\n  }\n.af-btn:hover { background: var(--accent-bg); }\n.af-btn:active { transform: translateY(1px); }\n.af-status {\n    font-size: 10.5px;\n    color: var(--vert);\n    min-width: 60px;\n    transition: opacity 0.5s;\n  }\n.af-status.fade { opacity: 0; }\n.af-status.warn { color: #c89a3a; }\n.auto-field textarea {\n    width: 100%;\n    padding: 5px 7px;\n    border: 1px solid #d0c0a0;\n    border-radius: 3px;\n    font-family: inherit;\n    font-size: 13px;\n    background: white;\n    resize: vertical;\n    min-height: 28px;\n  }\n.comm-head {\n    display: flex;\n    align-items: center;\n    gap: 6px;\n    margin-bottom: 3px;\n  }\n.comm-head label {\n    flex: 1;\n    font-size: 11px;\n    color: var(--muted);\n    font-variant: small-caps;\n    letter-spacing: 0.5px;\n    margin: 0;\n  }\n/* Flash de coche auto */\n  .critere.auto-changed {\n    animation: flash-auto 1.5s ease-out;\n  }\n.critere .auto-mark {\n    display: inline-block;\n    color: var(--accent);\n    font-size: 13px;\n    margin-left: 4px;\n    animation: fade-out 5s ease-out forwards;\n  }\n.criteres { list-style: none; padding: 0; margin: 0; }\n.critere {\n    padding: 8px 10px;\n    margin: 4px 0;\n    border-radius: 4px;\n    cursor: pointer;\n    user-select: none;\n    display: flex;\n    align-items: flex-start;\n    gap: 8px;\n    border: 1px solid transparent;\n    transition: background 0.15s;\n    font-size: 13.5px;\n    line-height: 1.35;\n  }\n.critere .check {\n    width: 18px;\n    height: 18px;\n    border: 1.5px solid var(--gris-fonce);\n    border-radius: 3px;\n    flex-shrink: 0;\n    display: flex;\n    align-items: center;\n    justify-content: center;\n    font-weight: bold;\n    font-size: 14px;\n    background: white;\n    margin-top: 1px;\n  }\n.critere.acquis {\n    background: #f0f8f0;\n    border-color: #c0e0c0;\n  }\n.critere.acquis .check {\n    background: var(--vert);\n    border-color: var(--vert);\n    color: white;\n  }\n.critere.acquis .check::after { content: '✓'; }\n.critere .pts {\n    color: var(--muted);\n    font-size: 11.5px;\n    margin-left: 4px;\n    white-space: nowrap;\n  }\n.critere.acquis .pts { color: var(--vert); font-weight: bold; }\n/* Critère acquis partiellement : variante ambrée */\n  .critere.acquis.partiel {\n    background: #fcf4e0;\n    border-color: #d4a85e;\n  }\n.critere.acquis.partiel .check {\n    background: #c0902a;\n    border-color: #c0902a;\n  }\n.critere.acquis.partiel .check::after { content: '◐'; }\n.critere.acquis.partiel .pts { color: #c0902a; }\n.critere .label { flex: 1; }\n.question.disabled .critere {\n    opacity: 0.4;\n    pointer-events: none;\n  }\n/* Section erreurs typiques */\n  .erreurs-section {\n    margin-top: 6px;\n    padding: 6px 8px;\n    background: #fffaf5;\n    border: 1px solid #e8d0b8;\n    border-radius: 4px;\n  }\n.erreurs-title {\n    font-size: 11px;\n    color: #8a5a2a;\n    font-variant: small-caps;\n    letter-spacing: 0.5px;\n    margin-bottom: 4px;\n    font-weight: 500;\n  }\n.erreurs { list-style: none; padding: 0; margin: 0; }\n.erreur {\n    padding: 6px 8px;\n    margin: 3px 0;\n    border-radius: 4px;\n    cursor: pointer;\n    user-select: none;\n    display: flex;\n    align-items: flex-start;\n    gap: 6px;\n    border: 1px solid transparent;\n    background: white;\n    transition: background 0.15s;\n    font-size: 13px;\n    line-height: 1.35;\n  }\n.erreur .check {\n    width: 16px;\n    height: 16px;\n    border: 1.5px solid var(--gris-fonce);\n    border-radius: 3px;\n    flex-shrink: 0;\n    display: flex;\n    align-items: center;\n    justify-content: center;\n    font-weight: bold;\n    font-size: 12px;\n    background: white;\n    margin-top: 1px;\n  }\n.erreur.cochee {\n    background: #fdf0eb;\n    border-color: #e8b0a0;\n  }\n.erreur.cochee .check {\n    background: #c0502a;\n    border-color: #c0502a;\n    color: white;\n  }\n.erreur.cochee .check::after { content: '✓'; }\n.erreur .tag {\n    font-size: 10px;\n    font-weight: bold;\n    padding: 1px 5px;\n    border-radius: 3px;\n    white-space: nowrap;\n    flex-shrink: 0;\n    margin-top: 1px;\n  }\n.erreur .tag-cs {\n    background: #ffe0d8;\n    color: #a23a2a;\n    border: 1px solid #e8a898;\n  }\n.erreur .tag-hs {\n    background: #fff0d8;\n    color: #8a5a1a;\n    border: 1px solid #e8c898;\n  }\n.erreur .label { flex: 1; }\n.erreur .pts {\n    color: var(--muted);\n    font-size: 11px;\n    margin-left: 4px;\n    white-space: nowrap;\n  }\n.erreur.cochee .pts { color: #c0502a; font-weight: bold; }\n/* Ajustement libre (erreur ajoutée à la main) */\n  .erreur.ajust-libre {\n    background: #fff0e8;\n    border-color: #d8a890;\n    padding-right: 30px;\n    position: relative;\n  }\n.erreur.ajust-libre .check.ajust-check {\n    background: #c0502a;\n    border-color: #c0502a;\n    color: white;\n  }\n.erreur.ajust-libre .pts { color: #c0502a; font-weight: bold; }\n.ajust-del {\n    position: absolute;\n    right: 4px;\n    top: 50%;\n    transform: translateY(-50%);\n    width: 22px;\n    height: 22px;\n    border-radius: 50%;\n    border: 1px solid #d8a890;\n    background: white;\n    color: #c0502a;\n    cursor: pointer;\n    font-size: 14px;\n    padding: 0;\n    line-height: 1;\n  }\n.ajust-del:hover { background: #ffd8c8; }\n.ajout-libre {\n    margin-top: 8px;\n    display: flex;\n    gap: 6px;\n  }\n.ajust-input {\n    flex: 1;\n    padding: 6px 8px;\n    border: 1px solid var(--gris);\n    border-radius: 4px;\n    font-family: inherit;\n    font-size: 12.5px;\n  }\n.ajust-input:focus {\n    outline: none;\n    border-color: var(--accent);\n  }\n.ajust-add-btn {\n    padding: 6px 10px;\n    background: white;\n    border: 1px solid var(--accent-light);\n    border-radius: 4px;\n    color: var(--accent);\n    cursor: pointer;\n    font-family: inherit;\n    font-size: 12px;\n    white-space: nowrap;\n  }\n.ajust-add-btn:hover { background: var(--accent-bg); }\n.question.disabled .erreur { opacity: 0.4; pointer-events: none; }\n.question.disabled .commentaire textarea { opacity: 0.4; pointer-events: none; }\n.commentaire {\n    margin-top: 8px;\n  }\n.commentaire label {\n    display: block;\n    font-size: 11px;\n    color: var(--muted);\n    margin-bottom: 3px;\n    font-variant: small-caps;\n    letter-spacing: 0.5px;\n  }\n.commentaire textarea {\n    width: 100%;\n    padding: 6px 8px;\n    border: 1px solid var(--gris);\n    border-radius: 4px;\n    font-family: inherit;\n    font-size: 13px;\n    resize: vertical;\n    min-height: 32px;\n    background: #fdfcf8;\n  }\n.note-display {\n    font-size: 18px;\n    font-weight: bold;\n    color: var(--accent);\n  }\n.note-display .malus {\n    font-size: 13px;\n    color: var(--rouge);\n    font-weight: normal;\n    margin-left: 6px;\n  }\n.note-display .sim-dnb {\n    display: block;\n    font-size: 12px;\n    color: var(--rouge);\n    font-weight: 500;\n    margin-top: 2px;\n    background: #fff5f5;\n    padding: 3px 6px;\n    border-radius: 3px;\n    border-left: 2px solid var(--rouge);\n  }\n.note-display .sim-dnb strong { font-weight: bold; }\n.note-display .sim-dnb-info {\n    display: block;\n    font-size: 11px;\n    color: var(--muted);\n    font-weight: normal;\n    margin-top: 2px;\n  }\n.question-stat {\n    background: #faf8f3;\n    border: 1px solid #e8d8b8;\n    border-radius: 4px;\n    padding: 8px 10px;\n    margin-bottom: 6px;\n  }\n.question-stat .qs-head {\n    display: flex;\n    justify-content: space-between;\n    align-items: baseline;\n    margin-bottom: 4px;\n  }\n.question-stat .qs-num {\n    font-weight: bold;\n    color: var(--accent);\n    font-size: 13px;\n  }\n.question-stat .qs-enonce {\n    font-style: italic;\n    color: var(--muted);\n    font-size: 11px;\n    margin-bottom: 6px;\n  }\n.question-stat .qs-progress {\n    background: #f0ebe0;\n    height: 14px;\n    border-radius: 7px;\n    overflow: hidden;\n    position: relative;\n    margin: 4px 0;\n  }\n.question-stat .qs-progress-fill {\n    height: 100%;\n    background: var(--accent);\n    border-radius: 7px;\n  }\n.question-stat .qs-pct {\n    font-weight: bold;\n    color: var(--accent);\n    font-variant: tabular-nums;\n    font-size: 12px;\n  }\n.critere-stat {\n    background: #faf8f3;\n    border-left: 3px solid var(--accent-light);\n    border-radius: 0 4px 4px 0;\n    padding: 8px 10px;\n    margin-bottom: 6px;\n    cursor: pointer;\n    transition: background 0.15s;\n  }\n.critere-stat:hover { background: #f4f1e8; }\n.critere-stat .cs-head {\n    display: flex;\n    justify-content: space-between;\n    align-items: baseline;\n    gap: 8px;\n  }\n.critere-stat .cs-label {\n    font-size: 12.5px;\n    color: var(--text);\n    flex: 1;\n  }\n.critere-stat .cs-pct {\n    font-weight: bold;\n    font-variant: tabular-nums;\n    font-size: 12.5px;\n    white-space: nowrap;\n  }\n.critere-stat .cs-pct.good { color: var(--vert); }\n.critere-stat .cs-pct.medium { color: #c89a3a; }\n.critere-stat .cs-pct.bad { color: var(--rouge); }\n.critere-stat .cs-q-context {\n    font-size: 10.5px;\n    color: var(--muted);\n    margin-top: 2px;\n  }\n.critere-stat .cs-detail {\n    margin-top: 6px;\n    padding-top: 6px;\n    border-top: 1px dashed #ddd;\n    font-size: 11.5px;\n    color: var(--text);\n    display: none;\n  }\n.critere-stat.expanded .cs-detail { display: block; }\n.af-btn:disabled { opacity: 0.4; cursor: not-allowed; background: white; transform: none; }\n.af-raison { font-size: 10.5px; color: var(--muted); font-style: italic; }",
+    nbActifs: actifs.length,
+    nbNonCorriges: nonValidees.length,
+    nbTotal: elevesList.length,
+    moyenne: Math.round(moy * 100) / 100,
+    mediane: Math.round(med * 100) / 100,
+    min: Math.min(...notes),
+    max: Math.max(...notes),
+    histo,
+    notes,
+    nonCorrigesNoms: nonValidees
+  };
+}
+
+function statsParQuestion(stateObj, elevesList, questionsList) {
+  const actifs = elevesActifs(stateObj, elevesList);
+  return questionsList.map(q => {
+    if (actifs.length === 0) {
+      return { qid: q.id, num: q.num, enonce: q.enonce, section: q.section, bareme: q.bareme, moyenne: null, pct: null, nbCorriges: 0 };
+    }
+    // Pour ce calcul, on ne tient pas compte des copies où la question est non rédigée :
+    // on compte la moyenne sur les élèves qui ont réellement traité la question.
+    const traites = actifs.filter(name => !(stateObj[name].nonRedigee || {})[q.id]);
+    if (traites.length === 0) {
+      return { qid: q.id, num: q.num, enonce: q.enonce, section: q.section, bareme: q.bareme, moyenne: 0, pct: 0, nbCorriges: 0, nbNR: actifs.length };
+    }
+    const total = traites.reduce((acc, name) => acc + questionScore(stateObj[name], q), 0);
+    const moy = total / traites.length;
+    return {
+      qid: q.id,
+      num: q.num,
+      enonce: q.enonce,
+      section: q.section,
+      bareme: q.bareme,
+      moyenne: Math.round(moy * 100) / 100,
+      pct: Math.round((moy / q.bareme) * 100),
+      nbCorriges: traites.length,
+      nbNR: actifs.length - traites.length
+    };
+  });
+}
+
+function statsParCritere(stateObj, elevesList, questionsList) {
+  const actifs = elevesActifs(stateObj, elevesList);
+  const result = [];
+  questionsList.forEach(q => {
+    q.criteres.forEach(c => {
+      // On exclut les élèves dont la question est marquée non rédigée
+      const eligibles = actifs.filter(name => !(stateObj[name].nonRedigee || {})[q.id]);
+      const acquis = eligibles.filter(name => (stateObj[name].criteres || {})[c.id] !== false);
+      const manques = eligibles.filter(name => (stateObj[name].criteres || {})[c.id] === false);
+      const pct = eligibles.length === 0 ? null : Math.round((acquis.length / eligibles.length) * 100);
+      result.push({
+        cid: c.id,
+        label: c.label,
+        pts: c.pts,
+        qid: q.id,
+        qNum: q.num,
+        qEnonce: q.enonce,
+        section: q.section,
+        nbEligibles: eligibles.length,
+        nbAcquis: acquis.length,
+        nbManques: manques.length,
+        pct,
+        nomsAcquis: acquis,
+        nomsManques: manques
+      });
+    });
+  });
+  return result;
+}
+
+function statsErreurs(stateObj, elevesList, questionsList) {
+  const actifs = elevesActifs(stateObj, elevesList);
+  const parErreur = [];  // [{eid, label, qid, qNum, categorie, sousCategorie, nbEleves, pct, noms}]
+  questionsList.forEach(q => {
+    (q.erreurs || []).forEach(e => {
+      const eligibles = actifs.filter(name => !(stateObj[name].nonRedigee || {})[q.id]);
+      const coches = eligibles.filter(name => (stateObj[name].erreurs || {})[e.id]);
+      const pct = eligibles.length === 0 ? null : Math.round((coches.length / eligibles.length) * 100);
+      parErreur.push({
+        eid: e.id,
+        label: e.label,
+        labelTu: e.labelTu,
+        qid: q.id,
+        qNum: q.num,
+        categorie: e.categorie,
+        sousCategorie: e.sousCategorie,
+        nbEligibles: eligibles.length,
+        nbEleves: coches.length,
+        pct,
+        noms: coches
+      });
+    });
+  });
+  // Agrégation par catégorie large
+  const parCategorie = { 'contre-sens': { total: 0, sous: {} }, 'hors-sujet': { total: 0, sous: {} } };
+  parErreur.forEach(e => {
+    if (!parCategorie[e.categorie]) parCategorie[e.categorie] = { total: 0, sous: {} };
+    parCategorie[e.categorie].total += e.nbEleves;
+    if (!parCategorie[e.categorie].sous[e.sousCategorie]) {
+      parCategorie[e.categorie].sous[e.sousCategorie] = 0;
+    }
+    parCategorie[e.categorie].sous[e.sousCategorie] += e.nbEleves;
+  });
+  return { parErreur, parCategorie, nbActifs: actifs.length };
+}
+
+function statsLangue(stateObj, elevesList) {
+  const actifs = elevesActifs(stateObj, elevesList);
+  const details = actifs.map(name => {
+    const ed = stateObj[name];
+    const ll = totalLangueLisibilite(ed);
+    const ts = totalScore(ed);
+    const sim = simulationDnb(ts.finale, ll);
+    return {
+      nom: name,
+      langue: ll.langue,
+      lisi: ll.lisi,
+      total: ll.total,
+      seuil: sim.seuil,  // null, 'bas', 'haut'
+      noteFinale: ts.finale,
+      noteDnbSim: sim.noteDnb
+    };
+  });
+  const tousZero = details.filter(d => d.total === 0).length;
+  const seuilBas = details.filter(d => d.seuil === 'bas').length;
+  const seuilHaut = details.filter(d => d.seuil === 'haut').length;
+  const moyL = details.length ? Math.round((details.reduce((a, d) => a + d.langue, 0) / details.length) * 10) / 10 : 0;
+  const moyLi = details.length ? Math.round((details.reduce((a, d) => a + d.lisi, 0) / details.length) * 10) / 10 : 0;
+  return {
+    details,
+    tousZero,
+    seuilBas,
+    seuilHaut,
+    moyenneLangue: moyL,
+    moyenneLisi: moyLi
+  };
+}
+
+function statsNonRedigees(stateObj, elevesList, questionsList) {
+  const actifs = elevesActifs(stateObj, elevesList);
+  return questionsList.map(q => {
+    const nrEleves = actifs.filter(name => (stateObj[name].nonRedigee || {})[q.id]);
+    return {
+      qid: q.id,
+      num: q.num,
+      enonce: q.enonce,
+      nbNR: nrEleves.length,
+      noms: nrEleves
+    };
+  }).filter(s => s.nbNR > 0);
+}
+
+function renderBilan() {   /* [C20-étude E4a] l'état du bilan, puis celui du bloc remis */
+  const sv = [QUESTIONS, state, currentEleve, TOTAL, NR_REGLE, PLAFOND_REGLE, RACINE]; bilanPoser(); try { renderBilan0(); } finally { [QUESTIONS, state, currentEleve, TOTAL, NR_REGLE, PLAFOND_REGLE, RACINE] = sv; }
+}
+function renderBilan0() {
+  if (!bilanState.open) return;
+  // Actualiser les onglets
+  RACINE.querySelectorAll('.tab-btn').forEach(btn => {
+    btn.classList.toggle('active', btn.dataset.tab === bilanState.tab);
+  });
+  const content = RACINE.getElementById('bilan-content');
+  switch (bilanState.tab) {
+    case 'overview': content.innerHTML = renderBilanOverview(); break;
+    case 'questions': content.innerHTML = renderBilanQuestions(); break;
+    case 'criteres': content.innerHTML = renderBilanCriteres(); break;
+    case 'erreurs': content.innerHTML = renderBilanErreurs(); break;
+    case 'langue': content.innerHTML = renderBilanLangue(); break;
+    case 'nr': content.innerHTML = renderBilanNR(); break;
+  }
+  bindBilanInteractions();
+}
+
+function renderBilanMeta() {
+  const stats = statsGlobales(state, ELEVES);
+  return `
+    <div class="bilan-meta">
+      <strong>${stats.nbActifs} copies validées</strong> sur ${stats.nbTotal} — ${stats.nbNonCorriges} en attente
+      ${stats.nbNonCorriges > 0 ? `<span style="display:block;margin-top:3px;font-size:11px;">Non validées : ${(stats.nonCorrigesNoms || []).join(', ')}</span>` : ''}
+    </div>`;
+}
+
+function renderBilanOverview() {
+  const stats = statsGlobales(state, ELEVES);
+  if (stats.nbActifs === 0) {
+    return renderBilanMeta() + '<div class="empty-msg">Aucune copie corrigée pour l\u2019instant.</div>';
+  }
+  const maxCount = Math.max(...stats.histo.map(h => h.count));
+  let histoHtml = '<div class="histo">';
+  stats.histo.forEach(h => {
+    const w = maxCount === 0 ? 0 : Math.round((h.count / maxCount) * 100);
+    histoHtml += `
+      <div class="histo-row">
+        <span class="range">${h.label}</span>
+        <div class="bar-wrap"><div class="bar" style="width:${w}%;"></div></div>
+        <span class="count">${h.count}</span>
+      </div>`;
+  });
+  histoHtml += '</div>';
+
+  return renderBilanMeta() + `
+    <div class="stat-block">
+      <h3>Vue d\u2019ensemble</h3>
+      <div class="stat-grid">
+        <div class="stat-card"><div class="lbl">Moyenne</div><div class="val">${stats.moyenne}</div></div>
+        <div class="stat-card"><div class="lbl">Médiane</div><div class="val">${stats.mediane}</div></div>
+        <div class="stat-card"><div class="lbl">Min</div><div class="val">${stats.min}</div></div>
+        <div class="stat-card"><div class="lbl">Max</div><div class="val">${stats.max}</div></div>
+      </div>
+    </div>
+    <div class="stat-block">
+      <h3>Répartition des notes (sur ${TOTAL})</h3>
+      ${histoHtml}
+    </div>`;
+}
+
+function renderBilanQuestions() {
+  let stats = statsParQuestion(state, ELEVES, QUESTIONS);
+  if (statsGlobales(state, ELEVES).nbActifs === 0) {
+    return renderBilanMeta() + '<div class="empty-msg">Aucune copie corrigée pour l\u2019instant.</div>';
+  }
+  // Filtre
+  if (bilanState.questionsFiltre !== 'all') {
+    stats = stats.filter(s => s.section === bilanState.questionsFiltre);
+  }
+  // Tri
+  if (bilanState.questionsTri === 'pct-asc') stats.sort((a, b) => (a.pct || 0) - (b.pct || 0));
+  else if (bilanState.questionsTri === 'pct-desc') stats.sort((a, b) => (b.pct || 0) - (a.pct || 0));
+  // Sinon : ordre original (par num)
+
+  let html = renderBilanMeta();
+  html += `
+    <div class="filtre-section">
+      <label>Filtre :</label>
+      <button class="filtre-btn ${bilanState.questionsFiltre === 'all' ? 'active' : ''}" data-q-filtre="all">Tout</button>
+      <button class="filtre-btn ${bilanState.questionsFiltre === 'comprehension' ? 'active' : ''}" data-q-filtre="comprehension">Compréhension</button>
+      <button class="filtre-btn ${bilanState.questionsFiltre === 'grammaire' ? 'active' : ''}" data-q-filtre="grammaire">Grammaire</button>
+      <span style="flex:1;"></span>
+      <label>Tri :</label>
+      <button class="tri-btn ${bilanState.questionsTri === 'num' ? 'active' : ''}" data-q-tri="num">N°</button>
+      <button class="tri-btn ${bilanState.questionsTri === 'pct-asc' ? 'active' : ''}" data-q-tri="pct-asc">Moins réussies ↓</button>
+      <button class="tri-btn ${bilanState.questionsTri === 'pct-desc' ? 'active' : ''}" data-q-tri="pct-desc">Mieux réussies ↑</button>
+    </div>`;
+  stats.forEach(s => {
+    const pct = s.pct === null ? 0 : s.pct;
+    html += `
+      <div class="question-stat">
+        <div class="qs-head">
+          <span class="qs-num">Q${escapeHtml(s.num)} — moy. ${s.moyenne}/${s.bareme}</span>
+          <span class="qs-pct">${pct}%</span>
+        </div>
+        <div class="qs-enonce">${escapeHtml(s.enonce)}</div>${COMPETENCE ? COMPETENCE(s.qid) : ''}
+        <div class="qs-progress"><div class="qs-progress-fill" style="width:${pct}%;"></div></div>
+        <div style="font-size:10.5px;color:var(--muted);margin-top:3px;">
+          ${s.nbCorriges} copies${s.nbNR ? ' · ' + s.nbNR + ' non rédigée' + (s.nbNR > 1 ? 's' : '') : ''}
+        </div>
+      </div>`;
+  });
+  return html;
+}
+
+function renderBilanCriteres() {
+  if (statsGlobales(state, ELEVES).nbActifs === 0) {
+    return renderBilanMeta() + '<div class="empty-msg">Aucune copie corrigée pour l\u2019instant.</div>';
+  }
+  let stats = statsParCritere(state, ELEVES, QUESTIONS);
+  // Filtre
+  if (bilanState.criteresFiltre !== 'all') {
+    stats = stats.filter(s => s.section === bilanState.criteresFiltre);
+  }
+  // Tri
+  if (bilanState.criteresTri === 'pct-asc') stats.sort((a, b) => (a.pct === null ? 100 : a.pct) - (b.pct === null ? 100 : b.pct));
+  else if (bilanState.criteresTri === 'pct-desc') stats.sort((a, b) => (b.pct === null ? -1 : b.pct) - (a.pct === null ? -1 : a.pct));
+  // Sinon : ordre par question
+
+  let html = renderBilanMeta();
+  html += `
+    <div class="filtre-section">
+      <label>Filtre :</label>
+      <button class="filtre-btn ${bilanState.criteresFiltre === 'all' ? 'active' : ''}" data-c-filtre="all">Tout</button>
+      <button class="filtre-btn ${bilanState.criteresFiltre === 'comprehension' ? 'active' : ''}" data-c-filtre="comprehension">Compréhension</button>
+      <button class="filtre-btn ${bilanState.criteresFiltre === 'grammaire' ? 'active' : ''}" data-c-filtre="grammaire">Grammaire</button>
+      <span style="flex:1;"></span>
+      <label>Tri :</label>
+      <button class="tri-btn ${bilanState.criteresTri === 'qnum' ? 'active' : ''}" data-c-tri="qnum">Question</button>
+      <button class="tri-btn ${bilanState.criteresTri === 'pct-asc' ? 'active' : ''}" data-c-tri="pct-asc">Moins acquis ↓</button>
+      <button class="tri-btn ${bilanState.criteresTri === 'pct-desc' ? 'active' : ''}" data-c-tri="pct-desc">Plus acquis ↑</button>
+    </div>
+    <p style="font-size:11px;color:var(--muted);font-style:italic;margin:6px 0 12px;">
+      Clique sur un critère pour voir les élèves concernés.
+    </p>`;
+  stats.forEach(s => {
+    const pct = s.pct === null ? '—' : s.pct + '%';
+    let cls = 'medium';
+    if (s.pct !== null) {
+      if (s.pct >= 75) cls = 'good';
+      else if (s.pct < 50) cls = 'bad';
+    }
+    html += `
+      <div class="critere-stat" data-cid="${escapeHtml(s.cid)}">
+        <div class="cs-head">
+          <span class="cs-label">${escapeHtml(s.label)}</span>
+          <span class="cs-pct ${cls}">${pct} · ${s.nbAcquis}/${s.nbEligibles}</span>
+        </div>
+        <div class="cs-q-context">Q${escapeHtml(s.qNum)} · ${s.pts} pt${s.pts > 1 ? 's' : ''}</div>
+        <div class="cs-detail">
+          <div class="cs-detail-section">
+            <span class="lbl">Acquis (${s.nbAcquis}) :</span>
+            <span class="names">${s.nomsAcquis && s.nomsAcquis.length ? s.nomsAcquis.map(escapeHtml).join(', ') : '—'}</span>
+          </div>
+          <div class="cs-detail-section">
+            <span class="lbl">Manqué (${s.nbManques}) :</span>
+            <span class="names">${s.nomsManques && s.nomsManques.length ? s.nomsManques.map(escapeHtml).join(', ') : '—'}</span>
+          </div>
+        </div>
+      </div>`;
+  });
+  return html;
+}
+
+function renderBilanErreurs() {
+  if (statsGlobales(state, ELEVES).nbActifs === 0) {
+    return renderBilanMeta() + '<div class="empty-msg">Aucune copie corrigée pour l\u2019instant.</div>';
+  }
+  const stats = statsErreurs(state, ELEVES, QUESTIONS);
+  let html = renderBilanMeta();
+  // Sélecteur de vue
+  html += `
+    <div class="filtre-section">
+      <label>Vue :</label>
+      <button class="filtre-btn ${bilanState.erreursVue === 'parErreur' ? 'active' : ''}" data-e-vue="parErreur">Par erreur</button>
+      <button class="filtre-btn ${bilanState.erreursVue === 'parCategorie' ? 'active' : ''}" data-e-vue="parCategorie">Par catégorie</button>
+      <span style="flex:1;"></span>`;
+  if (bilanState.erreursVue === 'parErreur') {
+    html += `
+      <label>Tri :</label>
+      <button class="tri-btn ${bilanState.erreursTri === 'freq-desc' ? 'active' : ''}" data-e-tri="freq-desc">Plus fréquentes ↓</button>
+      <button class="tri-btn ${bilanState.erreursTri === 'freq-asc' ? 'active' : ''}" data-e-tri="freq-asc">Moins fréquentes ↑</button>
+      <button class="tri-btn ${bilanState.erreursTri === 'qnum' ? 'active' : ''}" data-e-tri="qnum">Question</button>`;
+  }
+  html += `</div>`;
+
+  if (bilanState.erreursVue === 'parErreur') {
+    let list = stats.parErreur.slice();
+    if (bilanState.erreursTri === 'freq-desc') list.sort((a, b) => b.nbEleves - a.nbEleves);
+    else if (bilanState.erreursTri === 'freq-asc') list.sort((a, b) => a.nbEleves - b.nbEleves);
+    // sinon qnum : déjà dans l'ordre de QUESTIONS
+
+    html += `<p style="font-size:11px;color:var(--muted);font-style:italic;margin:6px 0 12px;">
+      Clique sur une erreur pour voir les élèves concernés. Les erreurs jamais cochées (0 élève) sont à revoir : libellé peu clair, ou erreur trop rare pour être pertinente.
+    </p>`;
+    list.forEach(e => {
+      const tagCls = e.categorie === 'contre-sens' ? 'cs' : 'hs';
+      const tagLbl = e.categorie === 'contre-sens' ? 'C.-S.' : 'H.-S.';
+      const pct = e.pct === null ? '—' : e.pct + '%';
+      let cls = 'medium';
+      if (e.nbEleves === 0) cls = 'good';   // 0 élève = bonne nouvelle (ou erreur à revoir)
+      else if (e.pct >= 50) cls = 'bad';
+      html += `
+        <div class="critere-stat" data-eid="${escapeHtml(e.eid)}">
+          <div class="cs-head">
+            <span class="cs-label">
+              <span class="tag tag-${tagCls}" style="font-size:9px;padding:1px 4px;margin-right:4px;border-radius:2px;">${tagLbl}</span>
+              ${escapeHtml(e.label)}
+            </span>
+            <span class="cs-pct ${cls}">${e.nbEleves}/${e.nbEligibles} · ${pct}</span>
+          </div>
+          <div class="cs-q-context">Q${escapeHtml(e.qNum)} · ${escapeHtml(e.sousCategorie)}</div>
+          <div class="cs-detail">
+            <div class="cs-detail-section">
+              <span class="lbl">Concernés (${e.nbEleves}) :</span>
+              <span class="names">${e.noms.length ? e.noms.map(escapeHtml).join(', ') : 'aucun élève'}</span>
+            </div>
+          </div>
+        </div>`;
+    });
+    return html;
+  }
+
+  // Vue par catégorie
+  const totalActifs = stats.nbActifs;
+  Object.keys(stats.parCategorie).forEach(cat => {
+    const data = stats.parCategorie[cat];
+    const tagCls = cat === 'contre-sens' ? 'cs' : 'hs';
+    const catLbl = cat === 'contre-sens' ? 'Contre-sens' : 'Hors-sujet';
+    html += `
+      <div class="stat-block">
+        <h3><span class="tag tag-${tagCls}" style="margin-right:6px;">${cat === 'contre-sens' ? 'C.-S.' : 'H.-S.'}</span>${catLbl}</h3>
+        <div style="font-size:13px;margin-bottom:8px;">
+          <strong>Total cumulé sur la classe</strong> : ${data.total} occurrences (toutes copies confondues)
+        </div>`;
+    const sousArr = Object.entries(data.sous).sort((a, b) => b[1] - a[1]);
+    if (sousArr.length > 0) {
+      html += `<div style="font-size:12px;color:var(--muted);margin-bottom:4px;">Ventilation par sous-catégorie :</div>
+        <ul style="list-style:none;padding:0;margin:0;">`;
+      sousArr.forEach(([sub, count]) => {
+        html += `<li style="padding:3px 0;font-size:13px;">
+          <span style="display:inline-block;min-width:200px;">${escapeHtml(sub)}</span>
+          <strong>${count}</strong> occurrences
+        </li>`;
+      });
+      html += `</ul>`;
+    }
+    html += `</div>`;
+  });
+  return html;
+}
+
+function renderBilanLangue() {
+  if (statsGlobales(state, ELEVES).nbActifs === 0) {
+    return renderBilanMeta() + '<div class="empty-msg">Aucune copie corrigée pour l\u2019instant.</div>';
+  }
+  const stats = statsLangue(state, ELEVES);
+  let html = renderBilanMeta();
+  html += `
+    <div class="stat-block">
+      <h3>Synthèse maîtrise de la langue</h3>
+      <div class="stat-grid">
+        <div class="stat-card"><div class="lbl">Moy. langue ✏️</div><div class="val">${stats.moyenneLangue}</div></div>
+        <div class="stat-card"><div class="lbl">Moy. lisibilité 👁</div><div class="val">${stats.moyenneLisi}</div></div>
+        <div class="stat-card"><div class="lbl">Plafond DNB simulé (haut)</div><div class="val" style="color:var(--rouge);">${stats.seuilHaut}</div></div>
+        <div class="stat-card"><div class="lbl">Plafond DNB simulé (bas)</div><div class="val" style="color:#c89a3a;">${stats.seuilBas}</div></div>
+        <div class="stat-card"><div class="lbl">Sans plafond</div><div class="val" style="color:var(--vert);">${stats.details.length - stats.seuilHaut - stats.seuilBas}</div></div>
+      </div>
+    </div>`;
+  const aRisque = stats.details.filter(d => d.seuil !== null).sort((a, b) => b.total - a.total);
+  if (aRisque.length > 0) {
+    html += '<div class="stat-block"><h3>Élèves avec simulation DNB plafonnée</h3>';
+    aRisque.forEach(d => {
+      html += `
+        <div class="langue-row">
+          <span class="nom">${escapeHtml(d.nom)}</span>
+          <span class="counts">✏️ ${d.langue} · 👁 ${d.lisi} (total ${d.total})</span>
+          <span class="seuil ${d.seuil}">${d.noteFinale}/${TOTAL} → ${d.noteDnbSim}/${TOTAL}</span>
+        </div>`;
+    });
+    html += '</div>';
+  }
+  const propres = stats.details.filter(d => d.total === 0);
+  if (propres.length > 0) {
+    html += `<div class="stat-block"><h3>Copies sans aucune faute signalée (${propres.length})</h3>`;
+    html += '<p style="font-size:12px;color:var(--muted);">' + (propres || []).map(d => escapeHtml(d.nom)).join(', ') + '</p>';
+    html += '</div>';
+  }
+  if (FAUTES_TYPE) html += FAUTES_TYPE();   /* [C20-étude E4a] les fautes gardées, par type */
+  return html;
+}
+
+function renderBilanNR() {
+  if (statsGlobales(state, ELEVES).nbActifs === 0) {
+    return renderBilanMeta() + '<div class="empty-msg">Aucune copie corrigée pour l\u2019instant.</div>';
+  }
+  const stats = statsNonRedigees(state, ELEVES, QUESTIONS);
+  let html = renderBilanMeta();
+  if (stats.length === 0) {
+    html += '<div class="empty-msg">Aucune réponse non rédigée. 🎉</div>';
+    return html;
+  }
+  // Trier par nombre décroissant
+  stats.sort((a, b) => b.nbNR - a.nbNR);
+  html += '<div class="stat-block"><h3>Réponses non rédigées par question</h3>';
+  stats.forEach(s => {
+    html += `
+      <div class="nr-row">
+        <span class="qid">Q${escapeHtml(s.num)}</span>
+        <span class="count">${s.nbNR} élève${s.nbNR > 1 ? 's' : ''}</span>
+        <span class="nb-names">${(s.noms || []).map(escapeHtml).join(', ')}</span>
+      </div>`;
+  });
+  html += '</div>';
+  return html;
+}
+
+function bindBilanInteractions() {
+  // Filtres et tris questions
+  RACINE.querySelectorAll('[data-q-filtre]').forEach(btn => {
+    btn.addEventListener('click', () => {
+      bilanState.questionsFiltre = btn.dataset.qFiltre;
+      renderBilan();
+    });
+  });
+  RACINE.querySelectorAll('[data-q-tri]').forEach(btn => {
+    btn.addEventListener('click', () => {
+      bilanState.questionsTri = btn.dataset.qTri;
+      renderBilan();
+    });
+  });
+  // Filtres et tris critères
+  RACINE.querySelectorAll('[data-c-filtre]').forEach(btn => {
+    btn.addEventListener('click', () => {
+      bilanState.criteresFiltre = btn.dataset.cFiltre;
+      renderBilan();
+    });
+  });
+  RACINE.querySelectorAll('[data-c-tri]').forEach(btn => {
+    btn.addEventListener('click', () => {
+      bilanState.criteresTri = btn.dataset.cTri;
+      renderBilan();
+    });
+  });
+  // Vues et tris erreurs
+  RACINE.querySelectorAll('[data-e-vue]').forEach(btn => {
+    btn.addEventListener('click', () => {
+      bilanState.erreursVue = btn.dataset.eVue;
+      renderBilan();
+    });
+  });
+  RACINE.querySelectorAll('[data-e-tri]').forEach(btn => {
+    btn.addEventListener('click', () => {
+      bilanState.erreursTri = btn.dataset.eTri;
+      renderBilan();
+    });
+  });
+  // Clic sur critère pour expand
+  RACINE.querySelectorAll('.critere-stat').forEach(el => {
+    el.addEventListener('click', () => {
+      el.classList.toggle('expanded');
+    });
+  });
+}
+
+function buildDiagnosticHtml(eleveName, ed) {
+  const compr = QUESTIONS.filter(q => q.section === 'comprehension');
+  const gram = QUESTIONS.filter(q => q.section === 'grammaire');
+  // Mode autocorrection : aucune note ne doit apparaître dans le fichier élève.
+  // Détecté tôt pour que renderQ y ait accès via closure.
+  const hideNotes = isHideNotesInDiagnostic();
+
+  // Formatte un nombre de points en français : "0,5 pt" / "0,25 pt"
+  function fmtPts(n) {
+    const s = n.toFixed(2).replace(/\.?0+$/, '');
+    return s.replace('.', ',') + ' pt';
+  }
+
+  function renderQ(q) {
+    if (ed.nonRedigee[q.id]) {
+      return `
+        <div class="question">
+          <div class="q-head"><span class="q-num">${escapeHtml(q.num)}.</span></div>
+          <div class="q-enonce">${escapeHtml(q.enonce)}</div>${REPONSE ? REPONSE(q) : ''}
+          <div class="non-redigee-info">Réponse non rédigée.</div>
+        </div>`;
+    }
+    // Calcul préalable : somme des critères acquis (avant plafonnement) pour décider
+    // si on peut afficher les points par ligne sans induire en erreur.
+    // En mode hideNotes ON, on ne calcule rien d'affiché ; mais en mode OFF, on doit savoir
+    // si la somme nominale dépasse le barème pour cacher les valeurs par ligne dans ce cas.
+    let sommeCriteresAcquis = 0;
+    q.criteres.forEach(c => {
+      const acquis = (ed.criteres || {})[c.id] !== false;
+      const partiel = acquis && (ed.criteresPartiels || {})[c.id];
+      if (acquis && !partiel) sommeCriteresAcquis += c.pts;
+      else if (acquis && partiel) sommeCriteresAcquis += Math.max(0, c.pts - 0.25);
+    });
+    const depassementBareme = sommeCriteresAcquis > q.bareme + 0.001; // tolérance arrondi
+    // On affiche toujours les points par ligne (sauf en mode autocorrection hideNotes).
+    // En cas de dépassement du barème, les points par ligne restent affichés : la note
+    // de plafonnement ci-dessous explique pourquoi leur somme « déborde » et indique le
+    // total réellement retenu, pour que la fiche reste recomptable par l'élève.
+    const afficherPointsParLigne = !hideNotes;
+
+    let critsHtml = '';
+    q.criteres.forEach(c => {
+      const acquis = (ed.criteres || {})[c.id] !== false;
+      const partiel = acquis && (ed.criteresPartiels || {})[c.id];
+      let txt = c.labelTu || c.label;
+      let cls = 'manque';
+      let pointsAffiches = '';
+      if (acquis && partiel) {
+        cls = 'partiel';
+        const precision = partiel.manque ? ` — ${partiel.manque}` : '';
+        txt = txt + ' (mais en partie seulement' + precision + ')';
+        if (afficherPointsParLigne) {
+          const ptsObtenus = Math.max(0, c.pts - 0.25);
+          pointsAffiches = `<span class="pts-ligne pts-partiel">${escapeHtml(fmtPts(ptsObtenus))}</span>`;
+        }
+      } else if (acquis) {
+        cls = 'acquis';
+        if (afficherPointsParLigne) {
+          pointsAffiches = `<span class="pts-ligne pts-acquis">${escapeHtml(fmtPts(c.pts))}</span>`;
+        }
+      }
+      critsHtml += `<li class="${cls}">${escapeHtml(txt)}${pointsAffiches}</li>`;
+    });
+
+    // Note de plafonnement (uniquement en mode OFF + dépassement)
+    let plafondInfo = '';
+    if (!hideNotes && depassementBareme) {
+      const scoreQ = questionScore(ed, q);
+      plafondInfo = `<div class="plafond-info">Tu as donné plus de bonnes réponses que le barème n'en compte : le total de la question est ramené à son maximum. Total retenu : <strong>${escapeHtml(fmtPts(scoreQ))}</strong> sur ${escapeHtml(fmtPts(q.bareme))}.</div>`;
+    }
+
+    // Section erreurs cochées
+    let erreursHtml = '';
+    const erreursCochees = (q.erreurs || []).filter(e => (ed.erreurs || {})[e.id]);
+    if (erreursCochees.length > 0) {
+      let items = '';
+      erreursCochees.forEach(e => {
+        const cls = e.categorie === 'contre-sens' ? 'erreur-cs' : 'erreur-hs';
+        const ptsErr = hideNotes ? '' : `<span class="pts-ligne pts-erreur">−0,25 pt</span>`;
+        items += `<li class="${cls}">${escapeHtml(e.labelTu || e.label)}${ptsErr}</li>`;
+      });
+      erreursHtml = `<ul class="erreurs-diag">${items}</ul>`;
+    }
+    // Ajustements libres ajoutés par le prof (pénalités personnalisées)
+    const ajustsList = (ed.ajustementsLibres || {})[q.id] || [];
+    if (ajustsList.length > 0) {
+      let items = '';
+      ajustsList.forEach(adj => {
+        const ptsAdj = hideNotes ? '' : `<span class="pts-ligne pts-erreur">${escapeHtml(fmtPts(adj.pts || 0))}</span>`;
+        items += `<li class="erreur-hs">${escapeHtml(adj.label || '(ajustement)')}${ptsAdj}</li>`;
+      });
+      erreursHtml += `<ul class="erreurs-diag">${items}</ul>`;
+    }
+    const comm = ed.comm[q.id] && ed.comm[q.id].trim();
+    const commHtml = comm ? `<div class="commentaire-libre">${escapeHtml(comm)}</div>` : '';
+    return `
+      <div class="question">
+        <div class="q-head"><span class="q-num">${escapeHtml(q.num)}.</span></div>
+        <div class="q-enonce">${escapeHtml(q.enonce)}</div>${REPONSE ? REPONSE(q) : ''}
+        <ul class="criteres">${critsHtml}</ul>
+        ${plafondInfo}
+        ${erreursHtml}
+        ${commHtml}
+      </div>`;
+  }
+
+
+  const { brut, malus, nbNR, finale } = totalScore(ed);
+  const ll = totalLangueLisibilite(ed);
+  const sim = simulationDnb(finale, ll);
+  // (hideNotes déjà déclaré plus haut)
+  let malusInfo = '';
+  if (malus > 0) {
+    const m = malus;   /* [C20-étude E4a] le malus du sujet (etude_dugain : 2 → 1, 3 et plus → 2) */
+    malusInfo = `<p class="malus-info">Attention : ${nbNR} réponses non rédigées → malus de −${m} point${m>1?'s':''} à appliquer.</p>`;
+  }
+
+  // Bandeau langue / DNB simulé
+  // En mode autocorrection, on n'affiche JAMAIS de note (ni la note brute, ni la note DNB plafonnée).
+  // Si l'élève a des fautes, on garde un avertissement neutre.
+  let bandeauLangue = '';
+  if (hideNotes) {
+    // Variante sans aucune note, quel que soit le nombre de fautes
+    if (ll.total > 0) {
+      bandeauLangue = `
+        <div class="bandeau-langue info">
+          <h3>Maîtrise de la langue</h3>
+          <p>Des fautes de langue ou de lisibilité ont été signalées dans ta copie. Reprends-les attentivement lors de ton autocorrection.</p>
+        </div>`;
+    }
+  } else if (sim.applique) {
+    bandeauLangue = `
+      <div class="bandeau-langue">
+        <h3>Maîtrise de la langue</h3>
+        <p>Ta copie présente trop de fautes d\u2019orthographe, de grammaire, de syntaxe ou de lisibilité (${ll.total} signalements).</p>
+        <p>Au <strong>DNB 2026</strong>, selon les nouvelles directives de l\u2019Éducation nationale, une telle copie ne pourrait plus obtenir la moyenne.</p>
+        <table class="notes-comparees">
+          <tr><td>Note conservée pour ce brevet blanc :</td><td class="note-val">${finale} / ${TOTAL}</td></tr>
+          <tr><td>Note plafonnée que tu obtiendrais au DNB officiel :</td><td class="note-val note-dnb">${sim.plafondSur40} / ${TOTAL} (soit ${sim.plafondSur20}/20)</td></tr>
+        </table>
+      </div>`;
+  } else if (ll.total > 0) {
+    bandeauLangue = `
+      <div class="bandeau-langue info">
+        <h3>Maîtrise de la langue</h3>
+        <p>Quelques fautes signalées : ${ll.langue} en langue, ${ll.lisi} en lisibilité. Reste vigilant pour le DNB officiel.</p>
+      </div>`;
+  }
+
+  return `<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<title>Diagnostic — ${escapeHtml(eleveName)}</title>
+<style>
+@page { size: A4; margin: 1.5cm; }
+* { box-sizing: border-box; }
+body {
+  font-family: 'EB Garamond', Georgia, serif;
+  color: #1a1a1a;
+  max-width: 18cm;
+  margin: 0 auto;
+  padding: 0.5cm;
+  line-height: 1.4;
+  font-size: 11pt;
+}
+header {
+  border-bottom: 2px solid #1a1a1a;
+  padding-bottom: 0.5em;
+  margin-bottom: 0.8em;
+}
+header h1 {
+  font-size: 14pt;
+  margin: 0 0 0.2em 0;
+  font-variant: small-caps;
+  letter-spacing: 0.5px;
+}
+header .meta {
+  display: flex;
+  justify-content: space-between;
+  font-size: 10pt;
+  color: #555;
+}
+.consigne {
+  background: #f4f1e8;
+  border-left: 3px solid #8a6a3b;
+  padding: 0.5em 0.8em;
+  margin: 0.8em 0 1em 0;
+  font-size: 10pt;
+  font-style: italic;
+}
+.consigne strong { font-style: normal; color: #8a6a3b; }
+.section-title {
+  font-variant: small-caps;
+  letter-spacing: 1px;
+  color: #8a6a3b;
+  margin: 1em 0 0.4em 0;
+  font-size: 10.5pt;
+  border-bottom: 1px solid #d4b87a;
+  padding-bottom: 2px;
+}
+.question {
+  margin-bottom: 0.9em;
+  page-break-inside: avoid;
+}
+.q-head { margin-bottom: 0.15em; }
+.q-num { font-weight: bold; color: #8a6a3b; font-size: 11pt; }
+.q-enonce {
+  font-style: italic;
+  color: #444;
+  font-size: 10pt;
+  margin-bottom: 0.2em;
+}
+.criteres { margin: 0.2em 0 0.2em 1em; padding: 0; list-style: none; }
+.criteres li { padding: 0.05em 0; font-size: 10.5pt; display: flex; justify-content: space-between; align-items: baseline; gap: 0.5em; }
+.criteres li > .pts-ligne { flex-shrink: 0; }
+/* Points affichés à droite des critères et erreurs (mode notes affichées uniquement) */
+.pts-ligne {
+  font-size: 9.5pt;
+  font-weight: 600;
+  white-space: nowrap;
+  padding: 0 0.4em;
+  border-radius: 3px;
+}
+.pts-acquis { background: #e8f4e8; color: #2d6a2d; }
+.pts-partiel { background: #fef5e0; color: #8a5a1a; }
+.pts-erreur { background: #fde6e0; color: #a23a3a; }
+/* Note de plafonnement (élève a coché plus de critères que le barème ne permet) */
+.plafond-info {
+  margin: 0.4em 0 0.2em 1em;
+  padding: 0.3em 0.6em;
+  background: #f8f0e0;
+  border-left: 3px solid #c0902a;
+  font-size: 9.5pt;
+  font-style: italic;
+  color: #6a4a1a;
+}
+/* Note finale pré-remplie en mode OFF */
+.case-note.remplie {
+  background: #e8f4e8;
+  color: #2d6a2d;
+  font-weight: bold;
+  padding: 2pt 8pt;
+  border: 1.5pt solid #2d6a2d;
+  border-radius: 4pt;
+}
+.acquis::before {
+  content: "✓ ";
+  color: #2d6a2d;
+  font-weight: bold;
+  margin-right: 0.3em;
+}
+.manque::before {
+  content: "✗ ";
+  color: #a23a3a;
+  font-weight: bold;
+  margin-right: 0.3em;
+}
+.acquis { color: #2d6a2d; }
+.manque { color: #a23a3a; }
+.partiel::before {
+  content: "◐ ";
+  color: #c0902a;
+  font-weight: bold;
+  margin-right: 0.3em;
+}
+.partiel { color: #8a5a1a; }
+.erreurs-diag { margin: 0.3em 0 0.2em 1em; padding: 0.3em 0.5em; list-style: none; background: #fff7f0; border-left: 3px solid #c0502a; }
+.erreurs-diag li { padding: 0.1em 0; font-size: 10.5pt; display: flex; justify-content: space-between; align-items: baseline; gap: 0.5em; }
+.erreurs-diag li > .pts-ligne { flex-shrink: 0; }
+.erreurs-diag li::before { content: "⚠ "; font-weight: bold; margin-right: 0.3em; }
+.erreurs-diag .erreur-cs { color: #a23a2a; }
+.erreurs-diag .erreur-cs::before { color: #a23a2a; }
+.erreurs-diag .erreur-hs { color: #8a5a1a; }
+.erreurs-diag .erreur-hs::before { color: #8a5a1a; }
+.commentaire-libre {
+  margin: 0.25em 0 0 1em;
+  padding: 0.35em 0.6em;
+  background: #fafaf5;
+  border-left: 2px solid #8a6a3b;
+  font-size: 10pt;
+  font-style: italic;
+  color: #444;
+}
+.commentaire-libre::before {
+  content: "✎ ";
+  font-style: normal;
+  color: #8a6a3b;
+}
+.non-redigee-info {
+  color: #a23a3a;
+  font-style: italic;
+  font-size: 10pt;
+  margin-left: 1em;
+}
+.malus-info {
+  color: #a23a3a;
+  font-size: 10pt;
+  font-style: italic;
+  margin: 0.5em 0;
+}
+.bandeau-langue {
+  margin: 0.8em 0;
+  padding: 0.7em 0.9em;
+  background: #fff5f5;
+  border: 1.5px solid #a23a3a;
+  border-radius: 4px;
+  page-break-inside: avoid;
+}
+.bandeau-langue.info {
+  background: #fffaf0;
+  border-color: #d4b87a;
+}
+.bandeau-langue h3 {
+  margin: 0 0 0.4em 0;
+  font-size: 11pt;
+  color: #a23a3a;
+  font-variant: small-caps;
+  letter-spacing: 0.5px;
+}
+.bandeau-langue.info h3 { color: #8a6a3b; }
+.bandeau-langue p {
+  margin: 0.3em 0;
+  font-size: 10pt;
+  line-height: 1.4;
+}
+.notes-comparees {
+  width: 100%;
+  margin-top: 0.5em;
+  border-collapse: collapse;
+  font-size: 10pt;
+}
+.notes-comparees td {
+  padding: 0.3em 0.4em;
+  border-bottom: 1px dotted #ddd;
+}
+.notes-comparees .note-val {
+  text-align: right;
+  font-weight: bold;
+  color: #8a6a3b;
+  white-space: nowrap;
+}
+.notes-comparees .note-dnb {
+  color: #a23a3a;
+}
+.bilan-perso {
+  margin-top: 1.2em;
+  padding: 0.7em 1em;
+  border: 1.5px dashed #8a6a3b;
+  background: #fdfbf3;
+}
+.bilan-perso h2 {
+  font-size: 11pt;
+  margin: 0 0 0.4em 0;
+  color: #8a6a3b;
+  font-variant: small-caps;
+}
+.bilan-perso p { margin: 0.25em 0; font-size: 10pt; }
+.case-note {
+  display: inline-block;
+  border-bottom: 1px solid #1a1a1a;
+  min-width: 3em;
+  padding: 0 0.5em;
+  text-align: center;
+}
+.note-final {
+  font-size: 12pt;
+  font-weight: bold;
+  margin-top: 0.5em;
+}
+${CSS_PLUS}</style>
+</head>
+<body>
+
+<header>
+  <h1>${escapeHtml(META.titre)}</h1>
+  <div class="meta">
+    <span><strong>${escapeHtml(eleveName)}</strong> — ${escapeHtml(META.classe)}</span>
+    <span>${escapeHtml(META.oeuvre)}</span>
+  </div>
+</header>
+
+<div class="consigne">
+  <strong>Mode d\u2019emploi.</strong> Voici les remarques sur ta copie, question par question. Lis-les en reprenant ta copie. Tu recevras ensuite le corrigé officiel, puis la grille de barème, et tu calculeras toi-même ta note.
+</div>
+
+<div class="section-title">Compréhension et interprétation</div>
+${compr.map(renderQ).join('')}
+
+<div class="section-title">Grammaire et compétences linguistiques</div>
+${gram.map(renderQ).join('')}
+
+${malusInfo}
+
+${bandeauLangue}
+
+<div class="bilan-perso">
+  ${hideNotes ? `
+    <h2>À toi de calculer</h2>
+    <p>Reprends tes critères ✓ ci-dessus, applique la grille de barème, additionne tes points :</p>
+    <p class="note-final">Ma note totale : <span class="case-note"></span> / ${TOTAL}</p>
+  ` : `
+    <h2>Ta note</h2>
+    <p>Voici le détail de ta note pour ce brevet blanc :</p>
+    <p class="note-final">Note finale : <span class="case-note remplie">${finale}</span> / ${TOTAL}</p>
+  `}
+</div>
+
+${APRES}
+</body>
+</html>`;
+}
+
+  return {
+    CSS: ":host {\n    --bg: #faf8f3;\n    --card: #ffffff;\n    --accent: #8a6a3b;\n    --accent-light: #d4b87a;\n    --accent-bg: #f4f1e8;\n    --text: #1a1a1a;\n    --muted: #666;\n    --vert: #2d6a2d;\n    --rouge: #a23a3a;\n    --gris: #ddd;\n    --gris-fonce: #bbb;\n  }\n* { box-sizing: border-box; }\n/* Tooltip persistant déclenché par icône ⓘ */\n  .info-trigger {\n    display: inline-flex;\n    align-items: center;\n    justify-content: center;\n    width: 16px;\n    height: 16px;\n    margin-left: 4px;\n    border-radius: 50%;\n    background: #e8e0d0;\n    color: var(--accent);\n    font-size: 10px;\n    font-weight: bold;\n    font-family: serif;\n    cursor: pointer;\n    user-select: none;\n    vertical-align: middle;\n    border: 1px solid #c8b890;\n    line-height: 1;\n  }\n.info-trigger:hover { background: var(--accent-bg); }\n.info-popup {\n    position: absolute;\n    background: white;\n    border: 1px solid var(--accent);\n    border-radius: 4px;\n    padding: 10px 12px;\n    box-shadow: 0 4px 12px rgba(0,0,0,0.15);\n    max-width: 320px;\n    z-index: 50;\n    font-size: 12.5px;\n    line-height: 1.45;\n    color: #333;\n  }\n.info-popup::before {\n    content: '';\n    position: absolute;\n    top: -6px;\n    left: 12px;\n    width: 10px;\n    height: 10px;\n    background: white;\n    border-top: 1px solid var(--accent);\n    border-left: 1px solid var(--accent);\n    transform: rotate(45deg);\n  }\n.info-popup-close {\n    float: right;\n    background: none;\n    border: none;\n    color: var(--muted);\n    cursor: pointer;\n    font-size: 14px;\n    line-height: 1;\n    padding: 0 0 0 8px;\n    margin-top: -2px;\n  }\n.info-popup-close:hover { color: var(--accent); }\n.diapo-body .question {\n    /* Question en plein écran, plus aérée que dans la vue main */\n    box-shadow: none;\n    border: none;\n    padding: 0;\n    margin: 0;\n  }\n.diapo-body .question .q-enonce {\n    font-size: 14px;\n    margin-bottom: 14px;\n  }\n/* Textareas plus généreux en mode question par question (plus de place dispo) */\n  .diapo-body .auto-field textarea,\n  .diapo-body .commentaire textarea {\n    min-height: 80px;\n    font-size: 14px;\n    line-height: 1.5;\n  }\n.diapo-body .commentaire textarea {\n    min-height: 110px;\n  }\n.ajust-del-interro {\n    background: white;\n    border: 1px solid #d8a890;\n    color: #c0502a;\n    width: 22px;\n    height: 22px;\n    border-radius: 50%;\n    cursor: pointer;\n    font-size: 14px;\n    padding: 0;\n    line-height: 1;\n  }\n.ajust-del-interro:hover { background: #ffd8c8; }\n.question {\n    background: var(--card);\n    border-radius: 6px;\n    padding: 12px;\n    margin-bottom: 10px;\n    border: 1px solid var(--gris);\n  }\n.q-head {\n    display: flex;\n    justify-content: space-between;\n    align-items: flex-start;\n    gap: 8px;\n    margin-bottom: 6px;\n  }\n.q-num {\n    font-weight: bold;\n    color: var(--accent);\n    font-size: 15px;\n    cursor: pointer;\n    transition: color 0.15s;\n  }\n.q-num:hover {\n    color: #8a5a2a;\n    text-decoration: underline;\n  }\n/* Question touchée : encadré complet à fond pulsant couleur franche\n     pour repérage visuel rapide entre les questions */\n  .question.touched {\n    background: #f5e6c8;\n    border: 1px solid #d4a85e;\n    border-radius: 6px;\n    padding: 10px 14px;\n    margin: 4px -14px;\n    animation: pulse-touched 1.2s ease-in-out infinite;\n  }\n.q-enonce {\n    font-style: italic;\n    color: var(--muted);\n    font-size: 12.5px;\n    margin-bottom: 8px;\n    line-height: 1.35;\n  }\n.q-score {\n    font-weight: bold;\n    background: var(--accent-bg);\n    color: var(--accent);\n    padding: 3px 8px;\n    border-radius: 4px;\n    font-size: 13px;\n    white-space: nowrap;\n  }\n.non-redigee {\n    display: flex;\n    align-items: center;\n    gap: 6px;\n    margin-bottom: 8px;\n    padding: 4px 8px;\n    background: #fff5f5;\n    border-radius: 4px;\n    font-size: 12px;\n    color: var(--rouge);\n  }\n.non-redigee input { margin: 0; }\n.non-redigee label { cursor: pointer; user-select: none; }\n.compteurs {\n    display: flex;\n    gap: 8px;\n    margin: 6px 0;\n    padding: 6px 8px;\n    background: #fff8f0;\n    border-radius: 4px;\n    border: 1px solid #f0d8b0;\n    flex-wrap: wrap;\n  }\n.compteur {\n    display: flex;\n    align-items: center;\n    gap: 4px;\n    font-size: 12.5px;\n    color: #6b4a1b;\n  }\n.compteur .lbl {\n    min-width: 80px;\n    font-weight: 500;\n  }\n.compteur .btn-cpt {\n    width: 28px;\n    height: 28px;\n    border: 1px solid #d4b87a;\n    background: white;\n    border-radius: 4px;\n    cursor: pointer;\n    font-weight: bold;\n    color: #8a6a3b;\n    font-size: 15px;\n    line-height: 1;\n    user-select: none;\n    padding: 0;\n  }\n.compteur .btn-cpt:disabled {\n    opacity: 0.3;\n    cursor: not-allowed;\n  }\n.compteur .btn-cpt:active { background: var(--accent-bg); }\n.compteur .val {\n    min-width: 22px;\n    text-align: center;\n    font-weight: bold;\n    font-size: 13px;\n  }\n.compteur .val.has-value { color: var(--rouge); }\n/* Champs Manqué / Réussi avec analyse */\n  .auto-fields {\n    display: flex;\n    flex-direction: column;\n    gap: 6px;\n    margin: 6px 0;\n  }\n.auto-field {\n    background: #fbf7ee;\n    border: 1px solid #e8d8b8;\n    border-radius: 4px;\n    padding: 6px 8px;\n  }\n.auto-field.reussi-field {\n    background: #f4f8ee;\n    border-color: #c0d8a0;\n  }\n.auto-field.manque-field {\n    background: #fdf3f0;\n    border-color: #e8c0b0;\n  }\n.af-head {\n    display: flex;\n    align-items: center;\n    gap: 6px;\n    margin-bottom: 3px;\n  }\n.af-head label {\n    flex: 1;\n    font-size: 11px;\n    color: var(--muted);\n    font-variant: small-caps;\n    letter-spacing: 0.5px;\n    margin: 0;\n  }\n.af-btn {\n    padding: 3px 8px;\n    background: white;\n    border: 1px solid var(--accent-light);\n    color: var(--accent);\n    border-radius: 3px;\n    font-family: inherit;\n    font-size: 11px;\n    cursor: pointer;\n    font-weight: 500;\n  }\n.af-btn:hover { background: var(--accent-bg); }\n.af-btn:active { transform: translateY(1px); }\n.af-status {\n    font-size: 10.5px;\n    color: var(--vert);\n    min-width: 60px;\n    transition: opacity 0.5s;\n  }\n.af-status.fade { opacity: 0; }\n.af-status.warn { color: #c89a3a; }\n.auto-field textarea {\n    width: 100%;\n    padding: 5px 7px;\n    border: 1px solid #d0c0a0;\n    border-radius: 3px;\n    font-family: inherit;\n    font-size: 13px;\n    background: white;\n    resize: vertical;\n    min-height: 28px;\n  }\n.comm-head {\n    display: flex;\n    align-items: center;\n    gap: 6px;\n    margin-bottom: 3px;\n  }\n.comm-head label {\n    flex: 1;\n    font-size: 11px;\n    color: var(--muted);\n    font-variant: small-caps;\n    letter-spacing: 0.5px;\n    margin: 0;\n  }\n/* Flash de coche auto */\n  .critere.auto-changed {\n    animation: flash-auto 1.5s ease-out;\n  }\n.critere .auto-mark {\n    display: inline-block;\n    color: var(--accent);\n    font-size: 13px;\n    margin-left: 4px;\n    animation: fade-out 5s ease-out forwards;\n  }\n.criteres { list-style: none; padding: 0; margin: 0; }\n.critere {\n    padding: 8px 10px;\n    margin: 4px 0;\n    border-radius: 4px;\n    cursor: pointer;\n    user-select: none;\n    display: flex;\n    align-items: flex-start;\n    gap: 8px;\n    border: 1px solid transparent;\n    transition: background 0.15s;\n    font-size: 13.5px;\n    line-height: 1.35;\n  }\n.critere .check {\n    width: 18px;\n    height: 18px;\n    border: 1.5px solid var(--gris-fonce);\n    border-radius: 3px;\n    flex-shrink: 0;\n    display: flex;\n    align-items: center;\n    justify-content: center;\n    font-weight: bold;\n    font-size: 14px;\n    background: white;\n    margin-top: 1px;\n  }\n.critere.acquis {\n    background: #f0f8f0;\n    border-color: #c0e0c0;\n  }\n.critere.acquis .check {\n    background: var(--vert);\n    border-color: var(--vert);\n    color: white;\n  }\n.critere.acquis .check::after { content: '✓'; }\n.critere .pts {\n    color: var(--muted);\n    font-size: 11.5px;\n    margin-left: 4px;\n    white-space: nowrap;\n  }\n.critere.acquis .pts { color: var(--vert); font-weight: bold; }\n/* Critère acquis partiellement : variante ambrée */\n  .critere.acquis.partiel {\n    background: #fcf4e0;\n    border-color: #d4a85e;\n  }\n.critere.acquis.partiel .check {\n    background: #c0902a;\n    border-color: #c0902a;\n  }\n.critere.acquis.partiel .check::after { content: '◐'; }\n.critere.acquis.partiel .pts { color: #c0902a; }\n.critere .label { flex: 1; }\n.question.disabled .critere {\n    opacity: 0.4;\n    pointer-events: none;\n  }\n/* Section erreurs typiques */\n  .erreurs-section {\n    margin-top: 6px;\n    padding: 6px 8px;\n    background: #fffaf5;\n    border: 1px solid #e8d0b8;\n    border-radius: 4px;\n  }\n.erreurs-title {\n    font-size: 11px;\n    color: #8a5a2a;\n    font-variant: small-caps;\n    letter-spacing: 0.5px;\n    margin-bottom: 4px;\n    font-weight: 500;\n  }\n.erreurs { list-style: none; padding: 0; margin: 0; }\n.erreur {\n    padding: 6px 8px;\n    margin: 3px 0;\n    border-radius: 4px;\n    cursor: pointer;\n    user-select: none;\n    display: flex;\n    align-items: flex-start;\n    gap: 6px;\n    border: 1px solid transparent;\n    background: white;\n    transition: background 0.15s;\n    font-size: 13px;\n    line-height: 1.35;\n  }\n.erreur .check {\n    width: 16px;\n    height: 16px;\n    border: 1.5px solid var(--gris-fonce);\n    border-radius: 3px;\n    flex-shrink: 0;\n    display: flex;\n    align-items: center;\n    justify-content: center;\n    font-weight: bold;\n    font-size: 12px;\n    background: white;\n    margin-top: 1px;\n  }\n.erreur.cochee {\n    background: #fdf0eb;\n    border-color: #e8b0a0;\n  }\n.erreur.cochee .check {\n    background: #c0502a;\n    border-color: #c0502a;\n    color: white;\n  }\n.erreur.cochee .check::after { content: '✓'; }\n.erreur .tag {\n    font-size: 10px;\n    font-weight: bold;\n    padding: 1px 5px;\n    border-radius: 3px;\n    white-space: nowrap;\n    flex-shrink: 0;\n    margin-top: 1px;\n  }\n.erreur .tag-cs {\n    background: #ffe0d8;\n    color: #a23a2a;\n    border: 1px solid #e8a898;\n  }\n.erreur .tag-hs {\n    background: #fff0d8;\n    color: #8a5a1a;\n    border: 1px solid #e8c898;\n  }\n.erreur .label { flex: 1; }\n.erreur .pts {\n    color: var(--muted);\n    font-size: 11px;\n    margin-left: 4px;\n    white-space: nowrap;\n  }\n.erreur.cochee .pts { color: #c0502a; font-weight: bold; }\n/* Ajustement libre (erreur ajoutée à la main) */\n  .erreur.ajust-libre {\n    background: #fff0e8;\n    border-color: #d8a890;\n    padding-right: 30px;\n    position: relative;\n  }\n.erreur.ajust-libre .check.ajust-check {\n    background: #c0502a;\n    border-color: #c0502a;\n    color: white;\n  }\n.erreur.ajust-libre .pts { color: #c0502a; font-weight: bold; }\n.ajust-del {\n    position: absolute;\n    right: 4px;\n    top: 50%;\n    transform: translateY(-50%);\n    width: 22px;\n    height: 22px;\n    border-radius: 50%;\n    border: 1px solid #d8a890;\n    background: white;\n    color: #c0502a;\n    cursor: pointer;\n    font-size: 14px;\n    padding: 0;\n    line-height: 1;\n  }\n.ajust-del:hover { background: #ffd8c8; }\n.ajout-libre {\n    margin-top: 8px;\n    display: flex;\n    gap: 6px;\n  }\n.ajust-input {\n    flex: 1;\n    padding: 6px 8px;\n    border: 1px solid var(--gris);\n    border-radius: 4px;\n    font-family: inherit;\n    font-size: 12.5px;\n  }\n.ajust-input:focus {\n    outline: none;\n    border-color: var(--accent);\n  }\n.ajust-add-btn {\n    padding: 6px 10px;\n    background: white;\n    border: 1px solid var(--accent-light);\n    border-radius: 4px;\n    color: var(--accent);\n    cursor: pointer;\n    font-family: inherit;\n    font-size: 12px;\n    white-space: nowrap;\n  }\n.ajust-add-btn:hover { background: var(--accent-bg); }\n.question.disabled .erreur { opacity: 0.4; pointer-events: none; }\n.question.disabled .commentaire textarea { opacity: 0.4; pointer-events: none; }\n.commentaire {\n    margin-top: 8px;\n  }\n.commentaire label {\n    display: block;\n    font-size: 11px;\n    color: var(--muted);\n    margin-bottom: 3px;\n    font-variant: small-caps;\n    letter-spacing: 0.5px;\n  }\n.commentaire textarea {\n    width: 100%;\n    padding: 6px 8px;\n    border: 1px solid var(--gris);\n    border-radius: 4px;\n    font-family: inherit;\n    font-size: 13px;\n    resize: vertical;\n    min-height: 32px;\n    background: #fdfcf8;\n  }\n.note-display {\n    font-size: 18px;\n    font-weight: bold;\n    color: var(--accent);\n  }\n.note-display .malus {\n    font-size: 13px;\n    color: var(--rouge);\n    font-weight: normal;\n    margin-left: 6px;\n  }\n.note-display .sim-dnb {\n    display: block;\n    font-size: 12px;\n    color: var(--rouge);\n    font-weight: 500;\n    margin-top: 2px;\n    background: #fff5f5;\n    padding: 3px 6px;\n    border-radius: 3px;\n    border-left: 2px solid var(--rouge);\n  }\n.note-display .sim-dnb strong { font-weight: bold; }\n.note-display .sim-dnb-info {\n    display: block;\n    font-size: 11px;\n    color: var(--muted);\n    font-weight: normal;\n    margin-top: 2px;\n  }\n.question-stat {\n    background: #faf8f3;\n    border: 1px solid #e8d8b8;\n    border-radius: 4px;\n    padding: 8px 10px;\n    margin-bottom: 6px;\n  }\n.question-stat .qs-head {\n    display: flex;\n    justify-content: space-between;\n    align-items: baseline;\n    margin-bottom: 4px;\n  }\n.question-stat .qs-num {\n    font-weight: bold;\n    color: var(--accent);\n    font-size: 13px;\n  }\n.question-stat .qs-enonce {\n    font-style: italic;\n    color: var(--muted);\n    font-size: 11px;\n    margin-bottom: 6px;\n  }\n.question-stat .qs-progress {\n    background: #f0ebe0;\n    height: 14px;\n    border-radius: 7px;\n    overflow: hidden;\n    position: relative;\n    margin: 4px 0;\n  }\n.question-stat .qs-progress-fill {\n    height: 100%;\n    background: var(--accent);\n    border-radius: 7px;\n  }\n.question-stat .qs-pct {\n    font-weight: bold;\n    color: var(--accent);\n    font-variant: tabular-nums;\n    font-size: 12px;\n  }\n.critere-stat {\n    background: #faf8f3;\n    border-left: 3px solid var(--accent-light);\n    border-radius: 0 4px 4px 0;\n    padding: 8px 10px;\n    margin-bottom: 6px;\n    cursor: pointer;\n    transition: background 0.15s;\n  }\n.critere-stat:hover { background: #f4f1e8; }\n.critere-stat .cs-head {\n    display: flex;\n    justify-content: space-between;\n    align-items: baseline;\n    gap: 8px;\n  }\n.critere-stat .cs-label {\n    font-size: 12.5px;\n    color: var(--text);\n    flex: 1;\n  }\n.critere-stat .cs-pct {\n    font-weight: bold;\n    font-variant: tabular-nums;\n    font-size: 12.5px;\n    white-space: nowrap;\n  }\n.critere-stat .cs-pct.good { color: var(--vert); }\n.critere-stat .cs-pct.medium { color: #c89a3a; }\n.critere-stat .cs-pct.bad { color: var(--rouge); }\n.critere-stat .cs-q-context {\n    font-size: 10.5px;\n    color: var(--muted);\n    margin-top: 2px;\n  }\n.critere-stat .cs-detail {\n    margin-top: 6px;\n    padding-top: 6px;\n    border-top: 1px dashed #ddd;\n    font-size: 11.5px;\n    color: var(--text);\n    display: none;\n  }\n.critere-stat.expanded .cs-detail { display: block; }\n.bilan-tabs {\n    display: flex;\n    background: var(--accent-bg);\n    border-bottom: 1px solid var(--accent-light);\n    overflow-x: auto;\n    flex-shrink: 0;\n  }\n.tab-btn {\n    padding: 10px 14px;\n    background: transparent;\n    border: none;\n    border-bottom: 3px solid transparent;\n    color: var(--muted);\n    font-family: inherit;\n    font-size: 13px;\n    cursor: pointer;\n    white-space: nowrap;\n    font-weight: 500;\n  }\n.tab-btn.active {\n    color: var(--accent);\n    border-bottom-color: var(--accent);\n    background: white;\n    font-weight: bold;\n  }\n.bilan-content {\n    flex: 1;\n    overflow-y: auto;\n    padding: 16px 20px;\n    background: white;\n  }\n.bilan-meta {\n    background: var(--accent-bg);\n    padding: 8px 12px;\n    border-radius: 4px;\n    font-size: 12px;\n    color: var(--muted);\n    margin-bottom: 16px;\n  }\n.bilan-meta strong { color: var(--accent); }\n.stat-block {\n    margin-bottom: 18px;\n  }\n.stat-block h3 {\n    font-size: 13px;\n    font-variant: small-caps;\n    letter-spacing: 0.5px;\n    color: var(--accent);\n    margin: 0 0 8px 0;\n    border-bottom: 1px solid var(--accent-light);\n    padding-bottom: 3px;\n  }\n.stat-grid {\n    display: grid;\n    grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));\n    gap: 8px;\n  }\n.stat-card {\n    background: #faf8f3;\n    border: 1px solid #e8d8b8;\n    border-radius: 4px;\n    padding: 8px 10px;\n    text-align: center;\n  }\n.stat-card .lbl {\n    font-size: 11px;\n    color: var(--muted);\n    margin-bottom: 2px;\n  }\n.stat-card .val {\n    font-size: 18px;\n    font-weight: bold;\n    color: var(--accent);\n  }\n.histo {\n    margin: 8px 0;\n  }\n.histo-row {\n    display: flex;\n    align-items: center;\n    gap: 8px;\n    margin: 3px 0;\n    font-size: 12px;\n  }\n.histo-row .range {\n    min-width: 60px;\n    color: var(--muted);\n    font-variant: tabular-nums;\n  }\n.histo-row .bar-wrap {\n    flex: 1;\n    background: #f0ebe0;\n    border-radius: 3px;\n    height: 18px;\n    position: relative;\n  }\n.histo-row .bar {\n    background: var(--accent);\n    height: 100%;\n    border-radius: 3px;\n    transition: width 0.3s;\n  }\n.histo-row .count {\n    min-width: 30px;\n    text-align: right;\n    font-weight: bold;\n    color: var(--accent);\n    font-variant: tabular-nums;\n  }\n.filtre-section {\n    display: flex;\n    gap: 6px;\n    margin-bottom: 10px;\n    flex-wrap: wrap;\n    align-items: center;\n  }\n.filtre-section label {\n    font-size: 11px;\n    color: var(--muted);\n    font-variant: small-caps;\n    margin-right: 4px;\n  }\n.filtre-btn {\n    padding: 4px 10px;\n    background: var(--accent-bg);\n    border: 1px solid var(--accent-light);\n    border-radius: 14px;\n    font-size: 12px;\n    cursor: pointer;\n    color: var(--accent);\n    font-family: inherit;\n  }\n.filtre-btn.active {\n    background: var(--accent);\n    color: white;\n    font-weight: bold;\n  }\n.tri-btn {\n    padding: 4px 8px;\n    background: white;\n    border: 1px solid var(--gris-fonce);\n    border-radius: 4px;\n    font-size: 11px;\n    cursor: pointer;\n    font-family: inherit;\n  }\n.tri-btn.active { background: var(--accent-bg); border-color: var(--accent); color: var(--accent); font-weight: bold; }\n.cs-detail-section { margin-bottom: 4px; }\n.cs-detail-section .lbl {\n    font-size: 10px;\n    color: var(--muted);\n    font-variant: small-caps;\n    margin-right: 4px;\n  }\n.cs-detail-section .names {\n    color: var(--text);\n    font-size: 11.5px;\n  }\n.empty-msg {\n    padding: 30px 20px;\n    text-align: center;\n    color: var(--muted);\n    font-style: italic;\n  }\n.langue-row {\n    display: flex;\n    align-items: center;\n    gap: 10px;\n    padding: 6px 10px;\n    background: #faf8f3;\n    border-radius: 4px;\n    margin-bottom: 4px;\n    font-size: 12.5px;\n  }\n.langue-row .nom { flex: 1; font-weight: 500; }\n.langue-row .counts { color: var(--rouge); font-variant: tabular-nums; min-width: 100px; text-align: right; }\n.langue-row .seuil {\n    font-size: 10.5px;\n    padding: 2px 6px;\n    border-radius: 3px;\n    background: white;\n    color: var(--muted);\n    border: 1px solid var(--gris-fonce);\n  }\n.langue-row .seuil.bas { color: #c89a3a; border-color: #e8c878; background: #fff8e8; }\n.langue-row .seuil.haut { color: var(--rouge); border-color: #e8a8a8; background: #fff0f0; }\n.nr-row {\n    display: flex;\n    align-items: center;\n    gap: 10px;\n    padding: 6px 10px;\n    background: #faf8f3;\n    border-radius: 4px;\n    margin-bottom: 4px;\n    font-size: 12.5px;\n  }\n.nr-row .qid { font-weight: bold; color: var(--accent); min-width: 40px; }\n.nr-row .count { color: var(--rouge); font-variant: tabular-nums; min-width: 70px; }\n.nr-row .nb-names { color: var(--text); flex: 1; }\n.af-btn:disabled { opacity: 0.4; cursor: not-allowed; background: white; transform: none; }\n.af-raison { font-size: 10.5px; color: var(--muted); font-style: italic; }",
     /* le contexte d'une copie : ses questions, son état (au format d'etude_dugain), le total et les règles du sujet ; la racine (l'ombre du bloc) ; sauver, note */
     poser(o) { QUESTIONS = o.questions; state = { e: o.ed }; currentEleve = "e"; TOTAL = o.total; NR_REGLE = o.nonRedigees; PLAFOND_REGLE = o.plafondLangue; MOTS_CLES = !!o.motsCles; RACINE = o.racine || RACINE; CTX = o.ctx || CTX; },
     rendre(q) { return renderQuestion(q); }, note() { return renderNoteHtml(); }, brancher() { bindMain(); bindInfoTriggers(); },
@@ -1600,6 +2594,10 @@ function bindInfoTriggers() {
     avec(o, fn) { const sv = [QUESTIONS, state, currentEleve, TOTAL, NR_REGLE, PLAFOND_REGLE, MOTS_CLES]; QUESTIONS = o.questions; state = { e: o.ed }; currentEleve = "e"; TOTAL = o.total; NR_REGLE = o.nonRedigees; PLAFOND_REGLE = o.plafondLangue; MOTS_CLES = !!o.motsCles;
       try { return fn(); } finally { [QUESTIONS, state, currentEleve, TOTAL, NR_REGLE, PLAFOND_REGLE, MOTS_CLES] = sv; } },
     etat() { return state.e; },
+    /* [C20-étude E4a] le bilan de la classe dans sa racine (o : questions, etat {nom: ed}, eleves, total, nonRedigees, plafondLangue, racine, competence, fautesType) ; un onglet ;
+       le diagnostic d'un élève (o : celui d'avec, et nom, meta, hide, reponse(q), apres, css) */
+    bilan(o) { BILAN = o; renderBilan(); }, bilanOnglet(t) { bilanState.tab = t; renderBilan(); }, bilanOngletCourant() { return bilanState.tab; },
+    diagnostic(o) { return this.avec(o, () => { META = o.meta || {}; HIDE = !!o.hide; REPONSE = o.reponse || null; APRES = o.apres || ""; CSS_PLUS = o.css || ""; try { return buildDiagnosticHtml(o.nom, o.ed); } finally { REPONSE = null; APRES = ""; CSS_PLUS = ""; } }); },
     score(q) { return questionScore(state.e, q); }, total() { return totalScore(state.e); }, ll() { return totalLangueLisibilite(state.e); }, sim(f, ll) { return simulationDnb(f, ll); }, touchee(q) { return questionTouched(state.e, q); }
   };
 })();
@@ -1689,7 +2687,8 @@ function etExportIA(renvoi) {
   if (!aFaire.length) { toast((!renvoi && attente.length ? "Toutes tes copies à corriger sont parties : " + attente.length + " attend" + (attente.length > 1 ? "ent" : "") + " son retour. Charge les retours ; si l’un s’est perdu : « ↻ Renvoyer les copies en attente »." : !renvoi ? (SC.copies.some(k => rcLignesEcrites(k).length) ? "Rien à envoyer : toutes tes copies recopiées sont revenues de l’IA, et rien n’a changé depuis leur retour." : "Rien à envoyer : recopie d’abord une copie.") : "") + dSans); rcEtatIA(); return; }
   const paquetsEnAttente = new Set(attente.map(k => (scCopie(k).recopie.envoi || {}).n)).size;
   const copies = aFaire.slice(0, RC_PAQUET_IA), le = new Date().toISOString(), nEnvoi = 1 + SC.copies.reduce((m, k) => Math.max(m, (((scCopie(k).recopie || {}).envoi) || {}).n || 0), 0);
-  const o = { consigne: etConsigneLangue() + RC_CONSIGNE_ERREUR + RC_CONSIGNE_JUSTIFIER + ET_CONSIGNE_REPONSES, format: "mjpc-recopie-ia-3", sujet: etSujetIA(), copies: [] };
+  const o = { consigne: etConsigne(), format: "mjpc-recopie-ia-3", sujet: etSujetIA(), copies: [] };   // [C20-étude N4] la consigne d’une étude (etude-n4.js)
+  { const cx = etContexte(); if (cx) o.contexte = cx.texte; }   // [C20-étude N4, décidé 422] le contexte de l’étude part avec chaque envoi
   copies.forEach((k, i) => { const s = scCopie(k), c = state.copies[k]; if (c && !c.id) { c.id = idCopie(); if (!c.creeLe) c.creeLe = le; }
     const D = etDecoupe(k), L = rcLignesEcrites(k), PAR = rcParagraphes(k), parQ = {}; let n = 0;
     L.forEach(x => { const e = etLigneIA(x, D); n++;
@@ -1774,7 +2773,9 @@ function etDecisionQ(k, qid) { const v = (etE(k).valide || {})[qid]; return v ? 
 function etDeciderQ(k, a, v) { if (v !== "o") return; const ed = etEd(k); etGarderQ(k, a.qid, ed); const E = etE(k); E.valide = Object.assign({}, E.valide, { [a.qid]: new Date().toISOString() }); saveState(); }
 /* la note de la copie, par le code d'etude_dugain ; « incomplète » tant qu'une question n'est pas gardée */
 function etNoteCopie(k) { const D = etDecoupe(k), ed = etEd(k, D); return ETD.avec(etContexteBloc(ed), () => { const t = ETD.total(), ll = ETD.ll(), sim = ETD.sim(t.finale, ll), fini = D.Q.every(q => etDecisionQ(k, q.id)); return { t, ll, sim, fini, total: etTotal(SUJET) }; }); }
-function etNoteTexte(k) { if (!etActif()) return null; const n = etNoteCopie(k); return n.fini ? (Math.round(n.sim.noteDnb * 100) / 100) + " / " + n.total : "incomplète"; }
+/* [C20-étude N4, décidé 421] la note de la copie : la vraie note du bloc, la somme des questions sans plafond (l’« i » d’etude_dugain : « Pour le brevet blanc, on garde la
+   vraie note ») ; le DNB simulé, plafond compris, reste à côté (etNoteDnbTexte, et le bloc) */
+function etNoteTexte(k) { if (!etActif()) return null; const n = etNoteCopie(k); return n.fini ? (Math.round(n.t.finale * 100) / 100) + " / " + n.total : "incomplète"; }
 /* [N3] les mots-clés d'« Analyser » sont ceux du sujet de Dugain (rangés par numéro de critère) : ils ne servent que sur lui */
 const ET_MOTS_CLES_DE = "dugain-chambre-des-officiers-3e";
 function etMotsCles() { const p = etPret(); return !!p && p.id === ET_MOTS_CLES_DE; }
@@ -1898,6 +2899,288 @@ function etReBrancherBloc(B, q, R) {
     const P = S.places[mi]; if (S.modifRatee[mi]) P.forEach(t => { if (S.err[t] === "modif") delete S.err[t]; }); else if (P.length) S.err[P[0]] = "modif";
     etReGarder(B.k, q, S); saveState(); rcBandeRendre(); }); });
   R.querySelectorAll(".ajust-del, .ajout-libre").forEach(el => { el.hidden = true; el.style.display = "none"; });
+}
+
+/* ═══ [C20-étude N4, 1.4.41-RU] ENLEVER DE L'ÉTUDE CE QUI RESTE DE LA RÉDACTION (mandat N4 du 14/12/2026 ; audit AUDIT-ETUDE-14-12 ; décidé 419 à 427)
+   Paul, 06:28 : « relever tout ce qui est encore attaché à la rédaction et qui doit être refondu pour l'étude. Le contexte pour l'IA, les stickers, le corrigé, la distribution
+   des points etc » ; 07:28 : « ok enchaine ». Tout ce qui suit ne vaut que sur une étude (etActif) : une rédaction ne change en rien.
+   1. la note de la copie : la vraie note du bloc (la somme des questions, sans plafond) ; le DNB simulé reste à côté (audit 10, décidé 421) ;
+   2. la fin d'une copie : ses fautes et ses questions gardées ; le commentaire général n'est plus exigé ; « questions n/14 » (audit 7, 17, décidé 420) ;
+   3. les stickers : ni « ＋ Un sticker », ni la grille de la Lettre dans les Réglages ni dans Préparation ; le barème de l'étude, à lire (audit 8, 9, 20, décidé 423) ;
+   4. le contexte de l'IA : le sien, rangé à part (config/contexteEtude) ; la consigne d'une étude ; les champs de la rédaction ignorés au chargement (audit 1 à 6, décidé 422) ;
+   5. la phrase qui m'a marqué : possible, plus exigée (audit 12, décidé 425) ; 6. la sauvegarde (audit 19) ; 7. les textes (audit 21 à 26). ═══ */
+
+/* ── 1. la note de la copie ── */
+function etNoteDnbTexte(k) { if (!etActif()) return ""; const n = etNoteCopie(k); return n.fini ? " (DNB 2026 simulé : " + (Math.round(n.sim.noteDnb * 100) / 100) + " / " + n.total + ")" : ""; }
+/* la carte de l'élève, au tableau : la note quand ses questions sont toutes gardées (lue sans rien écrire : une copie dont une question n'est pas gardée n'est pas calculée) */
+function etNoteCarte(k) {
+  if (!etActif() || (typeof avPret === "function" && !avPret())) return ""; const v = ((((state.copies[k] || {}).scan || {}).etude || {}).valide) || {}, Q = etQuestions(SUJET);
+  if (!Q.length || !Q.every(q => v[q.id])) return ""; let n; try { n = etNoteCopie(k); } catch (e) { console.warn("la note de la carte :", e); return ""; } if (!n.fini) return "";
+  const r = x => Math.round(x * 100) / 100;
+  return '<span class="eleve-note" title="' + escapeAttr("La note de la copie : la somme de ses questions, sur " + n.total + (n.t.malus ? ", moins " + r(n.t.malus) + " point" + (n.t.malus > 1 ? "s" : "") + " pour les réponses non rédigées" : "") + ". Le DNB 2026 simulé (le plafond de la langue) : " + r(n.sim.noteDnb) + " / " + n.total + ".") + '">' + r(n.t.finale) + "/" + n.total + "</span>";
+}
+
+/* ── 2. la fin d'une copie : les questions gardées comptent avec les fautes ── */
+function etQuestionsGardees(k) { const v = ((((state.copies[k] || {}).scan || {}).etude || {}).valide) || {}, Q = etQuestions(SUJET); return { n: Q.filter(q => v[q.id]).length, tot: Q.length }; }
+/* la recopie d'une étude est au bout quand sa dernière page a une ligne recopiée (la condition où la rédaction demande sa phrase) ; la phrase n'est plus exigée (décidé 425) */
+function etRecopieAuBout(k) { const P = scPagesDe(k), der = P.length && P[P.length - 1].id; return !!der && rcLignesEcrites(k).some(x => x.pid === der); }
+function etFluxEtude(k, o, rec) {
+  if (!etActif()) return; const q = etQuestionsGardees(k); o.questions = q; o.finiFautes = o.fini;
+  o.fini = o.arrets + q.tot > 0 && o.decides === o.arrets && q.n === q.tot; o.finie = !!rec.phrase || etRecopieAuBout(k);
+}
+function etFinBande(B) { if (!etActif()) return ""; const q = etQuestionsGardees(B.k); return " · questions " + q.n + "/" + q.tot; }
+function etTexteCopieCorrigee() { return etActif() ? "Sa carte est à 100 % : ses fautes et ses " + etQuestions(SUJET).length + " questions sont gardées." : null; }
+function etManqueRecopie() { return etActif() ? "la fin de la recopie (une ligne recopiée sur sa dernière page)" : null; }
+function etCarteRecopieTip(f) { return etActif() ? (f.finie ? " : la recopie est au bout (sa dernière page est recopiée)." : " ; la recopie est au bout quand sa dernière page est recopiée.") : null; }
+/* au bout de la bande d'une étude, le commentaire général est possible, plus demandé (décidé 420) : ses mots le disent */
+function etCgAjuster(z, c, nv, v) {
+  if (!etActif() || !z) return; const s = z.querySelector(".rc-cg-tete span"), b = z.querySelector("#rcCgGarder"), t = z.querySelector("#rcCgTexte");
+  if (s && !c) s.textContent = (v ? "Proposé par l’IA, facultatif : " : "Facultatif : ") + "la copie est corrigée sans lui. Pour l’écrire, clique dans le champ, puis Entrée. Hors du champ, Entrée passe à la copie suivante.";
+  if (b) { b.textContent = "✓ Je le garde"; b.title = "Garder ce commentaire : l’élève le lira à la fin de son fichier. Facultatif sur une étude de texte ; dans le champ, Entrée fait pareil."; }
+  if (t) t.title = "Facultatif sur une étude de texte : ce que l’élève doit faire de sa copie quand il la reçoit. Il le lit à la toute fin de son fichier. Dans le champ, Entrée le garde ; Maj + Entrée va à la ligne.";
+}
+
+/* ── 3. les Réglages et Pilotage → Préparation d'une étude : le barème de l'étude, à lire ; la grille de la Lettre reste rangée dans le sujet, elle ne se montre plus ── */
+function etPts(x) { return String(Math.round(x * 100) / 100).replace(".", ","); }
+function etReglagesRendre() {
+  if (!etActif()) return false; const z = document.getElementById("ruVue_reglages"); if (!z) return true;
+  const Q = etQuestions(SUJET), e = SUJET.etude || {}, tot = etTotal(SUJET), pl = (n, m) => etPts(n) + " " + m + (n > 1 ? "s" : "");
+  const NR = (etListe(e.nonRedigees).length ? etListe(e.nonRedigees) : ET_NR_DEFAUT).slice().sort((a, b) => a.nombre - b.nombre), PL = (etListe(e.plafondLangue).length ? etListe(e.plafondLangue) : ET_PLAFOND_DEFAUT).slice().sort((a, b) => a.fautes - b.fautes);
+  const sec = s => s === "grammaire" ? "Grammaire et compétences linguistiques" : s === "comprehension" ? "Compréhension et interprétation" : s || "";
+  const ligne = q => { if (etReecriture(q)) { const ec = q.erreurCopie || {}; return "<td>réécriture : " + q.modifs.map(m => "« " + escapeHtml(m.original) + " » → « " + escapeHtml(m.attendu) + " » (" + pl(+m.bareme || 1, "pt") + ")").join(" · ") + (ec.bareme ? " ; une erreur de copie ou un mot en trop : −" + etPts(ec.bareme) + " pt" + (ec.plafond != null ? ", au plus " + pl(ec.plafond, "pt") : "") : "") + "</td>"; }
+    return "<td>" + q.criteres.map(c => escapeHtml(c.label) + " (" + pl(c.pts, "pt") + ")").join(" · ") + (q.erreurs.length ? "<br><i>erreurs : " + q.erreurs.map(x => escapeHtml(x.label) + " (" + etPts(x.pts) + " pt" + (x.maxFois ? ", " + x.maxFois + " fois au plus" : "") + ")").join(" · ") + "</i>" : "") + "</td>"; };
+  z.innerHTML = '<div class="rp-carte"><h2>Le barème de l’étude de texte</h2><p>À lire seulement : il se corrige dans « Préparer le sujet », une question par écran. La grille et les stickers de la rédaction restent rangés dans le sujet ; ils ne servent pas sur une étude.</p>'
+    + '<button class="rp-prim" onclick="location.href=ruAdresse({id:RU.id,vue:\'preparer\'})" title="Relire et corriger les questions, leurs critères et leurs points, une question par écran ; « ✓ Je valide cette question ».">✓ Préparer le sujet</button>'
+    + '<table class="rp-table et-bareme"><thead><tr><th>Question</th><th>Points</th><th>Ses critères (un par point du barème)</th></tr></thead><tbody>'
+    + Q.map((q, i) => (i === 0 || Q[i - 1].section !== q.section ? '<tr><th colspan="3">' + escapeHtml(sec(q.section)) + "</th></tr>" : "") + "<tr><td>" + escapeHtml(q.num) + "</td><td>" + etPts(q.bareme) + "</td>" + ligne(q) + "</tr>").join("")
+    + '</tbody></table><p><b>Le total : ' + pl(tot, "point") + ".</b></p>"
+    + "<p><b>Le plafond de la langue</b> (les fautes de langue gardées et la lisibilité, sur toute la copie ; le DNB 2026 simulé, à côté de la note) : " + PL.map(p => "à partir de " + p.fautes + " → " + etPts(p.sur20) + "/20 (" + etPts(Math.round(tot * p.sur20 / 20 * 100) / 100) + " / " + etPts(tot) + ")").join(" ; ") + ".</p>"
+    + "<p><b>Les réponses non rédigées</b> : " + NR.map(r => "à partir de " + r.nombre + " → −" + pl(r.malus, "point")).join(" ; ") + ".</p></div>";
+  return true;
+}
+function etPreparationRendre() {
+  if (!etActif()) return false; const z = document.getElementById("ruVue_preparation"); if (!z) return true;
+  const Q = etQuestions(SUJET), nv = Q.filter(q => RU_VALID[etCleQ(q.id)]).length;
+  z.innerHTML = '<div class="rp-carte"><h2>Les questions de l’étude de texte</h2><p>' + nv + " question" + (nv > 1 ? "s" : "") + " validée" + (nv > 1 ? "s" : "") + " sur " + Q.length + ". Chaque question se relit dans « Préparer le sujet » : son énoncé, ses critères, ses points, puis « ✓ Je valide cette question ».</p>"
+    + '<button class="rp-prim" onclick="location.href=ruAdresse({id:RU.id,vue:\'preparer\'})" title="Relire et valider les questions, une question par écran">✓ Préparer le sujet</button></div>';
+  return true;
+}
+
+/* ── 4. le contexte de l'IA d'une étude : le sien, rangé à part de celui de la Lettre (config/contexteIA, ni lu ni modifié ici), à /redactions/<id>/config/contexteEtude
+   (et non dans config/etude : ✏️ réécrit config/etude en entier quand on y choisit un sujet prêt) ── */
+function etContexte() { const c = typeof SUJET === "object" && SUJET && SUJET.contexteEtude; return c && c.texte ? c : null; }
+function etContexteGarder(o) {
+  const v = o && o.contexte; if (!v) return ""; const tout = (typeof v === "string" ? v : JSON.stringify(v, null, 1)).trim(), texte = tout.slice(0, ST_CONTEXTE_MAX); if (!texte) return "";
+  const coupe = tout.length > texte.length ? " ⚠ Il faisait " + tout.length + " signes : seuls les " + ST_CONTEXTE_MAX + " premiers sont gardés." : "";
+  const anc = etContexte(); if (anc && anc.texte === texte) return " Le contexte de l’étude de texte : le même qu’avant, gardé." + coupe;
+  const c = { texte, le: new Date().toISOString() }; SUJET.contexteEtude = c; ruEcrire(["redactions", RU.id, "config", "contexteEtude"], c, "le contexte de l’étude de texte donné à l’IA");
+  return " Le contexte de l’étude de texte (" + texte.length + " signes) : gardé avec l’étude, il partira avec les envois suivants." + coupe;
+}
+function etContexteVoir() {
+  const c = etContexte();
+  if (!c) { scModale("<h3>Le contexte donné à l’IA — l’étude de texte</h3><p>Rien encore pour cette étude de texte. Si, en corrigeant, tu donnes à l’IA ce qu’elle doit savoir (ce que tu as fait en classe sur ce texte, ce que tu attends), elle le rend avec son fichier : l’app le garde ici, à part de celui de la rédaction, et l’envoie avec chaque envoi suivant de cette étude.</p>"); return; }
+  scModale("<h3>Le contexte donné à l’IA — l’étude de texte</h3><p>Gardé le " + escapeHtml(rcHeure(c.le)) + ", " + c.texte.length + " signes. Il part avec chaque envoi de cette étude de texte ; il est rangé à part de celui de la rédaction.</p><pre class=\"st-contexte\">" + escapeHtml(c.texte) + "</pre><button class=\"sc-btn\" id=\"etContexteEffacer\" title=\"Effacer le contexte de cette étude de texte : il ne part plus avec les envois. Celui de la rédaction ne change pas.\">🗑 Effacer ce contexte</button>");
+  const b = document.getElementById("etContexteEffacer"); if (b) b.onclick = () => { delete SUJET.contexteEtude; ruEcrire(["redactions", RU.id, "config", "contexteEtude"], null, "le contexte de l’étude de texte, effacé"); scModaleFermer(); toast("Contexte de l’étude effacé : il ne part plus avec les envois."); };
+}
+/* la consigne d'une étude : celle de la rédaction, sans ses phrases qui n'ont pas de sens ici (les pages ; les remarques et les stickers), avec l'explication des paragraphes */
+const ET_CONSIGNE_SANS = [["Garde exactement les mêmes copies, pages et lignes, dans le même ordre ; une ligne vide reste vide ;", "Une ligne vide reste vide ;"]];
+const ET_ERREUR_SANS = [["ils vont dans une remarque ou un sticker non réussi, jamais dans les fautes.", "ils ne vont jamais dans les fautes."]];
+function etRemplacer(c, L) { L.forEach(([a, b]) => { if (c.indexOf(a) < 0) throw new Error("la consigne de la rédaction a changé : « " + a.slice(0, 40) + "… »"); c = c.replace(a, b); }); return c; }
+function etConsigneParagraphes() { const c = RC_CONSIGNE_PARAGRAPHES, i = c.indexOf(" ; la première ligne"); if (i < 0) throw new Error("la consigne des paragraphes a changé"); return c.slice(0, i) + "."; }
+const ET_CONSIGNE_CONTEXTE = " Si le fichier contient « contexte », c'est ce que le professeur t'a déjà donné pour cette étude de texte : sers-t'en, et ne le redemande pas. S'il te donne quelque chose de plus pour cette étude (ses réponses, les textes qu'il colle), ajoute au JSON \"contexte\" : tout ce qu'il t'a donné, avec le « contexte » reçu, en entier, tel qu'il te l'a donné, pour les envois suivants de cette étude.";
+function etConsigne() { return etRemplacer(etConsigneLangue(), ET_CONSIGNE_SANS) + etRemplacer(RC_CONSIGNE_ERREUR, ET_ERREUR_SANS) + RC_CONSIGNE_JUSTIFIER + etConsigneParagraphes() + ET_CONSIGNE_REPONSES + ET_CONSIGNE_CONTEXTE; }
+/* au chargement d'une étude, les champs propres à la rédaction ne comptent pas, et le message le dit */
+function etIgnorerRedaction(o) {
+  if (!etActif() || !o) return ""; const n = c => Object.keys(o[c] || {}).filter(k => { const v = o[c][k]; return Array.isArray(v) ? v.length : v; }).length, N = { commentaires: n("commentaires"), reussites: n("reussites"), aReprendre: n("aReprendre") };
+  o.commentaires = {}; o.reussites = {}; o.aReprendre = {}; const D = [];
+  if (N.commentaires) D.push(N.commentaires + " commentaire" + (N.commentaires > 1 ? "s" : "") + " général" .replace("général", N.commentaires > 1 ? "généraux" : "général"));
+  if (N.reussites) D.push("les réussites de stickers de " + N.reussites + " copie" + (N.reussites > 1 ? "s" : ""));
+  if (N.aReprendre) D.push("les remarques de " + N.aReprendre + " copie" + (N.aReprendre > 1 ? "s" : ""));
+  return D.length ? " Sur une étude de texte, ce qui est propre à la rédaction ne compte pas : " + D.join(", ") + " rendu" + (D.length > 1 || N.commentaires > 1 ? "s" : "") + " par l’IA, laissé" + (D.length > 1 || N.commentaires > 1 ? "s" : "") + " de côté." : "";
+}
+
+/* ── 6. la sauvegarde ── */
+function etTitreFichier() { const t = scSlug(SUJET.titre || "Etude").slice(0, 40); return /^etude/i.test(t) ? t : "Etude-" + t; }
+
+/* ── 7. les textes : chaque geste d'une étude dit le vrai de l'étude ── */
+/* le bouton, son texte d'avant (pour une rédaction ouverte ensuite dans la même page), son texte d'étude */
+function etTitre(el, t) { if (!el) return; if (el.dataset.etAvantTitre == null) el.dataset.etAvantTitre = el.title || ""; el.title = t != null ? t : el.dataset.etAvantTitre; }
+function etTexte(el, t) { if (!el) return; if (el.dataset.etAvantTexte == null) el.dataset.etAvantTexte = el.textContent; el.textContent = t != null ? t : el.dataset.etAvantTexte; }
+const ET_T = {
+  snapshot: "Télécharger toute l’étude de texte (le sujet et ses questions, les copies, le suivi, les questions validées) en un fichier JSON",
+  retour: "Revenir à « Mes études de texte » (tout est déjà enregistré au site)",
+  dossier: "Le dossier des copies de cette classe, sur ta clé : choisis-le une fois sur chaque ordinateur ; ensuite un clic relit le dossier et ne recharge que les pages de cette étude de texte. Les photos ne quittent jamais ta clé et ce navigateur.",
+  bande: "La bande de cette copie : réponse par réponse, dans l’ordre du sujet, elle s’arrête à chaque faute proposée par l’IA, puis à la question. Sur une faute, Entrée ou Espace : oui ; N : non ; une lettre : le type de la faute. Sur une question, Entrée garde la question telle que le bloc la montre. Au bout, Entrée passe à la bande de la copie suivante qui a quelque chose à revoir. Échap : revenir à la recopie.",
+  phrase: "Facultatif sur une étude de texte : surligne la phrase qui t’a marqué (clic sur son premier mot, puis sur son dernier), ou coche « Pas de phrase ». Elle passe en or sur la copie de l’élève. Elle n’est pas exigée : « recopiée » se coche quand la dernière page de la copie est recopiée.",
+  phraseFenetre: "Clique le premier mot de la phrase : il s’écrit en dessous. Clique le dernier : toute la phrase s’écrit d’un coup. Un autre clic recommence. Elle passera en or sur la copie de l’élève. Sur une étude de texte, elle est facultative : sans elle, tu passes quand même à la copie suivante.",
+  contexte: "Ce que tu as donné à l’IA pour cette étude de texte : l’app le garde avec l’étude, à part de celui de la rédaction, et l’envoie avec chaque envoi. Le voir, ou l’effacer.",
+  sauvegarde: "Télécharger la sauvegarde de toute l’étude de texte, telle qu’elle est au site : le sujet et ses questions, les copies (recopie, débuts de réponses, envois, corrigés, bande, questions gardées, temps), les pages du paquet, les retours des élèves. « 📤 Restaurer » la relit. Les photos n’y sont pas : elles ne quittent jamais ce navigateur."
+};
+/* l'en-tête d'un sujet ouvert et l'écran des scans (appelé à chaque dessin de l'en-tête) */
+function etN4Textes() {
+  const et = etActif(), q = s => document.querySelector(s);
+  etTitre(q('#ruApp .rp-entete-a button[onclick="ruSnapshot()"]'), et ? ET_T.snapshot : null);
+  etTitre(q('#ruApp .rp-entete-a button[onclick="location.href=ruAdresse({})"]'), et ? ET_T.retour : null);
+  etTitre(q('#scanEcran button[onclick="scDossier()"]'), et ? ET_T.dossier : null);
+}
+/* la recopie et la bande (appelé à chaque dessin de la rangée de l'étude, et à l'ouverture de la bande) */
+function etN4Ui() {
+  if (typeof RC !== "object" || !RC || !RC.ui) return; const et = etActif(), q = s => RC.ui.querySelector(s);
+  etTitre(q("#rcBandeOuvrir"), et ? ET_T.bande : null); etTitre(q("#rcPhraseOuvrir"), et ? ET_T.phrase : null); etTitre(q("#rcContexte"), et ? ET_T.contexte : null); etTitre(q("#rcSauvegarde"), et ? ET_T.sauvegarde : null);
+  etTexte(q("#rcPhrase .rc-phrase-c > span"), et ? ET_T.phraseFenetre : null);
+  const st = q("#rcStPlus"); if (st) { st.hidden = et; st.style.display = et ? "none" : ""; }
+}
+/* l'accueil de l'onglet « Étude de texte » : « Ouvrir → », ⧉ */
+const ET_T_OUVRIR = "Ouvrir cette étude de texte : préparer le sujet, corriger les copies de la classe, les fiches";
+const ET_T_DUPLIQUER = "Dupliquer pour une autre classe : les questions, leurs critères et leurs points, les questions déjà validées, le contexte de l’IA de l’étude ; aucune copie d’élève";
+function etDupliquerDit(cfg, copie) { if (!cfg || cfg.genre !== "etude") return null; const n = Object.keys(copie.validations || {}).filter(c => /^q~/.test(c)).length; return "Étude de texte dupliquée : " + cfg.titre + " (" + etQuestions(cfg).length + " questions, " + n + " déjà validée" + (n > 1 ? "s" : "") + (cfg.contexteEtude ? ", le contexte de l’IA de l’étude" : "") + " ; aucune copie d’élève). Réaffecte-la à une classe avec le crayon ✏️."; }
+/* ✏️ : les infobulles du titre et de la classe disent « étude de texte » sur une étude */
+function etCrayonTitres(etude) {
+  etTitre(document.getElementById("ruCrTitre"), etude ? "Le titre de l’étude de texte, tel qu’il paraît en tête des fiches" : null);
+  etTitre(document.getElementById("ruCrClasse"), etude ? "La classe de cette étude de texte" : null);
+}
+/* les aides « ? » d'une étude : celles de la rédaction, avec les lignes qui disent le vrai de l'étude (une ligne : [son nom, son texte d'étude ; null la retire]) */
+const ET_AIDES_N4 = {
+  accueil: { ou: "Accueil — Mes études de texte", l: [["« Ouvrir → » (ou clic sur une ligne)", "ouvrir l’étude de texte : Préparation, Correction, Bilan, Fiches élèves, Réglages"],
+    ["⧉", "dupliquer pour une autre classe : les questions, leurs critères et leurs points, les questions déjà validées, le contexte de l’IA de l’étude — sans les copies"],
+    ["« ＋ Nouvelle rédaction »", null]] },
+  preparation: { l: [["« ✓ Préparer le sujet »", "relire et valider les questions, une question par écran : l’énoncé, les critères, les points"], ["« 📝 Corriger l’énoncé »", null]] },
+  reglages: { ou: "Réglages — le barème de l’étude de texte", l: [["⇪ Faire la grille avec l’IA", null], ["📥 Charger des stickers", null], ["✓ Valider ligne par ligne", null], ["un sticker", null], ["＋ Un sticker · ⧉ Reprendre ceux d’un autre sujet", null], ["⚖ Les points", null], ["⧉ Mêmes points pour une autre classe", null],
+    ["le tableau", "à lire : les questions, leurs points, leurs critères (et leurs erreurs typées) ; le total ; le plafond de la langue ; les réponses non rédigées"], ["« ✓ Préparer le sujet »", "corriger une question, ses critères, ses points"]] },
+  correction: { l: [["la carte", "les étapes de la copie : recopiée (sa dernière page recopiée), envoyée à l’IA, corrigé chargé, les débuts de réponses, la bande (ses fautes), les questions gardées ; quand elles le sont toutes, la note de la copie : la somme des questions, sur le total"]] },
+  recopie: { l: [["Entrée · ↑ ↓", "la ligne suivante · changer de ligne"], ["« en-tête de la lettre »", null],
+    ["★ La phrase qui m'a marqué", "facultative sur une étude de texte : premier mot, dernier mot, « ✓ C'est elle » (ou « Pas de phrase ») ; elle n’est pas exigée pour passer à la copie suivante"],
+    ["⇪ Exporter pour l'IA", "le paquet suivant, 8 copies au plus, sans nom d'élève : une réponse par question, découpée par les débuts gardés ; grisé tant qu’aucune copie n’a de début de réponse gardé, et il dit pourquoi ; quand rien ne part, il le dit ; « ↻ Renvoyer » si un retour s'est perdu"],
+    ["▶ La bande", "réponse par réponse, dans l’ordre du sujet : chaque faute proposée par l'IA, puis la question"],
+    ["📋 Le flux", "chaque copie : recopiée, envoyée, chargée, la bande et ses questions, ton temps ; en bas, toute la classe ; « 💾 Télécharger la sauvegarde » ; « 📎 Le contexte de l'IA » : ce que tu lui as donné pour cette étude de texte, gardé à part de celui de la rédaction et renvoyé à chaque envoi"]] },
+  bande: { l: [["Entrée ou Espace", "sur une faute : c'est une faute, puis l'arrêt suivant ; sur une question : je garde la question telle que le bloc la montre"], ["N ou Suppr", "sur une faute : non, puis l'arrêt suivant"],
+    ["← →", "glisser le cadre sur la photo, la bande avec lui ; Maj + ← → : à petits pas"], ["＋ Un sticker", null], ["les remarques", null],
+    ["l’arrêt d’une question", "les lignes de la réponse, chacune sous sa photo ; à droite, le bloc de la question : ses critères (ceux que l’IA propose, déjà cochés), ses erreurs, « Réponse non rédigée », ✏️ Langue (les fautes gardées de la réponse), 👁 Lisibilité, le commentaire libre ; dessous, la note de la copie et le DNB 2026 simulé ; la 10 : la comparaison de l’appli de réécriture"],
+    ["au bout", "la bande dit ce qui reste : un arrêt (Entrée y va) ; quand les fautes et les questions sont gardées : « ✓ Copie corrigée », et Entrée ouvre la bande de la copie suivante qui a quelque chose à revoir ; le commentaire général est facultatif : clique dans son champ, écris, Entrée le garde"],
+    ["après un changement", "une copie que tu changes après le retour de l'IA (une ligne retapée, un ¶) repart à l’export"]] },
+  /* [C20-étude E4a] le Bilan et Fiches élèves d'une étude */
+  bilan: { ou: "Données — Bilan de l’étude de texte", l: [["le tableau", null], ["« ▸ sa grille »", null], ["en bas, la classe", null], ["un élève absent", "il ne compte pas dans la classe"],
+    ["les six onglets", "Vue d’ensemble (moyenne, médiane, répartition sur le total), Par question (et sa compétence), Par critère, Erreurs, Langue (le DNB simulé, les fautes par type), Non rédigées ; seules les copies corrigées comptent"]] },
+  fiches: { ou: "Données — Fiches élèves de l’étude de texte", l: [["« 📨 Fichiers École Directe »", "ouvre l’écran des scans et la liste des fichiers : un fichier par élève, son diagnostic question par question, sa réponse, sa copie scannée et ses fautes"],
+    ["Afficher la note dans les fichiers des élèves", "cochée, l’élève lit ses points, sa note et le DNB simulé ; décochée, ses critères sans aucun point (il calcule lui-même sa note)"],
+    ["Afficher la correction détaillée dans les fichiers des élèves", "cochée, chaque faute gardée de ses réponses est suivie de sa bonne forme ; décochée, elle est seulement soulignée"],
+    ["📦 Tout rendre", "un seul zip des fichiers prêts : une copie corrigée, et toutes les questions validées dans « Préparer le sujet » ; une ligne qui ne part pas dit pourquoi"]] }
+};
+function etAideEtude(cle) {
+  const et = etActif() || (cle === "accueil" && typeof ruGenreOnglet === "function" && ruGenreOnglet() === "etude" && !(typeof SUJET === "object" && SUJET)); const M = ET_AIDES_N4[cle];
+  if (!et || !M || typeof RU_AIDES !== "object" || !RU_AIDES[cle]) return null; const A = RU_AIDES[cle], L = A.l.map(x => x.slice());
+  M.l.forEach(([k, v]) => { const i = L.findIndex(x => x[0] === k); if (v == null) { if (i >= 0) L.splice(i, 1); } else if (i >= 0) L[i][1] = v; else L.push([k, v]); });
+  return { ou: M.ou || A.ou, l: L };
+}
+
+/* ═══ [C20-étude E4a, 1.4.42-RU] LE FICHIER DE L'ÉLÈVE ET LE BILAN D'UNE ÉTUDE (mandat E4 du 14/12/2026, E4a ; audit 11, 13 à 16, 18 ; cadrage 10 et 15)
+   Paul, 08:20 : « J'espère aussi que la dette du fichier élève va être corrigée. » Sur une étude seulement ; une rédaction ne change en rien.
+   - le fichier de l'élève : le diagnostic d'etude_dugain (ETD.diagnostic : points critère par critère, plafond expliqué, « cacher notes » = la case « Afficher la note »),
+     la vraie note et le DNB simulé, sous chaque question sa réponse telle qu'il l'a écrite (ses lignes recopiées, les fautes gardées soulignées ; leur bonne forme avec
+     « la correction détaillée »), le commentaire libre ; à la fin, sa copie scannée et les fautes gardées. Rien de la Lettre.
+   - aucune phrase non lue (R4 bis) : un fichier ne sort (« 📦 Tout rendre ») que si la copie est corrigée (ses fautes et ses questions gardées dans la bande) et si chaque
+     question du sujet est validée dans « Préparer le sujet » (les phrases à l'élève des critères y sont lues) ; sinon la raison est dite ;
+   - la note hors de la bande : Fiches élèves et le Bilan lisent la vraie note ; une copie d'étude corrigée n'est plus « pas finie » ;
+   - le Bilan : les six onglets d'etude_dugain (ETD.bilan), sur 50, avec la compétence de chaque question et les fautes par type. ═══ */
+
+/* ── une copie d'étude prête à partir chez l'élève ── */
+function etQuestionsNonValidees() { const Q = etQuestions(SUJET); return typeof RU_VALID === "object" && RU_VALID ? Q.filter(q => !RU_VALID[etCleQ(q.id)]) : Q; }
+function etFichierPret(k) {
+  if (typeof svCopieCorrigee !== "function" || !svCopieCorrigee(k)) return { ok: false, raison: "la copie n’est pas encore corrigée (ses fautes et ses " + etQuestions(SUJET).length + " questions gardées dans la bande)" };
+  const nv = etQuestionsNonValidees().length; if (nv) return { ok: false, raison: nv + " question" + (nv > 1 ? "s" : "") + " du sujet pas encore validée" + (nv > 1 ? "s" : "") + " dans « Préparer le sujet » : les phrases de leurs critères ne sont pas lues" };
+  return { ok: true, raison: "" };
+}
+/* la note d'une copie d'étude, pour le tableau, le Bilan, Fiches élèves : la vraie note quand ses questions sont toutes gardées */
+function etNoteHors(k) { if (!etActif()) return null; let n; try { n = etNoteCopie(k); } catch (e) { console.warn("la note de l’étude :", e); return { ok: false }; } return n.fini ? { ok: true, n: Math.round(n.t.finale * 100) / 100, tot: n.total, dnb: Math.round(n.sim.noteDnb * 100) / 100 } : { ok: false }; }
+
+/* ── le fichier de l'élève ── */
+/* sa réponse à une question : ses lignes recopiées, telles qu'il les a écrites ; chaque faute gardée soulignée dans la couleur de son type, sa bonne forme avec la correction détaillée */
+function etReponseEleve(k, q, D, CD, T, detail) {
+  const L = rcLignesEcrites(k), idx = {}; L.forEach((x, i) => { idx[x.id] = i; }); const Lq = etLignesQ(k, q.id, D);
+  if (!Lq.length) return '<div class="et-rep et-rep-vide">Pas de réponse sur ta copie.</div>';
+  return '<div class="et-rep">' + Lq.map(x => { const S = (CD && CD[idx[x.id]]) || [{ x: x.l.texte || "" }];
+    return "<p>" + S.map(s => { if (s.x != null) return escapeHtml(s.x); const t = T[s.t] || T._; return '<span class="et-f" style="border-bottom-color:' + t.couleur + '" title="' + escapeAttr(t.libelle || "") + '">' + escapeHtml(s.e || "∧") + "</span>" + (detail && s.c ? ' <span class="et-c" style="color:' + t.couleur + '">' + escapeHtml(s.c) + "</span>" : ""); }).join("") + "</p>"; }).join("") + "</div>";
+}
+const ET_FICHIER_CSS = ".et-rep{margin:.2em 0 .35em 1em;padding:.25em .6em;border-left:3px solid #b8a88a;background:#faf7f0;font-size:10.5pt}.et-rep p{margin:.1em 0}.et-rep-vide{font-style:italic;color:#7a6a55}"
+  + ".et-f{border-bottom:2px solid #c54040}.et-c{font-weight:600}.et-avis{margin:.6em 0;padding:.5em .8em;border:1px solid #c89a3a;background:#fef5e0;border-radius:6px;font-size:10.5pt}"
+  + ".et-copie h2{font-size:13pt;margin:1.2em 0 .4em;border-bottom:1px solid #1a1a1a}.et-pg{position:relative;width:100%;margin-bottom:10px;background:#fff;box-shadow:0 1px 4px rgba(0,0,0,.15)}.et-pg img{display:block;width:100%}.et-mk{position:absolute;height:0;border-top:3px solid #c54040;border-radius:2px}";
+function etEleveFichier(k, test) {
+  const ps = scPagesDe(k), s = scCopie(k), D = etDecoupe(k), ed = etEd(k, D), e = SUJET.etude || {}, P = etFichierPret(k), T = scTypesEleve(), detail = scDetailVisible(), CD = scCorrigeDetaille(k) || [];
+  const gardees = (etE(k).valide) || {}, Q = etQuestions(SUJET).map(etQBloc), Qv = P.ok ? Q : Q.filter(q => gardees[q.id]);   // aucune phrase non lue : sans tout, seulement les questions gardées
+  const ordre = ps.map(p => p.id), M = Object.values(s.marques || {}).filter(m => m && m.forme === "faute" && ordre.indexOf(m.page) >= 0 && !(typeof rcFauteDeLigature === "function" && rcFauteDeLigature(m)));
+  return Promise.all(ps.map(p => SC.imgs[p.id] ? scBlobUrl(SC.imgs[p.id].blob) : Promise.resolve(""))).then(srcs => {
+    const pc = v => (v * 100).toFixed(3) + "%";
+    const pages = ps.map((p, i) => '<div class="et-pg" style="aspect-ratio:' + p.w + "/" + p.h + '">' + (srcs[i] ? '<img src="' + srcs[i] + '" alt="">' : "") + M.filter(m => m.page === p.id).map(m => { const t = T[typeof rcCodeMarque === "function" ? rcCodeMarque(m) : m.bande && m.bande.code] || T._; return '<div class="et-mk" style="left:' + pc(m.x0) + ";top:" + pc(m.y1) + ";width:" + pc(m.x1 - m.x0) + ";border-top-color:" + t.couleur + '"></div>'; }).join("") + "</div>").join("");
+    const avis = P.ok ? "" : '<div class="et-avis">Cette copie n’est pas encore prête à partir : ' + escapeHtml(P.raison) + ". Seules les questions déjà gardées y sont.</div>";
+    const html = ETD.diagnostic(Object.assign(etContexteBloc(ed), { questions: Qv, nom: nomEleveDe(k) || k, meta: { titre: SUJET.titre || "Étude de texte", classe: RU.classeNom || RU.classe || "", oeuvre: e.oeuvre || "" }, hide: !scNoteVisible(),
+      reponse: q => etReponseEleve(k, q, D, CD, T, detail), css: ET_FICHIER_CSS, apres: avis + '<div class="et-copie"><h2>Ta copie</h2>' + pages + "</div>" }));
+    return { html, nom: scNomFichierED(k), D: { etude: true, pret: P.ok, test: !!test } };
+  });
+}
+
+/* ── « 📨 Fichiers École Directe » d'une étude : la même fenêtre, ses mots, chaque fichier prêt ou sa raison ── */
+function etFichiersED() {
+  if (!etActif()) return false; if (!SC.copies.length) { toast("Aucune copie : charge d'abord ton paquet."); return true; }
+  const Q = scCopiesED(), nAbs = SC.copies.length - Q.length, prets = Q.filter(k => etFichierPret(k).ok);
+  const lignes = Q.map((k, i) => { const P = etFichierPret(k), n = etNoteHors(k), av = typeof scAvancement === "function" ? scAvancement(k) : null;
+    return `<tr><td>${i + 1}</td><td>${escapeHtml(nomEleveDe(k) || k)}</td><td>${scPagesDe(k).length}</td><td>${n && n.ok ? "<b>" + String(n.n).replace(".", ",") + " / " + n.tot + "</b>" : av ? "en cours, " + av.pct + " %" : "pas commencée"}${P.ok ? "" : '<br><span class="sc-m">ne part pas encore : ' + escapeHtml(P.raison) + "</span>"}</td>
+      <td><button class="sc-btn" onclick="scTesterEleve('${escapeAttr(k)}')" title="Ouvrir le fichier de cet élève dans un nouvel onglet, comme il le verra : son diagnostic question par question, ses réponses, sa copie. Rien ne va au site.">🧪 Tester comme l'élève</button> <button class="sc-btn" onclick="scTelecharger('${escapeAttr(k)}')"${P.ok ? "" : " disabled"} title="${P.ok ? "Télécharger le fichier de cet élève, à déposer sur École Directe. Sa photo est dedans : elle ne passe pas par le site." : "Grisé : " + escapeAttr(P.raison) + "."}">Télécharger</button></td></tr>`; }).join("");
+  const nv = etQuestionsNonValidees().length;
+  scModale(`<h3>Les fichiers École Directe — l’étude de texte</h3><p>Un fichier par élève : son diagnostic, question par question (ses critères${scNoteVisible() ? ", ses points et sa note sur " + etTotal(SUJET) + ", avec le DNB simulé" : ", sans aucun point"}), sa réponse telle qu’il l’a écrite, tes commentaires, puis sa copie scannée et ses fautes. Tu le déposes sur École Directe ; la photo ne passe jamais par le site.${nv ? " <b>" + nv + " question" + (nv > 1 ? "s" : "") + " du sujet pas encore validée" + (nv > 1 ? "s" : "") + " dans « Préparer le sujet » : aucun fichier ne part avant.</b>" : ""}</p>
+    <label class="sc-coche" title="Coché : l’élève lit ses points critère par critère, sa note et le DNB simulé. Décoché : son diagnostic garde ses critères, sans aucun point ; à la fin, il calcule lui-même sa note (comme « cacher notes » dans etude_dugain). Vaut pour tous les fichiers de cette classe."><input type="checkbox" id="scNoteEleve"${scNoteVisible() ? " checked" : ""} onchange="scNoteEleveChanger(this.checked)"> Afficher la note dans les fichiers des élèves <span class="sc-m">— ${scNoteVisible() ? "les points, la note et le DNB simulé" : "décoché : les critères sans aucun point"}</span></label>
+    <label class="sc-coche" title="Coché : dans ses réponses, chaque faute gardée est suivie de sa bonne forme, dans la couleur de son type. Décoché : elle est seulement soulignée. Vaut pour tous les fichiers de cette classe."><input type="checkbox" id="scDetail"${scDetailVisible() ? " checked" : ""} onchange="scDetailChanger(this.checked)"> Afficher la correction détaillée dans les fichiers des élèves <span class="sc-m">— ${scDetailVisible() ? "la bonne forme de chaque faute" : "décoché : les fautes soulignées, sans leur bonne forme"}</span></label>
+    <table class="sc-table"><tr><th></th><th>Élève</th><th>Pages</th><th>Correction</th><th></th></tr>${lignes}</table>${nAbs ? `<p class="sc-m">${nAbs} élève${nAbs > 1 ? "s" : ""} marqué${nAbs > 1 ? "s" : ""} absent${nAbs > 1 ? "s" : ""} : pas de fichier.</p>` : ""}<button class="sc-btn" id="scToutRendre" onclick="scToutTelecharger()"${prets.length ? "" : " disabled"} title="${prets.length ? "Télécharger un seul zip : les " + prets.length + " fichiers prêts, un par élève, nommés comme dans ta liste de classe (« NOM Prénom.html »). Rien ne part au site." : "Grisé : aucun fichier n’est encore prêt (la raison est sur chaque ligne)."}">📦 Tout rendre : un zip de ${prets.length} fichier${prets.length > 1 ? "s" : ""}${prets.length < Q.length ? " prêt" + (prets.length > 1 ? "s" : "") + " sur " + Q.length : ""}</button> <span id="scZipEtat" class="sc-m" role="status"></span>`);
+  return true;
+}
+function etTitreZip() { return etTitreFichier(); }
+function etToutTelecharger() {
+  const Q = scCopiesED(), R = Q.filter(k => etFichierPret(k).ok), etat = t => { const o = document.getElementById("scZipEtat"); if (o) o.textContent = t; }, b = document.getElementById("scToutRendre"), enc = new TextEncoder(), F = [], vus = {};
+  if (!R.length) { toast("Aucun fichier prêt : chaque ligne dit pourquoi."); return Promise.resolve(); }
+  if (b) b.disabled = true; let ch = Promise.resolve();
+  R.forEach((k, i) => { ch = ch.then(() => { etat("Le zip se prépare : " + (i + 1) + " / " + R.length + "…"); return etEleveFichier(k); }).then(f => { let nom = f.nom; if (vus[nom]) nom = nom.replace(/\.html$/, " (" + (++vus[f.nom]) + ").html"); else vus[nom] = 1; F.push({ nom, octets: enc.encode(f.html) }); }); });
+  return ch.then(() => { const d = new Date(), z = n => String(n).padStart(2, "0"), a = document.createElement("a");
+    a.href = URL.createObjectURL(scZip(F)); a.download = etTitreZip() + "-fichiers-eleves_" + d.getFullYear() + "-" + z(d.getMonth() + 1) + "-" + z(d.getDate()) + "_" + z(d.getHours()) + "h" + z(d.getMinutes()) + ".zip";
+    document.body.appendChild(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 4000);
+    etat("Le zip est prêt : " + F.length + " fichier" + (F.length > 1 ? "s" : "") + ", un par élève" + (R.length < Q.length ? " ; " + (Q.length - R.length) + " pas encore prêt" + (Q.length - R.length > 1 ? "s" : "") + ", pas dedans" : "") + "."); if (b) b.disabled = false; },
+    e => { etat(""); if (b) b.disabled = false; toast("⚠ Le zip n'a pas pu se faire : " + (e && e.message || e)); });
+}
+
+/* ── l'onglet « Fiches élèves » d'une étude : la vraie note, prêt ou sa raison ── */
+function etFiches() {
+  if (!etActif()) return false; const v = document.getElementById("ruVue_fiches"); if (!v) return true; avPagesCharger();
+  const L = state.classe.map(nm => { const k = eleveId(nm); if (avAbsent(k)) return "<tr><td>" + escapeHtml(nm) + '</td><td class="av-n"><b class="av-abs">ABS</b></td><td>absent : pas de fichier</td></tr>';
+    if (!avPret()) return "<tr><td>" + escapeHtml(nm) + '</td><td class="av-n">…</td><td>lecture du paquet…</td></tr>';
+    const n = etNoteHors(k), P = etFichierPret(k); return "<tr><td>" + escapeHtml(nm) + '</td><td class="av-n">' + (n && n.ok ? "<b>" + String(n.n).replace(".", ",") + " / " + n.tot + "</b>" : "—") + '</td><td class="' + (P.ok ? "rp-ok" : "") + '">' + (P.ok ? "prêt" : "pas encore : " + escapeHtml(P.raison)) + "</td></tr>"; }).join("");
+  v.innerHTML = '<div class="rp-carte"><h2>Fiches élèves</h2><p>Le fichier de chaque élève se fabrique dans l’écran des scans : son diagnostic question par question, sa réponse telle qu’il l’a écrite, sa copie scannée et ses fautes, à déposer sur École Directe. Les photos ne quittent jamais ce navigateur.</p>'
+    + '<button class="rp-prim" onclick="avFichiersED()" title="Ouvre l’écran des scans et sa liste des fichiers : un fichier par élève, à télécharger, ou à tester comme l’élève le verra. Les photos doivent être dans ce navigateur (le paquet chargé).">📨 Fichiers École Directe</button>'
+    + '<table class="rp-table"><thead><tr><th>Élève</th><th>Note</th><th>Son fichier</th></tr></thead><tbody>' + L + "</tbody></table></div>";
+  return true;
+}
+
+/* ── le Bilan d'une étude : les six onglets d'etude_dugain ── */
+const ET_ONGLETS = [["overview", "Vue d'ensemble"], ["questions", "Par question"], ["criteres", "Par critère"], ["erreurs", "Erreurs"], ["langue", "Langue"], ["nr", "Non rédigées"]];
+function etBilanRendre() {
+  if (!etActif()) return false; const v = document.getElementById("ruVue_bilan"); if (!v) return true; avPagesCharger();
+  if (!avPret()) { v.innerHTML = '<div class="rp-carte"><h2>Bilan de la classe</h2><p>Lecture du paquet…</p></div>'; return true; }
+  let h = v.querySelector("#etBilan");
+  if (!h) { v.innerHTML = '<div class="rp-carte av-bilan"><h2>Bilan de la classe — l’étude de texte</h2><p>Tiré de la bande, sans rien écrire : une copie compte quand elle est corrigée (ses fautes et ses questions gardées). Les notes sont les vraies notes, sur ' + etTotal(SUJET) + ' ; le DNB simulé est dans « Langue ». Un élève absent ne compte pas.</p><div id="etBilan"></div></div>';
+    h = v.querySelector("#etBilan"); const R = h.attachShadow({ mode: "open" });
+    R.innerHTML = "<style>" + ETD.CSS + ":host{display:block;font-family:'EB Garamond',Georgia,serif;font-size:15px;color:#1a1a1a} .bilan-tabs{display:flex;flex-wrap:wrap;gap:4px;margin:6px 0 10px} .et-comp-b{font-size:11px;color:#5b4a2a;margin-top:2px} table.et-ty{border-collapse:collapse;margin-top:6px} table.et-ty td,table.et-ty th{border:1px solid #ddd3c0;padding:3px 8px;font-size:13px;text-align:left}</style>"
+      + '<div class="bilan-tabs">' + ET_ONGLETS.map(([t, n]) => '<button class="tab-btn" data-tab="' + t + '" title="Le bilan : ' + escapeAttr(n.toLowerCase()) + '.">' + escapeHtml(n) + "</button>").join("") + '</div><div class="bilan-content" id="bilan-content"></div>';
+    R.querySelectorAll(".tab-btn").forEach(b => { b.onclick = () => ETD.bilanOnglet(b.dataset.tab); }); }
+  ETD.bilan(etBilanDonnees(h.shadowRoot));
+  return true;
+}
+function etBilanDonnees(racine) {
+  const Q = etQuestions(SUJET), e = SUJET.etude || {}, etat = {}, eleves = [], T = typeof ST === "object" && ST && ST.taxo, ty = {};
+  if (!T && typeof stTaxo === "function") stTaxo().then(() => { if (RU.sous === "bilan") etBilanRendre(); });
+  state.classe.forEach(nm => { const k = eleveId(nm); if (avAbsent(k)) return; let ed; try { ed = etEd(k); } catch (x) { console.warn("le bilan :", x); return; } const fini = typeof svCopieCorrigee === "function" && svCopieCorrigee(k);
+    ed = Object.assign({}, ed, { validee: !!fini }); etat[nm] = ed; eleves.push(nm); if (fini) { const fa = avFautes(k); Object.keys(fa).forEach(c => { ty[c] = (ty[c] || 0) + fa[c]; }); } });
+  const lib = id => { const c = T && (T.comp || []).find(x => x.id === id); return c ? (c.eleve || c.prof) : id; };
+  return { questions: Q.map(etQBloc), etat, eleves, total: etTotal(SUJET), nonRedigees: etListe(e.nonRedigees).length ? etListe(e.nonRedigees) : ET_NR_DEFAUT, plafondLangue: etListe(e.plafondLangue).length ? etListe(e.plafondLangue) : ET_PLAFOND_DEFAUT, racine,
+    competence: qid => { const q = Q.find(x => x.id === qid); if (!q) return ""; const cs = [...new Set((etReecriture(q) ? [etCompetence(q, null)] : q.criteres.map(c => etCompetence(q, c))).filter(Boolean))]; return cs.length ? '<div class="et-comp-b">Compétence' + (cs.length > 1 ? "s" : "") + " : " + cs.map(c => escapeHtml(lib(c))).join(" · ") + "</div>" : ""; },
+    fautesType: () => { const tot = Object.values(ty).reduce((a, b) => a + b, 0), RT = typeof RC_TYPES === "object" ? RC_TYPES : {}; if (!tot) return '<div class="stat-block"><h3>Les fautes gardées, par type</h3><p style="font-size:12px;">Aucune faute gardée dans les copies corrigées.</p></div>';
+      return '<div class="stat-block"><h3>Les fautes gardées, par type (copies corrigées)</h3><table class="et-ty"><tr><th>Type</th><th>Fautes</th><th>Part</th></tr>' + Object.keys(ty).sort((a, b) => ty[b] - ty[a]).map(c => "<tr><td>" + escapeHtml(c === "_" ? "sans type" : c + (RT[c] ? " — " + RT[c].libelle : "")) + "</td><td>" + ty[c] + "</td><td>" + Math.round(100 * ty[c] / tot) + " %</td></tr>").join("") + "<tr><th>Toutes</th><th>" + tot + "</th><th></th></tr></table></div>"; } };
 }
 
 (function () { const s = document.createElement("style"); s.textContent = "/* L'étude de texte (C20-étude, E1 + E2). La rangée et les ronds : les images validées du point 106 (le style de « 5 lignes écrites sur la copie », le vert de la ligne en cours). */\n.rp-onglets{display:flex;gap:8px;margin:0 0 12px}\n.rp-onglet{font:600 15px system-ui,sans-serif;padding:8px 18px;border-radius:9px;border:1px solid #d4b87a;background:#fdfbf7;color:#5a4a32;cursor:pointer}\n.rp-onglet[aria-selected=true]{background:#8b2e2e;border-color:#8b2e2e;color:#fff}\n.rp-onglet:disabled{opacity:.5;cursor:not-allowed}\n.et-prets{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin:6px 0;font-size:.9em;color:#555}\n.et-pret{font-size:.95em;padding:4px 10px;border-radius:7px;border:1px solid #c9bba5;background:#fffdf8;cursor:pointer}\n.et-rangee{display:flex;align-items:center;gap:0;padding:6px 14px;border-bottom:1px solid #e5dccd;background:#fffdf8;flex:0 0 auto;overflow-x:auto}\n#etRangeeTitre{font-weight:650;white-space:nowrap}\n.et-nums{display:flex;gap:6px;align-items:center;flex-wrap:nowrap;margin-left:14px}\n.et-num-b{min-width:46px;justify-content:center;font-weight:700}\n.et-num-b[data-etat=encours]{border:2px solid #739a5c;background:#fbfff5;color:#2f5a1f;box-shadow:0 0 0 3px rgba(115,154,92,.25)}\n.et-num-b[data-etat=vide]{border:1.5px dashed #c9bba5;background:transparent;color:#a8977d;font-weight:400}\n.et-num-b[data-etat=proposee]{border:1.5px dashed #739a5c;color:#4a6b38}\n.et-garder{margin-left:14px;white-space:nowrap}\n.rc-mode-bande .et-rangee{display:none}\n.rc-ligne .et-num{position:absolute;left:-52px;top:50%;transform:translateY(-50%);min-width:26px;height:24px;line-height:22px;padding:0 4px;text-align:center;border-radius:12px;font:700 14px system-ui,sans-serif;box-sizing:border-box;background:#fff;color:#4a3c2a;border:1px solid #c9bba5}\n.rc-ligne .et-num[data-etat=encours]{background:#739a5c;color:#fff;border-color:#739a5c}\n.rc-ligne .et-num[data-etat=proposee]{border:1.5px dashed #739a5c;color:#4a6b38;background:#fbfff5}\n.rc-ligne.et-rep{background:rgba(115,154,92,.10);box-shadow:-10px 0 0 rgba(115,154,92,.10),-15px 0 0 #739a5c}\n.et-rep-photo{fill:rgba(115,154,92,.13);pointer-events:none}\n.et-rep-trait{stroke:#739a5c;stroke-width:5;vector-effect:non-scaling-stroke;pointer-events:none}\n.et-h3{margin:16px 0 6px;font-size:1.05em}\n.et-somme{font-weight:400;font-size:.85em;color:#685b4a;margin-left:8px}\n.et-somme.ko{color:#b3261e}\n.et-ligne{display:flex;gap:12px;align-items:flex-start;border-top:1px solid #eee3d2;padding:8px 0}\n.et-l-g{flex:1;min-width:0}\n.et-l-d{width:110px;flex:none}\n.et-pts{width:90px;font-size:1em;padding:4px 6px}\n.et-modif{display:grid;grid-template-columns:28px minmax(0,1fr) minmax(0,1fr) minmax(0,1.3fr) 90px;gap:8px;align-items:center;padding:4px 0;border-top:1px solid #eee3d2}\n.et-modif-t{border-top:none;font-size:.85em;color:#685b4a}\n.et-texte{font-size:1em;padding:4px 6px;min-width:0}\n/* [C20-nuit N2, E3] la bande d'une étude : l'arrêt de la question (les lignes de la réponse, chacune sous sa photo), la comparaison de la réécriture, le bloc d'etude_dugain à droite */\n.et-bq-titre{color:#2f5a1f}.et-bq-note{font:600 15px system-ui,sans-serif;color:#4a6b38;margin-left:10px}\n.et-bq-lignes{display:flex;flex-direction:column;gap:2px;padding:8px 14px;max-height:none}\n.et-bq-l{display:flex;flex-direction:column;gap:0;border-left:4px solid #739a5c;padding-left:8px}\n.et-bq-photo{display:block;width:100%;border-radius:4px;background:#fffdf8}\n.et-bq-t{font:17px/1.35 Georgia,serif;color:#2b2520;padding:1px 0 6px}\n.et-bq-f{background:#fee2e2;color:#9b1c1c;box-shadow:inset 0 -2px 0 #c53030}\n.et-bq-vide{margin:6px 0;color:#7a6a55;font-style:italic}\n.et-re{padding:8px 14px}.et-re-h{font:600 13px system-ui;color:#5a4a32;margin:6px 0 2px}.et-re-h small{font-weight:400;color:#7a6a55}\n.et-re-a,.et-re-e{font:17px/1.6 Georgia,serif;background:#fffdf8;border:1px solid #e3d8c6;border-radius:6px;padding:6px 10px}\n.et-re-t{cursor:pointer;border-radius:3px}.et-re-modif{background:#dbeafe;color:#1e3a8a}.et-re-err{background:#fee2e2;color:#9b1c1c;text-decoration:line-through}.et-re-trop{background:#fde68a;color:#7c2d12;text-decoration:line-through}\n.rc-bande-d .et-q-li small{color:#4a6b38}\n.et-bq-hors{color:#b3a68f}\n.et-comp{margin:4px 0 8px;color:#4a3c2a}.et-texte-support{margin:14px 0}.et-texte-support pre{white-space:pre-wrap;font:14px/1.5 Georgia,serif;background:#fffdf8;border:1px solid #e3d8c6;border-radius:6px;padding:8px 12px}\n.rc-bande-d.et-bande #rcBandeListe{max-height:22vh;overflow:auto}   /* [N2] une étude : la liste des arrêts, courte, laisse voir le bloc de la question */\n/* [N3, 74 à 78] la rangée : à vérifier, pas de réponse, réponse vide, hors de l'ordre ; une question numérotée deux fois */\n.et-num-b[data-etat=averifier]{border:1.5px dashed #d08a2c;background:#fff8ec;color:#9a5b12;font-weight:400}\n.et-num-b[data-etat=sansrep]{border:1px solid #d6cdbd;background:#f3efe8;color:#9b8f7c;font-weight:400;text-decoration:line-through}\n.et-num-b[data-etat=repvide]{border:1.5px solid #c53030;color:#9b1c1c;background:#fff5f5}\n.et-num-b[data-etat=horsordre]{border:1.5px dashed #c53030;color:#9b1c1c}\n.et-double{margin-left:14px;white-space:nowrap;color:#9b1c1c;font-weight:600;cursor:help}\n"; (document.head || document.documentElement).appendChild(s); })();
