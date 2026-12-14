@@ -3223,7 +3223,7 @@ function mjpcEcrireRest(url,options,cb){
    (les 3 gestes, le geste conservatoire par app, ce qui ne peut pas arriver).
    RESTAURER LA VERSION PRÉCÉDENTE : docs/MJPC6-restauration.md (convention BUG).
    ═══════════════════════════════════════════════════════════════════════════ */
-var APP_VERSION="9.14.0-95";
+var APP_VERSION="9.14.0-96";
 var APP_VERSION_DATE="2026-10-01";
 // ── 11. Coffre : dérivation, chiffrement, empreinte (v1.3.0) ──
 // (Le canon porte deux sections « 8 » — dette de numérotation connue, non corrigée
@@ -24594,11 +24594,15 @@ function dr_prepCahierRendre(){ try { const p = S._prepCahier; if (!p) return; S
 /* contrat §12.18 (réveil n°13, E4 ligne 172, avec E1) : les heures de la séance pour une classe, telles que l'EDT les voit — une heure jouée porte sa date (« jouée »),
    une heure à venir la date de sa prochaine case de la classe à l'EDT ; même numéro que « Lancer … heure n/N ». Rend [{ n, iso, creneau, l, jouee }] — pour l'entête de l'Atelier (E1). */
 function dr_jourCreneauEnClair(iso, creneau){ const d = new Date(iso + 'T12:00:00'); return DR_JOURS[d.getDay()] + ' ' + d.getDate() + ' ' + DR_MOIS[d.getMonth()] + ', ' + String(creneau).split('-')[0].replace(':', ' h '); }   /* comme `edtProchainesDe` */
-function dr_joueeIci(H, clos){ if (!H) return; DR_CL.joueesIci = DR_CL.joueesIci || {}; DR_CL.joueesIci[H] = !!(clos || DR_CL.joueesIci[H]);
-  try { if (typeof edtVifIci === 'function') edtVifIci(H, DR_CL.joueesIci[H] ? 'close' : 'lancee'); } catch (e) {}   /* BW (C17) : l'emploi du temps le sait, et le garde par-dessus une relecture plus vieille ; s'il est à l'écran, la case change */
+/* C21 CLOS-146 : les heures dont la clôture, partie de cette page, n'a pas encore été relue close au hub — l'emploi du temps ne les dit pas closes avant */
+const DR_CLOS_ATT = {};
+function dr_closRelue(H){ delete DR_CLOS_ATT[H]; dr_joueeIci(H, true);
+  const R = DR_CL.closConfAttente; if (R && R.H === H) { DR_CL.closConfAttente = null; let vu = false; try { vu = typeof edtVifVisible === 'function' && edtVifVisible(); } catch (e) {} if (vu) dr_closConfPoser(R); } }
+function dr_joueeIci(H, clos){ if (!H) return; DR_CL.joueesIci = DR_CL.joueesIci || {}; DR_CL.joueesIci[H] = !!(clos || DR_CL.joueesIci[H]); const closDit = DR_CL.joueesIci[H] && !DR_CLOS_ATT[H];   /* CLOS-146 */
+  try { if (typeof edtVifIci === 'function') edtVifIci(H, closDit ? 'close' : 'lancee'); } catch (e) {}   /* BW (C17) : l'emploi du temps le sait, et le garde par-dessus une relecture plus vieille ; s'il est à l'écran, la case change */
   try { const m = /^\/site\/([^/]+)\/chapitres\/([^/]+)\/seances\/([^/]+)\/deroule_joue\/([^/]+)\/heures\/([^/]+)$/.exec(H); if (!m || typeof EDT_CHAP === 'undefined' || !EDT_CHAP[m[1]]) return;   /* réveil n°16 (E4 ligne 182, §12.19) : la projection de l'EDT (la source unique) apprend l'heure jouée dans la page — sans elle, la case finie se disait « passée » et la séance comptait quatre heures ; `EDT_CHAP` est une lecture du hub pour l'affichage, jamais réécrite (l'EDT le relit à son ouverture) */
     const ch = EDT_CHAP[m[1]].find(c => c && c.__cle === m[2]); const se = ch && edtListe(ch.seances).find(s => s && s.__i === m[3]); if (!se) return;
-    const dj = se.deroule_joue = se.deroule_joue || {}; const b = dj[m[4]] = dj[m[4]] || { classe: dr_nomClasse(m[4]), heures: {} }; b.heures = b.heures || {}; const x = b.heures[m[5]] = b.heures[m[5]] || { classe: b.classe }; if (DR_CL.joueesIci[H]) x.clos = true; } catch (e) {} }
+    const dj = se.deroule_joue = se.deroule_joue || {}; const b = dj[m[4]] = dj[m[4]] || { classe: dr_nomClasse(m[4]), heures: {} }; b.heures = b.heures || {}; const x = b.heures[m[5]] = b.heures[m[5]] || { classe: b.classe }; if (closDit) x.clos = true; } catch (e) {} }
 function dr_heuresDeLaClasse(slug){ try { slug = slug || dr_classeProposee(); const nom = dr_nomClasse(slug); const ec = AT.edChap, sce = chapitresData[ec.level][ec.chnum].seances[ATVUES.snum]; const out = [];
     const vues = {}; const pousser = (k, clos) => { const m = /^(\d{4}-\d\d-\d\d)_(\d\d)h(\d\d)-(\d\d)h(\d\d)/.exec(k); if (!m) return; const x = vues[m[1] + m[2] + m[3]]; if (x) { x.clos = x.clos || clos; return; } out.push(vues[m[1] + m[2] + m[3]] = { iso: m[1], creneau: m[2] + ':' + m[3] + '-' + m[4] + ':' + m[5], jouee: true, clos }); };
     Object.keys(sce.deroule_joue || {}).forEach(sl => { const b = sce.deroule_joue[sl]; if (!b || !(sl === slug || b.classe === nom)) return; Object.keys(b.heures || {}).forEach(k => pousser(k, !!(b.heures[k] || {}).clos)); });
@@ -25272,7 +25276,7 @@ function dr_cloreFin(){
   const p = dr_paquetHeure(true), jr = dr_journalHub(), et = dr_etatHeure();
   const hClose = S.heure; const cleH = ch ? String(ch).split('/').pop() : null;
   try { if (typeof cqClosGarder === 'function') cqClosGarder(ch, C, p, jr, et, dr_coursActif()); } catch (e) {}   /* CQ (17/11, la 4 HUGO) : la clôture gardée sur cet ordinateur tant que le hub ne l'a pas prise ; elle repart d'elle-même (index.html) */
-  if (ch && p) dr_paquetPatch(ch, p, 'Heure close — ' + p.creneau + ' (' + p.classe + ')');   /* C16 (㊱) : en PATCH, `H/absents` n'est pas touché */
+  if (ch && p) { DR_CLOS_ATT[ch] = true; if (!dr_paquetPatch(ch, p, 'Heure close — ' + p.creneau + ' (' + p.classe + ')', () => dr_closRelue(ch))) delete DR_CLOS_ATT[ch]; }   /* C16 (㊱) : en PATCH, `H/absents` n'est pas touché ; C21 CLOS-146 : l'heure n'est dite close (la bande, la case de l'emploi du temps) qu'une fois `H/clos` relu vrai au hub (dr_closRelue) */
   if (C && p) try { dr_reactApresCloture(C, hClose + 1, { cle: cleH, paquet: p }); } catch (e) {}   /* §12.26-1 : la diapo de l'heure h+1, construite depuis le paquet qui vient d'être clos — le paquet local prime sur le hub chez E4 (poussée 102 : aussi en mode test, où le hub ne le portera jamais) —, écrite dans la copie */
   if (C) { dr_crJournalReuni(C, jr, 'Le journal de l’heure, à la clôture', typeof cqClosGarder === 'function'); dr_ecrire(C + '/etat', et, 'L’état de l’heure, à la clôture', () => {}); }   /* CR (617) : le journal réuni à celui du hub */
   ["jT", "eT", "tT", "cT"].forEach(k => dr_minuterieArret(DR_CL, k));
@@ -26241,7 +26245,7 @@ function dr_apresCloture(){
   if (DR_ENCH.en && DR_ENCH.en.H && DR_ENCH.en.H === DR_CL.cleClose) { const x = DR_ENCH.en; DR_ENCH.en = null; dr_enchLancer(x); return; }   /* C16 mandat V : la séance suivante dans cette heure, pas l'emploi du temps */
   let R = null; try { const C = dr_cheminC(); R = { classe: (AT_DR_COURS && (AT_DR_COURS.classeNom || AT_DR_COURS.classeSlug)) || '', h: hhmm(((S.closes || {})[S.heure]) || now()), chemin: C ? C + '/' : null, heure: S.heure }; } catch (e) {}
   try { if (typeof atClasseFermer === 'function') atClasseFermer(); else if (typeof edtOuvrir === 'function') edtOuvrir(); } catch (e) { try { voir('relecture'); } catch (e2) {} return; }
-  if (R) dr_closConfPoser(R);
+  if (R) { const H = DR_CL.cleClose; if (H && DR_CLOS_ATT[H]) { R.H = H; DR_CL.closConfAttente = R; } else dr_closConfPoser(R); }   /* C21 CLOS-146 : la bande « … est close à hh:mm » attend la relecture de la clôture au hub (dr_closRelue) */
 }
 function dr_closConfPoser(R){
   let b = document.getElementById('dr-clos-conf');
@@ -26369,16 +26373,42 @@ function dr_apFondreRelecture(heures, noms){ S.appel = S.appel || {}; let n = 0;
 /* le paquet de l'heure, en PATCH de ses propres clés (une clé disparue vaut null) : par `mjpcEcrireRest` et son issue, comme le reste — un refus ou une panne
    se voit (le bandeau « Réessayer ») et se retente ; en mode test, au magasin (le PATCH y fusionne). `H/absents` n'y est jamais. */
 const DR_PAQUET_CLES = ['classe', 'creneau', 'lanceA', 'fin', 'debutReel', 'finReel', 'tempsUtilePrevu', 'minutesJouees', 'heure', 'sur', 'activites', 'parActivite', 'decisionsParEcran', 'decisionsParActivite', 'appel', 'coupures', 'echeance', 'travail', 'travailTexte', 'reserve', 'versements', 'parts', 'motAbsents', 'clos', 'maj', 'closPar', 'appelUnique', 'rattrapee'];
-function dr_paquetPatch(ch, p, libelle){
-  if (!ch || !p || (typeof S !== 'undefined' && S.repetition) || typeof mjpcEcrireRest !== 'function') return;
+/* ═══ C21 CLOS-146 (dette 146 ; mesuré au hub le 14/12, la boîte noire de l'heure du 08/12) — UNE CLÔTURE N'EST DITE FAITE QU'UNE FOIS RELUE AU HUB, ET RIEN NE LA DÉFAIT.
+   Mesuré : la trace de 14:51:32 (`dr_traceAuto`, un PATCH qui portait `clos: false` et `finReel: null`) était encore sans réponse quand le PATCH de la clôture
+   est parti à 14:51:33 ; les deux allaient au même nœud, chacun par son `fetch`, sans ordre entre eux ; le hub a gardé la trace : `clos: false`, sans `finReel`,
+   `maj` 14:51:32. Maintenant : (1) UN SEUL PAQUET EN VOL PAR HEURE — le suivant attend la réponse du précédent (le dernier demandé remplace celui qui attend) ;
+   (2) une trace (paquet non clos) ne porte plus `clos`, `finReel` ni `closPar` : arrivée en retard, elle ne rouvre jamais l'heure ; (3) la clôture partie,
+   plus aucune trace de cette heure ne part de cette page (pas même par « Réessayer ») ; (4) le PATCH de la clôture accepté, `H/clos` est relu au hub :
+   vrai → `apres()` (la page la dit close : la bande, la case de l'emploi du temps) ; faux ou sans réponse → le bandeau des échecs, avec « Réessayer »
+   (qui renvoie la clôture, puis la relit). En mode test, le magasin : pas de relecture (rien n'est au hub). ═══ */
+const DR_PAQUET_CLOS = ['clos', 'finReel', 'closPar'];
+const DR_PQ = { vol: {}, att: {}, clos: {} };
+function dr_paquetPatch(ch, p, libelle, apres){
+  if (!ch || !p || (typeof S !== 'undefined' && S.repetition) || typeof mjpcEcrireRest !== 'function') return false;
+  const clot = p.clos === true;
+  if (!clot && DR_PQ.clos[ch]) { console.warn('[CLOS-146] la trace d’une heure close par cette page ne part pas : elle passerait par-dessus la clôture (' + ch + ')'); return false; }
+  if (clot) DR_PQ.clos[ch] = true;
   /* en mode test, le magasin de CETTE page (aucun autre appareil n'y écrit : la course du hub n'existe pas ici) : le paquet s'écrit entier, comme avant,
      `H/absents` relu au magasin et recopié — le paquet reste une clé du magasin (mesuré : le parcours K15-test lit le magasin par ses clés) */
-  if (typeof m8TestOn === 'function' && m8TestOn()) { dr_lire(ch, H0 => { const q = Object.assign({}, p); delete q.absents; delete q.absentsPar; if (H0 && H0.absents) q.absents = H0.absents; if (H0 && H0.absentsPar) q.absentsPar = H0.absentsPar; if (H0 && H0.seanceFaite) q.seanceFaite = H0.seanceFaite; /* C16 mandat V2 : la marque « séance faite » (« ▶ Séance suivante dans cette heure ») reste, comme les absents */ { let Hn = null; try { if (typeof M8T === 'object' && M8T.connu(ch)) Hn = M8T.magasin[ch]; } catch (e) {} if (Hn && Hn.seanceFaite) q.seanceFaite = Hn.seanceFaite; const red = (Hn && Hn.recitED) || (H0 && H0.recitED); if (red) q.recitED = red; }   /* C17 mandat BD (mesuré : le PATCH `seanceFaite, recitED` de « ▶ Séance suivante » tombait entre la lecture et cette écriture, qui l'effaçait) : la partie de la séance pour la copie ED reste au magasin, comme au hub (où ce paquet part en PATCH) */ dr_ecrire(ch, q, libelle, () => {}); }); return; }
-  const corps = {}; DR_PAQUET_CLES.forEach(k => { corps[k] = null; }); Object.keys(p).forEach(k => { if (k !== 'absents' && k !== 'absentsPar') corps[k] = p[k] === undefined ? null : p[k]; });
-  const url = FIREBASE_BASE + ch + '.json'; const moi = () => dr_paquetPatch(ch, p, libelle); const nE = typeof dr_enrDebut === 'function' ? dr_enrDebut(ch, libelle, moi) : 0;   /* C17 BV : le verdict au registre (dr-socle.js, `DR_ENR`) */
+  if (typeof m8TestOn === 'function' && m8TestOn()) { dr_lire(ch, H0 => { if (!clot && H0 && H0.clos === true) return;   /* CLOS-146 : une trace ne rouvre pas une heure close au magasin non plus */ const q = Object.assign({}, p); delete q.absents; delete q.absentsPar; if (H0 && H0.absents) q.absents = H0.absents; if (H0 && H0.absentsPar) q.absentsPar = H0.absentsPar; if (H0 && H0.seanceFaite) q.seanceFaite = H0.seanceFaite; /* C16 mandat V2 : la marque « séance faite » (« ▶ Séance suivante dans cette heure ») reste, comme les absents */ { let Hn = null; try { if (typeof M8T === 'object' && M8T.connu(ch)) Hn = M8T.magasin[ch]; } catch (e) {} if (Hn && Hn.seanceFaite) q.seanceFaite = Hn.seanceFaite; const red = (Hn && Hn.recitED) || (H0 && H0.recitED); if (red) q.recitED = red; }   /* C17 mandat BD (mesuré : le PATCH `seanceFaite, recitED` de « ▶ Séance suivante » tombait entre la lecture et cette écriture, qui l'effaçait) : la partie de la séance pour la copie ED reste au magasin, comme au hub (où ce paquet part en PATCH) */ dr_ecrire(ch, q, libelle, () => { if (clot && apres) { try { apres(); } catch (e) { console.error('[CLOS-146] la clôture acceptée au magasin', e); } } }); }); return true; }
+  if (DR_PQ.vol[ch]) { const a = DR_PQ.att[ch]; if (!(a && a.p.clos === true && !clot)) DR_PQ.att[ch] = { p, libelle, apres }; return true; }   /* (1) il attend la réponse du paquet en vol */
+  DR_PQ.vol[ch] = true;
+  const suite = () => { DR_PQ.vol[ch] = false; const a = DR_PQ.att[ch]; delete DR_PQ.att[ch]; if (a) dr_paquetPatch(ch, a.p, a.libelle, a.apres); };
+  const garde = k => clot || DR_PAQUET_CLOS.indexOf(k) < 0;   /* (2) */
+  const corps = {}; DR_PAQUET_CLES.forEach(k => { if (garde(k)) corps[k] = null; }); Object.keys(p).forEach(k => { if (k !== 'absents' && k !== 'absentsPar' && garde(k)) corps[k] = p[k] === undefined ? null : p[k]; });
+  const url = FIREBASE_BASE + ch + '.json'; const moi = () => dr_paquetPatch(ch, p, libelle, apres); const nE = typeof dr_enrDebut === 'function' ? dr_enrDebut(ch, libelle, moi) : 0;   /* C17 BV : le verdict au registre (dr-socle.js, `DR_ENR`) */
   mjpcEcrireRest(url, { method: 'PATCH', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(corps) }, issue => { try { if (nE) dr_enrFin(ch, nE, issue); } catch (e) {}
-    if (issue && issue.etat === MJPC_ISSUE.ACCEPTEE) { try { dr_hlReussi(ch, p); } catch (e) {} try { mjpcSucces(); } catch (e) {} try { dr_temoinHub(); } catch (e) {} }
-    else { try { if (!dr_hlPrendre(issue, ch, libelle, moi, p)) mjpcSignalerIssue(issue, { ou: libelle, retenter: moi }); } catch (e) {} } });   /* CK (point 3) : une coupure pendant l'heure va au témoin, et repart seule */
+    if (issue && issue.etat === MJPC_ISSUE.ACCEPTEE) { try { dr_hlReussi(ch, p); } catch (e) {} try { mjpcSucces(); } catch (e) {} try { dr_temoinHub(); } catch (e) {} if (clot) { dr_closRelire(ch, libelle, moi, apres, suite); return; } }
+    else { try { if (!dr_hlPrendre(issue, ch, libelle, moi, p)) mjpcSignalerIssue(issue, { ou: libelle, retenter: moi }); } catch (e) {} }   /* CK (point 3) : une coupure pendant l'heure va au témoin, et repart seule */
+    suite(); });
+  return true;
+}
+/* (4) la clôture acceptée par le hub : `H/clos` relu (une lecture directe, avec sa limite : `cqHub`) */
+function dr_closRelire(ch, libelle, moi, apres, suite){
+  const echec = quoi => { console.warn('[CLOS-146] clôture relue au hub : ' + quoi + ' (' + ch + ')'); try { mjpcSignalerIssue({ etat: MJPC_ISSUE.PANNE, status: 0, url: FIREBASE_BASE + ch + '.json', quand: Date.now() }, { ou: libelle, retenter: moi }); } catch (e) { console.error('[CLOS-146] le bandeau des échecs', e); } suite(); };
+  if (typeof cqHub !== 'function') { echec('relecture impossible'); return; }
+  cqHub(ch + '/clos').then(v => { if (v !== true) { echec('pas close (clos = ' + JSON.stringify(v) + ')'); return; }
+    if (apres) { try { apres(); } catch (e) { console.error('[CLOS-146] la clôture relue', e); } } suite(); }, e => echec('sans réponse (' + (e && e.message || e) + ')'));
 }
 /* dette 13 · 32 (25/10) : l'enveloppe de `_drProchainCreneau` (12 · 17, « À relire — » : le prochain jour ouvré → la prochaine heure de la classe) est retirée — la fonction n'a plus aucun appelant dans 8.75.0-① (le papier lit `dr_recitProchaines()`) ; E1 retire la fonction morte dans `index.html` */
 
