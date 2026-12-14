@@ -1864,3 +1864,6 @@ Les codes SITE-COURS-2a/2b/2c/2e ont servi une PREMIÈRE fois sous la conscience
 
 ### POINT DE RETOUR — `redaction.html` AVANT 1.4.42-RU (14/12/2026 10:31, C20-étude)
 - Avant : 1.4.40-RU, `dc2b66a54aa0305bccc6832261a822dc` et `5611e0158002723b1254d8f4dbd0462f`, commit `89df757` ; copie au sas `SAUVEGARDES/redaction-1.4.40-RU-avant-1.4.42-RU-2026-12-14.html`. Après : 1.4.42-RU, `06dc356f…` et `4ce519ee…`, commit `75b2fcf`. Revenir : `git show 89df757:<fichier>` pour les deux ; `config/contexteEtude` est ignoré par la 1.4.40.
+
+### POINT DE RETOUR — `redaction.html` AVANT 1.4.43-RU (14/12/2026 12:36, C20-étude)
+- Avant : 1.4.42-RU, `06dc356f5dee3a9e5160d15c57139a2a` et `4ce519eef938d50c2b73c8e7c764ee65`, commit `75b2fcf` ; copie au sas `SAUVEGARDES/redaction-1.4.42-RU-avant-1.4.43-RU-2026-12-14.html`. Après : 1.4.43-RU, `53fdd657…` et `99a0da32…`, commit `8820fde`. Revenir : `git show 75b2fcf:<fichier>` pour les deux.
