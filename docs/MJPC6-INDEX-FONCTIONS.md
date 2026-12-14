@@ -3250,3 +3250,6 @@ QCM 8.2.7 (`evaluation-qcm.html`, sources au sas `code-qcm-827`) : `motsCoursNF`
 
 ## Ajout du 14/12/2026 — `index.html` 9.14.0-95 (C20-étude)
 - Les images des miniatures (`#vue-mini`, `.img-sup img`, `.dr-ouv-mini`, colonne de la Relecture, Relecture en grand, aperçu d'une feuille) portent `draggable="false"` ; les fonctions de `.at-ecr` (code mort) sont retirées. Détail : sas `c20-miniatures-index`, `LIVRAISON-C20-MINIATURES-INDEX.md`.
+
+## Ajout du 14/12/2026 — 1.4.42-RU (N4 et E4a, C20-étude)
+- Le fichier élève et le bilan d'une étude, la note réelle, le contexte de l'étude, les textes d'étude : la liste des fonctions est dans les rapports au sas (`c20-n4`, `LIVRAISON-C20-N4.md` § code, `LIVRAISON-C20-E4A.md` § code).
