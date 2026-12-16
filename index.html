@@ -3223,7 +3223,7 @@ function mjpcEcrireRest(url,options,cb){
    (les 3 gestes, le geste conservatoire par app, ce qui ne peut pas arriver).
    RESTAURER LA VERSION PRÉCÉDENTE : docs/MJPC6-restauration.md (convention BUG).
    ═══════════════════════════════════════════════════════════════════════════ */
-var APP_VERSION="9.14.0-96";
+var APP_VERSION="9.14.0-97";
 var APP_VERSION_DATE="2026-10-01";
 // ── 11. Coffre : dérivation, chiffrement, empreinte (v1.3.0) ──
 // (Le canon porte deux sections « 8 » — dette de numérotation connue, non corrigée
@@ -27233,7 +27233,7 @@ function dr_ratPhrase(e, h){ const r = e && e.rattrapage; if (!r || +r.h !== +h)
    ═══════════════════════════════════════════════════════════════════════════════════════════════════ */
 var DR_TAB = { fen: null, montre: null, ts: 0, trameMaj: 0, ecrans: null, documents: null, si: null,
   emis: '', emT: null, tic: 0, veilleT: null, ecrT: null,
-  sondeT: null, pointeurT: null, cle: '', lu: false };
+  pointeurT: null, cle: '', lu: false };
 
 const dr_estTableau = () => /[?&]vue=tableau(&|$)/.test(location.search);   /* la même lecture que `SES.mode`, mais sûre au chargement du module (SES n'existe pas encore) */
 const dr_tabLocal = () => /[?&]local=1(&|$)/.test(location.search);
@@ -27282,9 +27282,9 @@ function dr_tabCoupe(pourquoi){ if (!DR_TAB.coupe) { DR_TAB.coupe = true; DR_TAB
 /* la couleur du point : 'vert' | 'orange' | 'rouge' ('' pour la fenêtre locale, qui ne lit jamais le hub) */
 function dr_tabLiaison(){ if (!dr_estTableau() || dr_tabLocal()) return ''; if (DR_TAB.coupe) return 'rouge'; if (!DR_TAB.vie || Date.now() - DR_TAB.vie > DR_TAB_LIAISON.n) return 'orange'; return 'vert'; }
 function dr_tabPointMaj(){ const pt = document.querySelector('#mur2 .pt-cnx'); if (!pt) return; const l = dr_tabLiaison(); const cl = 'pt-cnx' + (l === 'orange' || l === 'rouge' ? ' ' + l : ''); if (pt.className !== cl) pt.className = cl; }   /* seule la classe change : rien ne bouge au mur */
-/* chaque seconde, au tableau distant : le flux muet depuis N s est remplacé (fermé, la lecture reprend, il se rouvre : dr_tabFluxTombe) ; la trace part si sa cadence est venue */
+/* chaque seconde, au tableau distant : la liaison vivante rafraîchit le signe de vie (C21 HUB-SDK : plus de flux muet à remplacer) ; la trace part si sa cadence est venue */
 function dr_tabVeilleLiaison(){
-  try { if (SES.ctx && DR_FLUX.es && DR_TAB.vie && Date.now() - DR_TAB.vie > DR_TAB_LIAISON.n) { console.warn('[tableau] le flux de la scène est muet depuis ' + Math.round((Date.now() - DR_TAB.vie) / 1000) + ' s : remplacé'); dr_tabFluxTombe(DR_FLUX.chemin); } } catch (e) { console.warn('[tableau] veille du flux', e); }
+  try { if (typeof DR_SDK === 'object' && DR_SDK.co === true && dr_estTableau() && !dr_tabLocal()) dr_tabVie(); } catch (e) { console.warn('[tableau] veille de la liaison', e); }   /* C21 HUB-SDK : la liaison dit la vie (`.info/connected`, le SDK renvoie lui-même les pings et se reconnecte) */
   try { dr_tabPointMaj(); } catch (e) {}
   try { dr_tabVuEcrire(false); } catch (e) { console.warn('[tableau] trace tableau_vu', e); }
 }
@@ -27814,7 +27814,7 @@ function dr_tabDemarrer(){
 /* le distant : le cours trouvé, on lit la copie jouée, puis la scène toutes les 900 ms et le pointeur toutes les 3 s */
 function dr_tabCheminC(c){ if (c && c.repetition && typeof c.chemin === 'string' && (c.chemin === '/site/repetition' || c.chemin === '/site/tableau_test')) return c.chemin;   /* §12.66 (1) : le mode test a son adresse */ return '/site/' + c.niveau + '/chapitres/' + c.chapitre + '/seances/' + c.seance + '/deroule_joue/' + c.classeSlug; }   /* E1 (§12.41) : une répétition se lit sous son chemin à elle, jamais dans la copie d'une classe */
 /* E1 (§12.41) : le pointeur d'une répétition retiré (« ■ Arrêter ») → l'horloge d'attente ; une heure lancée retirée garde son image (relance C3, inchangé) */
-function dr_tabRetourAttente(){ dr_tabMinutRecevoir(null); dr_tabConsRecevoir(null); dr_tabFluxFermer(); DR_TAB.vuCours = false; DR_TAB.hdec = 0; clearInterval(DR_TAB.sondeT); DR_TAB.sondeT = null; clearInterval(DR_TAB.pointeurT); DR_TAB.pointeurT = null; SES.ctx = null; SES.tabPointeur = null; DR_TAB.montre = null; DR_TAB.ts = 0; DR_TAB.ecrans = null;
+function dr_tabRetourAttente(){ dr_tabMinutRecevoir(null); dr_tabConsRecevoir(null); dr_tabFluxFermer(); DR_TAB.vuCours = false; DR_TAB.hdec = 0; clearInterval(DR_TAB.pointeurT); DR_TAB.pointeurT = null; SES.ctx = null; SES.tabPointeur = null; DR_TAB.montre = null; DR_TAB.ts = 0; DR_TAB.ecrans = null;
   const m = document.getElementById('mur2'); if (m) m.innerHTML = ''; const a = document.getElementById('ses-tab-att'); if (a) a.style.display = ''; try { if (DR_TAB.horloge) DR_TAB.horloge(); } catch (e) {} dr_tabDireClasse(''); try { sesTabChercherCours(); } catch (e) {} try { dr_tabAttendre(); } catch (e) {} }
 /* la règle (relance F2/I1) : une scène n'est acceptée que si la clé de cours de `cours_actif` est celle de ce cours ;
    le « pilote présent » n'existe pas — sans scène neuve, l'image reste */
@@ -27824,15 +27824,18 @@ function dr_tabRetourAttente(){ dr_tabMinutRecevoir(null); dr_tabConsRecevoir(nu
    (mesuré, CPU ×4), alors que l'onglet chef du même navigateur tient ce chemin (flux partagé, BB). Il s'y abonne (dr_sesEcouter, au rang de la scène : c'est ce que suit la classe) ; la veille
    de chaque seconde prend la valeur reçue tant qu'elle dit une heure fraîche (`frais` : sans lecture). La présence du pilote (dr_tabPointeur, 3 s) lit toujours le hub : c'est aussi le filet
    d'un chef qui ne donne plus de valeur (onglet gelé, FLUX-62), et sa lecture nourrit la même valeur. Une heure retirée (valeur non fraîche) : la lecture des trois pointeurs, comme avant. */
-function dr_tabCoursSuivre(){ if (DR_TAB.coursAbo || dr_tabLocal() || typeof dr_sesEcouter !== 'function') return; DR_TAB.coursAbo = { v: undefined }; dr_sesEcouter('/site/cours_actif', v => { if (v !== undefined) DR_TAB.coursAbo.v = v; }, 1000, 3); }
-function dr_tabLirePointeur(cb, lire){ const frais = x => x && x.ts && (Date.now() - x.ts) <= 4 * 3600 * 1000;
-  if (!lire && DR_TAB.coursAbo && frais(DR_TAB.coursAbo.v)) { cb(DR_TAB.coursAbo.v); return; }
-  dr_tabLire('/site/cours_actif', c => { if (c !== undefined && DR_TAB.coursAbo) DR_TAB.coursAbo.v = c; if (frais(c)) { cb(c); return; } if (c === undefined) { cb(undefined); return; }   /* C21 TEMOIN-TABLEAU-1 : la lecture de l'heure lancée en panne ne conclut rien (avant : un pointeur secondaire lu vide la faisait passer pour « retirée », et le pilote pour absent) */ dr_tabLire('/site/repetition/pointeur', r => { if (frais(r)) { cb(Object.assign({}, r, { repetition: true, chemin: '/site/repetition' })); return; }
-    dr_tabLire('/site/tableau_test/pointeur', t => { if (frais(t)) cb(Object.assign({}, t, { repetition: true, test: true, chemin: '/site/tableau_test' })); else cb(c === undefined && r === undefined && t === undefined ? undefined : null); }); }); }); }
+function dr_tabCoursSuivre(){ if (DR_TAB.coursAbo || dr_tabLocal() || typeof dr_sesEcouter !== 'function') return; const A = DR_TAB.coursAbo = { v: undefined, r: undefined, t: undefined };
+  dr_sesEcouter('/site/cours_actif', v => { A.v = v; }); dr_sesEcouter('/site/repetition/pointeur', v => { A.r = v; }); dr_sesEcouter('/site/tableau_test/pointeur', v => { A.t = v; }); }   /* C21 HUB-SDK : les trois pointeurs sont écoutés (petits, une seule connexion) ; plus aucune lecture en boucle */
+function dr_tabLirePointeur(cb){ const frais = x => x && x.ts && (Date.now() - x.ts) <= 4 * 3600 * 1000; const A = DR_TAB.coursAbo;
+  if (!A || (A.v === undefined && A.r === undefined && A.t === undefined)) { cb(undefined); return; }   /* rien reçu encore : on ne conclut rien */
+  if (frais(A.v)) { cb(A.v); return; } if (A.v === undefined) { cb(undefined); return; }   /* l'heure lancée en panne ne conclut rien (TEMOIN-TABLEAU-1) */
+  if (frais(A.r)) { cb(Object.assign({}, A.r, { repetition: true, chemin: '/site/repetition' })); return; }
+  if (frais(A.t)) { cb(Object.assign({}, A.t, { repetition: true, test: true, chemin: '/site/tableau_test' })); return; }
+  cb(null); }
 function dr_tabPointeur(){
   dr_tabLirePointeur(c => { if (c === undefined) return;   /* lecture échouée : on ne conclut rien */
     const avant = DR_TAB.pilotePresent; DR_TAB.pilotePresent = !!(c && sesTabCle(c) === SES.tabPointeur);
-    if (!avant && DR_TAB.pilotePresent && DR_FLUX.val && SES.ctx) { try { dr_tabSceneRecue(DR_FLUX.val, SES.ctx); } catch (e) { console.warn('[tableau] scène rejouée', e); } } }, true);   /* LECT-2 : lu au hub (le filet) */   /* C21 TEMOIN-TABLEAU-1 : le pilote de nouveau présent — la dernière scène reçue par le flux pendant son absence est montrée (avant : perdue jusqu'au geste suivant) */
+    if (!avant && DR_TAB.pilotePresent && DR_FLUX.val && SES.ctx) { try { dr_tabSceneRecue(DR_FLUX.val, SES.ctx); } catch (e) { console.warn('[tableau] scène rejouée', e); } } });   /* C21 HUB-SDK : la valeur écoutée (plus de lecture : le filet d'un chef gelé n'existe plus) */   /* C21 TEMOIN-TABLEAU-1 : le pilote de nouveau présent — la dernière scène reçue par le flux pendant son absence est montrée (avant : perdue jusqu'au geste suivant) */
 }
 /* la séance du chapitre (relance M2), lue par `dr_lire(B)` : ses `items` (les documents par référence d'E4) ; rangée en mémoire de la
    page tableau là où le socle la cherche (`chapitresData`), rien n'est écrit au hub */
@@ -27849,14 +27852,9 @@ function dr_tabMonter(){
   dr_tabLire(dr_tabCheminC(SES.ctx) + '/ecrans', ecr => {
     if (Array.isArray(ecr)) DR_TAB.ecrans = dr_copieDuHub(dr_clesDuHub(ecr));   /* C16 (retour sûr) : la copie de la classe est écrite lisible pour la 8.77.1-⑩ ; ici, le canon (dr-socle.js) */
     DR_TAB.decal = null; DR_TAB.vuCours = false;   /* §12.70 (4) : l'horloge du pilote se recale à chaque cours */
-    if (!dr_tabFluxOuvrir(dr_tabCheminC(SES.ctx) + '/scene') && !DR_TAB.sondeT) DR_TAB.sondeT = setInterval(dr_tabSonder, 900);   /* §12.70 (5) : le flux du hub ; la lecture toutes les 0,9 s en repli */
+    dr_tabFluxOuvrir(dr_tabCheminC(SES.ctx) + '/scene');   /* §12.70 (5) : l'écoute de la scène (C21 HUB-SDK : plus de lecture en repli) */
     if (!DR_TAB.pointeurT) { let n = 0; DR_TAB.pointeurT = setInterval(() => { sesTabVeillePointeur(); if (++n % 3 === 0) dr_tabPointeur(); }, 1000); }   /* C17 BS : le pointeur relu chaque seconde (avant : 3 s) — « ▶ Séance suivante » : le tableau passait à la séance suivante jusqu'à 3 s après qu'elle était lancée (mesuré : 1,4 à 3 s d'écart) ; la présence du pilote, toutes les 3 s comme avant */
-    dr_tabSonder();
   });
-}
-function dr_tabSonder(){
-  const c = SES.ctx; if (!c) return;
-  dr_tabLire(dr_tabCheminC(c) + '/scene', o => { if (o !== undefined) dr_tabVie(); if (SES.ctx === c) dr_tabSceneRecue(o, c); });   /* C21 TEMOIN-TABLEAU-1 : la scène lue, c'est la vie du canal (même inchangée) */
 }
 /* une scène arrivée (par le flux ou par la lecture) */
 function dr_tabSceneRecue(o, c){
@@ -27882,36 +27880,26 @@ function dr_tabSceneRecue(o, c){
     } else dr_tabMontrer(o);
   }
 }
-/* ═══ §12.70 (5) — LE FLUX DU HUB (Paul, 29/10 10:17 : « il y a un lag entre le pilotage et le tableau distant ») ═══
-   Le tableau distant ÉCOUTE la scène (le flux REST de Firebase, `EventSource`, gratuit) au lieu de la lire toutes les 0,9 s : elle arrive
-   aussitôt. Le flux tombe (réseau, refus) : la lecture toutes les 0,9 s reprend, et le flux se rouvre 15 s plus tard. Lecture seule. */
-var DR_FLUX = { es: null, chemin: null, val: undefined, ok: false, reT: null, n: 0 };
-function dr_tabFluxPoser(v, chemin, data, patch){ const q = String(chemin || '/').split('/').filter(Boolean);
-  if (!q.length) { if (!patch) return data; v = (v && typeof v === 'object') ? Object.assign({}, v) : {}; Object.keys(data || {}).forEach(k => { if (data[k] === null) delete v[k]; else v[k] = data[k]; }); return v; }
-  const r = (v && typeof v === 'object') ? JSON.parse(JSON.stringify(v)) : {}; let n = r; for (let i = 0; i < q.length - 1; i++) { if (!n[q[i]] || typeof n[q[i]] !== 'object') n[q[i]] = {}; n = n[q[i]]; }
-  const k = q[q.length - 1]; if (patch) { n[k] = (n[k] && typeof n[k] === 'object') ? n[k] : {}; Object.keys(data || {}).forEach(x => { if (data[x] === null) delete n[k][x]; else n[k][x] = data[x]; }); } else if (data === null) delete n[k]; else n[k] = data; return r; }
-function dr_tabFluxFermer(){ clearTimeout(DR_FLUX.reT); DR_FLUX.reT = null; if (DR_FLUX.es) { try { DR_FLUX.es.close(); } catch (e) {} } DR_FLUX.es = null; DR_FLUX.chemin = null; DR_FLUX.val = undefined; DR_FLUX.ok = false;
-  if (DR_FLUX.garde) { const g = DR_FLUX.garde; DR_FLUX.garde = null; g.fini = true; if (typeof dr_fluxRendre === 'function') dr_fluxRendre(g); } }   /* BB : la place rendue au gardien des flux */
-function dr_tabFluxTombe(chemin){ if (DR_FLUX.chemin !== chemin) return; dr_tabFluxFermer();
-  if (SES.ctx && !DR_TAB.sondeT) DR_TAB.sondeT = setInterval(dr_tabSonder, 900);   /* le repli : la lecture */
-  DR_FLUX.reT = setTimeout(() => { if (SES.ctx && dr_tabCheminC(SES.ctx) + '/scene' === chemin) dr_tabFluxOuvrir(chemin); }, 15000); }
+/* ═══ §12.70 (5) — L'ÉCOUTE DE LA SCÈNE (Paul, 29/10 10:17 : « il y a un lag entre le pilotage et le tableau distant ») ═══
+   Le tableau distant ÉCOUTE la scène : elle arrive aussitôt. C21 HUB-SDK : par le SDK Firebase (`dr_sesEcouter`, une seule connexion WebSocket pour la page), plus de flux REST,
+   plus de gardien, plus de lecture toutes les 0,9 s en repli. La coupure : `.info/connected` (dr_sdkLiaison) ; le SDK se reconnecte seul et rend la scène à jour. Lecture seule. */
+var DR_FLUX = { h: null, chemin: null, val: undefined, n: 0 };
+function dr_tabFluxFermer(){ if (DR_FLUX.h) { try { dr_sesTaire(DR_FLUX.h); } catch (e) {} } DR_FLUX.h = null; DR_FLUX.chemin = null; DR_FLUX.val = undefined; }
 function dr_tabFluxOuvrir(chemin){
   dr_tabFluxFermer();
-  if (dr_tabLocal() || typeof EventSource !== 'function' || typeof FIREBASE_BASE === 'undefined') return false;
-  /* BB (C17) : par le gardien des flux (dr-session.js) — la scène est des plus utiles (3) ; pas de place : la lecture toutes les 0,9 s, et le flux s'ouvre dès qu'une place se libère */
-  const g = { prio: 3, fini: false, chemin, evincer: () => { if (DR_FLUX.garde === g) dr_tabFluxTombe(chemin); }, ouvrir: () => { if (!g.fini && DR_FLUX.garde === g && !DR_FLUX.es) dr_tabFluxOuvrir(chemin); } };
-  if (typeof dr_fluxDemander === 'function' && !dr_fluxDemander(g)) { DR_FLUX.garde = g; DR_FLUX.chemin = chemin; g.ouvrir = () => { if (!g.fini && DR_FLUX.garde === g) { DR_FLUX.garde = null; g.fini = true; if (dr_tabFluxOuvrir(chemin)) { clearInterval(DR_TAB.sondeT); DR_TAB.sondeT = null; } } }; return false; }
-  let es; try { es = new EventSource(FIREBASE_BASE + chemin + '.json'); } catch (e) { if (typeof dr_fluxRendre === 'function') dr_fluxRendre(g); return false; }
-  DR_FLUX.garde = g; DR_FLUX.es = es; DR_FLUX.chemin = chemin; DR_FLUX.n++;
-  const recu = (ev, patch) => { if (DR_FLUX.es !== es) return; dr_tabVie(); let m = null; try { m = JSON.parse(ev.data); } catch (e) { return; } if (!m || typeof m.path !== 'string') return;
-    DR_FLUX.val = dr_tabFluxPoser(DR_FLUX.val, m.path, m.data, patch);
-    if (!DR_FLUX.ok) { DR_FLUX.ok = true; clearInterval(DR_TAB.sondeT); DR_TAB.sondeT = null; }   /* le flux tient : la lecture s'arrête */
-    const c = SES.ctx; if (c && dr_tabCheminC(c) + '/scene' === chemin) dr_tabSceneRecue(DR_FLUX.val === undefined ? null : DR_FLUX.val, c); };
-  es.addEventListener('put', ev => recu(ev, false)); es.addEventListener('patch', ev => recu(ev, true));
-  es.addEventListener('keep-alive', () => { if (DR_FLUX.es === es) dr_tabVie(); });   /* C21 TEMOIN-TABLEAU-1 : le signe de vie du hub (toutes les 30 s quand rien ne change) — la veille (dr_tabVeilleLiaison) remplace un flux muet depuis N s */
-  ['cancel', 'auth_revoked'].forEach(t => es.addEventListener(t, () => dr_tabFluxTombe(chemin)));
-  es.onerror = () => { if (DR_FLUX.es === es) { dr_tabCoupe('le flux de la scène est tombé'); DR_TAB.coupeFlux = true; dr_tabFluxTombe(chemin); } };   /* C21 TEMOIN-2 : la chute du flux ne s'efface que par un signe de vie de la scène (dr_tabVie : la lecture de repli, 0,9 s), jamais par la réponse d'une autre lecture (le pointeur, chaque seconde, effaçait le rouge en quelques ms : jamais vu) */   /* C21 : la chute se dit au point (rouge) jusqu'au prochain signe de vie — la lecture de repli, 0,9 s plus tard */
+  if (dr_tabLocal() || typeof dr_sesEcouter !== 'function' || typeof FIREBASE_BASE === 'undefined') return false;
+  DR_FLUX.chemin = chemin; DR_FLUX.n++;
+  DR_FLUX.h = dr_sesEcouter(chemin, v => { if (DR_FLUX.chemin !== chemin) return; dr_tabVie(); DR_FLUX.val = v;
+    const c = SES.ctx; if (c && dr_tabCheminC(c) + '/scene' === chemin) dr_tabSceneRecue(v === undefined ? null : v, c); });
   return true;
+}
+/* la liaison au hub (`.info/connected`, dr-session.js) : au tableau distant, le point du coin ; au pilote, le témoin « ● session » (coupé depuis plus de 5 s) */
+function dr_sdkLiaison(c){
+  if (typeof dr_estTableau === 'function' && dr_estTableau()) { if (dr_tabLocal()) return;
+    if (c) { DR_TAB.coupeFlux = false; dr_tabVie(); } else if (DR_SDK.avaitCo || DR_SDK.echec) { dr_tabCoupe('la liaison au hub est coupée'); DR_TAB.coupeFlux = true; } return; }
+  clearTimeout(DR_SDK.coupeT); DR_SDK.coupeT = null;
+  if (c) { if (DR_SDK.temoinKo) { DR_SDK.temoinKo = false; try { dr_sessionEtat(true); } catch (e) {} } }
+  else if (DR_SDK.avaitCo) DR_SDK.coupeT = setTimeout(() => { DR_SDK.coupeT = null; if (DR_SDK.co === false) { DR_SDK.temoinKo = true; try { dr_sessionEtat(false); } catch (e) {} } }, 5000);
 }
 /* §12.71 : ce que le hub a retiré d'une scène (une liste vide) et que le rendu attend */
 function dr_tabNormaliser(o){ if (!o || typeof o !== 'object') return o; if (o.quiOn && !Array.isArray(o.qui)) o.qui = o.qui && typeof o.qui === 'object' ? Object.values(o.qui) : [];
@@ -29091,16 +29079,15 @@ function dr_feuilleCharger(ref){ if (!ref) return;
   dr_feuillesSuivreBientot();
   if (DR_FEUILLES.lu[ref] || DR_FEUILLES.enCours[ref]) return; DR_FEUILLES.lu[ref] = true; DR_FEUILLES.enCours[ref] = !DR_FEUILLES.doc[ref];
   try { if (typeof dr_sesLireHub === 'function') dr_sesLireHub('/site/atelier/documents/' + ref, v => { if (v === undefined) { DR_FEUILLES.lu[ref] = false; DR_FEUILLES.enCours[ref] = false; return; } dr_feuilleRecue(ref, v); }); else dr_lire('/site/atelier/documents/' + ref, v => dr_feuilleRecue(ref, v)); } catch (e) { DR_FEUILLES.enCours[ref] = false; } }
-DR_FEUILLES.lu = {}; DR_FEUILLES.suivi = { cle: '', h: null, T: null };
+DR_FEUILLES.lu = {}; DR_FEUILLES.suivi = { cle: '', hs: {} };
 function dr_feuillesAffichees(){ const out = []; const aj = r => { if (r && out.indexOf(String(r)) < 0) out.push(String(r)); }; const deE = e => (e && e.blocs || []).forEach(b => { if (b && b.t === 'fiche' && b.fiche) aj(b.fiche); });
   try { if (dr_recitAuTableau()) { const m = typeof DR_TAB !== 'undefined' ? DR_TAB.montre : null; if (m && m.si != null && m.di != null && typeof dr_seances === 'function') deE((dr_seances()[m.si] || {}).ecrans ? dr_seances()[m.si].ecrans[m.di] : null); if (m && m.doc && m.doc.feuille) aj(m.doc.feuille); }
     else if (typeof S === 'object' && S && typeof seance === 'function' && seance() && S.di != null) { deE(seance().ecrans[S.di]); if (S.doc && S.doc.feuille) aj(S.doc.feuille); } } catch (e) {}
   if (DR_FEUILLES.projetee) aj(DR_FEUILLES.projetee); return out; }
 function dr_feuillesSuivreBientot(){ if (DR_FEUILLES.suivi.bientot) return; DR_FEUILLES.suivi.bientot = true; setTimeout(() => { DR_FEUILLES.suivi.bientot = false; dr_feuillesSuivre(); }, 0); }
 function dr_feuillesSuivre(){ if (/[?&]local=1(&|$)/.test(location.search) || typeof dr_sesEcouter !== 'function') return; const A = dr_feuillesAffichees(); const cle = A.join('|'); const su = DR_FEUILLES.suivi; if (cle === su.cle) return; su.cle = cle;
-  if (su.h && su.h.chemin !== '/site/atelier/documents/' + A[0]) { dr_sesTaire(su.h); su.h = null; } clearInterval(su.T); su.T = null;
-  if (A[0] && !su.h) { const ref = A[0]; su.h = dr_sesEcouter('/site/atelier/documents/' + ref, v => dr_feuilleRecue(ref, v), 3000, 2); }
-  if (A.length > 1) su.T = setInterval(() => { const r = A[1 + Math.floor(Date.now() / 3000) % (A.length - 1)]; if (typeof dr_fluxLireEspace === 'function') dr_fluxLireEspace('/site/atelier/documents/' + r, v => { if (v !== undefined) dr_feuilleRecue(r, v); }); }, 3000); }
+  su.hs = su.hs || {}; Object.keys(su.hs).forEach(r => { if (A.indexOf(r) < 0) { dr_sesTaire(su.hs[r]); delete su.hs[r]; } });
+  A.forEach(ref => { if (!su.hs[ref]) su.hs[ref] = dr_sesEcouter('/site/atelier/documents/' + ref, v => dr_feuilleRecue(ref, v)); }); }   /* C21 HUB-SDK : chaque feuille affichée est écoutée (une seule connexion) ; plus de tour de lecture toutes les 3 s pour les suivantes */
 setInterval(() => { try { dr_feuillesSuivre(); } catch (e) {} }, 1000);   /* la diapo change, le tableau montre autre chose : le suivi suit (une comparaison, rien au réseau si rien ne change) */
 /* dr_documents() — l'interface que le socle et l'Atelier lisent à la place de DATA.documents ({si: [documents]}) ; le stub d'E1
    (dr-socle.js : « remplacée dans dr-recit.js ») est remplacé ici. Les documents de la séance courante sont ceux de Structure ;
@@ -29793,141 +29780,44 @@ const dr_sesEq = (a, b) => JSON.stringify(a) === JSON.stringify(b);
 function dr_sesTest(){ try { return typeof m8TestOn === 'function' && !!m8TestOn(); } catch (e) { return false; } }
 function dr_sesFrais(x){ return !!(x && x.ts && (Date.now() - x.ts) <= 4 * 3600 * 1000); }
 
-/* ═══ BB (C17) — LE GARDIEN DES FLUX (Paul, 10/11 08:42 : « 5 enregistrements n'ont pas abouti ») ═══
-   Mesuré dans le Chrome de Paul : le hub parle http/1.1 ; un navigateur n'ouvre que six connexions à la fois vers un même hôte ; chaque flux (`EventSource`)
-   en garde une ; à six flux, une écriture attend sans fin. Tous les flux du site passent par ce gardien : jamais plus de QUATRE ouverts à la fois (les deux
-   connexions qui restent sont aux écritures et aux lectures). Le plus utile d'abord : l'état vivant de l'heure et la scène du tableau (3), la feuille
-   affichée, l'appel ouvert, le QR (2), les annonces (1). Au-delà, l'abonnement se tient par une lecture espacée, une seule à la fois pour toute la page
-   (elle ne prend jamais plus d'une connexion) ; une place qui se libère rouvre le flux du plus utile qui attend. */
-var DR_GARDE = { max: 4, tout: 4, ouverts: new Set(), attente: [], lect: 0, tourT: null, tourR: 0, tourN: 0, plafond: 30000 };
-function dr_fluxDemander(h){ if (h.fini) return false; if (DR_GARDE.ouverts.has(h)) return true;
-  if (h.espace) { if (DR_GARDE.attente.indexOf(h) < 0) DR_GARDE.attente.push(h); return false; }   /* C21 SECOURS-FLUX : le secours d'un onglet dont le chef tient ses flux (dr_partSecours) — jamais de flux, la lecture espacée du gardien */
-  if (DR_GARDE.ouverts.size >= DR_GARDE.max) { const bas = Array.from(DR_GARDE.ouverts).sort((a, b) => (a.prio || 0) - (b.prio || 0))[0];
-    if (bas && (bas.prio || 0) < (h.prio || 0)) { DR_GARDE.ouverts.delete(bas); try { bas.evincer(); } catch (e) {} if (!bas.fini && DR_GARDE.attente.indexOf(bas) < 0) DR_GARDE.attente.push(bas); }
-    else { if (DR_GARDE.attente.indexOf(h) < 0) DR_GARDE.attente.push(h); return false; } }
-  DR_GARDE.attente = DR_GARDE.attente.filter(x => x !== h); DR_GARDE.ouverts.add(h); return true; }
-function dr_fluxRendre(h){ DR_GARDE.ouverts.delete(h); DR_GARDE.attente = DR_GARDE.attente.filter(x => x !== h && !x.fini);
-  while (DR_GARDE.ouverts.size < DR_GARDE.max) { const x = dr_gardeSuivant(); if (!x) break; try { x.ouvrir(); } catch (e) {} } }
-/* le plus utile qui attend et peut avoir un flux (pas un abonnement de secours espacé : il reste dans la file, lu par le tour du gardien) */
-function dr_gardeSuivant(){ DR_GARDE.attente.sort((a, b) => (b.prio || 0) - (a.prio || 0)); const i = DR_GARDE.attente.findIndex(x => !x.espace); return i < 0 ? null : DR_GARDE.attente.splice(i, 1)[0]; }
-/* C21 FLUX-62 (dette 62) : les QUATRE flux valent pour tout le navigateur, pas pour le seul chef. Le tableau distant (`?vue=tableau`) ouvre la scène par son propre gardien
-   (dr_tabFluxOuvrir) : avec les quatre du chef, cinq flux, une seule connexion restait aux lectures et aux écritures de tous les onglets (mesuré : écritures de 1,7 s en
-   médiane, 3,3 s au pire). Chaque onglet dit dans sa liste combien de flux il tient lui-même (n) ; le chef ne garde que ce qui reste (DR_GARDE.tout − la somme, 1 au moins) :
-   au-delà, le moins utile est fermé et se tient par la lecture espacée, comme tout abonnement sans place. */
-function dr_gardeAjuster(){
-  while (DR_GARDE.ouverts.size > DR_GARDE.max) { const bas = Array.from(DR_GARDE.ouverts).sort((a, b) => (a.prio || 0) - (b.prio || 0))[0]; DR_GARDE.ouverts.delete(bas);
-    try { bas.evincer(); } catch (e) { console.warn('[flux] évincer ' + bas.chemin, e); } if (!bas.fini && DR_GARDE.attente.indexOf(bas) < 0) DR_GARDE.attente.push(bas); }
-  while (DR_GARDE.ouverts.size < DR_GARDE.max) { const x = dr_gardeSuivant(); if (!x) break; try { x.ouvrir(); } catch (e) { console.warn('[flux] ouvrir ' + x.chemin, e); } } }
-/* C20 LECT-1 (dette 33, mesuré au pilotage, CPU ×4) : les abonnements SANS PLACE au gardien (ici `/site/cours_actif` et `/site/structure_maj`, derrière le vif,
-   l'appel et les deux pointeurs) relisaient chacun à sa propre cadence (1,5 s) : 40 lectures par minute chacun, 80 à eux deux, toute l'heure. La file d'attente
-   se relit maintenant à UNE cadence pour toute la page : un abonnement par tour, chacun son tour (la cadence : le plus court des replis de la file). Un abonnement
-   qui a sa place et dont le flux tombe garde sa propre cadence, comme avant. */
-function dr_gardeTour(){ const A0 = DR_GARDE.attente.filter(x => !x.fini && !x.ok && typeof x.lire === 'function'); if (!A0.length) { clearInterval(DR_GARDE.tourT); DR_GARDE.tourT = null; return; }
-  const t = Date.now(); const A = A0.filter(x => t - (x.lu || 0) >= (x.repli || 1000) - 200); if (!A.length) return;   /* C21 TEMOIN-TABLEAU-1 : un membre de la file n'est relu que si SON repli est écoulé (mesuré à LECT-1 : un abonnement à 10 s était lu toutes les 4 s, au rythme commun de la file) */
-  const h = A[DR_GARDE.tourN % A.length]; DR_GARDE.tourN = (DR_GARDE.tourN + 1) % A.length; h.lire(); }
-function dr_gardeTourDemander(repli){ const r = Math.max(300, repli || 1000); if (DR_GARDE.tourT && DR_GARDE.tourR <= r) return; clearInterval(DR_GARDE.tourT); DR_GARDE.tourR = r; DR_GARDE.tourT = setInterval(dr_gardeTour, r); }
-/* une lecture du repli : une seule à la fois pour toute la page (sinon le tour suivant attend) */
-/* C20 GARDE-1 (dette 44) : un flux TOMBÉ (es.onerror) rendait sa place et ne se rouvrait jamais : la donnée n'arrivait plus que par la relecture espacée, jusqu'au rechargement.
-   Il se rouvre maintenant après un délai qui double à chaque chute (1 s, 2, 4… jusqu'à DR_GARDE.plafond, 30 s ; un flux qui a tenu plus que le plafond repart de 1 s),
-   par dr_fluxDemander : à sa priorité, jamais plus de DR_GARDE.max flux ; sans place, il attend dans la file comme les autres. */
-function dr_fluxReouvrir(h){ if (h.fini) return; const vecu = Date.now() - (h.t0 || 0); h.delai = (!h.delai || vecu >= DR_GARDE.plafond) ? 1000 : Math.min(h.delai * 2, DR_GARDE.plafond);
-  clearTimeout(h.R); h.R = setTimeout(() => { h.R = null; h.ouvrir(); }, h.delai); }
-/* C21 TEMOIN-TABLEAU-1 (dette 58) : la VEILLE DE VIE des flux — le même défaut que le tableau (un flux muet sans erreur, jamais remplacé) : un flux ouvert sans aucun événement (put, patch, keep-alive
-   du hub toutes les 30 s) depuis DR_GARDE.muet ms est tenu pour tombé : fermé, sa place rendue, rouvert comme après une chute (GARDE-1, délai 1 s puis ×2) ; sa lecture de repli reprend d'elle-même (h.ok faux). */
-DR_GARDE.muet = 45000;   /* « à confirmer » (le keep-alive du vrai hub : 30 s, mesuré le 30/11) */
-function dr_gardeVie(){ const t = Date.now(); Array.from(DR_GARDE.ouverts).forEach(h => { if (!h.es || h.fini) return; const vie = h.vie || h.t0 || 0; if (!vie || t - vie <= DR_GARDE.muet) return;
-  console.warn('[flux] ' + h.chemin + ' : rien reçu depuis ' + Math.round((t - vie) / 1000) + ' s, le flux est remplacé'); h.ok = false; try { h.es.close(); } catch (e) {} h.es = null; dr_fluxRendre(h); dr_fluxReouvrir(h); }); }
-setInterval(dr_gardeVie, 5000);
-function dr_fluxLireEspace(chemin, cb){ if (DR_GARDE.lect) return false; DR_GARDE.lect = 1; const T = setTimeout(() => { DR_GARDE.lect = 0; }, 8000);
-  dr_sesLireHub(chemin, v => { clearTimeout(T); DR_GARDE.lect = 0; cb(v); }); return true; }
-
-/* ─── lire et écouter le hub lui-même (jamais le magasin du mode test) : le flux REST (`EventSource`) par le gardien, la lecture espacée en repli ─── */
-function dr_sesLireHub(chemin, cb){ try { fetch(FIREBASE_BASE + chemin + '.json').then(r => (r && r.ok) ? r.json() : undefined, () => undefined).then(v => cb(v), () => cb(undefined)); } catch (e) { cb(undefined); } }
-function dr_sesPrio(chemin){ return /\/(vif|scene)$/.test(chemin) ? 3 : /^\/site\/(cours_actif|tableau_test\/pointeur|repetition\/pointeur)$/.test(chemin) ? 1 : 2; }
-function dr_sesEcouterIci(chemin, cb, repli, prio, espace){
-  const h = { chemin, es: null, ok: false, val: undefined, T: null, fini: false, prio: prio != null ? prio : dr_sesPrio(chemin), premier: true, repli: repli || 1000, espace: !!espace };
-  h.lire = () => { const parti = dr_fluxLireEspace(chemin, v => { if (v !== undefined && !h.ok) donner(v); }); if (parti) h.lu = Date.now(); return parti; };   /* LECT-1 : la lecture du repli, aussi jouée par le tour du gardien quand l'abonnement attend sa place */
-  const donner = v => { if (!h.fini) cb(v); };
-  h.evincer = () => { h.ok = false; try { if (h.es) h.es.close(); } catch (e) {} h.es = null; };
-  h.ouvrir = () => { if (h.fini || h.es || typeof EventSource !== 'function') return; if (!dr_fluxDemander(h)) return;
-    let es; try { es = new EventSource(FIREBASE_BASE + chemin + '.json'); } catch (e) { dr_fluxRendre(h); return; } h.es = es; h.t0 = Date.now();
-    const recu = (ev, patch) => { if (h.es !== es) return; let m = null; try { m = JSON.parse(ev.data); } catch (e) { return; } if (!m || typeof m.path !== 'string') return;
-      h.vie = Date.now(); h.val = (typeof dr_tabFluxPoser === 'function') ? dr_tabFluxPoser(h.val, m.path, m.data, patch) : m.data; h.ok = true; donner(h.val === undefined ? null : h.val); };
-    es.addEventListener('put', ev => recu(ev, false)); es.addEventListener('patch', ev => recu(ev, true));
-    es.addEventListener('keep-alive', () => { if (h.es === es) h.vie = Date.now(); });   /* C21 TEMOIN-TABLEAU-1 : le signe de vie du hub (toutes les 30 s quand rien ne change), pour dr_gardeVie */
-    es.onerror = () => { if (h.es !== es) return; h.ok = false; try { es.close(); } catch (e) {} h.es = null; dr_fluxRendre(h); dr_fluxReouvrir(h); }; };   /* GARDE-1 : la réouverture espacée */
-  /* le repli : la première lecture tout de suite, puis espacée (jamais plus d'une à la fois pour la page) tant que le flux ne tient pas */
-  const sonder = () => { if (h.ok || h.fini) return; if (h.premier) { h.premier = false; dr_sesLireHub(chemin, v => { if (v !== undefined && !h.ok) donner(v); }); return; }
-    if (DR_GARDE.attente.indexOf(h) >= 0) { dr_gardeTourDemander(h.repli); return; }   /* LECT-1 : sans place au gardien, c'est le tour du gardien qui lit (une cadence pour toute la file) */
-    h.lire(); };
-  try { h.ouvrir(); } catch (e) {}
-  sonder(); h.T = setInterval(sonder, repli || 1000);
-  return h;
+/* ═══ C21 HUB-SDK (dettes 79 et 153) — UNE SEULE CONNEXION EN DIRECT PAR PAGE ═══
+   Cause mesurée (15/12) : le site écoutait le hub par des flux REST (`EventSource`) en http/1.1 ; Chrome n'ouvre que six connexions par site, un flux en garde une chacun :
+   les lectures et les écritures attendaient derrière eux. Sans place libre, l'abonnement se relisait en boucle, le nœud entier chaque fois (`…/vif` toutes les 300 ms, jusqu'à
+   300 ko ; la scène toutes les 0,9 s). Le gardien des quatre flux (BB, FLUX-62, GARDE-1, LECT-1) et l'onglet chef (DR_PART, un seul onglet tient les flux pour tous) en étaient les rustines.
+   Maintenant : toutes les écoutes passent par le SDK Firebase 8.10.1 (la version d'evaluation-qcm.html), `ref(chemin).on('value')`, sur UNE connexion WebSocket par page, qui ne
+   transporte que ce qui change. Les signatures restent (`dr_sesEcouter`, `dr_sesTaire`) : les appelants ne bougent pas (`repli` et `prio` sont gardés, ils ne servent plus).
+   Les ÉCRITURES restent en REST (leur limite de temps, leur relecture). La coupure se lit sur `.info/connected` (dr_sdkLiaison : le point du tableau, le témoin du pilote) ;
+   le SDK se reconnecte seul et renvoie la valeur à jour de chaque écoute. Le SDK se charge à la première écoute ; s'il n'arrive pas (réseau, gstatic refusé), il est redemandé
+   toutes les 10 s (le chargement d'un script, jamais une lecture du hub) et la liaison se dit coupée. */
+var DR_SDK = { version: '8.10.1', db: null, charge: false, T: null, abos: new Set(), co: null, avaitCo: false, echec: false, coupeT: null, temoinKo: false };
+function dr_sdkCharger(){
+  if (DR_SDK.db || DR_SDK.charge || DR_SDK.T) return;
+  if (typeof firebase === 'object' && firebase && typeof firebase.database === 'function') { dr_sdkInit(); return; }
+  DR_SDK.charge = true; const base = 'https://www.gstatic.com/firebasejs/' + DR_SDK.version + '/';
+  const echec = s => { DR_SDK.charge = false; DR_SDK.echec = true; try { if (s && s.parentNode) s.parentNode.removeChild(s); } catch (e) {} console.warn('[hub-sdk] le SDK Firebase ne s’est pas chargé : nouvel essai dans 10 s'); dr_sdkCoMaj(false);
+    DR_SDK.T = setTimeout(() => { DR_SDK.T = null; if (DR_SDK.abos.size) dr_sdkCharger(); }, 10000); };
+  const ajouter = (f, suite) => { const s = document.createElement('script'); s.src = base + f; s.async = false; s.onload = suite; s.onerror = () => echec(s); (document.head || document.documentElement).appendChild(s); };
+  ajouter('firebase-app.js', () => ajouter('firebase-database.js', () => { DR_SDK.charge = false; dr_sdkInit(); }));
 }
-function dr_sesTaire(h){ if (!h) return; if (h.partage) { dr_partTaire(h); return; } h.fini = true; clearInterval(h.T); clearTimeout(h.R); try { if (h.es) h.es.close(); } catch (e) {} h.es = null; dr_fluxRendre(h); }
-
-/* ═══ BB (C17, complément) — LES FLUX PARTAGÉS ENTRE LES ONGLETS ═══
-   Mesuré : deux onglets du site dans le même Chrome se partagent les six connexions vers le hub (le gardien comptait par page : le second onglet restait sur
-   « Lecture de la semaine… »). En classe, Paul a le pilotage, la fenêtre du tableau, souvent l'atelier ou l'emploi du temps, dans le même Chrome. La page ne
-   charge pas le SDK Firebase (pas de connexion WebSocket : mesuré, `typeof firebase` = undefined) : les flux restent REST, et UN SEUL onglet les tient pour tous.
-   Le chef : l'onglet qui détient le verrou `mjpc-flux-chef` (`navigator.locks`, rendu par le navigateur quand l'onglet se ferme : l'onglet suivant le prend,
-   la reprise est automatique). Chaque onglet dit au canal `mjpc-flux` (`BroadcastChannel`) ce qu'il écoute (toutes les 2 s, et à chaque changement) ; le chef
-   ouvre ces flux par le gardien (4 au plus pour tout le navigateur), diffuse chaque valeur reçue, et lâche ce qu'aucun onglet n'écoute plus (un onglet muet
-   6 s est parti). Chaque onglet fait sa première lecture lui-même (la valeur tout de suite) ; sans chef entendu depuis 6 s, il reprend ses flux lui-même. */
-var DR_PART = { on: false, bc: null, id: 'p' + Math.random().toString(36).slice(2, 10), chef: false, abos: {}, vals: {}, listes: {}, tenus: {}, chefVu: 0, secours: false };
-function dr_partPoster(m){ try { DR_PART.bc.postMessage(m); } catch (e) {} }
-function dr_partMesChemins(){ const o = {}; Object.keys(DR_PART.abos).forEach(c => { o[c] = DR_PART.abos[c].prio; }); return o; }
-function dr_partChefMot(){ return { t: 'chef', id: DR_PART.id, n: DR_GARDE.ouverts.size }; }   /* C21 SECOURS-FLUX : le chef dit à chaque « chef » combien de flux il tient (n) */
-function dr_partMoi(){ return { t: 'liste', id: DR_PART.id, chemins: dr_partMesChemins(), n: DR_GARDE.ouverts.size }; }   /* C21 FLUX-62 : n, les flux que cet onglet tient lui-même (le tableau distant, un onglet en secours) */
-function dr_partListe(){ if (!DR_PART.on) return; dr_partPoster(dr_partMoi()); if (DR_PART.chef) dr_partChefMaj(); }
-function dr_partDonner(chemin, v){ DR_PART.vals[chemin] = v; const a = DR_PART.abos[chemin]; if (!a) return; a.hs.forEach(h => { if (h.fini || h.ici) return; h.recu = true; try { h.cb(v === undefined ? null : v); } catch (e) {} }); }
-function dr_partChefMaj(){ const now = Date.now(); const voulu = {}; Object.keys(DR_PART.listes).forEach(id => { const L = DR_PART.listes[id]; if (now - L.t > 6000) { delete DR_PART.listes[id]; return; } Object.keys(L.chemins).forEach(c => { voulu[c] = Math.max(voulu[c] || 0, L.chemins[c]); }); });
-  const mien = dr_partMesChemins(); Object.keys(mien).forEach(c => { voulu[c] = Math.max(voulu[c] || 0, mien[c]); });
-  let autres = 0; Object.keys(DR_PART.listes).forEach(id => { autres += DR_PART.listes[id].n || 0; }); DR_GARDE.max = Math.max(1, DR_GARDE.tout - autres); dr_gardeAjuster();   /* C21 FLUX-62 */
-  Object.keys(DR_PART.tenus).forEach(c => { if (!(c in voulu)) { dr_sesTaire(DR_PART.tenus[c].h); delete DR_PART.tenus[c]; } });
-  Object.keys(voulu).forEach(c => { const T0 = DR_PART.tenus[c]; if (T0) { if (T0.h && T0.h.prio !== voulu[c]) { const monte = voulu[c] > (T0.h.prio || 0); T0.h.prio = voulu[c]; if (monte) T0.h.ouvrir(); } return; }   /* C21 LECT-2 : la priorité d'un chemin déjà tenu suit les listes (avant : celle du premier onglet qui l'a demandé, pour toujours) */
-    const T = DR_PART.tenus[c] = { h: null };
-    T.h = dr_sesEcouterIci(c, v => { DR_PART.vals[c] = v; dr_partPoster({ t: 'val', chemin: c, v: v === undefined ? null : v }); dr_partDonner(c, v); }, (DR_PART.abos[c] && DR_PART.abos[c].repli) || 1500, voulu[c]); }); }
-function dr_partRecu(m){ if (!m || typeof m !== 'object') return;
-  if (m.t === 'val') { DR_PART.chefVu = Date.now(); DR_PART.sansReponse = 0; dr_partDonner(m.chemin, m.v); return; }
-  if (m.t === 'chef') { DR_PART.chefVu = Date.now(); DR_PART.sansReponse = 0; DR_PART.chefId = m.id; DR_PART.chefN = +m.n || 0; if (DR_PART.secours) dr_partFinSecours(); return; }
-  if (m.t === 'adieu' && !DR_PART.chef && m.id && m.id === DR_PART.chefId) { DR_PART.chefN = 0; if (DR_PART.secours && DR_PART.secoursEspace) { dr_partFinSecours(); dr_partSecours(); } return; }   /* C21 SECOURS-FLUX : le chef est parti, ses flux avec lui — le secours ouvre les siens, comme avant */
-  if (m.t === 'qui') { dr_partPoster(dr_partMoi()); return; }
-  if (!DR_PART.chef) return;
-  if (m.t === 'liste') { setTimeout(() => dr_partPoster(dr_partChefMot()), 0);   /* C21 GARDE-2 : le chef répond à chaque liste (un message, jamais ralenti comme une minuterie d'onglet caché) ;
-       C21 RELAIS-92 (dette 92, décision 79) : la réponse part d'une minuterie lancée par le message — un chef GELÉ par Chrome reçoit encore les messages du canal mais ni ses minuteries
-       ni ses flux ne tournent (FLUX-62 : il répondait « chef » sans plus donner une valeur) ; sans réponse, l'autre onglet passe en secours : il ÉCOUTE le hub lui-même, rien d'autre
-       (ni l'heure, ni la main, ni l'écran). Un chef vivant, même caché, répond aussitôt : une minuterie lancée d'un message n'est pas une minuterie en chaîne, que Chrome espace à la minute. */
-    const avant = (DR_PART.listes[m.id] || {}).chemins || {}; DR_PART.listes[m.id] = { t: Date.now(), chemins: m.chemins || {}, n: +m.n || 0 }; dr_partChefMaj();
-    Object.keys(m.chemins || {}).forEach(c => { if (!(c in avant) && c in DR_PART.vals) dr_partPoster({ t: 'val', chemin: c, v: DR_PART.vals[c] }); }); return; }   /* un onglet qui arrive : la valeur que le chef tient déjà */
-  if (m.t === 'adieu') { delete DR_PART.listes[m.id]; dr_partChefMaj(); } }
-/* le secours : aucun chef entendu depuis 6 s (verrou indisponible, onglet chef figé) — cet onglet reprend ses flux lui-même, par son gardien */
-/* C21 SECOURS-FLUX (décision de la conscience, 05/12) : RELAIS-92 fait partir le secours quand le chef est GELÉ ; ses flux restent ouverts au hub (le gel ne les ferme pas) :
-   un secours qui ouvrait les siens par-dessus prenait les six connexions de Chrome (mesuré par flux-62 : 6 flux, chaque lecture et écriture attendait 60 s). Le chef dit dans
-   chaque « chef » combien de flux il tient (n) : si sa dernière parole en annonçait (n > 0) et qu'il n'a pas dit « adieu », le secours n'ouvre AUCUN flux, il tient ses chemins
-   par la lecture espacée du gardien (dr_gardeTour, comme tout abonnement sans place). Chef parti ou jamais entendu : le secours ouvre ses flux, comme avant. */
-function dr_partSecours(){ DR_PART.secours = true; const espace = DR_PART.secoursEspace = (DR_PART.chefN || 0) > 0; Object.keys(DR_PART.abos).forEach(c => DR_PART.abos[c].hs.forEach(h => { if (!h.fini && !h.ici) h.ici = dr_sesEcouterIci(c, h.cb, h.repli, h.prio, espace); })); }
-function dr_partFinSecours(){ DR_PART.secours = false; Object.keys(DR_PART.abos).forEach(c => DR_PART.abos[c].hs.forEach(h => { if (h.ici) { dr_sesTaire(h.ici); h.ici = null; } })); }
-function dr_partInit(){ try {
-  if (typeof BroadcastChannel !== 'function' || !(navigator.locks && navigator.locks.request) || /[?&]local=1(&|$)/.test(location.search)) return;   /* la fenêtre locale du tableau ne lit pas le hub */
-  DR_PART.bc = new BroadcastChannel('mjpc-flux'); DR_PART.bc.onmessage = ev => dr_partRecu(ev.data); DR_PART.on = true; DR_PART.chefVu = Date.now();
-  navigator.locks.request('mjpc-flux-chef', () => new Promise(() => { DR_PART.chef = true; DR_PART.chefVu = Date.now(); if (DR_PART.secours) dr_partFinSecours(); dr_partPoster({ t: 'qui' }); dr_partPoster(dr_partChefMot()); dr_partChefMaj(); })).catch(() => {});
-  setInterval(() => { if (DR_PART.chef) { DR_PART.chefVu = Date.now(); dr_partPoster(dr_partChefMot()); dr_partChefMaj(); } else { if (!DR_PART.secours && Object.keys(DR_PART.abos).length && DR_PART.sansReponse && Date.now() - DR_PART.sansReponse > 6000) dr_partSecours(); if (!DR_PART.sansReponse) DR_PART.sansReponse = Date.now(); dr_partPoster(dr_partMoi()); } }, 2000);
-  /* C21 GARDE-2 (dettes 62, 66) : le secours ne part plus de « aucun battement du chef depuis 6 s » — un onglet chef caché depuis 5 min ne bat plus qu'une fois par minute
-     (Chrome ne réveille plus ses minuteries qu'une fois par minute, mesuré le 02/12 : écarts de 40 et 60 s) ; l'autre onglet passait en secours et rouvrait ses flux par-dessus
-     ceux du chef (mesuré : 6 flux, chaque chemin deux fois, les 6 connexions de Chrome prises, plus rien d'autre ne part). Il part d'une LISTE SANS RÉPONSE depuis 6 s : le chef
-     répond à chaque liste (dr_partRecu) ; un chef figé ou absent ne répond pas, et le secours part comme avant. */
-  window.addEventListener('pagehide', () => dr_partPoster({ t: 'adieu', id: DR_PART.id }));
-} catch (e) { DR_PART.on = false; } }
+function dr_sdkInit(){
+  try { if (!firebase.apps.length) firebase.initializeApp({ databaseURL: FIREBASE_BASE }); DR_SDK.db = firebase.database(); DR_SDK.echec = false; }
+  catch (e) { console.error('[hub-sdk] initialisation', e); DR_SDK.db = null; DR_SDK.T = setTimeout(() => { DR_SDK.T = null; if (DR_SDK.abos.size) dr_sdkCharger(); }, 10000); return; }
+  DR_SDK.db.ref('.info/connected').on('value', s => dr_sdkCoMaj(s.val() === true));
+  DR_SDK.abos.forEach(dr_sdkAttacher);
+}
+function dr_sdkCoMaj(c){ DR_SDK.co = !!c; if (c) DR_SDK.avaitCo = true; try { if (typeof dr_sdkLiaison === 'function') dr_sdkLiaison(!!c); } catch (e) { console.warn('[hub-sdk] liaison', e); } }
+function dr_sdkAttacher(h){
+  if (h.fini || h.ref) return; if (!DR_SDK.db) { dr_sdkCharger(); return; }
+  let ref; try { ref = DR_SDK.db.ref(h.chemin); } catch (e) { console.warn('[hub-sdk] chemin refusé : ' + h.chemin, e); return; }
+  h.ref = ref; h.fn = snap => { if (h.fini) return; let v; try { v = snap.val(); } catch (e) { return; } try { h.cb(v === undefined ? null : v); } catch (e) { console.error('[hub-sdk] ' + h.chemin, e); } };
+  ref.on('value', h.fn, err => { console.warn('[hub-sdk] écoute annulée : ' + h.chemin, err && err.message); if (h.ref === ref) { h.ref = null; h.fn = null; } });
+}
+/* lire le hub UNE fois (une lecture ordinaire, REST ; jamais le magasin du mode test) */
+function dr_sesLireHub(chemin, cb){ try { fetch(FIREBASE_BASE + chemin + '.json').then(r => (r && r.ok) ? r.json() : undefined, () => undefined).then(v => cb(v), () => cb(undefined)); } catch (e) { cb(undefined); } }
+/* écouter : cb(valeur) à chaque changement (null : rien à ce chemin) ; rend la poignée à donner à dr_sesTaire */
 function dr_sesEcouter(chemin, cb, repli, prio){
-  if (!DR_PART.on) return dr_sesEcouterIci(chemin, cb, repli, prio);
-  const h = { partage: true, chemin, cb, repli: repli || 1000, prio: prio != null ? prio : dr_sesPrio(chemin), fini: false, recu: false, ici: null };
-  const a = DR_PART.abos[chemin] = DR_PART.abos[chemin] || { prio: 0, repli: h.repli, hs: new Set() }; a.hs.add(h); a.prio = Math.max(a.prio, h.prio); a.repli = Math.min(a.repli, h.repli);
-  dr_sesLireHub(chemin, v => { if (v !== undefined && !h.recu && !h.fini) cb(v); });   /* la première lecture, ici, tout de suite */
-  if (DR_PART.secours) h.ici = dr_sesEcouterIci(chemin, cb, repli, h.prio, DR_PART.secoursEspace);
-  dr_partListe(); return h; }
-function dr_partTaire(h){ h.fini = true; if (h.ici) { dr_sesTaire(h.ici); h.ici = null; } const a = DR_PART.abos[h.chemin]; if (a) { a.hs.delete(h); if (!a.hs.size) delete DR_PART.abos[h.chemin]; } dr_partListe(); }
-dr_partInit();
+  const h = { chemin, cb, fini: false, ref: null, fn: null }; DR_SDK.abos.add(h); dr_sdkAttacher(h); return h; }
+function dr_sesTaire(h){ if (!h) return; h.fini = true; DR_SDK.abos.delete(h); try { if (h.ref && h.fn) h.ref.off('value', h.fn); } catch (e) {} h.ref = null; h.fn = null; }
 
 /* ─── quelle session cette page pilote-t-elle ? ─── */
 function dr_sesIci(){
@@ -29956,7 +29846,7 @@ function dr_sesEcrire(ici, sous, v){
 const DR_SES_LOCAL = ['ecoule', 'atelier', 'vueTableau', 'face', 'faceH', 'enFin', 'finSection', 'mode', 'preparation', 'eidCourant'];   /* ce qui est à chaque appareil : le chrono compté ici, la vue de droite, la séquence de fin ouverte ici, le mode de clic */
 const DR_SES_APPAREIL = ['S.page', 'S.pagesCourantes', 'S.pagesPCourantes', 'S.policeRatioCourante', 'S.vifCands', 'S.vifDT', 'S.pageManuelle'];   /* calculés par chaque appareil (la mise en page de son écran, les candidats de sa palette) : une différence là n'est pas une chose à renvoyer */
 function dr_sesPhoto(){
-  const e = dr_etatHeure(); const s = Object.assign({}, e.S); DR_SES_LOCAL.forEach(k => { if (k !== 'eidCourant') delete s[k]; }); Object.keys(s).forEach(k => { if (k.charAt(0) === '_') delete s[k]; });   /* les clés « _ » sont des passages de cet appareil (`_garderFocus` : rendre le focus au texte où l'on écrit) : parties au hub, elles rendaient le focus au champ d'un AUTRE appareil (mesuré : la frappe du second ordinateur reprise dans un champ refermé) */
+  const e = dr_etatHeure(); const s = Object.assign({}, e.S); delete s.recitVersions; /* C21 HUB-SDK (dette 153) : l'historique du récit (jusqu'à 163 ko) n'est plus dans le vif, qui est écouté en direct : il part à côté (`…/recitVersions`, dr_sesEnvoyerMaintenant) */ DR_SES_LOCAL.forEach(k => { if (k !== 'eidCourant') delete s[k]; }); Object.keys(s).forEach(k => { if (k.charAt(0) === '_') delete s[k]; });   /* les clés « _ » sont des passages de cet appareil (`_garderFocus` : rendre le focus au texte où l'on écrit) : parties au hub, elles rendaient le focus au champ d'un AUTRE appareil (mesuré : la frappe du second ordinateur reprise dans un champ refermé) */
   let m = null; try { if (DR_CL.minut) { m = dr_sesClone(DR_CL.minut); delete m.bips; } } catch (x) {}
   let co = null; try { if (typeof dr_consEtat === 'function') co = dr_consEtat(); } catch (x) { console.warn('[consigne] photo', x); }   /* C21 CONSIGNES-1 (décision 67, « il faut que ça tienne ») : la consigne posée, comme le minuteur */
   return { S: s, parDiapo: e.parDiapo, vuMax: e.vuMax, J: dr_journalHub(), minut: m, cons: co, heures: e.heures, reactivations: e.reactivations, heuresParDurees: e.heuresParDurees };
@@ -29971,7 +29861,12 @@ function dr_sesMemo(cle, p, base){ if (!cle || !p) return; DR_SES.hist = DR_SES.
    effacée chez les trois pilotes) */
 function dr_sesConnu(cle){ DR_SES.connus = DR_SES.connus || new Set(); if (DR_SES.connus.size > 4000) DR_SES.connus = new Set(); let k = cle, n = 0;
   while (k && !DR_SES.connus.has(k) && n++ < 400) { DR_SES.connus.add(k); const h = DR_SES.hist && DR_SES.hist.get(k); k = h && h.base; } }
-function dr_sesSig(p){ return JSON.stringify([p.S, p.parDiapo, p.vuMax, (p.J || []).length, p.minut, p.cons || null]); }
+/* C21 HUB-SDK (dette 153) — L'HISTORIQUE DU RÉCIT HORS DU VIF. Qui l'écrit : `poserVersion` (dr-recit.js, S.recitVersions : { heure : { l: [{ t, html }], k } }) ; qui le lit : la Relecture et le récit
+   (versionsDe : la liste locale, sinon `C/recit/<clé>`, DR_RECIT_HUB), la reprise d'une heure (`C/etat`, qui le garde toujours : inchangé) et l'état vivant d'avant cette version
+   (`C/vif/S/recitVersions`, lu tel quel par dr_sesAppliquer : les heures déjà jouées se lisent sans réparer le hub). Maintenant il part à côté du vif, au nœud `C/recitVersions`, quand il
+   change (un PUT, sa limite de temps), et ne se relit pas : un appareil qui rejoint ou reprend l'heure le retrouve comme avant, par `C/recit/<clé>` (dr_recitChargerClasse, qui remet S.recitVersions à zéro à la reprise) ou `C/etat`. */
+function dr_sesRV(){ try { const r = S && S.recitVersions; return r && typeof r === 'object' && Object.keys(r).length ? r : null; } catch (e) { return null; } }
+function dr_sesSig(p){ return JSON.stringify([p.S, p.parDiapo, p.vuMax, (p.J || []).length, p.minut, p.cons || null, dr_sesRV()]); }
 function dr_sesCopie(){ try { return dr_empreinte(seance().ecrans); } catch (e) { return ''; } }
 
 /* ─── envoyer : après chaque geste (le rendu, la sauvegarde, le minuteur), seulement si quelque chose a changé ─── */
@@ -30007,6 +29902,7 @@ function dr_sesEnvoyerMaintenant(close, cede){
   const cop = dr_sesCopie(); v.cop = cop;
   if (cop !== DR_SES.copieEnv || close) { try { v.ecrans = dr_copiePourHub(JSON.parse(JSON.stringify(seance().ecrans))); DR_SES.copieEnv = cop; } catch (e) {} }
   dr_sesEcrire(ici, '/vif', v);
+  { const rv = dr_sesRV(); const sg = JSON.stringify(rv); if (sg !== DR_SES.rvEnv) { DR_SES.rvEnv = sg; if (rv) dr_sesEcrire(ici, '/recitVersions', dr_versHub(rv)); } }   /* C21 HUB-SDK (dette 153) : l'historique du récit, à côté du vif */
 }
 
 /* la scène de l'heure, écrite tout de suite (ce que fait `dr_sceneAuto` après son minuteur, dr-tableau.js) : elle part avec l'état vivant, sans attendre que la page
@@ -30234,7 +30130,7 @@ function dr_sesClosAilleurs(v){
 }
 
 /* ─── suivre : dès que cette page pilote une session, elle écoute son état vivant ; elle se tait quand la session s'arrête ici ─── */
-function dr_sesSuivreFin(){ dr_sesTaire(DR_SES.ec); DR_SES.ec = null; dr_sesTaire(DR_SES.tabEc); DR_SES.tabEc = null; DR_SES.tabVu = null; DR_SES.tabVuSig = null; DR_SES.tabVuChg = 0; DR_SES.tabRetard = false; DR_SES.tabVuT0 = 0;   /* C21 TEMOIN-TABLEAU-1 : la trace du tableau n'est plus suivie, rien n'en reste pour l'heure suivante */ DR_SES.ici = null; DR_SES.socle = null; DR_SES.recuBase = false; DR_SES.hist = new Map(); DR_SES.connus = new Set(); DR_SES.etatAncien = 0; DR_SES.premierCle = null; DR_SES.dernier = null; DR_SES.recuCle = null; DR_SES.main = null; DR_SES.mainTc = false; DR_SES.mainTs = 0; DR_SES.prise = false; DR_SES.contenu = false; DR_SES.envoiTs = 0; DR_SES.priseRejoint = false; DR_SES.envoye = ''; DR_SES.attente = null; DR_SES.recu = 0; DR_SES.copieEnv = ''; }
+function dr_sesSuivreFin(){ DR_SES.rvEnv = null; dr_sesTaire(DR_SES.ec); DR_SES.ec = null; dr_sesTaire(DR_SES.tabEc); DR_SES.tabEc = null; DR_SES.tabVu = null; DR_SES.tabVuSig = null; DR_SES.tabVuChg = 0; DR_SES.tabRetard = false; DR_SES.tabVuT0 = 0;   /* C21 TEMOIN-TABLEAU-1 : la trace du tableau n'est plus suivie, rien n'en reste pour l'heure suivante */ DR_SES.ici = null; DR_SES.socle = null; DR_SES.recuBase = false; DR_SES.hist = new Map(); DR_SES.connus = new Set(); DR_SES.etatAncien = 0; DR_SES.premierCle = null; DR_SES.dernier = null; DR_SES.recuCle = null; DR_SES.main = null; DR_SES.mainTc = false; DR_SES.mainTs = 0; DR_SES.prise = false; DR_SES.contenu = false; DR_SES.envoiTs = 0; DR_SES.priseRejoint = false; DR_SES.envoye = ''; DR_SES.attente = null; DR_SES.recu = 0; DR_SES.copieEnv = ''; }
 /* C21 DETTES-2 (dette 61, décision 65) : les traces du tableau distant des jours passés s'effacent. Le pilote, à la première lecture de `…/tableau_vu` dans une heure (son ouverture),
    efface d'une seule écriture (PATCH à null) les traces dont l'heure (`ts`) est d'un jour antérieur à aujourd'hui ; jamais celles du jour. Rien d'ancien : rien d'écrit (une seconde ouverture le même jour n'écrit pas). */
 function dr_sesTabVuPurger(ici, v){
@@ -31918,7 +31814,6 @@ function sesTabChercherCours(){
    Aucun état résiduel ne survit d'un cycle à l'autre — deux états ne peuvent pas
    coexister par construction. La scission du moteur est asynchrone (cascade de
    `degorge` en setTimeout) : on attend qu'elle se taise avant de peindre. */
-function sesTabPoll(){ dr_tabSonder(); }   /* [E3] la scène = l'état du tableau ; rendu par dr_rendreMur (dr-tableau.js) */
 
 /* ═══ LE TÉLÉPHONE (?vue=tel) — le pilote de poche : prompteur + palette (maquettes 23/08) ═══ */
 /* le PROMPTEUR : l'écran courant, le dévoilé NET + l'à-venir GRISÉ « À VENIR » — c'est
