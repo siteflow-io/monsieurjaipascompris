@@ -3286,3 +3286,10 @@ QCM 8.2.7 (`evaluation-qcm.html`, sources au sas `code-qcm-827`) : `motsCoursNF`
 | `etRaisonExport(renvoi)` | l'export attend tant qu'il reste un doute et que moins de 8 copies sont prêtes ; le renvoi n'attend pas les doutes |
 | `etExportIA` | une copie qui garde un doute ne part pas, et le message le dit |
 
+
+## Ajout du 17/12/2026 — 1.4.49-RU (l'écriture grise reconnue comme encre, G, C20-étude)
+| Fonctions | Ce qu'elles font |
+|---|---|
+| `rcRepere(px, pas)` (redaction.html, source `recopie.js`) | les traits les plus foncés d'une zone (0,4 % des points, au moins 12) : leur luminance, leur écart bleu − rouge, le papier ; null si rien n'est nettement plus foncé que le papier |
+| `rcEncreRepere(pid)` | le repère d'une page, lu une fois par photo (`RC.repere`, remis à zéro avec `RC.encre`), entre 14 et 97 % de la largeur et 10 et 90 % de la hauteur |
+| `rcEncre(pid, L, d)` | page bleue ou noire : le critère d'avant ; page grise : les traits à la couleur du repère ; une ligne sans encre réessaie avec ses propres traits les plus foncés |

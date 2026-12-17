@@ -1879,3 +1879,6 @@ Les codes SITE-COURS-2a/2b/2c/2e ont servi une PREMIÈRE fois sous la conscience
 
 ### POINT DE RETOUR — `redaction.html` AVANT 1.4.48-RU (14/12/2026 21:22, C20-étude)
 - Avant : 1.4.47-RU, `61649d12f32774eb28c5ebdbcdf4294d` et `afa847c76df4d7a9bdaa067cf7c75011`, commit `d967a3e` ; copies au sas `SAUVEGARDES/redaction-1.4.47-RU.html` et `SAUVEGARDES/etude-de-texte-1.4.47-RU.js`. Après : 1.4.48-RU, `26036595…` et `51fd4017…`, commit `0824752`. Revenir : `git show d967a3e:<fichier>` pour les deux ; rien de neuf n'est écrit au site par la 1.4.48.
+
+### POINT DE RETOUR — `redaction.html` AVANT 1.4.49-RU (17/12/2026 23:55, C20-étude)
+- Avant : 1.4.48-RU, `2603659571607b54d2a36333c2ea533a` et `51fd4017202aa35f289afaf041e93ad9`, commit `0824752` ; copies au sas `SAUVEGARDES/redaction-1.4.48-RU.html` et `SAUVEGARDES/etude-de-texte-1.4.48-RU.js`. Après : 1.4.49-RU, `922798be…` et `1d776c3a…`, commit `a425a84`. Revenir : `git show 0824752:<fichier>` pour les deux ; la 1.4.49 n'écrit rien de neuf au site (`rcEncre` ne fait que lire).
