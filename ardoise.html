@@ -45,6 +45,7 @@ body.fige #outils,body.fige #couleurs,body.fige #bAnnuler,body.fige #bEffacer{op
 #gListe button b{display:block;font-size:27px;color:#1E4FD8}#gListe button.pris{opacity:.45;border-color:#9ca3af;background:#f3f4f6}#gListe button i{display:block;font-style:normal;font-size:19px;color:#6b7280}
 #gMsg{color:#E01B1B;font-weight:700;font-size:20px;min-height:1px}
 body.voir #barre,body.voir #bande{display:none}
+body.voir #ardoise{overflow-x:hidden;overflow-y:auto;scrollbar-width:none}body.voir #ardoise::-webkit-scrollbar{display:none}   /* C21 ARDOISE-151 : un texte agrandi par le zoom plus haut que la zone défile à la molette, sans barre */
 .voile{position:fixed;inset:0;background:rgba(0,0,0,.38);display:none;align-items:center;justify-content:center;z-index:30}
 .voile.vu{display:flex}
 .boite{touch-action:pan-y;background:#fff;border-radius:16px;padding:22px 26px;max-width:min(620px,94vw);max-height:92vh;overflow:auto;font-size:18px;line-height:1.5}
@@ -160,7 +161,9 @@ const LH_TEXTE = 135;
 // ou devant un mot entouré soit clair) : chaque espace tapée s'élargit de ECART px. Gardé dans le texte (`es`) : un texte
 // tapé avant la 1.8 garde ses espaces serrées, pour que ses marques restent sur ses mots.
 const ECART = 28;
-const ecart = o => o.type === 'texte' && o.es ? ECART : 0;
+let SRC = null, ZONE = null, HZOOM = 0;   // SRC : les éléments reçus au tableau (valides, tels quels) ; ZONE : ce que la recomposition du zoom a posé (pour la sonde) ; HZOOM : la hauteur utile (px de l'ardoise) quand le texte agrandi dépasse la zone
+let ZOOM = 1;   // C21 ARDOISE-151 : au tableau et au pilotage seulement (?voir) : le zoom de la diapo, qui agrandit les textes ; sur la tablette il reste 1, rien ne change
+const ecart = o => o.type === 'texte' && o.es ? ECART * ZOOM : 0;
 function largeurTexte(s, e) { return mesure.measureText(s).width + e * (s.split(' ').length - 1); }   // mesure.font déjà réglée
 function ecrireLigne(ctx, l, x, y, e) {
   if (!e) { ctx.fillText(l, x, y); return; }
@@ -205,9 +208,9 @@ function toast(txt, ms) {   // un message passager : il prend la place de la con
 function cacherToast() { clearTimeout(minuteToast); document.getElementById('toast').classList.remove('vu'); document.getElementById('bande').classList.remove('toast'); }
 
 /* ---------- géométrie des objets ---------- */
-const taille = o => o.type === 'etiquette' ? T_ETIQ : T_TEXTE;
-const marge = o => o.type === 'etiquette' ? PAD_ETIQ : {x:0, y:0};
-const interligne = o => o.type === 'etiquette' ? T_ETIQ * INTERLIGNE : (o.il || T_TEXTE * INTERLIGNE);
+const taille = o => (o.type === 'etiquette' ? T_ETIQ : T_TEXTE) * ZOOM;
+const marge = o => o.type === 'etiquette' ? {x:PAD_ETIQ.x * ZOOM, y:PAD_ETIQ.y * ZOOM} : {x:0, y:0};
+const interligne = o => (o.type === 'etiquette' ? T_ETIQ * INTERLIGNE : (o.il || T_TEXTE * INTERLIGNE)) * ZOOM;
 // Largeur de texte permise : un texte tapé revient à la ligne au bord droit de l'ardoise ; une étiquette, à la largeur de l'ardoise.
 function largeurMax(o) { return o.type === 'etiquette' ? Math.max(W - 16 - 2 * PAD_ETIQ.x, 80) : Math.max(W - (o.x || 0) - 8, 80); }
 // Les lignes affichées : coupées par le navigateur lui-même (une copie invisible de la zone de saisie),
@@ -774,10 +777,11 @@ document.getElementById('version').textContent = VERSION;
 /* ---------- taille de l'écran ---------- */
 function dimensionner() {
   const r = ardoise.getBoundingClientRect(), dpr = window.devicePixelRatio || 1;
-  let k = 1, ox = 0, oy = 0; W = r.width; H = r.height; rect = surc.getBoundingClientRect();
+  let k = 1, ox = 0, oy = 0, hc = r.height; W = r.width; H = r.height; rect = surc.getBoundingClientRect();
   if (VOIR && vue) { k = Math.min(r.width / vue.l, r.height / vue.h); ox = (r.width - vue.l * k) / 2; oy = (r.height - vue.h * k) / 2; W = vue.l; H = vue.h; }   // au tableau : la zone de la tablette, agrandie
   cacheBoite = new WeakMap(); cacheLignes = new WeakMap();   // la largeur a pu changer (tablette tournée) : les textes se recoupent
-  for (const c of [base, surc]) { c.width = Math.round(r.width * dpr); c.height = Math.round(r.height * dpr); }
+  if (VOIR && SRC) { recomposer(); if (HZOOM > vue.h) { H = HZOOM; hc = HZOOM * k; oy = 0; } }   // C21 ARDOISE-151 : le zoom de la diapo ; un texte agrandi plus haut que la zone : l'ardoise défile (molette)
+  for (const c of [base, surc]) { c.style.height = hc === r.height ? '' : hc + 'px'; c.width = Math.round(r.width * dpr); c.height = Math.round(hc * dpr); }
   cb.setTransform(dpr * k, 0, 0, dpr * k, dpr * ox, dpr * oy); cs.setTransform(dpr * k, 0, 0, dpr * k, dpr * ox, dpr * oy);
   redessinerBase(); redessinerSurcouche();
 }
@@ -995,7 +999,7 @@ window.addEventListener('message', e => {
   if (!VOIR || e.origin !== location.origin || !e.data || e.data.type !== 'ardoise-montrer') return;
   const d = e.data;
   if (!(d.l > 0 && d.h > 0)) return;
-  vue = {l:d.l, h:d.h}; objs = (Array.isArray(d.objs) ? d.objs : []).filter(valide); dimensionner();
+  vue = {l:d.l, h:d.h}; ZOOM = d.zoom > 0 ? Math.min(Math.max(+d.zoom, 0.5), 3) : 1; SRC = (Array.isArray(d.objs) ? d.objs : []).filter(valide); objs = SRC; dimensionner();
 });
 function demarrerEnvoi() {
   if (VOIR) { if (window.parent !== window) window.parent.postMessage({type:'ardoise-prete', v:'ardoise-2'}, location.origin); return; }
@@ -1161,7 +1165,7 @@ function lecture() {
     par[s.o.id].mots = cite(meme.filter(w => s.o.type === 'ouvrant' ? apres(w, s.g, s.xv) : avant(w, s.g, s.xv)));
   }
   // étiquettes : le geste juste au-dessus, sinon les mots tapés juste au-dessus
-  const LH = T_TEXTE * INTERLIGNE, gestes = [];
+  const LH = T_TEXTE * INTERLIGNE * ZOOM, gestes = [];
   for (const o of objs) {
     if (!FORMES.includes(o.type) || o.type === 'fleche') continue;   // une flèche n'est pas nommée par une étiquette
     const b = boite(o); gestes.push({id:o.id, x0:b.x, x1:b.x + b.w, bas:b.y + b.h});
@@ -1192,7 +1196,168 @@ function lecture() {
   return out;
 }
 
-window.ardoise = {version:VERSION, etat:() => ({outil, couleur, sel, hist:historique.length, objs:JSON.parse(JSON.stringify(objs)), boites:Object.fromEntries(objs.map(o => [o.id, boite(o)]))}), lecture};
+/* ---------- le zoom de la diapo (C21 ARDOISE-151, 16/12/2026 ; Paul : « le zoom de diapo permette de zoomer la phrase … rien ne casse de ce qu'ils auront mis,
+   même si le zoom fait passer la phrase sur deux lignes ») ----------
+   Au tableau et au pilotage seulement (?voir), jamais sur la tablette, et sans rien écrire au hub : ce qui est enregistré (la forme des éléments, leurs
+   places en pixels de l'ardoise de la tablette, et les mots que la tablette en a lus) reste tel quel. MESURÉ sur ce code : chaque marque est enregistrée à
+   une PLACE (x, y, w, h ou x1…y2) ; le hub y ajoute les mots lus à l'envoi (`mots`, `de`, `vers`, `sous`, `motsSous`), qui sont des mots écrits, sans leur rang
+   (le même mot deux fois ne se distingue pas). L'étiquette tient à un trait par `sous` (l'identité de ce trait), sinon à une place. Une flèche, un trait
+   libre, une étiquette sans trait ne tiennent à aucun mot dans ce qui est enregistré.
+   Ici, à l'arrivée d'une ardoise montrée, le viewer rattache chaque élément à ses mots PAR LEUR PLACE DANS LE TEXTE (rang du mot dans la phrase, mesuré sur la mise en page
+   d'origine, avec les mêmes règles que `lecture()`), puis, au zoom, refait la mise en page du texte (police × zoom, même largeur : la phrase passe à la ligne
+   plus tôt) et repose chaque marque sur ses mots : une marque qui tombe sur deux lignes devient une marque par ligne ; une flèche, une étiquette, un trait libre
+   gardent leur distance à leur mot (ou à leur trait), agrandie du zoom. Au zoom 1 (le cran normal), rien n'est recomposé : les éléments sont dessinés tels que reçus. */
+// (SRC, ZONE, HZOOM : déclarés plus haut, avec ZOOM)
+function jetons(o) {   // les mots d'un texte par leur place dans le texte (jamais par la mise en page)
+  const T = [], re = /\S+/g; let m;
+  while ((m = re.exec(o.txt))) {
+    const net = m[0].replace(PONCT, ''); if (!net) continue;
+    const c0 = m.index + m[0].indexOf(net), k = net.search(/['’]/);
+    if (k > 0 && k < net.length - 1) { T.push({c0, c1:c0 + k + 1}); T.push({c0:c0 + k + 1, c1:c0 + net.length}); } else T.push({c0, c1:c0 + net.length});
+  }
+  return T;
+}
+function morceaux(textes) {   // chaque mot : ses morceaux (un par ligne affichée), à la mise en page du moment
+  const P = [];
+  for (const o of textes) {
+    if (o.type !== 'texte' || !o.txt.trim()) continue;
+    const b = boite(o), t = taille(o), lh = interligne(o), e = ecart(o), L = lignes(o), dep = []; let pos = 0;
+    mesure.font = t + 'px ' + POLICE;
+    L.forEach(l => { while (pos < o.txt.length && !o.txt.startsWith(l, pos)) pos++; dep.push(pos); pos += l.length; });
+    jetons(o).forEach((j, n) => {
+      const J = {id:o.id + '#' + n, texte:o.id, n, mot:o.txt.slice(j.c0, j.c1), ms:[]};
+      L.forEach((l, i) => {
+        const a = Math.max(j.c0, dep[i]), z = Math.min(j.c1, dep[i] + l.length); if (z <= a) return;
+        const x0 = b.x + largeurTexte(l.slice(0, a - dep[i]), e), top = b.y + i * lh, mot = o.txt.slice(a, z);
+        J.ms.push({J, mot, x0, x1:x0 + mesure.measureText(mot).width, xc:0, top, bas:top + lh, mid:top + lh / 2, t, lh, row:o.id + '/' + i});
+        J.ms[J.ms.length - 1].xc = (J.ms[J.ms.length - 1].x0 + J.ms[J.ms.length - 1].x1) / 2;
+      });
+      if (J.ms.length) P.push(J);
+    });
+  }
+  return P;
+}
+const rangees = P => { const R = new Map(); for (const J of P) for (const m of J.ms) { if (!R.has(m.row)) R.set(m.row, []); R.get(m.row).push(m); } R.forEach(r => r.sort((a, b) => a.x0 - b.x0)); return R; };
+// à quels mots tient chaque élément : les mêmes règles que lecture() (qui les lit à l'envoi), sur la mise en page d'origine
+function ancrer(src, P) {
+  const M = []; P.forEach(J => J.ms.forEach(m => M.push(m)));
+  const A = {}, jet = ms => Array.from(new Set(ms.map(m => m.J)));
+  const procheDe = (x, y) => M.reduce((b, m) => { const d = Math.hypot(Math.max(m.x0 - x, 0, x - m.x1), Math.max(m.top - y, 0, y - m.bas)); return d < b.d ? {d, m} : b; }, {d:Infinity, m:null}).m;
+  const forme = new Map(src.filter(o => FORMES.includes(o.type)).map(o => [o.id, o]));
+  for (const o of src) {
+    if (o.type === 'texte') continue;
+    if (o.type === 'souligner') {
+      const xa = Math.min(o.x1, o.x2), xb = Math.max(o.x1, o.x2);
+      const s = M.filter(w => {
+        if (Math.min(xb, w.x1) - Math.max(xa, w.x0) < (w.x1 - w.x0) / 2) return false;
+        const y = o.x2 === o.x1 ? (o.y1 + o.y2) / 2 : o.y1 + (w.xc - o.x1) / (o.x2 - o.x1) * (o.y2 - o.y1);
+        return y >= w.mid + 0.2 * w.t && y <= w.mid + 1.25 * w.t;
+      });
+      const pt = o.pt || []; A[o.id] = {mots:jet(s), pt:jet(s.filter(w => pt.some(([a, z]) => w.xc >= a && w.xc <= z)))};
+    } else if (o.type === 'entourer') {
+      const rx = Math.max(o.w / 2, 1), ry = Math.max(o.h / 2, 1), cx = o.x + rx, cy = o.y + ry;
+      A[o.id] = {mots:jet(M.filter(w => ((w.xc - cx) / rx) ** 2 + ((w.mid - cy) / ry) ** 2 <= 1))};
+    } else if (o.type === 'encadrer' || o.type === 'crochets') {
+      A[o.id] = {mots:jet(M.filter(w => w.xc >= o.x && w.xc <= o.x + o.w && w.mid >= o.y && w.mid <= o.y + o.h))};
+    } else if (SEULS.includes(o.type)) {
+      const ouv = o.type === 'ouvrant', xv = ouv ? o.x : o.x + o.w, yc = o.y + o.h / 2, bord = w => ouv ? w.x0 : w.x1;
+      const ws = M.filter(w => Math.abs(yc - w.mid) <= 0.9 * w.t); let w = null;
+      if (ws.length) { w = ws.reduce((a, b) => Math.abs(bord(b) - xv) < Math.abs(bord(a) - xv) ? b : a); if (Math.abs(bord(w) - xv) > 40) w = null; }
+      A[o.id] = {mots:w ? [w.J] : [], pres:procheDe(xv, yc)};
+    } else if (o.type === 'fleche') {
+      const bout = (x, y) => {
+        const f = src.find(q => (q.type === 'entourer' || q.type === 'encadrer') && x >= q.x - 1 && x <= q.x + q.w + 1 && y >= q.y - 1 - FL.point - 5 && y <= q.y + 1);
+        if (f) return {forme:f.id};
+        const w = M.find(w => x >= w.x0 - 3 && x <= w.x1 + 3 && Math.abs(y - w.mid) <= w.t); return w ? {m:w} : {m:procheDe(x, y)};
+      };
+      A[o.id] = {a:bout(o.x1, o.y1), b:bout(o.x2, o.y2)};
+    }
+  }
+  // étiquettes : le trait nommé (`sous`), sinon le geste juste au-dessus, sinon le mot juste au-dessus ; puis les traits libres : le mot le plus proche
+  const gestes = src.filter(o => FORMES.includes(o.type) && o.type !== 'fleche').map(o => { const b = boite(o); return {id:o.id, x0:b.x, x1:b.x + b.w, bas:b.y + b.h}; });
+  const LH = T_TEXTE * INTERLIGNE;
+  for (const o of src) {
+    if (o.type === 'etiquette') {
+      const b = boite(o), cx = b.x + b.w / 2; let c = null;
+      if (o.sous && forme.has(o.sous)) c = {forme:o.sous};
+      if (!c) { let best = null, d = Infinity; for (const g of gestes) { const e = b.y - g.bas; if (cx < g.x0 || cx > g.x1 || e < -b.h / 2 || e > LH) continue; if (e < d - 0.5 || (Math.abs(e - d) <= 0.5 && g.x1 - g.x0 < best.x1 - best.x0)) { d = e; best = g; } } if (best) c = {forme:best.id}; }
+      if (!c) { const dessus = M.filter(w => b.y - w.bas >= -b.h / 2 && b.y - w.bas <= LH); const pr = dessus.reduce((m, w) => Math.max(m, w.bas), -Infinity);
+        const l = dessus.filter(w => w.bas === pr).sort((p, q) => Math.abs(p.xc - cx) - Math.abs(q.xc - cx)); if (l.length) c = {m:l[0]}; }
+      A[o.id] = c || {m:procheDe(cx, b.y)};
+    } else if (o.type === 'trait') { const b = boite(o); A[o.id] = {m:procheDe(b.x + b.w / 2, b.y + b.h / 2)}; }
+  }
+  for (const o of src) if (o.type !== 'texte') { const b = boite(o); (A[o.id] = A[o.id] || {}).proche = procheDe(b.x + b.w / 2, b.y + b.h / 2); }
+  return A;
+}
+function recomposer() {   // objs = les éléments reçus (SRC), remis en page au zoom ZOOM
+  ZONE = null; HZOOM = 0;
+  if (!SRC) return;
+  if (ZOOM === 1) { objs = SRC; return; }
+  const z = ZOOM, textes = SRC.filter(o => o.type === 'texte' && o.txt.trim()).sort((a, b) => a.y - b.y || a.x - b.x);
+  ZOOM = 1; cacheBoite = new WeakMap(); cacheLignes = new WeakMap();
+  const P0 = morceaux(textes), A = ancrer(SRC, P0), h1 = textes.map(o => boite(o)), B0 = new Map(SRC.map(o => [o.id, boite(o)]));   // B0 : la place de chaque élément à la mise en page d'origine
+  ZOOM = z; cacheBoite = new WeakMap(); cacheLignes = new WeakMap();
+  // les phrases plus hautes poussent celles qui sont dessous (sur la même colonne) ; ce qui tient à un mot suit son mot
+  const T1 = textes.map(o => Object.assign({}, o)), hz = T1.map(o => boite(o)), dec = [];
+  T1.forEach((o, i) => { let s = null; for (let j = 0; j < i; j++) { const rec = Math.min(h1[i].x + h1[i].w, h1[j].x + h1[j].w) > Math.max(h1[i].x, h1[j].x) || Math.min(hz[i].x + hz[i].w, hz[j].x + hz[j].w) > Math.max(hz[i].x, hz[j].x); if (rec) { const v = dec[j] + hz[j].h - h1[j].h; s = s === null ? v : Math.max(s, v); } } dec.push(s || 0); o.y = textes[i].y + (s || 0); });
+  cacheBoite = new WeakMap(); cacheLignes = new WeakMap();
+  const P = morceaux(T1), PJ = new Map(P.map(J => [J.id, J])), R = rangees(P), out = T1.slice(), parts = {};
+  const lignesDe0 = J => { const g = new Map(); J.forEach(j => (PJ.get(j.id) || {ms:[]}).ms.forEach(m => { if (!g.has(m.row)) g.set(m.row, []); g.get(m.row).push(m); })); return Array.from(g.values()).map(r => r.sort((a, b) => a.x0 - b.x0)); };
+  const gap = (r, m, cote) => { const i = R.get(m.row).indexOf(m), v = R.get(m.row)[i + cote]; return v ? (cote < 0 ? m.x0 - v.x1 : v.x0 - m.x1) : Infinity; };
+  const ajout = (o, parties) => { parts[o.id] = parties; parties.forEach(q => out.push(q)); };
+    const boiteDe = id => { const q = parts[id] && parts[id][0]; return q ? boite(q) : null; };
+    const nouveau = (o, pr, i) => Object.assign({}, o, pr, {src:o.id, id:o.id + '~' + (i || 0)});
+  // 1. les traits, ovales, cadres, crochets : par ligne de mots
+  for (const o of SRC) {
+    const a = A[o.id]; if (!a || !a.mots) continue;
+    const toks = a.mots.map(j => PJ.get(j.id)).filter(Boolean);
+    if (!toks.length && !SEULS.includes(o.type)) continue;
+    if (SEULS.includes(o.type)) {
+      const J = toks[0]; if (!J) continue; const ouv = o.type === 'ouvrant', m = ouv ? J.ms[0] : J.ms[J.ms.length - 1];
+      const pad = Math.max(2, Math.min(PADC * z, (gap(R, m, ouv ? -1 : 1)) / 2 - 1));
+      ajout(o, [nouveau(o, {x:r1(ouv ? m.x0 - pad : m.x1 + pad - DENT), y:r1(m.mid - 0.85 * m.t), h:r1(1.7 * m.t)}, 0)]); continue;
+    }
+    const par = lignesDe0(toks), dots = new Set((a.pt || []).map(j => j.id)), pr = [];
+    for (const r of par) {
+      const x0 = r[0].x0, x1 = r[r.length - 1].x1, m0 = r[0], mid = m0.mid, t = m0.t, g = gap(R, r[0], -1), d = gap(R, r[r.length - 1], 1);
+      if (o.type === 'souligner') {
+        const yl = r1(mid + 0.62 * t), pts = r.filter(m => dots.has(m.J.id)).map(m => [r1(m.x0 - 3 * z), r1(m.x1 + 3 * z)]);
+        pr.push(nouveau(o, {x1:r1(x0 - 1), x2:r1(x1 + 1), y1:yl, y2:yl, pt:pts.length ? pts : undefined}, pr.length));
+      } else if (o.type === 'crochets') { const pg = Math.max(2, Math.min(PADC * z, g / 2 - 1)), pd = Math.max(2, Math.min(PADC * z, d / 2 - 1)); pr.push(nouveau(o, {x:r1(x0 - pg), y:r1(mid - 0.85 * t), w:r1(x1 - x0 + pg + pd), h:r1(1.7 * t)}, pr.length)); }
+      else { const px = (o.type === 'entourer' ? 5 : 4) * z, py = o.type === 'entourer' ? 0.8 : 0.68, pg = Math.min(px, Math.max(0.5, g / 2 - 1)), pd = Math.min(px, Math.max(0.5, d / 2 - 1));
+        pr.push(nouveau(o, {x:r1(x0 - pg), y:r1(mid - py * t), w:r1(x1 - x0 + pg + pd), h:r1(2 * py * t)}, pr.length)); }
+    }
+    ajout(o, pr);
+  }
+  // 2. un point (x, y) pris sur un mot ou sur un trait : sa distance, agrandie du zoom
+  const suivre = (ref, x, y) => {
+    if (!ref || (!ref.forme && !ref.m)) return {x:x * z, y:y * z};
+    if (ref.forme) { const b0 = B0.get(ref.forme), b1 = boiteDe(ref.forme); if (!b0) return {x:x * z, y:y * z}; if (!b1) return {x:x * z, y:y * z}; return {x:b1.x + (x - b0.x) / Math.max(b0.w, 1) * b1.w, y:b1.y + (y - b0.y) * z}; }
+    const m0 = ref.m, J = m0 && PJ.get(m0.J.id), m = J ? J.ms.find(q => q.mot === m0.mot) || J.ms[0] : null; if (!m) return {x:x * z, y:y * z};
+    return {x:m.x0 + (x - m0.x0) / Math.max(m0.x1 - m0.x0, 1) * (m.x1 - m.x0), y:m.mid + (y - m0.mid) * z};
+  };
+  for (const o of SRC) {
+    if (o.type === 'fleche') { const a = A[o.id], p = suivre(a.a, o.x1, o.y1), q = suivre(a.b, o.x2, o.y2); out.push(Object.assign({}, o, {x1:r1(p.x), y1:r1(p.y), x2:r1(q.x), y2:r1(q.y), src:o.id})); parts[o.id] = [out[out.length - 1]]; }
+    else if (o.type === 'trait') { const a = A[o.id], b = B0.get(o.id), p0 = a.m ? suivre(a, b.x, b.y) : {x:b.x * z, y:b.y * z}, pts = o.pts.slice(); for (let i = 0; i < pts.length; i += 2) { pts[i] = r1(p0.x + (o.pts[i] - b.x) * z); pts[i + 1] = r1(p0.y + (o.pts[i + 1] - b.y) * z); } out.push(Object.assign({}, o, {pts, src:o.id})); parts[o.id] = [out[out.length - 1]]; }
+  }
+  for (const o of SRC) {   // 3. les étiquettes : sous leur trait (ou leur mot), à la même distance, agrandie
+    if (o.type !== 'etiquette') continue; const a = A[o.id], b0 = B0.get(o.id), n = Object.assign({}, o, {src:o.id});
+    if (a.forme) { const f0 = B0.get(a.forme), f1 = boiteDe(a.forme); if (f0 && f1) { n.x = f1.x + (b0.x + b0.w / 2 - f0.x) / Math.max(f0.w, 1) * f1.w; n.y = f1.y + f1.h + (b0.y - (f0.y + f0.h)) * z; } else { n.x = o.x * z; n.y = o.y * z; } }
+    else { const m0 = a.m, J = m0 && PJ.get(m0.J.id), m = J ? J.ms.find(q => q.mot === m0.mot) || J.ms[0] : null; if (m) { n.x = m.xc + (b0.x + b0.w / 2 - m0.xc) * z; n.y = m.bas + (b0.y - m0.bas) * z; } else { n.x = o.x * z; n.y = o.y * z; } }
+    cacheBoite = new WeakMap(); const bz = dimTexte(n); n.x = r1(n.x - bz.w / 2); n.y = r1(n.y); out.push(n); parts[o.id] = [n];
+  }
+  for (const o of SRC) {   // un élément que rien ne rattache à un mot (ardoise sans texte, crochet sans mot) suit le mot le plus proche, ou s'agrandit depuis le coin
+    if (o.type === 'texte' || parts[o.id]) continue; const b = B0.get(o.id), a = A[o.id] || {}, c = {x:b.x + b.w / 2, y:b.y + b.h / 2}, ref = a.proche ? {m:a.proche} : null, p = suivre(ref, c.x, c.y), dx = p.x - c.x, dy = p.y - c.y, n = Object.assign({}, o, {src:o.id});
+    ['x', 'x1', 'x2'].forEach(k => { if (typeof n[k] === 'number') n[k] = r1(n[k] + dx); }); ['y', 'y1', 'y2'].forEach(k => { if (typeof n[k] === 'number') n[k] = r1(n[k] + dy); });
+    if (n.pts) n.pts = n.pts.map((v, i) => r1(v + (i % 2 ? dy : dx)));
+    if (n.pt) n.pt = n.pt.map(([u, v]) => [r1(u + dx), r1(v + dx)]);
+    out.push(n); parts[o.id] = [n];
+  }
+  cacheBoite = new WeakMap(); cacheLignes = new WeakMap(); objs = out; ZONE = {zoom:z, ancres:A, parts, textes:T1, P0, P};
+  let bas = 0; for (const o of out) { const b = boite(o); bas = Math.max(bas, b.y + b.h); } HZOOM = bas + 24;
+}
+
+window.ardoise = {version:VERSION, zoom:() => ({zoom:ZOOM, hauteur:HZOOM, objs:JSON.parse(JSON.stringify(objs)), ancres:ZONE ? JSON.parse(JSON.stringify(Object.fromEntries(Object.entries(ZONE.ancres).map(([k, a]) => [k, {mots:(a.mots || []).map(j => j.id), pt:(a.pt || []).map(j => j.id)}])))) : null, lignes:Object.fromEntries(objs.filter(o => o.type === 'texte').map(o => [o.id, lignes(o).map(l => l.trimEnd())]))}), etat:() => ({outil, couleur, sel, hist:historique.length, objs:JSON.parse(JSON.stringify(objs)), boites:Object.fromEntries(objs.map(o => [o.id, boite(o)]))}), lecture};
 </script>
 </body>
 </html>
