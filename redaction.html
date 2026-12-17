@@ -29,7 +29,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Rédaction et étude de texte</title>
-<script src="etude-de-texte.js?v=1.4.48-RU"></script>
+<script src="etude-de-texte.js?v=1.4.49-RU"></script>
 <style>/* [C20-étude, audit des captures] « ＋ Nouvelle rédaction / étude de texte » : les boutons restent entiers et visibles, ce qui est au-dessus défile */ #modalNouveau .modal-actions{position:sticky;bottom:-24px;margin:4px -24px -24px;padding:10px 24px 24px;background:#fff;z-index:1}</style>
 <style>
   :root {
@@ -2357,7 +2357,7 @@ if(typeof window!=="undefined"&&window.addEventListener){
 /* ═══ fin M-SÉCU-2 ═══ */
 
 // ── DÉCLARATION DE L'APP (redaction) ──
-var APP_VERSION = "1.4.48-RU";
+var APP_VERSION = "1.4.49-RU";
 var MJPC_APP = { id: "redaction", nom: "Rédaction universelle", contenant: "aucun" };
 var MJPC_MANIFESTE = { notions: [], noeuds: ["redactions", "redactions_communes"] };
 var MJPC_PURGE = { preserver: ["redactions", "redactions_communes"], purger: [] };
@@ -10005,6 +10005,22 @@ function rcEtatIA() {
 /* 1.4.2 (Paul 11:01, « le repérage est absurde ») : les poignées vont de la marge au bord, l'écriture non ; la place d'un mot se calcule
    entre le premier et le dernier trait d'encre de la ligne (ni la marge rouge, ni le quadrillage) */
 function rcPasDoc(d) { const ys = rcListe(d.ordre).filter(id => d.lignes[id]).map(id => (d.lignes[id].y0 + d.lignes[id].y1) / 2).sort((a, b) => a - b), e = []; for (let i = 1; i < ys.length; i++) if (ys[i] - ys[i - 1] > 0.005) e.push(ys[i] - ys[i - 1]); return e.length ? e.sort((a, b) => a - b)[e.length >> 1] : 0.03; }
+/* [C20-étude G, 1.4.49] le repère d'encre : les traits les plus foncés d'une zone (0,4 % des points, au moins 12) : leur luminance moyenne l (r + g + b), leur écart bleu − rouge dc, et le papier (le 75e centile). Null
+   si ces traits ne sont pas nettement plus foncés que le papier (moins de 0,62 du papier) : une page ou une ligne blanche n'a pas de repère. Ne fait que lire. */
+function rcRepere(px, pas) {
+  const n = new Uint32Array(766), sr = new Float64Array(766), sb = new Float64Array(766); let N = 0;
+  for (let i = 0; i < px.length; i += 4 * pas) { const l = px[i] + px[i + 1] + px[i + 2]; n[l]++; sr[l] += px[i]; sb[l] += px[i + 2]; N++; }
+  if (N < 50) return null; const veut = Math.max(12, Math.round(N * 0.004)); let acc = 0, m = 0, mr = 0, mb = 0, ml = 0, c = 0, p75 = null;
+  for (let l = 0; l <= 765; l++) { c += n[l]; if (p75 === null && c >= N * 0.75) p75 = l; if (acc < veut && n[l]) { acc += n[l]; m += n[l]; mr += sr[l]; mb += sb[l]; ml += l * n[l]; } }
+  const v = { l: ml / m, dc: (mb - mr) / m, papier: p75 }; return v.l <= 0.62 * v.papier ? v : null;
+}
+function rcEncreRepere(pid) {   // le repère de la page, lu une fois par photo (RC.repere, remis à zéro avec RC.encre) : la page sans ses bords ni les repères des coins (de 14 % à 97 % de la largeur, de 10 % à 90 % de la hauteur)
+  const im = SC.imgs[pid]; if (!im || !im.el.complete || !im.el.naturalWidth) return null;
+  RC.repere = RC.repere || {}; const k = RC.repere[pid]; if (k && k.im === im.el) return k.v;
+  const x0 = Math.round(0.14 * im.w), y0 = Math.round(0.10 * im.h), w = Math.round(0.83 * im.w), h = Math.round(0.8 * im.h);
+  const cv = RC.cvRepere || (RC.cvRepere = document.createElement("canvas")); cv.width = w; cv.height = h; const c = cv.getContext("2d"); c.drawImage(im.el, x0, y0, w, h, 0, 0, w, h);
+  const v = rcRepere(c.getImageData(0, 0, w, h).data, 3); RC.repere[pid] = { im: im.el, v }; return v;
+}
 function rcEncre(pid, L, d) {
   const im = SC.imgs[pid]; if (!im || !im.el.complete || !im.el.naturalWidth) return null;
   RC.encre = RC.encre || {}; const cle = pid + "|" + [L.x0, L.x1, L.y0, L.y1].map(v => (+v).toFixed(4)).join(","); if (RC.encre[cle] !== undefined) return RC.encre[cle];
@@ -10015,13 +10031,24 @@ function rcEncre(pid, L, d) {
   if (w < 10 || h < 4) return (RC.encre[cle] = null);
   const cv = RC.cvEncre || (RC.cvEncre = document.createElement("canvas")); cv.width = w; cv.height = h; const c = cv.getContext("2d"); c.drawImage(im.el, x0, y0, w, h, 0, 0, w, h);
   const px = c.getImageData(0, 0, w, h).data, lum = []; for (let i = 0; i < w * h; i += 7) { const j = i * 4; lum.push(px[j] + px[j + 1] + px[j + 2]); } lum.sort((a, b) => a - b); const papier = lum[Math.floor(lum.length * 0.75)] || 600;
-  const col = new Array(w).fill(0), enc = new Uint8Array(w * h), parRang = new Array(h).fill(0); for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) { const j = (y * w + x) * 4, r = px[j], g = px[j + 1], b = px[j + 2]; const l = r + g + b; if ((b - r > 12 && l < papier * 0.8) || l < papier * 0.35) { if (y >= ya && y < yb) col[x]++; enc[y * w + x] = 1; parRang[y]++; } }
-  for (let y = 0; y < h; y++) if (parRang[y] > 0.5 * w) enc.fill(0, y * w, (y + 1) * w);
-  /* [C14 1.4.7] (Paul 15:41 : le cadre encore collé en haut de la bande) : les traits verticaux du cahier traversent toute la hauteur lue et
-     reliaient le mot au haut et au bas de la bande ; une colonne d'encre sur les trois quarts de la hauteur est un trait du cahier : elle ne relie rien,
-     et ne compte pas comme un mot */
-  for (let x = 0; x < w; x++) { let n = 0; for (let y = 0; y < h; y++) n += enc[y * w + x]; if (n >= 0.75 * h) { for (let y = 0; y < h; y++) enc[y * w + x] = 0; col[x] = 0; } }   // [C14 1.4.6] un rang d'encre sur presque toute la ligne est un trait du cahier : il ne relie rien   // 1.4.3 : l'encre est bleue (ou très sombre) ; le quadrillage et les ombres, non
-  const seuil = Math.max(2, Math.round((yb - ya) * 0.05)), runs = []; for (let x = 0; x < w; x++) if (col[x] >= seuil) { const a = x; while (x < w && col[x] >= seuil) x++; if (x - a >= 2) runs.push([a, x]); }
+  /* [C20-étude G, 1.4.49] (Paul, 17/12 : « oui, je veux le correctif » ; sur une copie au crayon ou en noir pâle, aucun point n'était de l'encre et le cadre tombait sur un blanc) : l'encre se reconnaît à la couleur
+     de la copie elle-même. Le repère de la page (rcEncreRepere) est la couleur de ses traits les plus foncés. Une page bleue ou noire garde exactement le critère d'avant ; une page grise reconnaît ses traits à leur couleur
+     (assez près du repère, et plus foncés que la moitié du chemin vers le papier). Une ligne qui n'a trouvé aucune encre réessaie avec ses propres traits les plus foncés. Les lignes du cahier restent écartées (plus bas). */
+  const pg = rcEncreRepere(pid), ancien = !!pg && ((pg.dc > 12 && pg.l < pg.papier * 0.8) || pg.l < pg.papier * 0.35);
+  const lire = rep => { const col = new Array(w).fill(0), enc = new Uint8Array(w * h), parRang = new Array(h).fill(0), lim = rep ? rep.l + 0.5 * (papier - rep.l) : 0, tol = rep ? 30 + 0.4 * Math.abs(rep.dc) : 0;
+    for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) { const j = (y * w + x) * 4, r = px[j], g = px[j + 1], b = px[j + 2]; const l = r + g + b; if ((b - r > 12 && l < papier * 0.8) || l < papier * 0.35 || (rep && l <= lim && Math.abs(b - r - rep.dc) <= tol)) { if (y >= ya && y < yb) col[x]++; enc[y * w + x] = 1; parRang[y]++; } }
+    return { col, enc, parRang }; };
+  const trouver = o => { const { col, enc, parRang } = o;
+    for (let y = 0; y < h; y++) if (parRang[y] > 0.5 * w) enc.fill(0, y * w, (y + 1) * w);
+    /* [C14 1.4.7] (Paul 15:41 : le cadre encore collé en haut de la bande) : les traits verticaux du cahier traversent toute la hauteur lue et
+       reliaient le mot au haut et au bas de la bande ; une colonne d'encre sur les trois quarts de la hauteur est un trait du cahier : elle ne relie rien,
+       et ne compte pas comme un mot */
+    for (let x = 0; x < w; x++) { let n = 0; for (let y = 0; y < h; y++) n += enc[y * w + x]; if (n >= 0.75 * h) { for (let y = 0; y < h; y++) enc[y * w + x] = 0; col[x] = 0; } }   // [C14 1.4.6] un rang d'encre sur presque toute la ligne est un trait du cahier : il ne relie rien   // 1.4.3 : l'encre est bleue (ou très sombre) ; le quadrillage et les ombres, non
+    const seuil = Math.max(2, Math.round((yb - ya) * 0.05)), runs = []; for (let x = 0; x < w; x++) if (col[x] >= seuil) { const a = x; while (x < w && col[x] >= seuil) x++; if (x - a >= 2) runs.push([a, x]); }
+    return runs; };
+  let cur = lire(pg && !ancien ? pg : null), runs = trouver(cur);
+  if (!runs.length) { const rl = rcRepere(px, 1); if (rl && rl.l <= 0.62 * rl.papier) { cur = lire(rl); runs = trouver(cur); } }
+  const enc = cur.enc, col = cur.col;
   if (!runs.length) return (RC.encre[cle] = null);
   const r = [(x0 + runs[0][0]) / im.w, (x0 + runs[runs.length - 1][1]) / im.w];
   r.traits = runs.map(([a, b]) => [(x0 + a) / im.w, (x0 + b) / im.w]);
@@ -10289,7 +10316,7 @@ function rcRecalerPage(k, pid) {
   const ids = rcListe(doc.ordre).filter(id => doc.lignes[id] && !doc.lignes[id].retiree).sort((a, b) => (doc.lignes[a].y0 + doc.lignes[a].y1) - (doc.lignes[b].y0 + doc.lignes[b].y1));
   ids.forEach((id, i) => { if (L[i]) pose(doc.lignes[id], L[i]); });
   for (let i = ids.length; i < L.length; i++) { const id = scId("ligne"); doc.lignes[id] = { id, texte: "" }; pose(doc.lignes[id], L[i]); doc.ordre = rcListe(doc.ordre).concat(id); }
-  doc.modifieLe = new Date().toISOString(); s.recopie.pages[pid] = JSON.parse(JSON.stringify(doc)); if (RC.documents) delete RC.documents[pid]; RC.encre = {};
+  doc.modifieLe = new Date().toISOString(); s.recopie.pages[pid] = JSON.parse(JSON.stringify(doc)); if (RC.documents) delete RC.documents[pid]; RC.encre = {}; RC.repere = {};
   rcReplacerBande(k, true);   // [C20 M1, complément 3] tous les cadres de la bande, une seule liste (rcCadres) : les fautes de l'IA, les fautes oubliées par l'IA, celles venues d'une remarque, les stickers et la phrase qui m'a marqué (avant : les stickers et les fautes venues d'une remarque restaient sur l'ancienne photo)
   scNumeroter(k); saveState();
   return " ; " + (ids.length <= L.length ? "les " + ids.length + " lignes de ta recopie recalées sur la nouvelle photo" : ids.length + " lignes recopiées, " + L.length + " trouvées sur la nouvelle photo : vérifie les poignées vertes des dernières");
@@ -11668,7 +11695,7 @@ RU_AIDES.bande = { ou: "La bande", l: [
 function rcF2Distant(k) {
   if (typeof RC !== "object" || !RC.ui || !RC.ouvert || RC.copie !== k) return;
   const focus = document.activeElement, dansBande = !!(RC.bd && focus && RC.ui.querySelector("#rcBande") && RC.ui.querySelector("#rcBande").contains(focus) && /^(INPUT|TEXTAREA)$/.test(focus.tagName));
-  RC.documents = {}; RC.encre = {}; RC.f2Attente = true;
+  RC.documents = {}; RC.encre = {}; RC.repere = {}; RC.f2Attente = true;
   const z = RC.ui.querySelector("#rcDefile"), haut = z ? z.scrollTop : 0;
   rcActualiser(false); if (z) z.scrollTop = haut;
   if (RC.bd && RC.bd.k === k) { if (dansBande) { RC.f2Bande = true; return; } rcF2Bande(); }
