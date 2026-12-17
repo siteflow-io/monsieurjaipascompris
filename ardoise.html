@@ -117,11 +117,13 @@ body.voir #ardoise{overflow-x:hidden;overflow-y:auto;scrollbar-width:none}body.v
 'use strict';
 const VERSION = 'ardoise 2.1 — 14/12/2026';
 const PARAMS = new URLSearchParams(location.search), VOIR = PARAMS.has('voir');   // ?voir : l'ardoise montrée au tableau (lecture seule)
+const PILOTE = PARAMS.has('pilote');   // C21 ARDOISE-117 : ?pilote : l'ardoise de Paul au pilotage quand il prend la main : les mêmes outils, sans hub ni appel, sans rien garder dans la tablette ; ses changements repartent vers MJPC (postMessage)
 let vue = null;   // au tableau : la taille de la zone blanche de la tablette ({l, h}), à l'échelle de laquelle on dessine
 const CLE = 'ardoise-v1';
 const COULEURS = {noir:'#000000', bleu:'#1E4FD8', vert:'#0B8A2E', rouge:'#E01B1B'};
 const TOUTES = ['noir','bleu','vert','rouge'];
-const PERMISES = {taper:TOUTES, etiquette:TOUTES, souligner:TOUTES, entourer:TOUTES, crochets:['noir','vert','rouge'], ouvrant:['noir','vert','rouge'], fermant:['noir','vert','rouge'], encadrer:['vert'], fleche:['bleu'], deplacer:null, gomme:null};
+/* C21 ARDOISE-117 morceau 2 (décision 118, point 10 ; Paul : « Couleurs partout en libre. Les élèves se débrouillent. ») : chaque outil qui a une couleur offre les quatre */
+const PERMISES = {taper:TOUTES, etiquette:TOUTES, souligner:TOUTES, entourer:TOUTES, crochets:TOUTES, ouvrant:TOUTES, fermant:TOUTES, encadrer:TOUTES, fleche:TOUTES, deplacer:null, gomme:null};
 const AIDES = {
   taper:'Taper : clique dans l\'ardoise, puis tape ta phrase : elle se place en haut, au-dessus du clavier.',
   etiquette:'Étiquette : clique sous les mots à nommer, puis tape leur nom.',
@@ -365,7 +367,7 @@ const routee = q => Math.abs(q.y2 - q.y1) > 18;
 // une flèche neuve prend la première nuance qu'aucune flèche n'a, sinon la moins prise.
 const NUANCES = ['#1E4FD8', '#0EA5E9', '#1E3A8A', '#0E7490', '#7C3AED'];
 function nuanceLibre() { const n = NUANCES.map(() => 0); for (const q of objs) if (q.type === 'fleche' && n[q.nu] != null) n[q.nu]++; return n.indexOf(Math.min(...n)); }
-const teinte = o => NUANCES[o.nu] || COULEURS.bleu;
+const teinte = o => o.c && o.c !== 'bleu' && COULEURS[o.c] ? COULEURS[o.c] : (NUANCES[o.nu] || COULEURS.bleu);   // une flèche bleue prend sa nuance ; une flèche d'une autre couleur, cette couleur
 // Couloirs (Paul, 06/12 : « on ne voit plus où elles continuent ») : deux flèches qui passent par la gauche et dont les
 // hauteurs se chevauchent prennent chacune son couloir — marge plus à gauche, paliers plus hauts —, dans l'ordre où elles
 // ont été tracées : aucun bout de chemin n'est commun à deux flèches.
@@ -497,7 +499,7 @@ function dessinerSelection(o) {
 function redessinerSurcouche() {
   raf = 0; cs.clearRect(0, 0, W, H);
   if (geste && geste.o && (geste.type === 'creer' || geste.type === 'deplacer' || geste.type === 'poignee')) dessiner(cs, geste.o);
-  else if (geste && geste.type === 'creer' && geste.depart) { cs.fillStyle = NUANCES[nuanceLibre()]; cs.beginPath(); cs.arc(geste.depart.x, geste.depart.y, FL.point, 0, Math.PI * 2); cs.fill(); }
+  else if (geste && geste.type === 'creer' && geste.depart) { cs.fillStyle = couleurDe('fleche') === 'bleu' ? NUANCES[nuanceLibre()] : COULEURS[couleurDe('fleche')]; cs.beginPath(); cs.arc(geste.depart.x, geste.depart.y, FL.point, 0, Math.PI * 2); cs.fill(); }
   if (geste && geste.type === 'gomme' && geste.px != null) {
     cs.beginPath(); cs.arc(geste.px, geste.py, TOL, 0, Math.PI * 2); cs.fillStyle = 'rgba(120,120,120,.18)'; cs.fill();
     cs.lineWidth = 1.5; cs.strokeStyle = '#888'; cs.stroke();
@@ -514,9 +516,16 @@ const memeListe = (a, b) => a.length === b.length && a.every((o, i) => o === b[i
 // Enregistrer : chaque geste est gardé un quart de seconde après, jamais pendant un tracé (l'écriture dans la tablette
 // prenait du temps au moment où le doigt se lève, juste avant le trait suivant). Page cachée ou fermée : gardé aussitôt.
 let minuteSauve = 0, sauveEnAttente = false;
-function enregistrer() { sauveEnAttente = true; clearTimeout(minuteSauve); minuteSauve = setTimeout(sauverMaintenant, 250); if (enModif()) envoiDiffere(); }
+function enregistrer() { sauveEnAttente = true; clearTimeout(minuteSauve); minuteSauve = setTimeout(sauverMaintenant, 250); if (enModif()) envoiDiffere(); if (PILOTE) posterAuPilotage(); }
+// C21 ARDOISE-117 : l'ardoise de Paul envoie ses éléments à MJPC (au plus toutes les 150 ms, jamais pendant un geste), qui les écrit dans l'appel
+let minutePilote = 0;
+function posterAuPilotage() {
+  clearTimeout(minutePilote);
+  minutePilote = setTimeout(function go() { if (geste || edition) { minutePilote = setTimeout(go, 300); return; }
+    try { window.parent.postMessage({type:'ardoise-pilote-objs', l:Math.round(W), h:Math.round(H), objs:lecture()}, location.origin); } catch (err) { console.warn('Ardoise : MJPC n\'a pas reçu l\'ardoise de Paul', err); } }, 150);
+}
 function sauverMaintenant(force) {
-  if (!sauveEnAttente || VOIR) return;
+  if (!sauveEnAttente || VOIR || PILOTE) return;   // l'ardoise de Paul ne touche jamais l'ardoise gardée de la tablette
   if (geste && force !== true) { minuteSauve = setTimeout(sauverMaintenant, 250); return; }
   sauveEnAttente = false; clearTimeout(minuteSauve);
   try { localStorage.setItem(CLE, JSON.stringify({v:1, maj:Date.now(), objs:objs.filter(o => !TEXTES.includes(o.type) || o.txt.trim() !== '')})); }
@@ -549,7 +558,7 @@ function appliquerSync() {
   if (sel && !parId(sel)) sel = null;
   redessinerBase(); redessinerSurcouche(); majBoutons();
 }
-window.addEventListener('storage', e => { if (VOIR || (e.key !== CLE && e.key !== null)) return; if (geste || edition) { attenteSync = true; return; } appliquerSync(); });
+window.addEventListener('storage', e => { if (VOIR || PILOTE || (e.key !== CLE && e.key !== null)) return; if (geste || edition) { attenteSync = true; return; } appliquerSync(); });
 
 /* ---------- gestes ---------- */
 function dessus(x, y) { for (let i = objs.length - 1; i >= 0; i--) if (touche(objs[i], x, y, TOL + 2)) return objs[i]; return null; }
@@ -597,11 +606,28 @@ function commencerEdition(o, avant, centre) {
   saisie.setSelectionRange(o.txt.length, o.txt.length);
   redessinerSurcouche(); majBoutons();
 }
+const AIMANT_ETIQ = 1.8;   // la distance (en hauteurs de lettre) à laquelle un mot tapé attire l'étiquette ; le mot doit être au niveau du doigt ou au-dessus
+function motAimante(x, y) {   // le mot tapé le plus proche du doigt levé (au-dessus ou à son niveau), et la place de l'étiquette sous lui : sous le trait qui le souligne, s'il y en a un
+  let best = null, d = Infinity;
+  for (const w of motsTapes().mots) {
+    if (y < w.mid - 0.5 * w.g.t) continue;
+    const dx = x < w.x0 ? w.x0 - x : x > w.x1 ? x - w.x1 : 0, dy = Math.max(0, y - w.bas), e = Math.hypot(dx, dy);
+    if (e <= AIMANT_ETIQ * w.g.t && e < d) { d = e; best = w; }
+  }
+  if (!best) return null;
+  let bas = best.bas + 6;
+  for (const q of objs) { if (!FORMES.includes(q.type) || q.type === 'fleche') continue; const b = boite(q); if (best.xc >= b.x && best.xc <= b.x + b.w && b.y <= best.bas + 4 && b.y + b.h >= best.bas - 2) bas = Math.max(bas, b.y + b.h + 10); }
+  return {xc:best.xc, y:bas};
+}
 function creerTexte(g) {
   const type = outil === 'etiquette' ? 'etiquette' : 'texte', avant = objs.slice(), d = dimTexte({type, txt:'', il:LH_TEXTE, es:1});
   let centre = null, x = g.x, y;
   if (g.cible) { const bc = boite(g.cible); centre = bc.x + bc.w / 2; y = bc.y + bc.h + 10; }   // sous le trait cliqué
-  else { y = g.y - d.h / 2; if (type === 'etiquette') centre = g.x; }
+  else {
+    y = g.y - d.h / 2; if (type === 'etiquette') centre = g.x;
+    const m = type === 'etiquette' ? motAimante(g.x, g.y) : null;   // C21 ARDOISE-117 : l'étiquette s'aimante sous le mot tapé le plus proche, au doigt levé (comme les traits)
+    if (m) { centre = r1(m.xc); y = m.y; }
+  }
   if (centre != null) x = centre - d.w / 2;
   x = Math.min(Math.max(x, 0), Math.max(W - d.w, 0)); y = Math.min(Math.max(y, 0), Math.max(H - d.h, 0));
   if (type === 'texte') {   // 2.1 (Paul, 14/12) : le clavier de la tablette couvre le bas de l'écran ; une phrase neuve se pose donc sur la plus
@@ -751,7 +777,7 @@ document.querySelectorAll('[data-outil]').forEach(b => appui(b, () => {
 document.querySelectorAll('[data-couleur]').forEach(b => appui(b, () => {
   const c = b.dataset.couleur, p = PERMISES[outil];
   if (edition) { couleur = c; majTexte({c}); majBoutons(); saisie.focus({preventScroll:true}); return; }   // change la couleur du texte en cours
-  if (p && !p.includes(c)) { toast(outil === 'encadrer' ? 'On encadre toujours en vert.' : outil === 'fleche' ? 'La flèche est toujours bleue.' : 'Les crochets se font en rouge, en vert ou en noir.'); return; }   // crochets, ouvrant, fermant
+  if (p && !p.includes(c)) return;   // Déplacer et Gomme n'ont pas de couleur (PERMISES nul : jamais ici)
   couleur = c; majBoutons();
 }));
 appui(document.getElementById('bAnnuler'), () => {
@@ -784,6 +810,7 @@ function dimensionner() {
   for (const c of [base, surc]) { c.style.height = hc === r.height ? '' : hc + 'px'; c.width = Math.round(r.width * dpr); c.height = Math.round(hc * dpr); }
   cb.setTransform(dpr * k, 0, 0, dpr * k, dpr * ox, dpr * oy); cs.setTransform(dpr * k, 0, 0, dpr * k, dpr * ox, dpr * oy);
   redessinerBase(); redessinerSurcouche();
+  if (PILOTE) posterHaut();
 }
 if (window.ResizeObserver) new ResizeObserver(dimensionner).observe(ardoise);
 // la police arrive après le premier dessin : on recoupe et on redessine (rien ne bouge si elle était déjà là)
@@ -803,7 +830,7 @@ const RACINE = PARAMS.has('test') ? '/site/tableau_test/ardoise' : PARAMS.has('r
 const CLE_ENVOI = 'ardoise-envoi', CLE_ARCHIVES = 'ardoise-archives';
 // C21 ARDOISE-SUITE (dette 127) : la version de ce fichier, la même que DR_ARD_VERSION de MJPC (dr-ardoise.js), qui l'écrit dans l'appel ;
 // une tablette qui lit un appel d'une autre version se recharge une fois avec ?v=<version> (un navigateur qui garde une vieille ardoise.html)
-const ARDOISE_VERSION = '2026-12-08', CLE_RECHARGE = 'ardoise-recharge';
+const ARDOISE_VERSION = '2026-12-17', CLE_RECHARGE = 'ardoise-recharge';
 const ID_ARDOISE = (() => {
   try { let i = localStorage.getItem('ardoise-id'); if (!i) { i = 'a' + Date.now().toString(36) + Math.random().toString(36).slice(2, 8); localStorage.setItem('ardoise-id', i); } return i; }
   catch (err) { return 'a' + Date.now().toString(36) + Math.random().toString(36).slice(2, 8); }
@@ -816,7 +843,7 @@ const seg = s => encodeURIComponent(String(s));
 // un appel d'une autre heure (son temps fini depuis plus d'une heure, à l'heure du hub) ne compte pas : les tablettes
 // passent d'une classe à l'autre, et un appel resté au hub ne doit jamais bloquer l'ardoise de la classe suivante
 const PERIME = 60 * 60 * 1000;
-const appelValide = () => appel && typeof appel === 'object' && typeof appel.cle === 'string' && appel.cle && appel.n && ['ouvert', 'fige', 'modif'].includes(appel.etat)
+const appelValide = () => appel && typeof appel === 'object' && typeof appel.cle === 'string' && appel.cle && appel.n && ['ouvert', 'fige', 'modif', 'main'].includes(appel.etat)
   && !(typeof appel.fin === 'number' && Date.now() + ecartHub > appel.fin + PERIME) ? appel : null;
 const groupes = a => Array.isArray(a.groupes) ? a.groupes.filter(g => g && g.id) : (a.groupes && typeof a.groupes === 'object' ? Object.values(a.groupes).filter(g => g && g.id) : []);
 const prisPar = (a, g) => a.pris && typeof a.pris === 'object' ? a.pris[g] : undefined;
@@ -833,7 +860,7 @@ const estFige = () => { const a = appelValide(); if (!a || !monGroupe(a)) return
 const enModif = () => { const a = appelValide(); return !!(a && a.etat === 'modif' && a.choisi === ID_ARDOISE && monGroupe(a)); };
 
 function ecouterAppel() {
-  if (VOIR || !window.EventSource) return;
+  if (VOIR || PILOTE || !window.EventSource) return;
   const es = new EventSource(HUB + RACINE + '/appel.json');
   const poser = (path, data, fusion) => {
     const ch = path.split('/').filter(Boolean);
@@ -876,18 +903,23 @@ async function signaler() {   // la tablette se signale (sans ses éléments), t
   for (let i = 0; i < 3 && signale === id; i++) { if (!(await ecrireNoeud(envoi.noeud === id || enModif()))) break; await new Promise(r => setTimeout(r, 300)); }
   clearTimeout(minuteSignal); minuteSignal = setTimeout(() => { if (signale === id && appelValide()) signaler(); }, 5 * 60 * 1000);
 }
+function archiverObjs(avant) {   // l'ardoise de la tablette est gardée dans les ardoises précédentes (12 au plus) ; rien à garder : vrai
+  if (!objs.length) return true;
+  try {
+    const arch = JSON.parse(localStorage.getItem(CLE_ARCHIVES) || '[]');
+    arch.push({quand:Date.now(), avant, objs:objs.filter(o => !TEXTES.includes(o.type) || o.txt.trim() !== '')});
+    while (arch.length > 12) arch.shift();
+    localStorage.setItem(CLE_ARCHIVES, JSON.stringify(arch));
+  } catch (err) { console.error('Ardoise : ardoise précédente non gardée', err); toast('Attention : cette tablette n\'a pas pu garder l\'ardoise précédente.', 6000); return false; }
+  return true;
+}
 function nouvelAppel(id) {   // un nouvel appel : l'ardoise repart vide, la précédente est gardée dans la tablette (Paul, 06/12)
   terminerEdition();
   if (objs.length) {
-    try {
-      const arch = JSON.parse(localStorage.getItem(CLE_ARCHIVES) || '[]');
-      arch.push({quand:Date.now(), avant:envoi.vu || 'ardoise libre', objs:objs.filter(o => !TEXTES.includes(o.type) || o.txt.trim() !== '')});
-      while (arch.length > 12) arch.shift();
-      localStorage.setItem(CLE_ARCHIVES, JSON.stringify(arch));
-    } catch (err) { console.error('Ardoise : ardoise précédente non gardée', err); toast('Attention : cette tablette n\'a pas pu garder l\'ardoise précédente.', 6000); return false; }
+    if (!archiverObjs(envoi.vu || 'ardoise libre')) return false;
     objs = []; historique = []; sel = null; redessinerBase(); redessinerSurcouche(); enregistrer();
   }
-  envoi.vu = id; envoi.envoye = false; envoi.pour = ''; envoi.noeud = ''; envoi.tirage = null; envoi.libere = 0; garderEnvoi(); return true;
+  envoi.vu = id; envoi.envoye = false; envoi.pour = ''; envoi.noeud = ''; envoi.main = ''; mainVue = ''; envoi.tirage = null; envoi.libere = 0; garderEnvoi(); return true;
 }
 // C21 ARDOISE-SUITE (dette 127) : un appel d'une autre version que ce fichier : un seul rechargement par version (sessionStorage), sinon un mot en console
 let versionDite = '';
@@ -900,20 +932,22 @@ function rechargerPourVersion(v) {
 }
 function suivreAppel() {
   const a = appelValide();
-  if (!a) { if (envoi.envoye) { envoi.envoye = false; envoi.pour = ''; garderEnvoi(); } cacherGroupes(); majEtat(); return; }   // l'appel effacé : plus rien « au tableau » (124)
+  if (!a) { if (envoi.envoye || envoi.pret) { envoi.envoye = false; envoi.pour = ''; envoi.pret = ''; garderEnvoi(); } cacherGroupes(); majEtat(); return; }   // l'appel effacé : plus rien « au tableau » (124)
   if (typeof a.version === 'string' && a.version && a.version !== ARDOISE_VERSION && rechargerPourVersion(a.version)) return;
   const id = a.cle + '/' + a.n;
   if (envoi.vu !== id && !nouvelAppel(id)) return;
   // C21 ARDOISE-SUITE (dettes 128, 129) : Paul a refait les groupes (`tirage`) ou libéré cette tablette (`liberes/<id>`) : elle revient à « Choisissez votre groupe »,
   // son ardoise reste ; elle se signalera de nouveau avec le groupe qu'elle prendra
   { const tir = +a.tirage || 0, lib = +((a.liberes && typeof a.liberes === 'object' ? a.liberes : {})[ID_ARDOISE]) || 0;
-    if (envoi.groupe && envoi.cle === a.cle && ((envoi.tirage != null && +envoi.tirage !== tir) || (+envoi.libere || 0) < lib)) { envoi.groupe = ''; signale = ''; envoi.envoye = false; envoi.pour = ''; envoi.noeud = ''; }
+    if (envoi.groupe && envoi.cle === a.cle && ((envoi.tirage != null && +envoi.tirage !== tir) || (+envoi.libere || 0) < lib)) { envoi.groupe = ''; signale = ''; envoi.envoye = false; envoi.pour = ''; envoi.pret = ''; envoi.noeud = ''; }
     if (!envoi.groupe) { envoi.tirage = tir; envoi.libere = lib; } else if (envoi.tirage == null) envoi.tirage = tir;   // un groupe gardé d'un appel précédent de la même heure : il vaut pour ce tirage-ci
     garderEnvoi(); }
   if (envoi.envoye && (envoi.pour !== id || a.choisi !== ID_ARDOISE)) { envoi.envoye = false; envoi.pour = ''; garderEnvoi(); }   // C21 ARDOISE-SUITE (dette 124) : « au tableau » ne vaut que pour cet appel, tant que la tablette est la choisie
+  if (envoi.pret && envoi.pret !== id) { envoi.pret = ''; garderEnvoi(); }   // 118 a : l'envoi d'une tablette non choisie ne vaut que pour cet appel
   const g = monGroupe(a);
   if (!g) { montrerGroupes(a); majEtat(); return; }
   cacherGroupes();
+  suivreMain(a, id);
   if (signale !== id) signaler();
   const etat = a.etat + '|' + (a.choisi || '');
   if (etat !== etatVu) {
@@ -922,6 +956,17 @@ function suivreAppel() {
     if (enModif()) ecrireNoeud(true);
   }
   majEtat();
+}
+// C21 ARDOISE-117 : Paul a pris la main sur l'ardoise de CE groupe (`appel.main`, écrit par le pilote seul) : la tablette (figée) montre ses changements en direct ; elle n'écrit rien au hub.
+// Ce que la tablette avait est gardé dans les ardoises précédentes (une fois par appel) ; l'ardoise de la tablette devient celle de Paul, qu'elle garde si la main est rendue.
+let mainVue = '';
+function suivreMain(a, id) {
+  const m = a.main; if (!m || typeof m !== 'object' || m.id !== ID_ARDOISE) return;
+  const cle = id + '|' + (m.v || ''); if (cle === mainVue) return;
+  const L = Array.isArray(m.objs) ? m.objs : (m.objs && typeof m.objs === 'object' ? Object.values(m.objs) : []);
+  terminerEdition();
+  if (envoi.main !== id) { if (!archiverObjs(envoi.vu || 'ardoise libre')) return; envoi.main = id; garderEnvoi(); }
+  mainVue = cle; objs = L.filter(valide); historique = []; sel = null; redessinerBase(); redessinerSurcouche(); enregistrer(); majBoutons();
 }
 function montrerGroupes(a) {
   const v = document.getElementById('vGroupes'), liste = document.getElementById('gListe'), msg = document.getElementById('gMsg');
@@ -947,9 +992,9 @@ function majEtat() {   // la bande, le décompte, les outils grisés, la flèche
   if (a && g) {
     if (a.etat === 'ouvert') txt = typeof a.consigne === 'string' ? a.consigne : '';
     else if (a.choisi === ID_ARDOISE && a.etat === 'modif') { txt = T('Je vous laisse corriger : ce que vous faites apparaît aussitôt au tableau.', 'Je te laisse corriger : ce que tu fais apparaît aussitôt au tableau.'); cls = 'modif'; }
-    else if (a.choisi === ID_ARDOISE && envoi.envoye && envoi.pour === a.cle + '/' + a.n) { txt = T('Votre ardoise est au tableau.', 'Ton ardoise est au tableau.'); cls = 'ok'; }
+    else if (a.choisi === ID_ARDOISE && ((envoi.envoye && envoi.pour === a.cle + '/' + a.n) || envoi.pret === a.cle + '/' + a.n || a.etat === 'main')) { txt = T('Votre ardoise est au tableau.', 'Ton ardoise est au tableau.'); cls = 'ok'; }
     else if (a.choisi === ID_ARDOISE) { txt = T('Je choisis votre ardoise !', 'Je choisis ton ardoise !'); cls = 'ok'; fleche = true; }
-    else txt = 'Le temps est fini : je choisis une ardoise à montrer au tableau.';
+    else { txt = 'Le temps est fini : je choisis une ardoise à montrer au tableau.'; fleche = envoi.pret !== a.cle + '/' + a.n; }   // C21 ARDOISE-117 (118 a) : toute tablette de groupe peut envoyer son ardoise, choisie ou non, une fois le temps fini : Paul n'a plus qu'à choisir le groupe
   } else if (a) txt = '';
   if (bande.dataset.ko && fleche) { txt = bande.dataset.ko; cls = 'ko'; }
   bande.textContent = txt; bande.className = cls;
@@ -974,7 +1019,7 @@ async function envoyerAuTableau() {
   const bande = document.getElementById('bandeMsg'); delete bande.dataset.ko;
   const ok = await ecrireNoeud(true);
   const a = appelValide();
-  if (ok) { if (a && a.choisi === ID_ARDOISE) { envoi.envoye = true; envoi.pour = a.cle + '/' + a.n; garderEnvoi(); } }
+  if (ok) { if (a && a.choisi === ID_ARDOISE) { envoi.envoye = true; envoi.pour = a.cle + '/' + a.n; garderEnvoi(); } else if (a) { envoi.pret = a.cle + '/' + a.n; garderEnvoi(); } }   // 118 a : envoyée sans être choisie : `pret` (la flèche s'efface ; si Paul la choisit, elle dit « au tableau »)
   else bande.dataset.ko = T('Pas envoyée : réessayez.', 'Pas envoyée : réessaie.');
   majEtat();
 }
@@ -1001,13 +1046,25 @@ window.addEventListener('message', e => {
   if (!(d.l > 0 && d.h > 0)) return;
   vue = {l:d.l, h:d.h}; ZOOM = d.zoom > 0 ? Math.min(Math.max(+d.zoom, 0.5), 3) : 1; SRC = (Array.isArray(d.objs) ? d.objs : []).filter(valide); objs = SRC; dimensionner();
 });
+// C21 ARDOISE-117 : l'ardoise de Paul (`?pilote`, dans le pilotage) : MJPC lui donne les éléments à reprendre (une fois, au chargement) et la taille de la zone de la tablette
+// (la zone est de la même taille que celle de la tablette : les mots tombent aux mêmes places) ; elle dit à MJPC la hauteur de sa barre, pour que son cadre ait la bonne taille
+window.addEventListener('message', e => {
+  if (!PILOTE || e.origin !== location.origin || !e.data || e.data.type !== 'ardoise-pilote') return;
+  objs = (Array.isArray(e.data.objs) ? e.data.objs : []).filter(valide); historique = []; sel = null; redessinerBase(); redessinerSurcouche(); majBoutons();
+});
+let hautDit = -1;
+function posterHaut() {
+  const h = Math.round(ardoise.getBoundingClientRect().top); if (h === hautDit) return; hautDit = h;
+  try { window.parent.postMessage({type:'ardoise-pilote-haut', haut:h}, location.origin); } catch (err) { console.warn('Ardoise : MJPC n\'a pas reçu la hauteur de la barre', err); }
+}
 function demarrerEnvoi() {
+  if (PILOTE) { if (window.parent !== window) window.parent.postMessage({type:'ardoise-pilote-prete', v:'ardoise-2'}, location.origin); posterHaut(); return; }
   if (VOIR) { if (window.parent !== window) window.parent.postMessage({type:'ardoise-prete', v:'ardoise-2'}, location.origin); return; }
   majEtat(); ecouterAppel();
   setInterval(() => { if (appel) suivreAppel(); }, 60 * 1000);   // un appel qui vieillit pendant que la tablette est ouverte
 }
 
-if (VOIR) document.body.classList.add('voir'); else charger();
+if (VOIR) document.body.classList.add('voir'); else if (!PILOTE) charger();
 dimensionner(); majBoutons(); demarrerEnvoi();
 /* ---------- lecture des mots, pour le récit de MJPC (05-06/12/2026) ----------
    L'élève pose ses traits où il veut : rien ne s'aimante aux mots, et le geste ne change pas. Au moment de l'envoi
@@ -1110,7 +1167,10 @@ function basculerPointilles(x, y) {   // un clic de Souligner sur un mot soulign
 }
 const apres = (w, g, x) => w.g.rang > g.rang || (w.g.rang === g.rang && w.xc > x);
 const avant = (w, g, x) => w.g.rang < g.rang || (w.g.rang === g.rang && w.xc < x);
+const places = (mots, l) => l.map(w => mots.indexOf(w));   // C21 ARDOISE-117 : la place de chaque mot dans la phrase (son rang dans motsTapes) : deux « que » sont deux mots
 const cite = l => l.reduce((s, w, i) => s + (i && !/['’]$/.test(l[i - 1].mot) ? ' ' : '') + w.mot, '');   // « qu' » + « il » → « qu'il »
+/* Les places des mots d'une marque, relues du hub : une liste (ou, venue du hub, un objet de clés numériques avec des trous) de rangs entiers ; une ardoise ancienne qui n'a pas le champ donne []. */
+function rangsDe(o, champ) { const v = o && o[champ || 'rangs']; return (Array.isArray(v) ? v : v && typeof v === 'object' ? Object.values(v) : []).filter(Number.isInteger); }
 function lecture() {
   const {mots, rangees} = motsTapes(), out = JSON.parse(JSON.stringify(objs)), par = {};
   out.forEach(c => { par[c.id] = c; });
@@ -1125,13 +1185,15 @@ function lecture() {
         return y >= w.mid + 0.2 * w.g.t && y <= w.mid + 1.25 * w.g.t;
       });
       const pt = o.pt || [], enPt = w => pt.some(([a, z]) => w.xc >= a && w.xc <= z);
-      c.mots = cite(sous.filter(w => !enPt(w)));
-      if (pt.length) c.pointilles = cite(sous.filter(enPt));
+      c.mots = cite(sous.filter(w => !enPt(w))); c.rangs = places(mots, sous.filter(w => !enPt(w)));
+      if (pt.length) { c.pointilles = cite(sous.filter(enPt)); c.rangsPt = places(mots, sous.filter(enPt)); }
     } else if (o.type === 'entourer') {
       const rx = Math.max(o.w / 2, 1), ry = Math.max(o.h / 2, 1), cx = o.x + rx, cy = o.y + ry;
-      c.mots = cite(mots.filter(w => ((w.xc - cx) / rx) ** 2 + ((w.mid - cy) / ry) ** 2 <= 1));
+      const dans = mots.filter(w => ((w.xc - cx) / rx) ** 2 + ((w.mid - cy) / ry) ** 2 <= 1);
+      c.mots = cite(dans); c.rangs = places(mots, dans);
     } else if (o.type === 'encadrer' || o.type === 'crochets') {
-      c.mots = cite(mots.filter(w => w.xc >= o.x && w.xc <= o.x + o.w && w.mid >= o.y && w.mid <= o.y + o.h));
+      const dans = mots.filter(w => w.xc >= o.x && w.xc <= o.x + o.w && w.mid >= o.y && w.mid <= o.y + o.h);
+      c.mots = cite(dans); c.rangs = places(mots, dans);
     }
   }
   // flèche : de quels mots elle part, vers quels mots elle va (ceux de la forme où elle est posée, sinon le mot tapé)
@@ -1140,7 +1202,12 @@ function lecture() {
     if (f) return par[f.id].mots;
     const w = mots.find(w => x >= w.x0 - 3 && x <= w.x1 + 3 && Math.abs(y - w.mid) <= w.g.t); return w ? w.mot : '';
   };
-  for (const o of objs) if (o.type === 'fleche') Object.assign(par[o.id], {de:bout(o.x1, o.y1), vers:bout(o.x2, o.y2), mots:''});
+  const boutRangs = (x, y) => {   // les places des mêmes mots
+    const f = objs.find(q => (q.type === 'entourer' || q.type === 'encadrer') && x >= q.x - 1 && x <= q.x + q.w + 1 && y >= q.y - 1 - FL.point - 5 && y <= q.y + 1);
+    if (f) return par[f.id].rangs || [];
+    const w = mots.find(w => x >= w.x0 - 3 && x <= w.x1 + 3 && Math.abs(y - w.mid) <= w.g.t); return w ? [mots.indexOf(w)] : [];
+  };
+  for (const o of objs) if (o.type === 'fleche') Object.assign(par[o.id], {de:bout(o.x1, o.y1), vers:bout(o.x2, o.y2), mots:'', rangsDe:boutRangs(o.x1, o.y1), rangsVers:boutRangs(o.x2, o.y2)});
   // crochets seuls : dans l'ordre de lecture, chaque fermant ferme l'ouvrant le plus proche encore ouvert, de même couleur
   const seuls = [];
   for (const o of objs) {
@@ -1155,14 +1222,15 @@ function lecture() {
     const p = piles[s.o.c] || (piles[s.o.c] = []);
     if (s.o.type === 'ouvrant') { p.push(s); continue; }
     const ouv = p.pop(); if (!ouv) continue;
-    const l = cite(mots.filter(w => apres(w, ouv.g, ouv.xv) && avant(w, s.g, s.xv)));
-    Object.assign(par[ouv.o.id], {paire:s.o.id, mots:l}); Object.assign(par[s.o.id], {paire:ouv.o.id, mots:l});
+    const ent = mots.filter(w => apres(w, ouv.g, ouv.xv) && avant(w, s.g, s.xv)), l = cite(ent), r = places(mots, ent);
+    Object.assign(par[ouv.o.id], {paire:s.o.id, mots:l, rangs:r}); Object.assign(par[s.o.id], {paire:ouv.o.id, mots:l, rangs:r});
     s.ferme = ouv;
   }
   for (const s of seuls) {   // crochet sans partenaire : jusqu'à la fin (ouvrant) ou depuis le début (fermant) de sa phrase
     if (par[s.o.id].paire) continue;
     const meme = mots.filter(w => w.texte === s.g.texte);
-    par[s.o.id].mots = cite(meme.filter(w => s.o.type === 'ouvrant' ? apres(w, s.g, s.xv) : avant(w, s.g, s.xv)));
+    const ent = meme.filter(w => s.o.type === 'ouvrant' ? apres(w, s.g, s.xv) : avant(w, s.g, s.xv));
+    par[s.o.id].mots = cite(ent); par[s.o.id].rangs = places(mots, ent);
   }
   // étiquettes : le geste juste au-dessus, sinon les mots tapés juste au-dessus
   const LH = T_TEXTE * INTERLIGNE * ZOOM, gestes = [];
@@ -1177,6 +1245,11 @@ function lecture() {
   for (const o of objs) {
     if (o.type !== 'etiquette') continue;
     const b = boite(o), cx = b.x + b.w / 2, c = par[o.id];
+    // son mot (C21 ARDOISE-117) : le mot tapé juste au-dessus de son milieu, par sa place dans la phrase, quel que soit le trait qui la nomme ; l'aimant l'a posée sous lui
+    const dessus = mots.filter(w => b.y - w.bas >= -b.h / 2 && b.y - w.bas <= LH);
+    const proche = dessus.reduce((m, w) => Math.max(m, w.bas), -Infinity);
+    const ligne = dessus.filter(w => w.bas === proche).sort((p, q) => Math.abs(p.xc - cx) - Math.abs(q.xc - cx));
+    c.rangs = ligne.length ? [mots.indexOf(ligne[0])] : [];
     // 1. posée en cliquant sur un trait (et jamais déplacée depuis) : elle nomme ce trait
     if (o.sous && par[o.sous] && FORMES.includes(par[o.sous].type)) { c.sous = o.sous; c.motsSous = ''; continue; }
     // 2. sinon, le geste juste au-dessus d'elle : le plus proche, à moins d'une ligne, dont la largeur contient son milieu
@@ -1188,9 +1261,6 @@ function lecture() {
     c.sous = best ? best.id : '';
     if (best) { c.motsSous = ''; continue; }
     // 3. sinon, le mot tapé juste au-dessus de son milieu
-    const dessus = mots.filter(w => b.y - w.bas >= -b.h / 2 && b.y - w.bas <= LH);
-    const proche = dessus.reduce((m, w) => Math.max(m, w.bas), -Infinity);
-    const ligne = dessus.filter(w => w.bas === proche).sort((p, q) => Math.abs(p.xc - cx) - Math.abs(q.xc - cx));
     c.motsSous = ligne.length ? ligne[0].mot : '';
   }
   return out;
@@ -1357,7 +1427,7 @@ function recomposer() {   // objs = les éléments reçus (SRC), remis en page a
   let bas = 0; for (const o of out) { const b = boite(o); bas = Math.max(bas, b.y + b.h); } HZOOM = bas + 24;
 }
 
-window.ardoise = {version:VERSION, zoom:() => ({zoom:ZOOM, hauteur:HZOOM, objs:JSON.parse(JSON.stringify(objs)), ancres:ZONE ? JSON.parse(JSON.stringify(Object.fromEntries(Object.entries(ZONE.ancres).map(([k, a]) => [k, {mots:(a.mots || []).map(j => j.id), pt:(a.pt || []).map(j => j.id)}])))) : null, lignes:Object.fromEntries(objs.filter(o => o.type === 'texte').map(o => [o.id, lignes(o).map(l => l.trimEnd())]))}), etat:() => ({outil, couleur, sel, hist:historique.length, objs:JSON.parse(JSON.stringify(objs)), boites:Object.fromEntries(objs.map(o => [o.id, boite(o)]))}), lecture};
+window.ardoise = {version:VERSION, rangsDe, zoom:() => ({zoom:ZOOM, hauteur:HZOOM, objs:JSON.parse(JSON.stringify(objs)), ancres:ZONE ? JSON.parse(JSON.stringify(Object.fromEntries(Object.entries(ZONE.ancres).map(([k, a]) => [k, {mots:(a.mots || []).map(j => j.id), pt:(a.pt || []).map(j => j.id)}])))) : null, lignes:Object.fromEntries(objs.filter(o => o.type === 'texte').map(o => [o.id, lignes(o).map(l => l.trimEnd())]))}), etat:() => ({outil, couleur, sel, hist:historique.length, objs:JSON.parse(JSON.stringify(objs)), boites:Object.fromEntries(objs.map(o => [o.id, boite(o)]))}), lecture};
 </script>
 </body>
 </html>
