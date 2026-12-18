@@ -362,10 +362,11 @@ function motsErreurL17(c){var m={};toArr(c&&c.errors).forEach(function(x){if(x&&
 function binomesSeanceL17(results,absents,ajBrut){
   var aj=absentsDuJourL15k(ajBrut),pres=Object.keys(results||{}).filter(function(k){return results[k]&&!(absents&&absents[k])&&!aj[k]}).sort();
   var amen=pres.filter(function(k){return results[k].amenagee===true}),cls=pres.filter(function(k){return results[k].amenagee!==true}),b={};
-  amen.forEach(function(a){var ma=motsErreurL17(results[a]),best=null,bs=0,bn=0;
-    cls.forEach(function(c){if(b[c])return;var mc=motsErreurL17(results[c]),n=0;Object.keys(ma).forEach(function(i){if(mc[i])n++});var ne=nErrL17(results[c]);
-      if(n>bs||(n===bs&&n>0&&ne<bn)){bs=n;best=c;bn=ne}});
-    if(best){b[a]=best;b[best]=a}});
+  /* [L20-D] Paul, 18/12 (remplace la règle du 06/10, dette 160) : les aménagés entre eux d'abord (le moins fautif avec le plus fautif, comme les autres) ;
+     s'il en reste un, il va avec l'élève classique qui a le moins d'erreurs. Les autres élèves : la règle d'avant, inchangée. */
+  var nE=function(k){return nErrL17(results[k])};var parN=function(x,y){return nE(x)-nE(y)||(x<y?-1:1)};
+  amen.sort(parN);for(var ia=0,ja=amen.length-1;ia<ja;ia++,ja--){b[amen[ia]]=amen[ja];b[amen[ja]]=amen[ia]}
+  if(amen.length%2===1){var seulA=amen[(amen.length-1)/2],clsN=cls.slice().sort(parN);if(clsN.length){b[seulA]=clsN[0];b[clsN[0]]=seulA}}
   var reste=cls.filter(function(k){return !b[k]}).map(function(k){return {k:k,n:nErrL17(results[k])}});
   reste.sort(function(x,y){return x.n-y.n||(x.k<y.k?-1:1)});
   for(var i=0,j=reste.length-1;i<j;i++,j--){b[reste[i].k]=reste[j].k;b[reste[j].k]=reste[i].k}
@@ -1315,7 +1316,7 @@ if(typeof window!=="undefined"&&window.addEventListener){
 
 // ── DÉCLARATION DE L'APP (correction_dictee) ──
 /* Pastille de version — en dur (M6). Promotion au socle prévue M15. */
-var APP_VERSION="6.7.0-L20c";   /* L20 (lot 1) : les bancs, l’étape 1 au hub, les textes de l’élève, le type des trous, le bouton de la note, la tablette partagée ; L19 (B3) : la case « Regagner des points » ; L19-2 (B2) : les réglages au lancement, le verrou pendant l’heure ; L19-1 (B1) : le tableau de la note lit computeNote ; la phrase compte comme l'écran ; le Bilan suit TYPE_ORDRE — nom à confirmer par Paul */
+var APP_VERSION="6.7.0-L20d";   /* L20 (lot 1) : les bancs, l’étape 1 au hub, les textes de l’élève, le type des trous, le bouton de la note, la tablette partagée ; L19 (B3) : la case « Regagner des points » ; L19-2 (B2) : les réglages au lancement, le verrou pendant l’heure ; L19-1 (B1) : le tableau de la note lit computeNote ; la phrase compte comme l'écran ; le Bilan suit TYPE_ORDRE — nom à confirmer par Paul */
 /* L18 (13 · 61) : les écrans du professeur sur toute la largeur — sur la production 6.7.0-L17-1q3 (L17-1 fusionné sur 6.7.0-L15.1b-1q, par la conscience) */
 var APP_VERSION_DATE="2026-08-01";
 var MJPC_APP = {
