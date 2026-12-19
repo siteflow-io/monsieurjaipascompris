@@ -3223,7 +3223,7 @@ function mjpcEcrireRest(url,options,cb){
    (les 3 gestes, le geste conservatoire par app, ce qui ne peut pas arriver).
    RESTAURER LA VERSION PRÉCÉDENTE : docs/MJPC6-restauration.md (convention BUG).
    ═══════════════════════════════════════════════════════════════════════════ */
-var APP_VERSION="9.14.0-101";
+var APP_VERSION="9.14.0-102";
 var APP_VERSION_DATE="2026-10-01";
 // ── 11. Coffre : dérivation, chiffrement, empreinte (v1.3.0) ──
 // (Le canon porte deux sections « 8 » — dette de numérotation connue, non corrigée
@@ -24396,8 +24396,8 @@ function ouvrirFin(cloture){ if ((document.getElementById('fin').parentElement =
   const frv = $('f-revenir'); if (frv) frv.onclick = revenirAuCours; const fmtr = $('f-montrer'); if (fmtr) fmtr.onclick = dr_montrerCahier;
   const frn = $('f-rien'); if (frn) frn.onclick = () => { S.rienProchaine = S.rienProchaine || {}; S.rienProchaine[S.heure] = !S.rienProchaine[S.heure]; journal('rien-prochaine-fois', { h: S.heure, valeur: S.rienProchaine[S.heure] }); ouvrirFin(cloture); };
   const fvt = $('f-vers-travail'); if (fvt) fvt.onclick = () => { allerAuCahier('travail'); };
-  const fal = $('f-absents-lien'); if (fal) fal.onclick = () => { dr_absLien(S.heure, 'f-copie-etat'); };   /* C21 ABSENTS-158 morceau 3 */
-  const fab = $('f-absents'); if (fab) fab.onclick = () => { dr_absTelecharger(S.heure, 'f-copie-etat'); };   /* C21 ABSENTS-158 morceau 2 : la page des absents, de l'heure qui finit */
+  const fal = $('f-absents-lien'); if (fal) fal.onclick = () => { dr_absDemander(S.heure, 'f-copie-etat', 'lien'); };   /* C21 ABSENTS-158 morceau 3 ; C22 ABS-181 : la fenêtre du mot aux absents d'abord */
+  const fab = $('f-absents'); if (fab) fab.onclick = () => { dr_absDemander(S.heure, 'f-copie-etat', 'fichier'); };   /* C21 ABSENTS-158 morceau 2 : la page des absents, de l'heure qui finit */
   const fcc = $('f-copie-contenu'); if (fcc) fcc.onclick = () => { S.copieED = S.copieED || {}; S.copieED[S.heure] = Object.assign(S.copieED[S.heure] || {}, { t: now(), contenu: true }); journal('copie-ed', { quoi: 'contenu' }); const dire = m => { const z = $('f-copie-etat'); if (z) z.textContent = m; }; const d = document.createElement('div'); const html0 = dr_contenuSeanceED(S.heure);   /* DB (②) : la fonction unique du contenu copié — la diapo ② montre le même (dr_contenuSeanceCarte) ; C17 mandat BC (l'heure enchaînée) y est */
     if (typeof dr_recitCopierED === 'function') dr_recitCopierED(html0, null, 'copié : le contenu de séance', dire); else { d.innerHTML = html0; copierTexte(d.innerText, 'copié : le contenu de séance'); } ouvrirFin(cloture); }; /* E2 (réveil n°5, A4-1) : le même contenu que la copie de la Relecture (son entête, `dr_recitContenuED`), et le texte simple composé par l'outil d'E4 (ses paragraphes) — avant : `textContent`, les paragraphes collés sans retour */
   const fct = $('f-copie-travail'); if (fct) fct.onclick = () => { S.copieED = S.copieED || {}; S.copieED[S.heure] = Object.assign(S.copieED[S.heure] || {}, { t: now(), travail: true }); journal('copie-ed', { quoi: 'travail' }); { const tx = (typeof dr_recitTravailDate === 'function' ? dr_recitTravailDate(texteTravail(), S.echeance) : texteTravail()) || '(rien à faire)'; /* CG (395a) : la date choisie part avec le travail, même réécrit par Paul */ const dire = m => { const z = $('f-copie-etat'); if (z) z.textContent = m; }; if (typeof dr_recitCopierED === 'function') dr_recitCopierED('<p>' + dr_esc(tx).replace(/\n/g, '<br>') + '</p>', tx, 'copié : le travail à faire', dire);   /* comme la Relecture (E4) */ else copierTexte(tx, 'copié : le travail à faire'); } ouvrirFin(cloture); }; /* E2 : HTML propre + texte — avant : texte brut */
@@ -24510,7 +24510,7 @@ function clotureHtml(){ const versees = S.notesFil.filter(n => n.versee);
   h += `<div><b>Durées changées pendant l'heure</b> — verser dans la trame ? ${(S.durees && Object.keys(S.durees).length) ? Object.keys(S.durees).map(id => { const a = (dr_activites()/* E1 : lisait DATA.activites */[String(S.si)] || []).find(x => x.id === id); return a ? `<label><input type="checkbox" data-verse-duree="${id}"> A${a.num} · ${dr_esc(a.titre || '')} : ${S.durees[id]} min</label>` : ''; }).join('') : '<span class="sourd">aucune</span>'}<br><b>Diapos modifiées pendant l'heure</b> — ce que la classe a vu, à verser ou non dans la trame : ${p8ListeVersement()}</div>`; /* (p8-5) la copie de la classe comparée à la trame, par identité */
   h += `<div style="margin-top:8px"><b>Notes versées au récit</b> — les garder aussi comme notes présentateur de la diapo ? ${versees.length ? versees.map((n, i) => `<label><input type="checkbox" data-np="${i}"> diapo ${n.di} : ${dr_esc(n.t.slice(0, 60))}</label>`).join('') : '<span style="color:var(--sourd)">aucune</span>'}</div>`;
   const absents = ELEVES.filter(e => (S.appel[e] || []).some(x => dr_segDeLHeure(x)));   /* W : les absents de cette heure (avant : ceux de toute la séance) */
-  h += `<div style="margin-top:8px"><b>Un mot pour les absents</b> (${absents.length ? absents.map(prenomUnique).join(', ') : 'aucun'}) : <input type="text" id="f-mot" title="Un mot ajouté à la fin du message de chaque absent (facultatif)" value="${dr_esc(S.motAbsents)}" placeholder="facultatif — ajouté à la fin du mot de chacun" style="width:60%"></div>${absents.length ? dr_cleAlerteHtml(dr_cleFichiersDe(ordreHeure(S.heure).filter(i => vuMax[K(i)])), 'dans le mot de l’absent') : ''}`;   /* E1 (§12.44 (4 ter)) : l'absent ne verra pas ce qui est resté sur la clé */
+  h += `<div style="margin-top:8px"><b>Un mot pour les absents</b> (${absents.length ? absents.map(prenomUnique).join(', ') : 'aucun'}) : <input type="text" id="f-mot" title="Un mot ajouté à la fin du message de chaque absent et sur la page des absents (facultatif)" value="${dr_esc(S.motAbsents)}" placeholder="facultatif — ajouté à la fin du mot de chacun" style="width:60%"></div>${absents.length ? dr_cleAlerteHtml(dr_cleFichiersDe(ordreHeure(S.heure).filter(i => vuMax[K(i)])), 'dans le mot de l’absent') : ''}`;   /* E1 (§12.44 (4 ter)) : l'absent ne verra pas ce qui est resté sur la clé */
   h += (S.heure >= ((dr_heureJouee(S.heure) || {}).sur || 1) ? /* E2 — avant : S.heure === 2 */ dr_finCocheHtml() : '') + `<div style="margin-top:8px;color:var(--texte2)">À la clôture, le site enregistre par classe et par heure : le récit, le travail à faire en entier, la liste des absents avec leurs heures, le mot par absent — là où le profil longitudinal se branchera.</div></div>`; return h; }
 
 $('bfin').onclick = () => { if (p8CopieDiffere()) S.cahierAvantClore = true; /* (p8-5) la liste du versement s'ouvre (sur ②) */ dr_cahierBouton(); };   /* C17 BH §1 : « ✎ Cahier de textes » — un clic = la préparation (le gel), sans passer par une séquence */
@@ -29034,8 +29034,8 @@ function recitHtml0(fin, h, bornes){ h = h || S.heure; const finHeure = (S.close
   let hh = `<div class="recit">${p.join('')}</div>`;
   hh += barreRecit();
   setTimeout(() => { const copier = (txt, ok) => { const dire = m => { const z = $('r-copie-etat'); if (z) z.textContent = m; }; if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(txt).then(() => dire(ok)).catch(() => dire('la copie automatique a échoué — sélectionne le texte et copie-le')); else dire('la copie automatique a échoué — sélectionne le texte et copie-le'); };
-    const rl = $('r-absents-lien'); if (rl) rl.onclick = () => { dr_absLien(S.faceH || S.heure, 'r-copie-etat'); };   /* C21 ABSENTS-158 morceau 3 */
-    const ra = $('r-absents'); if (ra) ra.onclick = () => { dr_absTelecharger(S.faceH || S.heure, 'r-copie-etat'); };   /* C21 ABSENTS-158 morceau 2 : la page des absents, de l'heure relue */
+    const rl = $('r-absents-lien'); if (rl) rl.onclick = () => { dr_absDemander(S.faceH || S.heure, 'r-copie-etat', 'lien'); };   /* C21 ABSENTS-158 morceau 3 ; C22 ABS-181 : la fenêtre du mot aux absents d'abord */
+    const ra = $('r-absents'); if (ra) ra.onclick = () => { dr_absDemander(S.faceH || S.heure, 'r-copie-etat', 'fichier'); };   /* C21 ABSENTS-158 morceau 2 : la page des absents, de l'heure relue */
     const rc = $('r-copie-contenu'); if (rc) rc.onclick = () => { const hR = S.faceH || S.heure; /* CG : l'heure relue, comme le travail */ S.copieED = S.copieED || {}; S.copieED[hR] = Object.assign(S.copieED[hR] || {}, { t: now(), contenu: true }); dr_recitJournal('copie-ed', { quoi: 'contenu', h: hR }); const rec0 = document.querySelector('#rel .recit') || document.querySelector('.recit'); const tete = document.querySelector('#rel .dr-recit-tete'); /* (E4 · R22) lisait copier(innerText) : le texte seul, et coupait le bilan avec le travail */ const qb = document.querySelector('#rel .dr-recit-queue .bilan'); const html0 = (tete ? tete.innerHTML : '') + dr_recitContenuED(rec0) + (qb ? qb.outerHTML : ''); /* (E4 · B4) ma version : le bilan est dans la queue */ dr_recitCopierED(html0, null, 'copié : le contenu de séance'); };
     const rt = $('r-copie-travail'); if (rt) rt.onclick = () => { const hR = S.faceH || S.heure; /* CG : l'heure RELUE (`S.faceH`) — avant : `S.heure`, qui après « Clore » puis « Relire l'heure » est une autre heure (mesuré : la Relecture de l'heure 2 copiait le travail de l'heure 1) */ S.copieED = S.copieED || {}; S.copieED[hR] = Object.assign(S.copieED[hR] || {}, { t: now(), travail: true }); dr_recitJournal('copie-ed', { quoi: 'travail', h: hR }); const echR = (S.echeanceHeure || {})[hR] !== undefined ? S.echeanceHeure[hR] : (hR === S.heure ? S.echeance : null); const txR = (S.travailHeure || {})[hR] || (hR === S.heure ? texteTravail() : ''); const tt = dr_recitTravailDate(txR, echR) || '(rien à faire)'; /* CG (395a) : la date choisie part avec le travail */ /* (E4 · R22) lisait copier(texte). (relance E4, F8 tranché) pas de lien : /classes/<clé>/ed sert au texte du travail (E2) */ dr_recitCopierED('<p>' + dr_esc(tt).replace(/\n/g, '<br>') + '</p>', tt, 'copié : le travail à faire'); };
     const rf = $('r-figer'); if (rf) { const h = S.faceH || S.heure; const v = (S.recitVersion || {})[h] || 'site'; rf.outerHTML = `<span class="rv" style="font-size:.85rem"><span class="${v === 'site' ? 'on' : ''}" data-rv="site" title="Le récit se réécrit tout seul à chaque geste de l'heure. Ta version, si tu en as une, attend dans l'autre position : rien n'est perdu.">composé par le site</span><span class="${v === 'moi' ? 'on' : ''}" data-rv="moi" title="Le récit devient le tien : tu le corriges ici, il ne se réécrit plus ; ce qui se passe ensuite dans l'heure s'ajoute dessous, à part. C'est ce texte qui part (École Directe, le papier). S'il a déjà été copié pour École Directe, on te le demande d'abord.">ma version (modifier)</span></span>`; /* (E4) + les infobulles du sélecteur (contrat §8.6) */ $('rel').querySelectorAll('[data-rv]').forEach(b => b.onclick = () => basculerRecit(h, b.dataset.rv)); if (v === 'moi' && suiteDepuis(h)) { const rvb = $('rel').querySelector('.rv'); if (rvb && !$('rel-reprendre')) rvb.insertAdjacentHTML('beforeend', '<button class="btn" id="rel-reprendre" style="margin-left:8px" title="Colle à la fin de ta version ce que le site a raconté depuis que tu as pris la plume, pour n\'avoir qu\'un seul récit à corriger">Reprendre la suite dans ma version</button>'); const rr = $('rel-reprendre'); if (rr) rr.onclick = () => reprendreSuite(h); } if (v === 'moi') { const rvb = $('rel').querySelector('.rv'); if (rvb && !$('rel-undo')) { rvb.insertAdjacentHTML('beforeend', '<button class="btn" id="rel-undo" style="margin-left:8px" title="Revient à la version précédente de ton récit (l\u2019historique des versions datées)">↶</button><button class="btn" id="rel-redo" title="Revient à la version suivante">↷</button>'); const vv = versionsDe(h); const u = $('rel-undo'), rd = $('rel-redo'); u.disabled = vv.k <= 0; rd.disabled = vv.k >= vv.l.length - 1; u.onclick = () => { const w = versionsDe(h); if (w.k > 0) { w.k--; S.recitMoi[h] = w.l[w.k].html; dr_recitJournal('recit-version-precedente', { h }); relecture(); } }; rd.onclick = () => { const w = versionsDe(h); if (w.k < w.l.length - 1) { w.k++; S.recitMoi[h] = w.l[w.k].html; dr_recitJournal('recit-version-suivante', { h }); relecture(); } }; } } /* (E4 · relecteur neuf, cadrage 2 · 3.8) ↶ ↷ dans la Relecture aussi, comme au cahier (brancherFin, E2) */ const r = document.querySelector('#rel .recit.ma-version'); if (r) { r.contentEditable = 'true'; r.onfocus = () => { const c = (S.copieED || {})[h]; if (c && !((S.copieConfirme || {})[h] >= c.t)) { r.blur(); gardeCopie(h, () => r.focus()); } }; /* (E4 · relecteur 1, cadrage 2 · 3.8) toute modification après une copie ED passe par la garde */ r.oninput = () => { S.recitMoi[h] = r.innerHTML; if (!S._rvT) S._rvT = setTimeout(() => { S._rvT = null; poserVersion(h, r.innerHTML); dr_recitJournal('recit-modifie', { h }); dr_papierPreparer(h); /* (E4) la feuille prête suit la frappe */ }, 800); }; } } }, 0);
@@ -29770,6 +29770,7 @@ body.m-home #top{display:none}
 #accueil{--or:#e4b45c;font-size:clamp(14px,.95vw + .6vh,23px)}
 body.m-home #accueil{align-items:center;justify-content:center;gap:3.2vh;padding:2.5vh 5vw;overflow:hidden}
 #accueil .msg{margin:0;font-size:1.35em;color:var(--or);text-align:center;max-width:30em;line-height:1.3}
+#accueil .motp{margin:0;font-size:1.1em;color:#efe6d6;font-style:italic;text-align:center;max-width:34em;line-height:1.35}
 #accueil .etq{background:#fbf1d9;color:#2b2218;border-radius:.3em;padding:.9em 1.8em;line-height:1.5;font-size:1.15em;box-shadow:0 .15em .4em rgba(0,0,0,.35)}#accueil .etq b{display:inline-block;width:4.2em;font-weight:400;font-size:.72em;letter-spacing:.08em;text-transform:uppercase;color:#8a7650}
 #accueil .tuiles{display:flex;gap:2.5vw;width:min(1300px,100%);margin-top:1vh}
 #accueil .t{flex:1;display:flex;align-items:center;gap:1em;text-align:left;padding:1.5em 1.5em;font-size:1.4em;line-height:1.3;font-weight:700;background:linear-gradient(#f0c779,#d9a447);color:#1b1712;border:2px solid #f7dca0;border-radius:.8em;box-shadow:0 .5em 1.1em rgba(0,0,0,.7);transition:transform .15s,box-shadow .15s;cursor:pointer;font-family:inherit}
@@ -29857,6 +29858,8 @@ function nav(d){var onCah=CB.slide&&S[cur]===CB.slide&&(MODE==='cah'||MODE==='di
 function setMode(m){if(MODE==='dia')dcur=cur;MODE=m;document.body.className='m-'+m;fin();if(m==='cah')show(S.indexOf(CB.slide));else if(m==='dia')show(dcur);else eff();fit();updCpt();}
 document.getElementById('home').onclick=function(){setMode('home')};[].forEach.call(document.querySelectorAll('.ac-b'),function(b){b.onclick=function(){setMode(b.dataset.m)}});
 var hov=null,pinned=null,cible=null;
+/* C22 ABS-181 (A) : le cadre d'une loupe est posé en fractions de l'IMAGE elle-même (sa boîte de contenu, dans .wrap, sous sa bordure de 1 px), pas de .wrap : il suit l'image à toute taille d'écran */
+function zcss(z){var f=function(v){return 'calc(1px + (100% - 2px) * '+(v/100)+')'},g=function(v){return 'calc((100% - 2px) * '+(v/100)+')'};return 'left:'+f(z.r[0])+';top:'+f(z.r[1])+';width:'+g(z.r[2])+';height:'+g(z.r[3]);}
 function vue(a,z,fig){var im=fig.querySelector('img'),r=(im.naturalWidth/im.naturalHeight)||1.78,vw=innerWidth,vh=innerHeight,tel=vw<=900,A=a.getBoundingClientRect();
  var W=tel?vw-16:Math.min(vw*0.46,(vh-110)*r,760),H=W/r,g=14,x,y;
  var haut=8,bas=vh-(tel?70:76);
@@ -29868,7 +29871,7 @@ function vue(a,z,fig){var im=fig.querySelector('img'),r=(im.naturalWidth/im.natu
   else{x=(vw-W)/2;y=Math.max(haut,(bas-H)/2);}}
  vueEl=document.createElement('div');vueEl.className='vue';vueEl.style.cssText='left:'+x+'px;top:'+y+'px;width:'+W+'px;height:'+H+'px';
  var w=document.createElement('div');w.className='wrap';w.style.cssText='width:100%;height:100%';var i2=document.createElement('img');i2.src=im.src;w.appendChild(i2);
- zel=document.createElement('div');zel.className='zone';zel.style.cssText='left:'+z.r[0]+'%;top:'+z.r[1]+'%;width:'+z.r[2]+'%;height:'+z.r[3]+'%';w.appendChild(zel);vueEl.appendChild(w);document.body.appendChild(vueEl);
+ zel=document.createElement('div');zel.className='zone';zel.style.cssText=zcss(z);w.appendChild(zel);vueEl.appendChild(w);document.body.appendChild(vueEl);
  (function boucle(){var R=w.getBoundingClientRect(),zx=R.left+z.r[0]/100*R.width,zy=R.top+z.r[1]/100*R.height,zw=z.r[2]/100*R.width,zh=z.r[3]/100*R.height,B=a.getBoundingClientRect();
   var sx=B.left+B.width/2,sy=B.top+B.height/2;var ex=Math.max(zx,Math.min(zx+zw,sx)),ey=Math.max(zy,Math.min(zy+zh,sy));
   var dx=ex-sx,dy=ey-sy,L=Math.hypot(dx,dy)||1;ex-=dx/L*5;ey-=dy/L*5;
@@ -29879,7 +29882,7 @@ var vueEl=null;function eff(){if(vueEl){vueEl.remove();vueEl=null;}clearTimeout(
 function rend(){var a=hov||pinned;if(a===cible&&a)return;eff();if(!a||!a.isConnected)return;var z=Z[a.dataset.z];if(!z)return;var fig=document.getElementById(z.img);if(!fig)return;
  if(a.closest('.cah')){vue(a,z,fig);cible=a;sou(a.dataset.z,true);return;}
  var si=S.indexOf(fig.closest('.slide')),loin=si!==cur;if(loin&&hov){cible=a;sou(a.dataset.z,true);return;}if(loin){var h=hov,p=pinned;show(si);hov=h;pinned=p;}
- var wrap=fig.querySelector('.wrap');zel=document.createElement('div');zel.className='zone';zel.style.cssText='left:'+z.r[0]+'%;top:'+z.r[1]+'%;width:'+z.r[2]+'%;height:'+z.r[3]+'%';wrap.appendChild(zel);cible=a;sou(a.dataset.z,true);
+ var wrap=fig.querySelector('.wrap');zel=document.createElement('div');zel.className='zone';zel.style.cssText=zcss(z);wrap.appendChild(zel);cible=a;sou(a.dataset.z,true);
  if(!loin&&S[cur].contains(a)){(function boucle(){dessiner(a,fig,z);raf=requestAnimationFrame(boucle);})();}}
 var mini=document.getElementById('minis');S.forEach(function(s,k){var im=s.querySelector('img');var b=document.createElement('button');b.className='th';b.setAttribute('aria-label',s.dataset.lab||('Diapo '+(k+1)));if(im){b.innerHTML='<img alt=""><span>'+(s.dataset.num||(k+1-NP))+'</span>';b.firstChild.src=im.src;}else{b.className='th txt';b.innerHTML='<span>'+s.dataset.lab+'</span>';}if(s.dataset.ecr)b.dataset.ecr='1';b.onclick=function(){fin();show(k)};mini.appendChild(b);T.push(b);});
 document.getElementById('prec').onclick=function(){nav(-1)};document.getElementById('suiv').onclick=function(){nav(1)};
@@ -29920,7 +29923,9 @@ show(0);document.body.className='m-home';})();
    Une seule composition pour le fichier téléchargé (dr-absents.js) ET pour la page du lien (absents.html) : même texte, même mise en page. */
 function dr_absCompose(P){ const esc = s => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;'); const sur = x => JSON.stringify(x).replace(/</g, '\\u003c');
   const css = '@font-face{font-family:"Playpen Sans";font-style:normal;font-weight:400;font-display:block;src:url(data:font/woff2;base64,' + DR_ABS_POLICE + ') format("woff2")}' + DR_ABS_CSS; const js = DR_ABS_JS.replace('__ZONES__', JSON.stringify(P.zones));
-  return '<!DOCTYPE html><html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>' + esc(P.titre) + '</title><style>' + css + '</style></head><body>' + P.corps + '\n<script>window.CAH=' + sur(P.cah) + ';window.CAHDATE=' + sur(P.cahDate) + ';window.CAHTITRE=' + sur(P.cahTitre) + ';<\/script><script>' + js + '<\/script></body></html>'; }
+  /* C22 ABS-181 (dette 181, Paul 19/12) : le mot aux absents (le même que l'étape 5 de la fin d'heure) se lit sur la couverture, sous la date ; quand le cahier de l'heure est vide, il est aussi la ligne du cahier. Une page d'avant (sans mot) ne change pas. */
+  const mot = String(P.mot || '').trim(); const corps = mot ? P.corps.replace('<div class="tuiles">', '<p class="motp">' + esc(mot) + '</p><div class="tuiles">') : P.corps; const cah = mot && !(P.cah || []).length ? [{ k: 'motp', h: esc(mot) }] : P.cah;
+  return '<!DOCTYPE html><html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>' + esc(P.titre) + '</title><style>' + css + '</style></head><body>' + corps + '\n<script>window.CAH=' + sur(cah) + ';window.CAHDATE=' + sur(P.cahDate) + ';window.CAHTITRE=' + sur(P.cahTitre) + ';<\/script><script>' + js + '<\/script></body></html>'; }
 
 </script><script>
 /* ═══ dr/dr-absents.js ═══ */
@@ -29955,10 +29960,16 @@ function dr_absBase(tag){ if (!DR_ABS.base[tag]) { let f = DR_ABS.cadre; if (!f)
 function dr_absStyle(cs, tag, parentCs, pseudo){ const b = dr_absBase(tag); let s = ''; DR_ABS_PROPS.forEach(p => { const v = cs.getPropertyValue(p); if (v === '') return; if (DR_ABS_HERITE.has(p)) { if (v === (parentCs ? parentCs.getPropertyValue(p) : b[p])) return; } else if (v === b[p]) return; s += p + ':' + v + ';'; });
   const d = cs.getPropertyValue('display'); if (d !== 'inline' && d !== 'none' && d !== 'contents' && !pseudo) s += 'width:' + cs.getPropertyValue('width') + ';'; return s; }
 async function dr_absDataUrl(u){ try { const r = await fetch(u); if (!r.ok) throw new Error(r.status); const b = await r.blob(); return await new Promise((ok, ko) => { const f = new FileReader(); f.onload = () => ok(f.result); f.onerror = ko; f.readAsDataURL(b); }); } catch (e) { DR_ABS.manques = (DR_ABS.manques || []).concat(String(u).slice(0, 80)); return null; } }
+/* C22 ABS-177 (dettes 177 et 178) : une ligne de texte de la diapo reste UNE ligne dans l'image. La copie fige la largeur de chaque boîte à sa largeur calculée, sans aucun jeu
+   (la pastille « Où en sommes-nous ? », ajustée à son texte : 0,01 px) ; chez Paul le texte de l'image sortait un rien plus large que dans la page, son dernier mot (« ? ») passait
+   à la ligne, la pastille gagnait une ligne et tout ce qui suit descendait d'environ 19 px sous les cadres des loupes, mesurés sur la page. Un élément qui porte du texte et que la
+   page pose sur une seule ligne ne se coupe donc pas dans l'image (nowrap, ou pre s'il garde ses espaces) ; ce que la page coupe en plusieurs lignes n'est pas touché. */
+function dr_absUneLigne(el, cs){ if (!/^(normal|pre-wrap|break-spaces)$/.test(cs.whiteSpace)) return false; if (![].some.call(el.childNodes, k => k.nodeType === 3 && k.nodeValue.length)) return false;
+  const r = document.createRange(); r.selectNodeContents(el); const L = [].filter.call(r.getClientRects(), x => x.width > 0 && x.height > 0); if (!L.length) return false; const t0 = L[0].top, b0 = L[0].bottom; return L.every(x => x.top < b0 - 1 && x.bottom > t0 + 1); }
 /* copie l'arbre rendu (styles calculés en ligne) ; les images (balises et fonds) sont embarquées ; chaque pseudo-élément qui porte un contenu devient un <span> */
 async function dr_absCloner(el, doc, parentCs){ const tag = el.tagName.toLowerCase(); if (tag === 'script' || tag === 'style') return null; const cs = getComputedStyle(el); if (cs.display === 'none') return null;
   if (tag === 'svg') { const c = el.cloneNode(true); c.querySelectorAll('[class]').forEach(x => x.removeAttribute('class')); return c; }
-  const n = doc.createElement(tag); let st = dr_absStyle(cs, tag, parentCs);
+  const n = doc.createElement(tag); let st = dr_absStyle(cs, tag, parentCs); if (dr_absUneLigne(el, cs)) st += 'white-space:' + (cs.whiteSpace === 'normal' ? 'nowrap' : 'pre') + ';';
   const bg = cs.getPropertyValue('background-image'); if (/url\(/.test(bg)) { let o = ''; let last = 0; const re = /url\((['"]?)([^'")]+)\1\)/g; let m; while ((m = re.exec(bg))) { o += bg.slice(last, m.index); const d = /^data:/.test(m[2]) ? m[2] : await dr_absDataUrl(m[2]); o += 'url("' + (d || m[2]) + '")'; last = m.index + m[0].length; } o += bg.slice(last); st = st.replace(/background-image:[^;]*;/, '') + 'background-image:' + o + ';'; }
   if (st) n.setAttribute('style', st); ['alt', 'colspan', 'rowspan', 'type', 'value', 'start', 'reversed'].forEach(a => { if (el.hasAttribute(a)) n.setAttribute(a, el.getAttribute(a)); });
   if (tag === 'img') { const s = el.currentSrc || el.src; n.setAttribute('src', /^data:/.test(s) ? s : (await dr_absDataUrl(s)) || s); }
@@ -30012,7 +30023,9 @@ async function dr_absRecolter(h){ const E = seance().ecrans; const pol = await d
     const neutre = { bRelEt: hk.bRelEt, finiPhrase: x => x, recitEcranVu: (hx, e, r) => r, bRelue: s => s, ficheVive: (b, v) => v }; DR_ABS.h = neutre;   /* les diapos se rendent avec les seules notes écartées : aucun marqueur dans leur texte */
     for (const d of liste) { const x = await dr_absDiapo(d.i, d.pg, h, pol); if (x) out.imgs.push(Object.assign({}, d, x)); }
     DR_ABS.h = hk; let html = '', err = null;
-    try { const fin = (S.closes && S.closes[h]) || now(); html = dr_typo(recitHtml(fin, h)); } catch (e) { err = String(e.message || e); }
+    try { const fin = (S.closes && S.closes[h]) || now(); html = dr_typo(recitHtml(fin, h));
+      /* ABS-177 (dettes 179, 180) : « ma version » est le texte de Paul, gardé au hub sans les marqueurs des loupes ; ses passages restés tels que le site les a composés les reprennent */
+      if (S.recitVersion && S.recitVersion[h] === 'moi' && S.recitMoi && S.recitMoi[h] != null) { const r = dr_absReancrer(html, dr_typo(troisTemps(recitHtml0(fin, h), h, fin))); html = r.html; out.reancre = r; } } catch (e) { err = String(e.message || e); }
     /* ABS-173 : chaque diapo que le récit raconte (`data-dis`) a son image. La Relecture ne compte pas « jouée » une diapo traversée (rien dévoilé), mais le récit la dit (« on a regardé le parcours du chapitre ») : la page la montre alors à côté de son paragraphe, à sa place dans l'ordre de l'heure. */
     { const dis = new Set(); html.replace(/data-dis="([^"]*)"/g, (m, v) => { v.split(/\s+/).filter(Boolean).forEach(x => dis.add(x)); return m; }); const ont = new Set(out.imgs.map(x => x.eid)); const plus = new Set(); E.forEach((e, i) => { if (e && e.eid != null && e.role !== 'fin' && dis.has(e.eid) && !ont.has(e.eid)) plus.add(i); });
       if (plus.size) { DR_ABS.h = neutre; try { const L2 = dr_absListe(h, plus); for (const d of L2.filter(d => plus.has(d.i))) { const x = await dr_absDiapo(d.i, d.pg, h, pol); if (x) out.imgs.push(Object.assign({}, d, x)); } } finally { DR_ABS.h = hk; }
@@ -30025,7 +30038,51 @@ async function dr_absRecolter(h){ const E = seance().ecrans; const pol = await d
   const ecr = []; E.forEach((e, di) => { if (!e || !e.eid) return; let el = [], v = null; try { v = dr_recitEcranVu(h, e); } catch (x) {} const src = v || e; try { el = elements(src).map(x => ({ b: x.b, e: x.e, t: x.t, txt: String(x.txt || '').replace(/<[^>]*>/g, ' ').replace(/\s+/g, ' ').trim() })); } catch (x) { el = []; } let tr = null; try { tr = dr_ecrDeLaTrame(e); } catch (x) {} ecr.push({ di, eid: e.eid, trame: tr, aEcrire: e.aEcrire || null, el }); });
   out.C6 = { ecr }; out.meta = { classe: dr_recitClasseNom(), chap: dr_recitChapitre(), seance: dr_recitSeanceTitre(), jour: dr_recitHeure(h).jour, debut: dr_recitHeure(h).debut };
   out.JRN = J.filter(x => x && typeof x === 'object').slice(); out.h = hh; return out; }
+/* C22 ABS-177 (dettes 179, 180) : « ma version » (S.recitMoi, au hub sous <séance>/deroule_joue/<classe>/recit/<clé de l'heure>/moi) est le texte que Paul a retouché ; il ne porte pas
+   les marqueurs d'identité que la récolte pose sur le récit composé (recitHtml ne compose plus, il rend le texte de Paul) : la page n'avait plus une seule loupe, ni de cahier.
+   Ici, paragraphe par paragraphe (data-cle), chaque passage marqué du récit composé est cherché, dans l'ordre, dans le texte de Paul : trouvé mot pour mot (aux espaces insécables
+   et aux attributs de balise près), il reprend son marqueur ; réécrit ou retiré par Paul, il reste tel que Paul l'a écrit, sans loupe. Le texte de Paul n'est jamais changé. */
+function dr_absReancrer(moi, site){
+  /* entre deux mots : des espaces (insécables ou non) et les balises que Paul a dans son texte (un surlignage <mark> que le récit composé pose ailleurs) ; une balise du récit composé : la même, attributs libres */
+  const SP = '(?:\\s|&nbsp;|\u00a0|\u202f|<[^>]*>)+'; const esc = x => x.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+  const motif = t => t.split(/(<[^>]*>)/).map(x => /^</.test(x) ? '<' + esc((/^<\/?[a-z0-9]+/i.exec(x) || ['<'])[0].slice(1)) + '[^>]*>' : x.split(/(?:\s|&nbsp;|\u00a0|\u202f)+/).map(esc).join(SP)).join('');
+  /* le passage repris ne coupe pas une balise : ce qu'il ouvre, il le ferme (les fermetures qui le suivent aussitôt sont prises avec lui), sinon il n'est pas repris */
+  const ferme = (s, apres) => { const pile = []; for (const b of s.match(/<\/?[a-z0-9]+[^>]*>/gi) || []) { const nm = /^<\/?([a-z0-9]+)/i.exec(b)[1].toLowerCase(); if (/\/>$/.test(b) || /^(br|img|wbr|hr)$/.test(nm)) continue; if (b[1] === '/') { if (pile[pile.length - 1] !== nm) return null; pile.pop(); } else pile.push(nm); }
+    let plus = ''; while (pile.length) { const nm = pile.pop(); const m = new RegExp('^</' + nm + '\\s*>', 'i').exec(apres.slice(plus.length)); if (!m) return null; plus += m[0]; } return s + plus; };
+  const S = {}; site.replace(/<p\b([^>]*)>([\s\S]*?)<\/p>/g, (m, a, x) => { const c = (/data-cle="([^"]*)"/.exec(a) || [])[1]; if (c && !(c in S)) S[c] = x; return m; });
+  let pris = 0, perdus = 0;
+  const html = moi.replace(/<p\b([^>]*)>([\s\S]*?)<\/p>/g, (m, a, P) => { const c = (/data-cle="([^"]*)"/.exec(a) || [])[1]; let src = c && S[c]; if (!src || !/\uE000/.test(src) || /\uE000/.test(P)) return m;
+    let dst = P, garde = 0;
+    while (/\uE000\d+\uE001[^\uE000\uE002]*\uE002/.test(src) && garde++ < 50) { let cur = 0;   /* les passages les plus intérieurs d'abord ; leurs marqueurs posés, le passage qui les contient se cherche avec eux */
+      src = src.replace(/\uE000(\d+)\uE001([^\uE000\uE002]*)\uE002/g, (seg, k, T) => { const t = T.replace(/\uE003(\d+)\uE004/g, '\uE000$1\uE001').replace(/\uE005/g, '\uE002').trim(); let f = null;
+        if (t) { const re = new RegExp(motif(t), 'g'); re.lastIndex = cur; f = re.exec(dst); }
+        const w = f ? ferme(f[0], dst.slice(f.index + f[0].length)) : null;
+        if (w) { const ins = '\uE000' + k + '\uE001' + w + '\uE002'; dst = dst.slice(0, f.index) + ins + dst.slice(f.index + w.length); cur = f.index + ins.length; pris++; } else perdus++;
+        return '\uE003' + k + '\uE004' + T + '\uE005'; }); }
+    return '<p' + a + '>' + dst + '</p>'; });
+  return { html, pris, perdus }; }
 function dr_absSupprBanc(){ const g = document.getElementById('dr-abs-banc'); if (g) g.remove(); }
+
+/* C22 ABS-181 (dette 182, Paul 19/12 ~13:10 : « Pour les diapos d'ouverture, c'est beaucoup. pas besoin de récit du contenu de ces diapos ») : DANS LA PAGE DES ABSENTS SEULEMENT
+   (le récit de la Relecture, d'École Directe et du papier ne change pas), la phrase du site qui cite ligne à ligne le parcours du chapitre, puis celle de la problématique (la diapo
+   qui vient toujours après), deviennent les phrases de Paul : « On a vu le parcours du chapitre, et identifié la place de la séance N dans le chapitre. » (N : le numéro de la
+   séance que la classe voit, celui du titre de la page) ; « On a rappelé notre problématique, qu'on a déjà écrite au début du chapitre. » — à partir de la séance 2 : à la séance 1,
+   la problématique est écrite ce jour-là (question posée à Paul), la phrase du site reste. Seule la phrase du site est reconnue : l'intro du site (« on a regardé le parcours du
+   chapitre », « on a lu notre problématique »), puis « : », puis ses citations « … » séparées par « ; » (guillemets imbriqués compris) ; le point final est posé quand la citation finissait le paragraphe sans point ; une phrase que Paul a réécrite dans
+   « ma version » n'est pas reconnue et reste comme il l'a écrite. La présentation de la séance (« on a commencé la séance : … ») devient « On a ouvert la séance N : « titre ». » (Paul 19/12 : « le numéro de séance et le titre » ; 15:00 : plus aucun crochet). */
+function dr_absOuvertures(html, n, titre){
+  const SP = /^(?:\s|&nbsp;|\u00a0|\u202f)*/;
+  const fin = (s, i) => { let j = i; const sp = () => { j += SP.exec(s.slice(j))[0].length; };
+    sp(); if (s[j] !== ':') return -1; j++; sp(); if (s[j] !== '«') return -1;
+    for (;;) { let d = 0; for (; j < s.length; j++) { const c = s[j]; if (c === '«') d++; else if (c === '»') { d--; if (d === 0) { j++; break; } } else if (c === '<' && s.startsWith('</p', j)) return -1; }
+      if (d !== 0) return -1; const k = j; sp(); if (s[j] === ';') { j++; sp(); if (s[j] === '«') continue; } return k; } };
+  const remplace = (s, intro, phrase) => { let out = '', i = 0, m; const re = new RegExp('([Oo])n a ' + intro, 'g');
+    while ((m = re.exec(s))) { const e = fin(s, m.index + m[0].length); if (e < 0) continue; out += s.slice(i, m.index) + m[1] + 'n a ' + phrase + (/^(?:\s|&nbsp;)*(?:<|$)/.test(s.slice(e)) ? '.' : ''); i = e; re.lastIndex = e; } return out + s.slice(i); };
+  html = remplace(String(html || ''), 'regardé le parcours du chapitre', 'vu le parcours du chapitre, et identifié la place de la séance ' + n + ' dans le chapitre');
+  /* la présentation de la séance (Paul 19/12 : « le numéro de séance et le titre ») : phrase proposée à Paul (en clair, 19/12 15:00 : plus aucun crochet) ; le titre exact de la trame */
+  if (titre) html = remplace(html, 'commencé la séance', 'ouvert la séance ' + n + ' : « ' + String(titre).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;') + ' »');
+  if (+n > 1) html = remplace(html, 'lu notre problématique', 'rappelé notre problématique, qu\'on a déjà écrite au début du chapitre');
+  return html; }
 
 /* ── la page : le canon (buildG.mjs, v17) en une fonction ; D = ce que récolte dr_absRecolter, plus creneau et seanceN ── */
 function dr_absAssembler(D){ const { imgs, R, meta, C6 } = D; const TAB = R.TAB; const CFG = { heure: String(D.h), transitions: true, compApres: true, cahierRiche: true, nommerBilan: true, formuleComp: true, enleverEtiquette: true };
@@ -30043,9 +30100,10 @@ const TOUCHE = {};
 /* les emojis des fiches : celui de l'activité de la diapo (la trame), pas celui de la feuille liée */ { const EMO = {}; seance().ecrans.forEach(e => { const m = /^(\p{Extended_Pictographic}\uFE0F?)\s*/u.exec(String(e.act || '')); if (m) EMO[e.eid] = m[1]; });
   R.FICHES.forEach(f => { const m = /^(\p{Extended_Pictographic}\uFE0F?)\s*([\s\S]*)$/u.exec(f.titre || ''); if (!m || !EMO[f.eid] || m[1] === EMO[f.eid]) return; const a = m[1] + ' ' + m[2].slice(0, 12), b = EMO[f.eid] + ' ' + m[2].slice(0, 12); R.html = R.html.split(a).join(b); f.titre = EMO[f.eid] + ' ' + m[2]; }); }
 const RA = /(?:la réponse attendue (?:vue en classe )?était|en écrivant)(?:\s|&nbsp;)*:?(?:\s|&nbsp;)*$/i;
-/* Transformation propre aux absents : une citation de ce qui est déjà sur la diapo d'à côté devient sa loupe seule ; restent en toutes lettres : les réponses des élèves (clé r|…) et la réponse attendue (le corrigé) */
+/* Transformation propre aux absents : une citation de ce qui est déjà sur la diapo d'à côté devient sa loupe seule ; restent en toutes lettres : les réponses des élèves (clé r|…) et la réponse attendue (le corrigé) ;
+   les lignes rappelées par la réactivation gardent leur texte ET leur loupe (le canon) — de toute séance : ABS-177, la règle ne valait que pour la séance du canon (« react-h…-s1 », eid dr_eidReactivation) */
 const lienC = html => { let out = html.replace(/(«(?:\s|&nbsp;)*)?\uE000(\d+)\uE001([\s\S]*?)\uE002((?:\s|&nbsp;)*»)?/g, (m, o, n, t, g, off, whole) => { const key = TAB[+n]; const pre = whole.slice(0, off); o = o || '';
-    if (/^react-h\d-s1\|/.test(key) && !key.endsWith('|t')) { nPassages++; const zr = zoneDe(key); if (!zr) return t; nLies++; ZONES[n] = zr; return `<span class="pas" data-z="${n}">${t}</span>` + LOUPE(n); }
+    if (/^react-h\d+-s[^|]+\|/.test(key) && !key.endsWith('|t')) { nPassages++; const zr = zoneDe(key); if (!zr) return t; nLies++; ZONES[n] = zr; return `<span class="pas" data-z="${n}">${t}</span>` + LOUPE(n); }
     if (key.startsWith('r|') || RA.test(pre)) return o + lien(m.slice(o.length));
     if (/rappelé(?:\s|&nbsp;)*$/.test(pre)) { nPassages++; return '<span class="hd">' + t + '</span>\uE003'; } /* les trois titres de rubrique du rappel restent dits (ils ne sont pas sur la diapo comme phrase) */
     if (CFG.nommerBilan && key.split('|')[0] === dernierEid) { const zb = zoneDe(key); nPassages++; if (!zb) return o + t + (g || ''); nLies++; ZONES[n] = zb; return `<span class="pas" data-z="${n}">${t}</span>` + LOUPE(n); }
@@ -30054,7 +30112,7 @@ const lienC = html => { let out = html.replace(/(«(?:\s|&nbsp;)*)?\uE000(\d+)\u
   out = out.replace(/(?<!\uE003(?:\s|&nbsp;)*)(?:\s|&nbsp;)*:(?:\s|&nbsp;)*(?=(?:\d+ )?<button class="lp")/g, ' ').replace(/(<\/button>)(?:\s|&nbsp;)*;(?:\s|&nbsp;)*(?=(?:\d+ )?<button class="lp")/g, '$1 ');
   return out.replace(/\uE003/g, ''); };
 const eidDe = html => { const m = /\uE000(\d+)\uE001/.exec(html); if (!m) return null; const p = TAB[+m[1]].split('|'); return p[0] === 'r' ? p[1] : p[0]; };
-const start = R.html.indexOf('<div class="recit'); const suite = R.html.indexOf('<div class="recit', start + 10); const body = R.html.slice(start, suite > 0 ? suite : undefined); /* les « mots pour chaque absent » nomment un élève : hors page */
+const start = (t => { const r = R.html.indexOf('<div class="recit'); return t >= 0 && t < r ? t : r; })(R.html.indexOf('<div class="dr-recit-tete">')); /* ABS-177 : avec « ma version », le cadre de l'heure (« Cette heure a commencé à… ») est dans l'entête, avant le texte de Paul */ const suite = R.html.indexOf('<div class="recit', R.html.indexOf('<div class="recit') + 10); const body = dr_absOuvertures(R.html.slice(start, suite > 0 ? suite : undefined), D.seanceN, meta.seance); /* les « mots pour chaque absent » nomment un élève : hors page */
 const ps = []; { const re = /<p\b([^>]*)>([\s\S]*?)<\/p>/g; let x; while ((x = re.exec(body))) ps.push({ cle: (/data-cle="([^"]*)"/.exec(x[1]) || [])[1] || '', cls: (/class="([^"]*)"/.exec(x[1]) || [])[1] || '', dis: (/data-dis="([^"]*)"/.exec(x[1]) || [])[1] || '', html: x[2] }); }
 const SL = {}; ordre.forEach(e => { SL[e] = { head: '', units: [], tail: '', raw: [] }; });
 const dernierEid = ordre[ordre.length - 1];
@@ -30083,7 +30141,9 @@ ps.forEach(p => { const c = p.cls;
   if (c.includes('sous') || c.includes('devoirs')) return;
   if (c.includes('cadre')) { intro += `<p class="cadre">${p.html}</p>`; return; }
   if (c.includes('bilan')) { SL[dernierEid].tail += `<p class="bilan">${p.html.split(';')[0].replace(/\s+$/, '')}.</p>`; return; }
-  if (c.includes('verdict') && dernierAct) { SL[dernierAct].tail += /^Activité/.test(dernierTitre) ? `<p class="rt verdict">Et on a terminé l'${dernierTitre.replace(/^A/, 'a')}.</p>` : `<p class="rt verdict">[On n'a pas encore fait la mise en commun du bilan : on la fera à la prochaine séance.]</p>`; return; }
+  /* ABS-177 (dette 180) : seules les phrases du site se disent autrement (le canon) ; « Mais on ne l'a pas terminée. » n'est plus changé en « Et on a terminé… », et le verdict que Paul a écrit dans sa version reste mot pour mot */
+  if (c.includes('verdict') && dernierAct) { const vt = p.html.replace(/<[^>]+>/g, '').replace(/&nbsp;|[\u00a0\u202f]/g, ' ').replace(/\s+/g, ' ').trim(); const fini = vt === 'Et on l\'a terminée.' || vt === 'Et on a terminé cette activité.'; const duSite = fini || /^Mais on ne l'a pas terminée( — tout juste commencée)?\.$/.test(vt);
+    SL[dernierAct].tail += !duSite ? `<p class="rt verdict">${p.html}</p>` : /^Activité/.test(dernierTitre) ? (fini ? `<p class="rt verdict">Et on a terminé l'${dernierTitre.replace(/^A/, 'a')}.</p>` : `<p class="rt verdict">${p.html}</p>`) : `<p class="rt verdict">[On n'a pas encore fait la mise en commun du bilan : on la fera à la prochaine séance.]</p>`; return; }
   if (c.includes('rt') && !p.dis) { pend += `<p class="rt">${p.html}</p>`; return; }   /* le récit annonce déjà une activité par diapo */
   const dis = p.dis.split(/\s+/).filter(Boolean);
   /* ABS-173 : un paragraphe du récit qui ne renvoie à aucune diapo de la page (la rattrapée décidée « à la maison », « reportée », « Finie » : pas montrée dans l'heure ; une activité faite à l'oral) reste dans le récit, sans flèche, en tête de la diapo qui suit (ou en fin de page) — jamais sauté, jamais une erreur ; la page le dit (stats.sansDiapo, polNote) */
@@ -30143,16 +30203,17 @@ let slides = ''; slideDefs.forEach((sd, k) => { const { eid, d, j, np } = sd; co
   slides += `<section class="slide"${ecr ? ' data-ecr="1"' : ''} data-num="${label}"><div class="dia">${figure(d)}</div><div class="recit">${nettoie(band, d.id)}<p class="num">${label}</p>${k === 0 ? intro : ''}${nettoie(htmlR, d.id)}</div></section>`; });
 const stats = { diapos: ordre.length, passages: nPassages, relies: nLies, zones: Object.keys(ZONES).length, horsCadre: horsCadre.slice(), croisees: CROISE.slice(), surlignagesFiche: nFicheSur, sansDiapo: SANS };
 const titre = `${meta.classe} · ${meta.chap} · Séance ${D.seanceN} : ${meta.seance} · ${meta.jour} · ${D.creneau}`; const corps = `<div id="app">
-<div id="top"><div class="meta"><span><b>Classe</b> ${esc(meta.classe)}</span><span><b>Séance</b> ${esc(meta.seance)}</span><span><b>Date</b> ${esc(meta.jour)}</span><button class="btn" id="home">Accueil</button></div></div>
-<div id="accueil"><p class="msg">La séance du ${esc(meta.jour.replace(/ \d{4}$/, ''))}, pour rattraper ton cours.</p><div class="etq"><div><b>Classe</b> ${esc(meta.classe)}</div><div><b>Séance</b> ${esc(meta.seance)}</div><div><b>Date</b> ${esc(meta.jour)}</div></div><div class="tuiles"><button class="t or ac-b" data-m="dia"><svg class="ic" viewBox="0 0 48 36" fill="none" stroke="#1b1712" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="42" height="30" rx="3"/><path d="M10 12h18M10 19h28M10 26h14"/></svg><span>Le cours en diapos, et ce qui s'est dit en classe</span><span class="ar" aria-hidden="true">→</span></button><button class="t or ac-b" data-m="cah"><svg class="ic" viewBox="0 0 48 36" fill="none" stroke="#1b1712" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M24 7C18 3 10 3 3 5v26c7-2 15-2 21 2 6-4 14-4 21-2V5c-7-2-15-2-21 2zM24 7v26"/></svg><span>Le cahier de la séance : tout ce que tu dois avoir recopié, relié aux diapos</span><span class="ar" aria-hidden="true">→</span></button></div><div class="mode"><h2>Mode d'emploi</h2><ol><li>Avance avec ◀ ▶ ou les flèches du clavier.</li><li>Chaque diapo : le tableau, puis ce qui s'est dit.</li><li>✎ : recopie dans ton cahier ou apprends la fiche.</li><li>Une loupe dorée montre l'endroit sur la diapo.</li><li>Dans le cahier : tourne les pages, touche les loupes.</li></ol></div></div>
+<div id="top"><div class="meta"><span><b>Classe</b> ${esc(meta.classe)}</span><span><b>Séance</b> ${D.seanceN} : ${esc(meta.seance)}</span><span><b>Date</b> ${esc(meta.jour)}</span><button class="btn" id="home">Accueil</button></div></div>
+<div id="accueil"><p class="msg">La séance du ${esc(meta.jour.replace(/ \d{4}$/, ''))}, pour rattraper ton cours.</p><div class="etq"><div><b>Classe</b> ${esc(meta.classe)}</div><div><b>Séance</b> ${D.seanceN} : ${esc(meta.seance)}</div><div><b>Date</b> ${esc(meta.jour)}</div></div><div class="tuiles"><button class="t or ac-b" data-m="dia"><svg class="ic" viewBox="0 0 48 36" fill="none" stroke="#1b1712" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="42" height="30" rx="3"/><path d="M10 12h18M10 19h28M10 26h14"/></svg><span>Le cours en diapos, et ce qui s'est dit en classe</span><span class="ar" aria-hidden="true">→</span></button><button class="t or ac-b" data-m="cah"><svg class="ic" viewBox="0 0 48 36" fill="none" stroke="#1b1712" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M24 7C18 3 10 3 3 5v26c7-2 15-2 21 2 6-4 14-4 21-2V5c-7-2-15-2-21 2zM24 7v26"/></svg><span>Le cahier de la séance : tout ce que tu dois avoir recopié, relié aux diapos</span><span class="ar" aria-hidden="true">→</span></button></div><div class="mode"><h2>Mode d'emploi</h2><ol><li>Avance avec ◀ ▶ ou les flèches du clavier.</li><li>Chaque diapo : le tableau, puis ce qui s'est dit.</li><li>✎ : recopie dans ton cahier ou apprends la fiche.</li><li>Une loupe dorée montre l'endroit sur la diapo.</li><li>Dans le cahier : tourne les pages, touche les loupes.</li></ol></div></div>
 <div id="stage">${typo(slides)}${typo(pagesN)}</div><div id="bar"><button class="btn" id="prec" aria-label="Précédente">◀</button><div id="minis"></div><span class="cpt" id="cpt"></span><button class="btn" id="suiv" aria-label="Suivante">▶</button></div></div>
 <svg id="fleche" aria-hidden="true"><defs><marker id="pointe" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#e0301e"/></marker></defs><path id="fl" d="" fill="none" stroke="#e0301e" stroke-width="3.5" stroke-linecap="round" marker-end="url(#pointe)" style="display:none"/></svg>`;
-const parts = { titre, corps, cah: CAHIER, cahDate: meta.jour.charAt(0).toUpperCase() + meta.jour.slice(1), cahTitre: meta.seance, zones: ZONES }; const html = dr_absCompose(parts);
+/* C22 ABS-181 (Paul 19/12 : le numéro de la séance accompagne son titre partout où il est dit) : l’entête, la couverture et le titre du cahier disent « 3 : Mon meilleur souvenir » / « Séance 3 : Mon meilleur souvenir », comme le titre de la page */
+const parts = { titre, corps, mot: D.mot || '', cah: CAHIER, cahDate: meta.jour.charAt(0).toUpperCase() + meta.jour.slice(1), cahTitre: "Séance " + D.seanceN + " : " + meta.seance, zones: ZONES }; const html = dr_absCompose(parts);
 return { html, parts, stats, texteSite: R.html }; }
 
 /* ── le générateur : l'heure h (la Relecture, ou l'heure qui vient de finir) → { html, nom, titre, stats, polNote } ; rien n'est écrit au hub, ni dans l'état, ni dans la trame ── */
 async function dr_absPage(h){ h = +(h || S.faceH || S.heure); const D = await dr_absRecolter(h); const t = dr_recitHeure(h);
-  D.creneau = String(t.debut || '').replace(':', ' h '); D.seanceN = (+dr_recitSnum() || 0) + 1; const r = dr_absAssembler(D);
+  D.creneau = String(t.debut || '').replace(':', ' h '); D.seanceN = (+dr_recitSnum() || 0) + 1; D.mot = dr_absMot(h); const r = dr_absAssembler(D);
   return { html: r.html, titre: r.parts.titre, parts: r.parts, stats: r.stats, polNote: [D.polNote, r.stats.sansDiapo && r.stats.sansDiapo.length ? r.stats.sansDiapo.length + ' paragraphe(s) du récit sans diapo dans la page (« ' + r.stats.sansDiapo.map(x => x.titre || x.cle).join(' », « ') + ' ») : dits sans flèche' : ''].filter(Boolean).join(' · '), manques: (DR_ABS.manques || []).slice(), meta: D.meta, texteSite: r.texteSite, imgs: D.imgs.length }; }
 
 /* ── C21 ABSENTS-158 morceau 2 · LE FICHIER (décision 121 (1)) ──
@@ -30173,10 +30234,10 @@ function dr_absNomFichier(h){
   const heure = /^(\d{1,2})\D(\d{2})/.exec(String(t.debut || '')); const hm = heure ? String(heure[1]).padStart(2, '0') + 'h' + heure[2] : '';
   return [classe, chap, seance, date, hm].filter(Boolean).join('_') + '.html'; }
 /* le téléchargement ; `zone` = l'id de la ligne d'état du bouton (r-copie-etat à la Relecture, f-copie-etat à la fin d'heure). Aucun faux « téléchargé » : le message de succès vient après la fabrication ET le clic de téléchargement. */
-async function dr_absTelecharger(h, zone){
+async function dr_absTelecharger(h, zone, o){   /* C22 ABS-181 : o.page — la page fabriquée avant la fenêtre du mot (dr_absDemander) ; sans elle, la page se fabrique ici, avec le mot de l’heure */
   h = +(h || S.faceH || S.heure); const dire = (m, bon) => { const z = document.getElementById(zone); if (z) { z.textContent = m; z.style.color = bon === false ? '#b3261e' : ''; } };
   if (DR_ABS.enCours) { dire('La page des absents est déjà en cours de fabrication…'); return null; } DR_ABS.enCours = true; dire('La page des absents se fabrique… (quelques secondes)');
-  try { const r = await dr_absPage(h);
+  try { const r = o && o.page ? dr_absAvecMot(o.page, h) : await dr_absPage(h);
     if (r && (!r.stats || !r.stats.diapos)) throw new Error('aucune diapo jouée à cette heure : rien à mettre dans la page');   /* ABS-173 : avant le contrôle de la taille, pour que le message dise la vraie raison */
     if (!r || typeof r.html !== 'string' || r.html.length < 20000 || !/<\/html>\s*$/.test(r.html)) throw new Error('la page fabriquée est vide ou coupée');
     const nom = dr_absNomFichier(h); const blob = new Blob([r.html], { type: 'text/html;charset=utf-8' }); const url = URL.createObjectURL(blob);
@@ -30200,14 +30261,14 @@ function dr_absIdHeure(h){ const k = dr_recitCle(h); if (k) return String(k).rep
 function dr_absJpeg(png, largeur, q){ return new Promise((ok, ko) => { const im = new Image(); im.onload = () => { const w = Math.min(largeur, im.naturalWidth), hh = Math.round(im.naturalHeight * w / im.naturalWidth); const c = document.createElement('canvas'); c.width = w; c.height = hh; const x = c.getContext('2d'); x.fillStyle = '#fff'; x.fillRect(0, 0, w, hh); x.drawImage(im, 0, 0, w, hh); ok(c.toDataURL('image/jpeg', q)); }; im.onerror = () => ko(new Error('une image de diapo n’a pas pu être relue')); im.src = png; }); }
 /* la copie du hub : les parties de la page, images sorties du corps (src="@i<n>") et rangées une à une */
 async function dr_absCopieHub(P){ const imgs = []; const corps = P.corps.replace(/src="(data:image\/png;base64,[^"]+)"/g, (m, u) => { imgs.push(u); return 'src="@i' + (imgs.length - 1) + '"'; }); const I = {}; for (let k = 0; k < imgs.length; k++) I[k] = await dr_absJpeg(imgs[k], DR_ABS.largeurLien || 1644, DR_ABS.qualiteLien || 0.8);
-  return { v: 1, t: P.titre, c: corps, z: JSON.stringify(P.zones), k: JSON.stringify(P.cah), d: P.cahDate, s: P.cahTitre, n: imgs.length, u: Date.now(), i: I }; }
+  return { v: 1, t: P.titre, c: corps, m: String(P.mot || ''), z: JSON.stringify(P.zones), k: JSON.stringify(P.cah), d: P.cahDate, s: P.cahTitre, n: imgs.length, u: Date.now(), i: I }; }
 async function dr_absHubReq(methode, chemin, corps, ms){ const ctl = new AbortController(); const tm = setTimeout(() => ctl.abort(), ms || 90000); try { const r = await fetch(FIREBASE_BASE + chemin + '.json', { method: methode, body: corps == null ? undefined : JSON.stringify(corps), signal: ctl.signal }); if (!r.ok) throw new Error('le hub a répondu ' + r.status); return await r.json(); } catch (e) { throw new Error(e && e.name === 'AbortError' ? 'le hub ne répond pas (délai dépassé)' : (e instanceof TypeError ? 'le hub est injoignable (' + e.message + ')' : String((e && e.message) || e))); } finally { clearTimeout(tm); } }
-async function dr_absLien(h, zone){
+async function dr_absLien(h, zone, o){   /* C22 ABS-181 : o.page, comme dr_absTelecharger */
   h = +(h || S.faceH || S.heure); const dire = (m, bon) => { const z = document.getElementById(zone); if (z) { z.textContent = m; z.style.color = bon === false ? '#b3261e' : ''; } };
   if (DR_ABS.enCours) { dire('La page des absents est déjà en cours de fabrication…'); return null; } if (S.repetition) { dire('✘ En répétition, rien n’est enregistré au hub : le lien n’est pas fait.', false); return null; }
   if (typeof navigator !== 'undefined' && navigator.onLine === false) { dire('✘ Pas de connexion : le lien n’a pas été fait (rien n’est enregistré).', false); return null; }
   DR_ABS.enCours = true; dire('La copie de l’heure se prépare… (quelques secondes)');
-  try { const r = await dr_absPage(h);
+  try { const r = o && o.page ? dr_absAvecMot(o.page, h) : await dr_absPage(h);
     if (!r || !r.parts || !r.stats || !r.stats.diapos) throw new Error('aucune diapo jouée à cette heure : rien à mettre dans la page');
     const copie = await dr_absCopieHub(r.parts); const taille = JSON.stringify(copie).length;
     const idH = dr_absIdHeure(h); let cle = null; try { cle = await dr_absHubReq('GET', '/site/absents_index/' + idH, null, 30000); } catch (e) { throw new Error('la clé de l’heure n’a pas pu être lue (' + e.message + ')'); }
@@ -30223,6 +30284,52 @@ async function dr_absLien(h, zone){
   catch (e) { const msg = String((e && e.message) || e); console.error('lien des absents :', e); dire('✘ Le lien n’a pas été fait : ' + msg, false); return null; }
   finally { DR_ABS.enCours = false; } }
 
+/* ── C22 ABS-181 (dette 181, Paul 19/12 ~13:10) · LE MOT AUX ABSENTS, À LA COPIE DU LIEN ET AU TÉLÉCHARGEMENT ──
+   « Quand le cahier est vide, il faut que le site me le dise avant que je copie le lien, et je peux ainsi écrire une phrase (un champ qui apparaît toujours quand je copie le lien,
+   et dans ce champ j'ai la phrase par défaut) ; ce champ peut être "le mot aux absents" repris tel quel, car c'est exactement sa fonction. »
+   UNE donnée : le mot aux absents de l'heure h, celui de l'étape 5 de la fin d'heure (#f-mot). Où il vit : l'heure en cours, pas close → `S.motAbsents` (#f-mot l'écrit à la frappe,
+   il part dans l'état de l'heure, C/etat, et dans le paquet à la clôture) ; une heure close → `S.mots[h]` (posé à la clôture, relu avec l'état de la classe par la Relecture,
+   qui le montre sous « Le mot pour chaque absent »). Au clic sur « Télécharger la page des absents » ou « Copier le lien de la page des absents » (fin d'heure ET Relecture), la page
+   se fabrique, puis une fenêtre montre TOUJOURS le champ « Un mot pour les absents », avec le mot déjà tapé ; si le cahier de la page est vide (« Ton cahier » sans aucune ligne) et
+   le mot vide, elle le dit et propose la phrase de Paul. Le bouton de la fenêtre porte le libellé du bouton cliqué ; « Annuler » ne fait rien. Le mot validé est écrit là où il vit,
+   puis la page est faite avec lui (sur sa couverture, sous la date ; dans le cahier quand il est vide). */
+var DR_ABS_MOT_VIDE = 'Le cahier est vide car on n\'a rien mis en commun aujourd\'hui.';   /* la phrase de Paul (19/12), ses apostrophes droites ; la majuscule et le point ajoutés */
+function dr_absMotVif(h){ return !!(S.lancee && !S.close && +h === +S.heure); }
+function dr_absMot(h){ h = +h; if (dr_absMotVif(h)) return String(S.motAbsents || ''); const m = S.mots && S.mots[h]; if (typeof m === 'string') return m; return +h === +S.heure && S.lancee ? String(S.motAbsents || '') : ''; }
+function dr_absMotPoser(h, t){ h = +h; t = String(t == null ? '' : t).trim(); if (t === dr_absMot(h)) return;   /* rien n'est écrit si le mot n'a pas changé (geste 11) */
+  if (dr_absMotVif(h)) { S.motAbsents = t; const f = document.getElementById('f-mot'); if (f) f.value = t; try { if (typeof dr_etatAuto === 'function') dr_etatAuto(); } catch (e) { console.warn('[ABSENTS] le mot, état de l’heure', e); } return; }
+  if (!S.mots || typeof S.mots !== 'object') S.mots = {}; S.mots[h] = t; if (h === +S.heure && S.lancee) S.motAbsents = t;
+  if (S.repetition) return; const C = typeof dr_recitChemin === 'function' ? dr_recitChemin() : ''; if (!C) { console.warn('[ABSENTS] le mot n’est pas gardé au hub : la classe n’est pas connue ici'); return; }
+  dr_ecrire(C + '/etat/S/mots/' + h, t, 'L’état de l’heure — le mot pour les absents'); }   /* le chemin et la manière de p8VersementsGarder (la réponse « verser » donnée dans la Relecture) */
+/* la fenêtre ; `fait(mot)` : le mot validé, ou null (Annuler) */
+function dr_absMotFenetre(h, r, quoi, fait){ const ref = document.getElementById('garde-clore'); let g = document.getElementById('garde-abs-mot'); if (g) g.remove();
+  const esc = s => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+  const mot = dr_absMot(h); const vide = !((r && r.parts && r.parts.cah) || []).length; const lib = quoi === 'lien' ? DR_ABS_LIBELLE_LIEN : DR_ABS_LIBELLE; const val = mot || (vide ? DR_ABS_MOT_VIDE : '');
+  g = document.createElement('div'); g.className = 'garde'; g.id = 'garde-abs-mot';
+  g.innerHTML = '<div class="boite" style="width:640px;max-width:94%;border-color:var(--or)"><h3 style="margin:0 0 8px;color:var(--or);font-size:1.05rem">' + esc(lib) + '</h3>' + (vide && !mot ? '<p class="dr-abs-vide" style="color:var(--rouge);margin:0 0 10px">Le cahier de cette heure est vide.</p>' : '')
+    + '<label style="display:block"><b>Un mot pour les absents</b><input type="text" id="garde-abs-mot-t" value="' + esc(val) + '" placeholder="facultatif" title="Un mot ajouté à la fin du message de chaque absent et sur la page des absents" style="display:block;width:100%;box-sizing:border-box;margin-top:6px"></label>'
+    + '<div class="choix" style="justify-content:flex-end;margin-top:12px"><button class="btn" id="garde-abs-mot-non" type="button">Annuler</button><button class="btn or" id="garde-abs-mot-oui" type="button">' + esc(lib) + '</button></div></div>';
+  (ref && ref.parentNode ? ref.parentNode : document.body).appendChild(g); g.classList.add('on'); DR_ABS.fenetre = true;
+  const t = g.querySelector('#garde-abs-mot-t'); let fini = false; const fermer = v => { if (fini) return; fini = true; g.classList.remove('on'); g.remove(); DR_ABS.fenetre = false; fait(v); };
+  g.querySelector('#garde-abs-mot-non').onclick = () => fermer(null); g.querySelector('#garde-abs-mot-oui').onclick = () => fermer(t.value);
+  t.addEventListener('keydown', ev => { if (ev.key === 'Enter') { ev.preventDefault(); fermer(t.value); } else if (ev.key === 'Escape') { ev.preventDefault(); fermer(null); } });
+  try { t.focus(); t.setSelectionRange(t.value.length, t.value.length); } catch (e) {} return g; }
+/* le geste des quatre boutons : la page se fabrique, la fenêtre du mot, puis le fichier ou le lien, avec le mot ; `quoi` : 'fichier' | 'lien' */
+async function dr_absDemander(h, zone, quoi){
+  h = +(h || S.faceH || S.heure); const dire = (m, bon) => { const z = document.getElementById(zone); if (z) { z.textContent = m; z.style.color = bon === false ? '#b3261e' : ''; } };
+  if (DR_ABS.fenetre) { const t = document.getElementById('garde-abs-mot-t'); if (t) t.focus(); return null; }
+  if (DR_ABS.enCours) { dire('La page des absents est déjà en cours de fabrication…'); return null; }
+  if (quoi === 'lien' && S.repetition) { dire('✘ En répétition, rien n’est enregistré au hub : le lien n’est pas fait.', false); return null; }   /* les mêmes refus que dr_absLien, avant la fabrication */
+  if (quoi === 'lien' && typeof navigator !== 'undefined' && navigator.onLine === false) { dire('✘ Pas de connexion : le lien n’a pas été fait (rien n’est enregistré).', false); return null; }
+  DR_ABS.enCours = true; dire('La page des absents se fabrique… (quelques secondes)'); let r = null;
+  try { r = await dr_absPage(h); if (!r || !r.stats || !r.stats.diapos) throw new Error('aucune diapo jouée à cette heure : rien à mettre dans la page'); }
+  catch (e) { const msg = String((e && e.message) || e); console.error('page des absents :', e); dire((quoi === 'lien' ? '✘ Le lien n’a pas été fait : ' : '✘ La page des absents n’a pas pu être faite : ') + msg, false); return null; }
+  finally { DR_ABS.enCours = false; }
+  dire(''); const mot = await new Promise(ok => dr_absMotFenetre(h, r, quoi, ok)); if (mot == null) return null;
+  dr_absMotPoser(h, mot); return quoi === 'lien' ? dr_absLien(h, zone, { page: r }) : dr_absTelecharger(h, zone, { page: r }); }
+/* une page déjà fabriquée reçoit le mot de l'heure tel qu'il est maintenant (la même composition, dr_absCompose) */
+function dr_absAvecMot(r, h){ if (!r || !r.parts) return r; r.parts.mot = dr_absMot(h); r.html = dr_absCompose(r.parts); return r; }
+
 /* ── C21 ABSENTS-158 morceau 4 · LA GARDE (décision 121 (2)) ──
    « Clore l'heure » ne clôt pas tant que la page des absents n'est ni téléchargée ni son lien copié (une des deux suffit) : même modèle que la garde des décisions non prises (#garde-clore :
    « Y retourner » ramène au ② Contenu de séance où sont les deux boutons, « Clore quand même » clôt — la sortie, dite au journal : clore-quand-meme {absents:true}). Mémoire de la page seulement :
@@ -30233,7 +30340,7 @@ function dr_absGarde(h, fc){
   if (S.repetition || !S.lancee || S.close || S._absentsQuandMeme || dr_absFait(h)) return false;
   let n = 0; try { const J = dr_relJouees(h); n = J && (J.size != null ? J.size : J.length); } catch (e) { n = 0; } if (!n) return false;
   const g = document.getElementById('garde-clore'); if (!g) return false; const gt = g.querySelector('h3'); if (gt) gt.textContent = 'Il manque, avant de clore';
-  document.getElementById('gclore-corps').innerHTML = '<div class="gc-l"><span class="gc-n">○</span><span><b>[La page des absents n’est ni téléchargée, ni son lien copié]</b> — [les élèves absents n’auront rien pour rattraper cette heure.]</span></div>';
+  document.getElementById('gclore-corps').innerHTML = '<div class="gc-l"><span class="gc-n">○</span><span><b>La page des absents n’est ni téléchargée, ni son lien copié</b> — les élèves absents n’auront rien pour rattraper cette heure.</span></div>';
   const non = document.getElementById('gclore-non'), oui = document.getElementById('gclore-oui'); g.classList.add('on'); oui.style.display = ''; non.textContent = 'Y retourner'; oui.textContent = 'Clore quand même';
   non.title = 'Revient au ② Contenu de séance, où se trouvent « ' + DR_ABS_LIBELLE + ' » et « ' + DR_ABS_LIBELLE_LIEN + ' »'; oui.title = 'Clore l’heure sans page pour les absents';
   non.onclick = () => { g.classList.remove('on'); try { dr_cahierPage(1); } catch (e) { console.warn('[ABSENTS] retour au contenu', e); } };

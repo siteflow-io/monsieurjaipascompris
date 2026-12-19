@@ -116,6 +116,7 @@ body.m-home #top{display:none}
 #accueil{--or:#e4b45c;font-size:clamp(14px,.95vw + .6vh,23px)}
 body.m-home #accueil{align-items:center;justify-content:center;gap:3.2vh;padding:2.5vh 5vw;overflow:hidden}
 #accueil .msg{margin:0;font-size:1.35em;color:var(--or);text-align:center;max-width:30em;line-height:1.3}
+#accueil .motp{margin:0;font-size:1.1em;color:#efe6d6;font-style:italic;text-align:center;max-width:34em;line-height:1.35}
 #accueil .etq{background:#fbf1d9;color:#2b2218;border-radius:.3em;padding:.9em 1.8em;line-height:1.5;font-size:1.15em;box-shadow:0 .15em .4em rgba(0,0,0,.35)}#accueil .etq b{display:inline-block;width:4.2em;font-weight:400;font-size:.72em;letter-spacing:.08em;text-transform:uppercase;color:#8a7650}
 #accueil .tuiles{display:flex;gap:2.5vw;width:min(1300px,100%);margin-top:1vh}
 #accueil .t{flex:1;display:flex;align-items:center;gap:1em;text-align:left;padding:1.5em 1.5em;font-size:1.4em;line-height:1.3;font-weight:700;background:linear-gradient(#f0c779,#d9a447);color:#1b1712;border:2px solid #f7dca0;border-radius:.8em;box-shadow:0 .5em 1.1em rgba(0,0,0,.7);transition:transform .15s,box-shadow .15s;cursor:pointer;font-family:inherit}
@@ -203,6 +204,8 @@ function nav(d){var onCah=CB.slide&&S[cur]===CB.slide&&(MODE==='cah'||MODE==='di
 function setMode(m){if(MODE==='dia')dcur=cur;MODE=m;document.body.className='m-'+m;fin();if(m==='cah')show(S.indexOf(CB.slide));else if(m==='dia')show(dcur);else eff();fit();updCpt();}
 document.getElementById('home').onclick=function(){setMode('home')};[].forEach.call(document.querySelectorAll('.ac-b'),function(b){b.onclick=function(){setMode(b.dataset.m)}});
 var hov=null,pinned=null,cible=null;
+/* C22 ABS-181 (A) : le cadre d'une loupe est posé en fractions de l'IMAGE elle-même (sa boîte de contenu, dans .wrap, sous sa bordure de 1 px), pas de .wrap : il suit l'image à toute taille d'écran */
+function zcss(z){var f=function(v){return 'calc(1px + (100% - 2px) * '+(v/100)+')'},g=function(v){return 'calc((100% - 2px) * '+(v/100)+')'};return 'left:'+f(z.r[0])+';top:'+f(z.r[1])+';width:'+g(z.r[2])+';height:'+g(z.r[3]);}
 function vue(a,z,fig){var im=fig.querySelector('img'),r=(im.naturalWidth/im.naturalHeight)||1.78,vw=innerWidth,vh=innerHeight,tel=vw<=900,A=a.getBoundingClientRect();
  var W=tel?vw-16:Math.min(vw*0.46,(vh-110)*r,760),H=W/r,g=14,x,y;
  var haut=8,bas=vh-(tel?70:76);
@@ -214,7 +217,7 @@ function vue(a,z,fig){var im=fig.querySelector('img'),r=(im.naturalWidth/im.natu
   else{x=(vw-W)/2;y=Math.max(haut,(bas-H)/2);}}
  vueEl=document.createElement('div');vueEl.className='vue';vueEl.style.cssText='left:'+x+'px;top:'+y+'px;width:'+W+'px;height:'+H+'px';
  var w=document.createElement('div');w.className='wrap';w.style.cssText='width:100%;height:100%';var i2=document.createElement('img');i2.src=im.src;w.appendChild(i2);
- zel=document.createElement('div');zel.className='zone';zel.style.cssText='left:'+z.r[0]+'%;top:'+z.r[1]+'%;width:'+z.r[2]+'%;height:'+z.r[3]+'%';w.appendChild(zel);vueEl.appendChild(w);document.body.appendChild(vueEl);
+ zel=document.createElement('div');zel.className='zone';zel.style.cssText=zcss(z);w.appendChild(zel);vueEl.appendChild(w);document.body.appendChild(vueEl);
  (function boucle(){var R=w.getBoundingClientRect(),zx=R.left+z.r[0]/100*R.width,zy=R.top+z.r[1]/100*R.height,zw=z.r[2]/100*R.width,zh=z.r[3]/100*R.height,B=a.getBoundingClientRect();
   var sx=B.left+B.width/2,sy=B.top+B.height/2;var ex=Math.max(zx,Math.min(zx+zw,sx)),ey=Math.max(zy,Math.min(zy+zh,sy));
   var dx=ex-sx,dy=ey-sy,L=Math.hypot(dx,dy)||1;ex-=dx/L*5;ey-=dy/L*5;
@@ -225,7 +228,7 @@ var vueEl=null;function eff(){if(vueEl){vueEl.remove();vueEl=null;}clearTimeout(
 function rend(){var a=hov||pinned;if(a===cible&&a)return;eff();if(!a||!a.isConnected)return;var z=Z[a.dataset.z];if(!z)return;var fig=document.getElementById(z.img);if(!fig)return;
  if(a.closest('.cah')){vue(a,z,fig);cible=a;sou(a.dataset.z,true);return;}
  var si=S.indexOf(fig.closest('.slide')),loin=si!==cur;if(loin&&hov){cible=a;sou(a.dataset.z,true);return;}if(loin){var h=hov,p=pinned;show(si);hov=h;pinned=p;}
- var wrap=fig.querySelector('.wrap');zel=document.createElement('div');zel.className='zone';zel.style.cssText='left:'+z.r[0]+'%;top:'+z.r[1]+'%;width:'+z.r[2]+'%;height:'+z.r[3]+'%';wrap.appendChild(zel);cible=a;sou(a.dataset.z,true);
+ var wrap=fig.querySelector('.wrap');zel=document.createElement('div');zel.className='zone';zel.style.cssText=zcss(z);wrap.appendChild(zel);cible=a;sou(a.dataset.z,true);
  if(!loin&&S[cur].contains(a)){(function boucle(){dessiner(a,fig,z);raf=requestAnimationFrame(boucle);})();}}
 var mini=document.getElementById('minis');S.forEach(function(s,k){var im=s.querySelector('img');var b=document.createElement('button');b.className='th';b.setAttribute('aria-label',s.dataset.lab||('Diapo '+(k+1)));if(im){b.innerHTML='<img alt=""><span>'+(s.dataset.num||(k+1-NP))+'</span>';b.firstChild.src=im.src;}else{b.className='th txt';b.innerHTML='<span>'+s.dataset.lab+'</span>';}if(s.dataset.ecr)b.dataset.ecr='1';b.onclick=function(){fin();show(k)};mini.appendChild(b);T.push(b);});
 document.getElementById('prec').onclick=function(){nav(-1)};document.getElementById('suiv').onclick=function(){nav(1)};
@@ -266,7 +269,9 @@ show(0);document.body.className='m-home';})();
    Une seule composition pour le fichier téléchargé (dr-absents.js) ET pour la page du lien (absents.html) : même texte, même mise en page. */
 function dr_absCompose(P){ const esc = s => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;'); const sur = x => JSON.stringify(x).replace(/</g, '\\u003c');
   const css = '@font-face{font-family:"Playpen Sans";font-style:normal;font-weight:400;font-display:block;src:url(data:font/woff2;base64,' + DR_ABS_POLICE + ') format("woff2")}' + DR_ABS_CSS; const js = DR_ABS_JS.replace('__ZONES__', JSON.stringify(P.zones));
-  return '<!DOCTYPE html><html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>' + esc(P.titre) + '</title><style>' + css + '</style></head><body>' + P.corps + '\n<script>window.CAH=' + sur(P.cah) + ';window.CAHDATE=' + sur(P.cahDate) + ';window.CAHTITRE=' + sur(P.cahTitre) + ';<\/script><script>' + js + '<\/script></body></html>'; }
+  /* C22 ABS-181 (dette 181, Paul 19/12) : le mot aux absents (le même que l'étape 5 de la fin d'heure) se lit sur la couverture, sous la date ; quand le cahier de l'heure est vide, il est aussi la ligne du cahier. Une page d'avant (sans mot) ne change pas. */
+  const mot = String(P.mot || '').trim(); const corps = mot ? P.corps.replace('<div class="tuiles">', '<p class="motp">' + esc(mot) + '</p><div class="tuiles">') : P.corps; const cah = mot && !(P.cah || []).length ? [{ k: 'motp', h: esc(mot) }] : P.cah;
+  return '<!DOCTYPE html><html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>' + esc(P.titre) + '</title><style>' + css + '</style></head><body>' + corps + '\n<script>window.CAH=' + sur(cah) + ';window.CAHDATE=' + sur(P.cahDate) + ';window.CAHTITRE=' + sur(P.cahTitre) + ';<\/script><script>' + js + '<\/script></body></html>'; }
 
 </script>
 <script>
@@ -278,12 +283,12 @@ function dr_absCompose(P){ const esc = s => String(s).replace(/&/g, '&amp;').rep
   function dire(m){ document.body.innerHTML = '<p style="font:18px Georgia,serif;max-width:34em;margin:20vh auto;padding:0 1em;color:#efe6d6;text-align:center">' + m + '</p>'; }
   document.body.style.cssText = 'margin:0;background:#0f0d0a';
   var cle = new URLSearchParams(location.search).get('h') || '';
-  if (!/^[0-9A-Za-z]{24}$/.test(cle)) { dire('[Ce lien est incomplet : la page n’a pas été trouvée.]'); return; }
-  dire('[La page se charge…]');
+  if (!/^[0-9A-Za-z]{24}$/.test(cle)) { dire('Ce lien est incomplet : la page n’a pas été trouvée.'); return; }
+  dire('La page se charge…');
   fetch(HUB + '/site/absents/' + cle + '.json').then(function(r){ if (!r.ok) throw new Error('le hub a répondu ' + r.status); return r.json(); }).then(function(d){
-    if (!d || !d.c || !d.t) { dire('[Cette page n’existe pas ou n’existe plus.]'); return; }
+    if (!d || !d.c || !d.t) { dire('Cette page n’existe pas ou n’existe plus.'); return; }
     var corps = d.c.replace(/src="@i(\d+)"/g, function(m, n){ return 'src="' + ((d.i && d.i[n]) || '') + '"'; });
-    var html = dr_absCompose({ titre: d.t, corps: corps, zones: JSON.parse(d.z), cah: JSON.parse(d.k), cahDate: d.d, cahTitre: d.s });
+    var html = dr_absCompose({ titre: d.t, corps: corps, zones: JSON.parse(d.z), cah: JSON.parse(d.k), cahDate: d.d, cahTitre: d.s, mot: d.m || '' });   /* C22 ABS-181 : le mot aux absents (une copie d'avant n'en a pas) */
     document.open(); document.write(html); document.close();
   }).catch(function(e){ dire('[La page n’a pas pu être chargée : ' + String(e && e.message || e).replace(/</g, '&lt;') + '. Réessaie dans un instant.]'); });
 })();
