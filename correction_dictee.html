@@ -1316,7 +1316,7 @@ if(typeof window!=="undefined"&&window.addEventListener){
 
 // ── DÉCLARATION DE L'APP (correction_dictee) ──
 /* Pastille de version — en dur (M6). Promotion au socle prévue M15. */
-var APP_VERSION="6.7.0-L20d";   /* L20 (lot 1) : les bancs, l’étape 1 au hub, les textes de l’élève, le type des trous, le bouton de la note, la tablette partagée ; L19 (B3) : la case « Regagner des points » ; L19-2 (B2) : les réglages au lancement, le verrou pendant l’heure ; L19-1 (B1) : le tableau de la note lit computeNote ; la phrase compte comme l'écran ; le Bilan suit TYPE_ORDRE — nom à confirmer par Paul */
+var APP_VERSION="6.7.0-L22";   /* L20 (lot 1) : les bancs, l’étape 1 au hub, les textes de l’élève, le type des trous, le bouton de la note, la tablette partagée ; L19 (B3) : la case « Regagner des points » ; L19-2 (B2) : les réglages au lancement, le verrou pendant l’heure ; L19-1 (B1) : le tableau de la note lit computeNote ; la phrase compte comme l'écran ; le Bilan suit TYPE_ORDRE — nom à confirmer par Paul */
 /* L18 (13 · 61) : les écrans du professeur sur toute la largeur — sur la production 6.7.0-L17-1q3 (L17-1 fusionné sur 6.7.0-L15.1b-1q, par la conscience) */
 var APP_VERSION_DATE="2026-08-01";
 var MJPC_APP = {
@@ -1327,12 +1327,12 @@ var MJPC_APP = {
   contenant: "aucun"            // l'\u00e9l\u00e8ve corrige sa copie seul
 };
 var MJPC_MANIFESTE = {
-  noeuds: ["correction_dictee","classes_amenages","correction_dictee_textes","correction_dictee_erreurs","site/analyses","profil"],   /* [L10] les formes fautives ; [L15.1b-1] les analyses, les événements du profil */
+  noeuds: ["correction_dictee","classes_amenages","correction_dictee_textes","correction_dictee_erreurs","site/analyses","site/audio_dictee","profil"],   /* [L10] les formes fautives ; [L15.1b-1] les analyses, les événements du profil */
   notions: []                   // taxonomie G/L/M/I/P/A/X \u2192 rattachement Concordance en Phase 3
 };
 var MJPC_PURGE = {
   // Le corpus survit (travail de conception) ; l'\u00e9l\u00e8ve est archiv\u00e9 puis effac\u00e9.
-  preserver: ["correction_dictee/*/config","correction_dictee/*/dictee","correction_dictee_textes","correction_dictee_erreurs","site/analyses","profil"],   /* [L15.1b-1] les analyses et le profil survivent */   /* [L10] survivent à la purge, même si la copie ou la dictée a disparu */
+  preserver: ["correction_dictee/*/config","correction_dictee/*/dictee","correction_dictee_textes","correction_dictee_erreurs","site/analyses","site/audio_dictee","profil"],   /* [L15.1b-1] les analyses et le profil survivent */   /* [L10] survivent à la purge, même si la copie ou la dictée a disparu */
   purger:    ["correction_dictee/*/results","correction_dictee/*/autocorrection","correction_dictee/*/absents",
               "correction_dictee/*/amenages","correction_dictee/*/exercices","correction_dictee/*/exercices_results",
               "correction_dictee/*/copyOptions","correction_dictee/*/copyPublishedAt","classes_amenages"]
@@ -3210,7 +3210,8 @@ if('speechSynthesis' in window){
 // Permet à l'utilisateur de surcharger via le curseur de réactivité (rate)
 function getSpeechRate(){try{var r=parseFloat(localStorage.getItem("mjpc_speech_rate"));return(r>=.5&&r<=4)?r:1.15}catch(e){return 1.15}}
 function setSpeechRate(r){try{localStorage.setItem("mjpc_speech_rate",String(r))}catch(e){}}
-function speakWord(word){
+function speakWord(word,elide){
+  FAB_N++;if(fabJouer("mot",fabDit(word,elide)))return;   /* [L22] le son de Fabieng s'il existe, sinon Hortense */
   if(!('speechSynthesis' in window))return;
   window.speechSynthesis.cancel();
   var txt=speechText(word);if(!txt)return;
@@ -3219,7 +3220,7 @@ function speakWord(word){
   if(_frenchVoice)u.voice=_frenchVoice;
   window.speechSynthesis.speak(u);
 }
-function stopSpeech(){if('speechSynthesis' in window)window.speechSynthesis.cancel()}
+function stopSpeech(){FAB_N++;fabStop();if('speechSynthesis' in window)window.speechSynthesis.cancel()}
 // Persistance du toggle audio (localStorage)
 function getSpeechEnabled(){try{return localStorage.getItem("mjpc_speech_fastmode")!=="0"}catch(e){return true}}
 function setSpeechEnabled(v){try{localStorage.setItem("mjpc_speech_fastmode",v?"1":"0")}catch(e){}}
@@ -3802,6 +3803,71 @@ function PreparationDictee(p){
   );
 }
 
+/* ═══ [L22] L'AUDIO DE LA DICTÉE — voix Fabieng (Kyutai TTS 1.6B, CC-BY 4.0) ═══
+   Paul génère depuis la Préparation ; un programme sur son ordinateur fabrique les sons, l'app les range au hub, une fois pour toutes :
+     site/audio_dictee/mots/<empreinte>    { t, net, a }  un mot ou un signe, pour la correction en mode Rapide
+     site/audio_dictee/phrases/<empreinte> { t, net, a }  une phrase entière, avec ses liaisons, pour l'élève
+   a = MP3 en base64. L'empreinte est celle du texte dit : un mot ou une phrase déjà faits resservent dans toutes les dictées.
+   Un son absent : Hortense prend le relais (speakWord). */
+var FAB_PROG="http://127.0.0.1:8765",FAB_SONS={},FAB_CTX=null,FAB_SRC=null,FAB_N=0;
+var FAB_ELISIONS={l:"le",d:"de",j:"je",m:"me",t:"te",s:"se",c:"ce",n:"ne"};
+function fabDit(tok,elide){var w=String(tok||""),b=w.toLowerCase();if(!w)return "";if(SPEECH_PUNCT[w])return SPEECH_PUNCT[w];if(isPunct(w))return "";
+  if(elide&&FAB_ELISIONS[b])return FAB_ELISIONS[b];if(elide&&/qu$/.test(b))return b+"e";if(b==="t")return "t\u00e9";if(b==="y")return "i";return b;}
+function fabMots(texte){var vus={},l=[],tk=tokenize(texte||"");tk.forEach(function(w,i){var d=fabDit(w,!!tk[i+1]&&estApostrophe(tk[i+1]));if(d&&!vus[d]){vus[d]=1;l.push(d)}});return l;}
+function fabPhrases(texte){return (String(texte||"").replace(/\s+/g," ").trim().match(/[^.!?\u2026]+(?:[.!?\u2026]+(?:\s?[\u00bb\u201d")])*|$)/g)||[]).map(function(s){return s.trim()}).filter(function(s){return /[a-z\u00e0-\u00ff\u0153]/i.test(s)});}
+function fabChemin(genre,t){return "site/audio_dictee/"+(genre==="phrase"?"phrases":"mots")+"/"+empreinteTexte(t);}
+function fabDelai(pr,ms,quoi){return new Promise(function(ok,ko){var t=setTimeout(function(){ko(new Error(quoi))},ms);pr.then(function(v){clearTimeout(t);ok(v)},function(e){clearTimeout(t);ko(e)})});}
+function fabCtx(){if(!FAB_CTX){var C=window.AudioContext||window.webkitAudioContext;if(C)FAB_CTX=new C();}return FAB_CTX;}
+function fabPoser(genre,t,o){var ctx=fabCtx();if(!ctx||!o||!o.a)return Promise.resolve(null);var s=atob(o.a),u=new Uint8Array(s.length);for(var i=0;i<s.length;i++)u[i]=s.charCodeAt(i);
+  return new Promise(function(ok,ko){ctx.decodeAudioData(u.buffer,ok,ko)}).then(function(buf){var x=buf.getChannelData(0),k=0;while(k<x.length&&Math.abs(x[k])<.012)k++;   /* le silence de tête du MP3 est sauté : le son part tout de suite */
+    return FAB_SONS[fabChemin(genre,t)]={buf:buf,debut:Math.max(0,k/buf.sampleRate-.015),net:o.net!==false};});}
+/* rend les textes dont le son manque ; un son illisible compte comme manquant */
+function fabCharger(genre,textes){var manque=[];return Promise.all(textes.map(function(t){var c=fabChemin(genre,t);if(FAB_SONS[c])return null;
+    return db.ref(c).once("value").then(function(sn){var o=sn.val();if(!o||o.t!==t){manque.push(t);return}return fabPoser(genre,t,o).then(null,function(e){console.warn("audio illisible",t,e);manque.push(t)});});})).then(function(){return textes.filter(function(t){return manque.indexOf(t)>=0})});}
+/* Chrome demande une fois l'autorisation de parler à un programme de l'ordinateur ; un navigateur qui ne connaît pas cette question répond "granted" */
+function fabPermission(){try{return navigator.permissions.query({name:"loopback-network"}).then(function(x){return x.state},function(){return "granted"})}catch(e){return Promise.resolve("granted")}}
+function fabStop(){if(FAB_SRC){try{FAB_SRC.stop()}catch(e){console.warn(e)}FAB_SRC=null}}
+function fabJouer(genre,t){var s=t&&FAB_SONS[fabChemin(genre,t)],ctx=s&&fabCtx();if(!s||!ctx)return false;stopSpeech();if(ctx.state==="suspended")ctx.resume();
+  var n=ctx.createBufferSource();n.buffer=s.buf;n.connect(ctx.destination);n.start(0,s.debut);FAB_SRC=n;return true;}
+function fabGenerer(genre,t,graine){return fabDelai(fetch(FAB_PROG+"/dire",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({texte:t,genre:genre,graine:graine||1})}),120000,"Fabieng ne r\u00e9pond plus.")
+  .then(function(r){return r.json().then(function(j){if(!r.ok||!j.son)throw new Error("Fabieng n\u2019a pas pu dire \u00ab "+t+" \u00bb : "+(j.erreur||r.status));return j})})
+  .then(function(j){var o={t:t,net:!!j.net,a:j.son};return fabDelai(db.ref(fabChemin(genre,t)).set(o),20000,"Le hub n\u2019a pas r\u00e9pondu : \u00ab "+t+" \u00bb n\u2019est pas enregistr\u00e9.").then(function(){return fabPoser(genre,t,o)})});}
+
+function AudioDicteeL22(p){
+  var sO=useState(false),ouvert=sO[0],setOuvert=sO[1],sP=useState(null),prog=sP[0],setProg=sP[1],sM=useState(null),manque=sM[0],setManque=sM[1];
+  var sA=useState(null),avance=sA[0],setAvance=sA[1],sE=useState(""),err=sE[0],setErr=sE[1],sC=useState(null),choisi=sC[0],setChoisi=sC[1];
+  var stop=React.useRef(false),vivant=React.useRef(true),texte=p.texte||"",phrases=fabPhrases(texte),mots=fabMots(texte);
+  useEffect(function(){vivant.current=true;return function(){vivant.current=false;stop.current=true;fabStop()}},[]);
+  function relire(){return Promise.all([fabCharger("phrase",phrases),fabCharger("mot",mots)]).then(function(r){if(vivant.current)setManque({p:r[0],m:r[1]})},function(e){if(vivant.current)setErr("Le hub n\u2019a pas r\u00e9pondu : "+e.message)});}
+  useEffect(function(){if(!ouvert)return;setManque(null);var t=setTimeout(relire,500);return function(){clearTimeout(t)}},[ouvert,texte]);
+  useEffect(function(){if(!ouvert)return;var fini=false;function voir(){fabDelai(fetch(FAB_PROG+"/etat"),4000,"muet").then(function(r){return r.json()}).then(function(j){if(!fini)setProg(j.etat)},function(){fabPermission().then(function(e){if(!fini)setProg(e==="denied"?"bloque":e==="prompt"?"demande":"eteint")})});}
+    voir();var t=setInterval(voir,5000);return function(){fini=true;clearInterval(t)}},[ouvert]);
+  function lancer(liste,graine){stop.current=false;setErr("");var i=0;
+    function suite(){if(stop.current||i>=liste.length)return Promise.resolve();var x=liste[i];if(vivant.current)setAvance({i:i+1,n:liste.length,t:x[1]});return fabGenerer(x[0],x[1],graine).then(function(){i++;return suite()});}
+    return suite().then(null,function(e){if(vivant.current)setErr(e.message==="Failed to fetch"?"Fabieng ne r\u00e9pond pas. V\u00e9rifie que sa fen\u00eatre est ouverte.":e.message)}).then(function(){if(!vivant.current)return;setAvance(null);return relire()});}
+  function refaire(genre,t){lancer([[genre,t]],2+Math.floor(Math.random()*90000)).then(function(){if(vivant.current)fabJouer(genre,t)});}
+  var aFaire=manque?manque.p.map(function(t){return ["phrase",t]}).concat(manque.m.map(function(t){return ["mot",t]})):[],libre=prog==="pret"&&!avance;
+  function pl(n,s){return n+" "+s+(n>1?"s":"")}
+  function son(genre,t){return FAB_SONS[fabChemin(genre,t)]}
+  return h("div",{id:"audio-dictee-l22",style:{margin:"12px 0 14px",padding:"12px 14px",background:"rgba(37,99,235,.05)",borderRadius:8,border:"1.5px solid rgba(37,99,235,.22)"}},
+    h("button",{className:"btn-sm btn-ghost",id:"btn-audio-l22",onClick:function(){setOuvert(!ouvert)},title:"Fabriquer l\u2019audio de cette dict\u00e9e avec la voix de Fabieng : les phrases enti\u00e8res, et chaque mot pour ta correction en mode Rapide."},"\ud83d\udd0a Audio de la dict\u00e9e"+(ouvert?" \u25b4":" \u25be")),
+    ouvert&&h("div",{style:{marginTop:10,fontSize:".9rem"}},
+      h("div",{id:"etat-fabieng",style:{marginBottom:8}},prog==="pret"?"Fabieng est pr\u00eat.":prog==="charge"?"Fabieng d\u00e9marre, encore quelques secondes\u2026":prog==="erreur"?"Fabieng n\u2019a pas pu d\u00e9marrer. Regarde le message dans sa fen\u00eatre.":prog==="demande"?"Chrome demande si ce site peut acc\u00e9der \u00e0 ton ordinateur : clique \u00ab Autoriser \u00bb.":prog==="bloque"?"Chrome bloque Fabieng. Clique l\u2019ic\u00f4ne \u00e0 gauche de l\u2019adresse du site, autorise l\u2019acc\u00e8s \u00e0 ton ordinateur, puis recharge la page.":prog==="eteint"?"Pour g\u00e9n\u00e9rer, ouvre Fabieng sur ton ordinateur. Les sons d\u00e9j\u00e0 faits s\u2019\u00e9coutent sans lui.":"Je cherche Fabieng\u2026"),
+      avance?h("div",{id:"avance-l22",style:{display:"flex",alignItems:"center",gap:10,flexWrap:"wrap",marginBottom:8}},h("b",null,avance.i+" sur "+avance.n),h("span",{style:{flex:1}},avance.t),h("button",{className:"btn-sm btn-ghost",onClick:function(){stop.current=true}},"Arr\u00eater"))
+        :manque===null?h("div",{style:{marginBottom:8}},"Je regarde ce qui est d\u00e9j\u00e0 fait\u2026")
+        :aFaire.length?h("button",{className:"btn-sm btn-primary",id:"generer-l22",disabled:!libre,style:{marginBottom:8,opacity:libre?1:.5},onClick:function(){lancer(aFaire)}},"G\u00e9n\u00e9rer l\u2019audio ("+[manque.p.length?pl(manque.p.length,"phrase"):"",manque.m.length?pl(manque.m.length,"mot"):""].filter(Boolean).join(", ")+")")
+        :mots.length?h("div",{id:"complet-l22",style:{marginBottom:8,color:"#166534",fontWeight:600}},"Tout l\u2019audio de cette dict\u00e9e est enregistr\u00e9."):h("div",null,"\u00c9cris d\u2019abord le texte de la dict\u00e9e."),
+      err&&h("div",{id:"err-l22",style:{margin:"0 0 8px",padding:"6px 10px",borderRadius:8,background:"#fef2f2",border:"1px solid #dc2626",color:"#7f1d1d"}},err),
+      phrases.length>0&&h("div",{style:{fontWeight:700,margin:"10px 0 4px"}},"Les phrases, pour les \u00e9l\u00e8ves"),
+      phrases.map(function(t,i){var s=son("phrase",t);return h("div",{key:i,className:"phrase-l22",style:{display:"flex",alignItems:"center",gap:8,padding:"4px 0",borderBottom:"1px solid rgba(0,0,0,.06)",color:s?undefined:"var(--muted)"}},
+        h("span",{style:{flex:1}},t,s&&!s.net?h("b",{style:{color:"#b45309"}}," \u00e0 v\u00e9rifier"):null),s&&h("button",{className:"btn-sm btn-ghost",onClick:function(){fabJouer("phrase",t)}},"\u00c9couter"),s&&h("button",{className:"btn-sm btn-ghost",disabled:!libre,style:{opacity:libre?1:.5},onClick:function(){refaire("phrase",t)}},"Refaire"));}),
+      mots.length>0&&h("div",{style:{fontWeight:700,margin:"12px 0 4px"}},"Les mots et les signes, pour ta correction"),
+      mots.length>0&&h("div",{style:{color:"var(--text-sub)",marginBottom:6}},"Clique un mot pour l\u2019entendre."+(mots.some(function(t){var s=son("mot",t);return s&&!s.net})?" En orange : \u00e0 v\u00e9rifier, la voix ne s\u2019est peut-\u00eatre pas arr\u00eat\u00e9e net.":"")),
+      h("div",{style:{display:"flex",flexWrap:"wrap",gap:6}},mots.map(function(t){var s=son("mot",t);return h("button",{key:t,className:"mot-l22",disabled:!s,onClick:function(){setChoisi(t);fabJouer("mot",t)},style:{padding:"3px 9px",borderRadius:14,font:"inherit",cursor:s?"pointer":"default",background:choisi===t?"#dbeafe":"#fff",color:s?"var(--text)":"var(--muted)",border:"1.5px solid "+(!s?"#ddd":s.net?"#93c5fd":"#f59e0b")}},t);})),
+      choisi&&son("mot",choisi)&&h("div",{style:{marginTop:8}},h("button",{className:"btn-sm btn-ghost",id:"refaire-mot-l22",disabled:!libre,style:{opacity:libre?1:.5},onClick:function(){refaire("mot",choisi)}},"Refaire \u00ab "+choisi+" \u00bb")),
+      h("div",{style:{marginTop:10,fontSize:".78rem",color:"var(--muted)"}},"Voix : Kyutai TTS (Kyutai, licence CC-BY 4.0)")));
+}
+
 // ═══ D13 — ÉDITEUR DES TEXTES ÉLÈVE (Réglages) ═══
 function EditeurTextes(){
   var sV=useState(null),vals=sV[0],setVals=sV[1];
@@ -4026,7 +4092,7 @@ function Reglages(pR){
       h("p",{style:{fontSize:".85rem",color:"var(--text-sub)",marginTop:0}},"Utilis\u00e9e par le mode Rapide pour dire le mot \u00e0 corriger."),
       ligne("Lire les mots \u00e0 voix haute en mode Rapide",audio,function(e){setAudio(e.target.checked);setSpeechEnabled(e.target.checked)}),
       h("div",{style:{display:"flex",alignItems:"center",gap:10,marginTop:8,flexWrap:"wrap"}},
-        h("label",{style:{fontSize:".9rem"}},"Vitesse de lecture"),
+        h("label",{style:{fontSize:".9rem"}},"Vitesse de lecture (voix de l\u2019ordinateur seulement)"),
         h("input",{type:"range",min:.6,max:2,step:.05,value:vitesse,style:{flex:"1 1 180px",maxWidth:280},
           onChange:function(e){var v=parseFloat(e.target.value);setVitesse(v);setSpeechRate(v)}}),
         h("span",{style:{fontSize:".85rem",color:"var(--text-sub)",minWidth:44}},vitesse.toFixed(2)+"\u00d7"),
@@ -4132,6 +4198,7 @@ function EditionDictee(p){
               profilOuvertL15g?h(ProfilEditeurL15g,{id:profilOuvertL15g,onFermer:function(){setProfilOuvertL15g(null)}}):null)
           ),
           h("div",{className:"config-field"},h("label",null,"Texte correct"),h("textarea",{value:editForm.text||"",onChange:function(e){setEditForm(Object.assign({},editForm,{text:e.target.value}))},style:{minHeight:80}})),
+          h(AudioDicteeL22,{texte:editForm.text}),   /* [L22] */
           h("div",{className:"config-field"},h("label",null,"Comp\u00e9tences travaill\u00e9es"),
             h("div",{style:{display:"flex",flexWrap:"wrap",gap:0,padding:"6px 0"}},
               h("span",{key:"c0",style:{display:"inline-block",padding:"6px 12px",borderRadius:20,fontSize:".82rem",fontWeight:600,cursor:"pointer",margin:"3px",border:"1.5px solid",borderColor:(editForm.competences||[]).indexOf("D1.1 Orthographe grammaticale")>=0?"#2563eb":"#ddd",background:(editForm.competences||[]).indexOf("D1.1 Orthographe grammaticale")>=0?"rgba(37,99,235,.1)":"transparent",color:(editForm.competences||[]).indexOf("D1.1 Orthographe grammaticale")>=0?"#2563eb":"#666"},onClick:function(){var cc=(editForm.competences||[]).slice();var ci=cc.indexOf("D1.1 Orthographe grammaticale");if(ci>=0)cc.splice(ci,1);else cc.push("D1.1 Orthographe grammaticale");setEditForm(Object.assign({},editForm,{competences:cc}))}},"D1.1 Orth. grammaticale"),h("span",{key:"c1",style:{display:"inline-block",padding:"6px 12px",borderRadius:20,fontSize:".82rem",fontWeight:600,cursor:"pointer",margin:"3px",border:"1.5px solid",borderColor:(editForm.competences||[]).indexOf("D1.2 Orthographe lexicale")>=0?"#2563eb":"#ddd",background:(editForm.competences||[]).indexOf("D1.2 Orthographe lexicale")>=0?"rgba(37,99,235,.1)":"transparent",color:(editForm.competences||[]).indexOf("D1.2 Orthographe lexicale")>=0?"#2563eb":"#666"},onClick:function(){var cc=(editForm.competences||[]).slice();var ci=cc.indexOf("D1.2 Orthographe lexicale");if(ci>=0)cc.splice(ci,1);else cc.push("D1.2 Orthographe lexicale");setEditForm(Object.assign({},editForm,{competences:cc}))}},"D1.2 Orth. lexicale"),h("span",{key:"c2",style:{display:"inline-block",padding:"6px 12px",borderRadius:20,fontSize:".82rem",fontWeight:600,cursor:"pointer",margin:"3px",border:"1.5px solid",borderColor:(editForm.competences||[]).indexOf("D1.3 Conjugaison")>=0?"#2563eb":"#ddd",background:(editForm.competences||[]).indexOf("D1.3 Conjugaison")>=0?"rgba(37,99,235,.1)":"transparent",color:(editForm.competences||[]).indexOf("D1.3 Conjugaison")>=0?"#2563eb":"#666"},onClick:function(){var cc=(editForm.competences||[]).slice();var ci=cc.indexOf("D1.3 Conjugaison");if(ci>=0)cc.splice(ci,1);else cc.push("D1.3 Conjugaison");setEditForm(Object.assign({},editForm,{competences:cc}))}},"D1.3 Conjugaison"),h("span",{key:"c3",style:{display:"inline-block",padding:"6px 12px",borderRadius:20,fontSize:".82rem",fontWeight:600,cursor:"pointer",margin:"3px",border:"1.5px solid",borderColor:(editForm.competences||[]).indexOf("D1.4 Accords (sujet-verbe, d\u00e9terminant-nom-adjectif)")>=0?"#2563eb":"#ddd",background:(editForm.competences||[]).indexOf("D1.4 Accords (sujet-verbe, d\u00e9terminant-nom-adjectif)")>=0?"rgba(37,99,235,.1)":"transparent",color:(editForm.competences||[]).indexOf("D1.4 Accords (sujet-verbe, d\u00e9terminant-nom-adjectif)")>=0?"#2563eb":"#666"},onClick:function(){var cc=(editForm.competences||[]).slice();var ci=cc.indexOf("D1.4 Accords (sujet-verbe, d\u00e9terminant-nom-adjectif)");if(ci>=0)cc.splice(ci,1);else cc.push("D1.4 Accords (sujet-verbe, d\u00e9terminant-nom-adjectif)");setEditForm(Object.assign({},editForm,{competences:cc}))}},"D1.4 Accords"),h("span",{key:"c4",style:{display:"inline-block",padding:"6px 12px",borderRadius:20,fontSize:".82rem",fontWeight:600,cursor:"pointer",margin:"3px",border:"1.5px solid",borderColor:(editForm.competences||[]).indexOf("D1.5 Homophones grammaticaux")>=0?"#2563eb":"#ddd",background:(editForm.competences||[]).indexOf("D1.5 Homophones grammaticaux")>=0?"rgba(37,99,235,.1)":"transparent",color:(editForm.competences||[]).indexOf("D1.5 Homophones grammaticaux")>=0?"#2563eb":"#666"},onClick:function(){var cc=(editForm.competences||[]).slice();var ci=cc.indexOf("D1.5 Homophones grammaticaux");if(ci>=0)cc.splice(ci,1);else cc.push("D1.5 Homophones grammaticaux");setEditForm(Object.assign({},editForm,{competences:cc}))}},"D1.5 Homophones"),h("span",{key:"c5",style:{display:"inline-block",padding:"6px 12px",borderRadius:20,fontSize:".82rem",fontWeight:600,cursor:"pointer",margin:"3px",border:"1.5px solid",borderColor:(editForm.competences||[]).indexOf("D1.6 Ponctuation")>=0?"#2563eb":"#ddd",background:(editForm.competences||[]).indexOf("D1.6 Ponctuation")>=0?"rgba(37,99,235,.1)":"transparent",color:(editForm.competences||[]).indexOf("D1.6 Ponctuation")>=0?"#2563eb":"#666"},onClick:function(){var cc=(editForm.competences||[]).slice();var ci=cc.indexOf("D1.6 Ponctuation");if(ci>=0)cc.splice(ci,1);else cc.push("D1.6 Ponctuation");setEditForm(Object.assign({},editForm,{competences:cc}))}},"D1.6 Ponctuation"),h("span",{key:"c6",style:{display:"inline-block",padding:"6px 12px",borderRadius:20,fontSize:".82rem",fontWeight:600,cursor:"pointer",margin:"3px",border:"1.5px solid",borderColor:(editForm.competences||[]).indexOf("D2.1 Conna\u00eetre et appliquer les r\u00e8gles d\u2019orthographe")>=0?"#2563eb":"#ddd",background:(editForm.competences||[]).indexOf("D2.1 Conna\u00eetre et appliquer les r\u00e8gles d\u2019orthographe")>=0?"rgba(37,99,235,.1)":"transparent",color:(editForm.competences||[]).indexOf("D2.1 Conna\u00eetre et appliquer les r\u00e8gles d\u2019orthographe")>=0?"#2563eb":"#666"},onClick:function(){var cc=(editForm.competences||[]).slice();var ci=cc.indexOf("D2.1 Conna\u00eetre et appliquer les r\u00e8gles d\u2019orthographe");if(ci>=0)cc.splice(ci,1);else cc.push("D2.1 Conna\u00eetre et appliquer les r\u00e8gles d\u2019orthographe");setEditForm(Object.assign({},editForm,{competences:cc}))}},"D2.1 R\u00e8gles d\u2019orth."),h("span",{key:"c7",style:{display:"inline-block",padding:"6px 12px",borderRadius:20,fontSize:".82rem",fontWeight:600,cursor:"pointer",margin:"3px",border:"1.5px solid",borderColor:(editForm.competences||[]).indexOf("D2.2 R\u00e9diger un texte correct")>=0?"#2563eb":"#ddd",background:(editForm.competences||[]).indexOf("D2.2 R\u00e9diger un texte correct")>=0?"rgba(37,99,235,.1)":"transparent",color:(editForm.competences||[]).indexOf("D2.2 R\u00e9diger un texte correct")>=0?"#2563eb":"#666"},onClick:function(){var cc=(editForm.competences||[]).slice();var ci=cc.indexOf("D2.2 R\u00e9diger un texte correct");if(ci>=0)cc.splice(ci,1);else cc.push("D2.2 R\u00e9diger un texte correct");setEditForm(Object.assign({},editForm,{competences:cc}))}},"D2.2 R\u00e9diger correct"),h("span",{key:"c8",style:{display:"inline-block",padding:"6px 12px",borderRadius:20,fontSize:".82rem",fontWeight:600,cursor:"pointer",margin:"3px",border:"1.5px solid",borderColor:(editForm.competences||[]).indexOf("D2.3 Enrichir son vocabulaire")>=0?"#2563eb":"#ddd",background:(editForm.competences||[]).indexOf("D2.3 Enrichir son vocabulaire")>=0?"rgba(37,99,235,.1)":"transparent",color:(editForm.competences||[]).indexOf("D2.3 Enrichir son vocabulaire")>=0?"#2563eb":"#666"},onClick:function(){var cc=(editForm.competences||[]).slice();var ci=cc.indexOf("D2.3 Enrichir son vocabulaire");if(ci>=0)cc.splice(ci,1);else cc.push("D2.3 Enrichir son vocabulaire");setEditForm(Object.assign({},editForm,{competences:cc}))}},"D2.3 Vocabulaire")
@@ -5125,7 +5192,7 @@ function CorrEleve(p){
     setFastIdx(newIdx);
     // speak direct : appelé avec askFautifI=null déjà dans le contexte React futur,
     // mais ici la lecture est immédiate donc on bypass le check
-    if(speechOn){var next=wordTokens[newIdx];if(next&&next.text)speakWord(next.text)}
+    if(speechOn){var next=wordTokens[newIdx];if(next&&next.text)speakWord(next.text,elideA(newIdx))}
     if(p.onAutoSave)p.onAutoSave(ne,extras,newIdx);
   }
   function fastSkip(){
@@ -5176,21 +5243,25 @@ function CorrEleve(p){
     return function(){window.removeEventListener("keydown",onKey)};
   });
 
+  var texteL22=wordTokens.map(function(t){return t.text}).join(" ");
+  React.useEffect(function(){if(fastMode&&speechOn)fabCharger("mot",fabMots(texteL22)).then(null,function(e){console.warn("audio de la dictée non chargé",e)});},[fastMode,speechOn,texteL22]);   /* [L22] tous les sons du texte, chargés d'avance */
   // Lecture audio à l'entrée en mode rapide (1er mot). Les actions de navigation
   // appellent speakWord directement pour éviter le délai du cycle React.
   React.useEffect(function(){
     if(!fastMode||!speechOn){stopSpeech();return}
     // À l'entrée : lit le mot où on en est
     var wt=wordTokens[fastIdx];
-    if(wt&&wt.text&&!askFautifI)speakWord(wt.text);
+    var nL22=FAB_N;function direL22(){if(FAB_N===nL22)speakWord(wt.text,elideA(fastIdx))}
+    if(wt&&wt.text&&!askFautifI)fabDelai(fabCharger("mot",[fabDit(wt.text,elideA(fastIdx))].filter(Boolean)),1500,"son en retard").then(direL22,direL22);   /* [L22] le premier mot attend son son, 1,5 s au plus ; un geste entre-temps l'annule */
     return function(){stopSpeech()};
   },[fastMode,speechOn]);
   // Helper : lit immédiatement le mot à l'index donné (appelé depuis fastMark, fastSkip, etc.)
   function speakAt(idx){
     if(!speechOn||askFautifI)return;
     var wt=wordTokens[idx];
-    if(wt&&wt.text)speakWord(wt.text);
+    if(wt&&wt.text)speakWord(wt.text,elideA(idx));
   }
+  function elideA(i){var n=wordTokens[i+1];return !!n&&estApostrophe(n.text)}   /* [L22] « l » devant une apostrophe se dit « le » */
 
   // Listener global pour annuler le popup G/L sans focus dans l'input
   React.useEffect(function(){
