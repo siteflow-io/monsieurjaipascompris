@@ -29,7 +29,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Rédaction et étude de texte</title>
-<script src="etude-de-texte.js?v=1.4.49-RU"></script>
+<script src="etude-de-texte.js?v=1.4.55-RU"></script>
 <style>/* [C20-étude, audit des captures] « ＋ Nouvelle rédaction / étude de texte » : les boutons restent entiers et visibles, ce qui est au-dessus défile */ #modalNouveau .modal-actions{position:sticky;bottom:-24px;margin:4px -24px -24px;padding:10px 24px 24px;background:#fff;z-index:1}</style>
 <style>
   :root {
@@ -2357,7 +2357,7 @@ if(typeof window!=="undefined"&&window.addEventListener){
 /* ═══ fin M-SÉCU-2 ═══ */
 
 // ── DÉCLARATION DE L'APP (redaction) ──
-var APP_VERSION = "1.4.49-RU";
+var APP_VERSION = "1.4.55-RU";
 var MJPC_APP = { id: "redaction", nom: "Rédaction universelle", contenant: "aucun" };
 var MJPC_MANIFESTE = { notions: [], noeuds: ["redactions", "redactions_communes"] };
 var MJPC_PURGE = { preserver: ["redactions", "redactions_communes"], purger: [] };
@@ -10021,9 +10021,81 @@ function rcEncreRepere(pid) {   // le repère de la page, lu une fois par photo 
   const cv = RC.cvRepere || (RC.cvRepere = document.createElement("canvas")); cv.width = w; cv.height = h; const c = cv.getContext("2d"); c.drawImage(im.el, x0, y0, w, h, 0, 0, w, h);
   const v = rcRepere(c.getImageData(0, 0, w, h).data, 3); RC.repere[pid] = { im: im.el, v }; return v;
 }
+/* [C20-étude P, 1.4.52] (Paul 19/12 : 13 soulignés à côté sur 209, dont 10 par de l'encre isolée au bout de la ligne : une poussière, un point, la fin de la ligne du dessus qui descend) : l'encre isolée en bout de ligne ne compte plus
+   dans l'encre de la ligne. `tr` : les traits de la ligne, [début, fin] en part de la largeur de la page, dans l'ordre. Rend [i, j] : on garde les traits i à j − 1. Une queue (à droite) ou une tête (à gauche ; plus jamais depuis la 1.4.54) est mise de côté quand
+   le blanc qui la sépare du reste est bien plus grand qu'un blanc entre deux mots de cette ligne ET qu'elle est petite (la somme des largeurs de ses traits) : soit un blanc d'au moins 0,10 de la page et 3,5 fois le plus grand blanc du reste, et au plus 0,04
+   d'encre ; soit un blanc d'au moins 0,14 et 1,5 fois le plus grand blanc du reste, et au plus 0,02 d'encre ; et aucun de ses paquets de traits (à moins de 0,015 l'un de l'autre) n'atteint 0,02 de large (un mot court reste). Le seul groupe d'une ligne reste toujours. Origine des seuils : voir LIVRAISON-C20-PLACEMENT.md (mesure sur les cas réels et sur les 265 lignes des 4 copies). */
+const RC_ISOLE = [{ blanc: 0.10, fois: 3.5, encre: 0.04 }, { blanc: 0.14, fois: 1.5, encre: 0.02 }];
+const RC_ISOLE_PAQUET = { joint: 0.015, taille: 0.02 };
+function rcIsolee(tr, g, reste) { let ink = 0, a = 0; for (let i = 0; i < tr.length; i++) { ink += tr[i][1] - tr[i][0];
+    if (i + 1 === tr.length || tr[i + 1][0] - tr[i][1] >= RC_ISOLE_PAQUET.joint) { if (tr[i][1] - tr[a][0] >= RC_ISOLE_PAQUET.taille) return false; a = i + 1; } }   // un mot court (plus de deux lettres serrées : un paquet de traits d'au moins 0,02) n'est jamais de l'encre isolée
+  return RC_ISOLE.some(r => g >= r.blanc && g >= r.fois * reste && ink <= r.encre); }
+/* [C20-étude P2, 1.4.53] (la conscience, 22/12 : la 1.4.52 coupait de vraies phrases, 8 lignes sur 11 regardées sur la photo) : la coupe ne mange jamais l'écriture. Cause mesurée : rcIsolee juge l'encre d'un bout de ligne sur ses seuls
+   traits ; sur une écriture claire ou fine, la lecture n'en prend que des filets, si bien que des mots entiers pèsent moins qu'une poussière et que les lettres non lues font un « blanc » de 6 à 19 lettres. Désormais une coupe se
+   compare au texte recopié de la ligne : sa largeur attendue est le poids de ses lettres (rcPoidsLettre, les poids de rcPlaceSeg) fois la largeur d'une lettre de la page (rcLettre). Une coupe (la queue ; depuis la 1.4.54, jamais la tête) n'a lieu que si
+   l'encre avant elle est nettement trop large pour le texte (au moins 1,2 fois la largeur attendue) ET si l'encre gardée reste à la mesure du texte (au moins 0,6 fois). Sans texte, ou sans largeur de lettre mesurable sur la page,
+   rien n'est coupé (comme la 1.4.49). Origine des seuils : voir LIVRAISON-C20-PLACEMENT.md, partie 1.4.53. */
+/* [C20-étude P3, 1.4.54] (la conscience, 22/12, Chrome de Paul, 55 copies : sur les 4 coupes en tête des deux classes, 3 retiraient le premier mot ; Paul, 12:05 : « oui ») : plus aucune coupe en tête de ligne, l'écriture
+   d'une ligne commence à gauche ; seule la queue peut être coupée. Et une ligne de 30 signes et plus garde au moins 0,76 fois sa largeur attendue (la ligne propre la plus étroite mesurée, sur 220 lignes de 30 signes et plus
+   des 4 copies photographiées : 0,761) : une coupe qui la laisserait plus étroite retire de l'écriture (mesuré : « … ou encore », 33 signes, écrit très clair, gardait 0,62). Origine : LIVRAISON-C20-PLACEMENT.md, partie 1.4.54. */
+const RC_COUPE = { avant: 1.2, garde: 0.6, signes: 20, longue: 30, gardeLongue: 0.76 };
+function rcPoidsLettre(ch) { return ch === " " ? 1.3 : "iljtf.,;:'’!|ïî-".includes(ch) ? 0.55 : "mwMW".includes(ch) ? 1.45 : ch !== ch.toLowerCase() ? 1.25 : 1; }   // 1.4.3 : la largeur habituelle d'une lettre (une seule liste : rcPlaceSeg, rcCalerMots, la coupe)
+function rcPoidsTexte(t) { let s = 0; for (const ch of String(t || "")) s += rcPoidsLettre(ch); return s; }
+/* la largeur d'une lettre de la page : la médiane, sur ses lignes recopiées de 20 signes et plus, de l'encre lue avant toute coupe rapportée au poids de leur texte (mesuré : la même à 1 % près que sur les seules lignes que la coupe
+   ne touche pas ; page par page plutôt que copie par copie, car l'écart entre les lignes y est plus serré). 0 si aucune ligne ne s'y prête. Ne fait que lire (la photo, comme rcEncre). */
+function rcLettre(pid, d) {
+  if (!d || !d.lignes) return 0; const v = [];
+  rcListe(d.ordre).forEach(id => { const l = d.lignes[id]; if (!rcEcrite(l) || l.texte.length < RC_COUPE.signes) return; const t = rcEncreLue(pid, l, d, true), p = rcPoidsTexte(l.texte); if (t && t.length && p > 0) v.push((t[t.length - 1][1] - t[0][0]) / p); });
+  if (!v.length) return 0; v.sort((a, b) => a - b); const n = v.length; return n % 2 ? v[n >> 1] : (v[n / 2 - 1] + v[n / 2]) / 2;
+}
+function rcIsoles(tr, att, garde) {   // [1.4.53] att : la largeur attendue du texte de la ligne (0 : on ne coupe rien) ; [1.4.54] garde : la part de att que l'encre gardée doit atteindre (RC_COUPE.garde si absent) ; rend toujours [0, i1] : plus de coupe en tête
+  const n = tr.length, gap = i => tr[i + 1][0] - tr[i][1]; let i0 = 0, i1 = n; if (n < 2 || !(att > 0)) return [0, n];
+  const plusGrand = (a, b) => { let m = 0; for (let i = a; i + 1 < b; i++) m = Math.max(m, gap(i)); return m; };
+  const tient = (a, b, c, e) => tr[b - 1][1] - tr[a][0] >= RC_COUPE.avant * att && tr[e - 1][1] - tr[c][0] >= (garde || RC_COUPE.garde) * att;   // [1.4.53] l'encre avant la coupe (a à b − 1) est trop large pour le texte, l'encre gardée (c à e − 1) reste à sa mesure
+  for (let j = i0; j + 1 < i1; j++) if (rcIsolee(tr.slice(j + 1, i1), gap(j), plusGrand(i0, j + 1))) { if (tient(i0, i1, i0, j + 1)) i1 = j + 1; break; }   // la queue : le premier blanc (de la gauche) derrière lequel il ne reste que de l'encre isolée
+  /* [1.4.54] plus de coupe en tête : la 1.4.53 cherchait ici le dernier blanc (de la droite) devant lequel il ne restait que de l'encre isolée ; sur les vraies copies, c'était presque toujours le premier mot, écrit clair */
+  return [i0, i1];
+}
+/* [C20-étude P5, 1.4.55] (la conscience, 22/12, Chrome de Paul : sur la ligne « … inspire de la tristesse. », les pixels de « inspire », « de », « la » sont aussi foncés que les autres, mais le corps de leurs lettres est sous la
+   bande de lecture ; Paul, 15:30 : « ok ») : la bande de lecture se pose aussi sur le corps de l'écriture. Mesuré sur les 4 copies photographiées : la bande d'aujourd'hui (de 0,45 pas au-dessus de la ligne posée à 0,12 au-dessous)
+   ne prend que les hautes lettres et le haut du corps ; le corps commence de 0,02 à 0,15 pas sous la ligne posée et finit sur la ligne du cahier (0,35 à 0,40 pas dessous). Le corps d'une page (rcCorpsDe) : la fenêtre de
+   RC_CORPS.haut pas la plus chargée d'encre, sur le profil des rangs de toutes ses lignes mis bout à bout, cherchée de 0,55 pas au-dessus à 0,6 pas au-dessous de la ligne posée (au-delà, l'écriture des lignes voisines).
+   Les colonnes d'encre de cette bande-là s'ajoutent à celles d'aujourd'hui : une ligne ne perd jamais une colonne qu'elle lit aujourd'hui. Origine des seuils : LIVRAISON-C20-PLACEMENT.md, partie 1.4.55. */
+const RC_CORPS = { haut: 0.30, de: -0.55, a: 0.6, pas: 0.01, encreMin: 200 };
+function rcEncrePx(r, g, b, papier, rep, lim, tol) { const l = r + g + b; return (b - r > 12 && l < papier * 0.8) || l < papier * 0.35 || (rep && l <= lim && Math.abs(b - r - rep.dc) <= tol); }   // [1.4.55] le critère de l'encre de rcEncreLue (1.4.49), en une seule fonction
+function rcLireBande(im, x0, w, ra, rb, papier, rep, rangs) {   // [1.4.55] les rangs ra à rb − 1 de la photo, colonnes x0 à x0 + w − 1 : l'encre par colonne (ou, avec rangs, par rang) ; un rang d'encre sur plus de la moitié de la largeur est une ligne du cahier, il ne compte pas
+  const h = rb - ra; if (h < 2 || w < 10) return null;
+  const cv = RC.cvCorps || (RC.cvCorps = document.createElement("canvas")); cv.width = w; cv.height = h; const c = cv.getContext("2d"); c.drawImage(im.el, x0, ra, w, h, 0, 0, w, h);
+  const px = c.getImageData(0, 0, w, h).data, lim = rep ? rep.l + 0.5 * (papier - rep.l) : 0, tol = rep ? 30 + 0.4 * Math.abs(rep.dc) : 0, col = new Array(w).fill(0), parRang = new Array(h).fill(0), ici = [];
+  for (let y = 0; y < h; y++) { ici.length = 0; for (let x = 0; x < w; x++) { const j = (y * w + x) * 4; if (rcEncrePx(px[j], px[j + 1], px[j + 2], papier, rep, lim, tol)) ici.push(x); } if (ici.length <= 0.5 * w) { parRang[y] = ici.length; ici.forEach(x => col[x]++); } }
+  return rangs ? parRang : col;
+}
+function rcCorpsDe(pid, d) {   // [1.4.55] où est le corps de l'écriture de la page : le haut de la fenêtre la plus chargée, en pas sous la ligne posée ; null si la page n'a pas assez d'encre. Gardé avec le cache de l'encre.
+  const im = SC.imgs[pid]; if (!im || !im.el.complete || !im.el.naturalWidth || !d || !d.lignes) return null;
+  RC.encre = RC.encre || {}; const k = pid + "|corps"; if (RC.encre[k] !== undefined) return RC.encre[k];
+  const pas = rcPasDoc(d), N = Math.round((RC_CORPS.a + RC_CORPS.haut - RC_CORPS.de) / RC_CORPS.pas), somme = new Array(N).fill(0), pg = rcEncreRepere(pid), ancien = !!pg && ((pg.dc > 12 && pg.l < pg.papier * 0.8) || pg.l < pg.papier * 0.35), rep = pg && !ancien ? pg : null;
+  rcListe(d.ordre).forEach(id => { const L = d.lignes[id]; if (!L || L.retiree) return; const y = Math.min(L.y0, L.y1), x0 = Math.max(0, Math.floor(L.x0 * im.w)), w = Math.min(im.w, Math.ceil(L.x1 * im.w)) - x0;
+    const ra = Math.max(0, Math.floor((y + RC_CORPS.de * pas) * im.h)), rb = Math.min(im.h, Math.ceil((y + (RC_CORPS.a + RC_CORPS.haut) * pas) * im.h)); if (w < 10 || rb - ra < 4) return;
+    const cv = RC.cvCorps || (RC.cvCorps = document.createElement("canvas")); cv.width = w; cv.height = rb - ra; const c = cv.getContext("2d"); c.drawImage(im.el, x0, ra, w, rb - ra, 0, 0, w, rb - ra);
+    const px = c.getImageData(0, 0, w, rb - ra).data, lum = []; for (let i = 0; i < w * (rb - ra); i += 7) { const j = i * 4; lum.push(px[j] + px[j + 1] + px[j + 2]); } lum.sort((a, b) => a - b); const papier = lum[Math.floor(lum.length * 0.75)] || 600;
+    const P = rcLireBande(im, x0, w, ra, rb, papier, rep, true); if (!P) return;
+    P.forEach((v, r) => { const t = ((ra + r) / im.h - y) / pas, i = Math.round((t - RC_CORPS.de) / RC_CORPS.pas); if (i >= 0 && i < N) somme[i] += v; }); });
+  const tot = somme.reduce((a, b) => a + b, 0); if (tot < RC_CORPS.encreMin) return (RC.encre[k] = null);
+  const H = Math.round(RC_CORPS.haut / RC_CORPS.pas), fin = Math.round((RC_CORPS.a - RC_CORPS.de) / RC_CORPS.pas); let best = -1, bi = 0, s = 0;
+  for (let i = 0; i < H; i++) s += somme[i]; for (let i = 0; i <= fin; i++) { if (s > best) { best = s; bi = i; } s += (somme[i + H] || 0) - somme[i]; }
+  return (RC.encre[k] = RC_CORPS.de + bi * RC_CORPS.pas);
+}
+/* [1.4.53] l'encre de la ligne : la lecture de la photo (rcEncreLue, celle de la 1.4.49), puis la coupe de l'encre isolée en bout de ligne, mesurée contre le texte recopié. Ne fait que lire. */
 function rcEncre(pid, L, d) {
+  const e = rcEncreLue(pid, L, d); if (!e || !e.traits || e.traits.length < 2) return e;
+  const cut = rcIsoles(e.traits, rcPoidsTexte(L.texte) * rcLettre(pid, d), String(L.texte || "").length >= RC_COUPE.longue ? RC_COUPE.gardeLongue : RC_COUPE.garde); if (cut[0] === 0 && cut[1] === e.traits.length) return e;   // [1.4.54] une ligne de 30 signes et plus garde au moins 0,76
+  const r = [e.traits[cut[0]][0], e.traits[cut[1] - 1][1]]; r.traits = e.traits.slice(cut[0], cut[1]); r.haut = e.haut; r.bas = e.bas; r.corps = e.corps; return r;
+}
+/* la lecture de la photo (la rcEncre de la 1.4.49, inchangée) ; leger : seulement les traits, sans rien garder de lourd en mémoire (rcLettre lit ainsi toutes les lignes de la page) */
+function rcEncreLue(pid, L, d, leger) {
   const im = SC.imgs[pid]; if (!im || !im.el.complete || !im.el.naturalWidth) return null;
-  RC.encre = RC.encre || {}; const cle = pid + "|" + [L.x0, L.x1, L.y0, L.y1].map(v => (+v).toFixed(4)).join(","); if (RC.encre[cle] !== undefined) return RC.encre[cle];
+  RC.encre = RC.encre || {}; const cle = pid + "|" + [L.x0, L.x1, L.y0, L.y1].map(v => (+v).toFixed(4)).join(","); if (RC.encre[cle] !== undefined) return leger ? RC.encre[cle] && RC.encre[cle].traits : RC.encre[cle];
+  if (leger && RC.encre[cle + "|traits"] !== undefined) return RC.encre[cle + "|traits"];
   const pas = rcPasDoc(d || { ordre: [], lignes: {} }), x0 = Math.max(0, Math.floor(L.x0 * im.w)), x1 = Math.min(im.w, Math.ceil(L.x1 * im.w));
   const y0 = Math.max(0, Math.floor((Math.min(L.y0, L.y1) - 0.75 * pas) * im.h)), y1 = Math.min(im.h, Math.ceil((Math.max(L.y0, L.y1) + 0.25 * pas) * im.h)), w = x1 - x0, h = y1 - y0;
   /* le début, la fin et les blancs se cherchent dans la bande du corps des lettres (sans les jambages des lignes voisines) ; le haut et le bas d'un mot, dans toute la hauteur */
@@ -10036,22 +10108,29 @@ function rcEncre(pid, L, d) {
      (assez près du repère, et plus foncés que la moitié du chemin vers le papier). Une ligne qui n'a trouvé aucune encre réessaie avec ses propres traits les plus foncés. Les lignes du cahier restent écartées (plus bas). */
   const pg = rcEncreRepere(pid), ancien = !!pg && ((pg.dc > 12 && pg.l < pg.papier * 0.8) || pg.l < pg.papier * 0.35);
   const lire = rep => { const col = new Array(w).fill(0), enc = new Uint8Array(w * h), parRang = new Array(h).fill(0), lim = rep ? rep.l + 0.5 * (papier - rep.l) : 0, tol = rep ? 30 + 0.4 * Math.abs(rep.dc) : 0;
-    for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) { const j = (y * w + x) * 4, r = px[j], g = px[j + 1], b = px[j + 2]; const l = r + g + b; if ((b - r > 12 && l < papier * 0.8) || l < papier * 0.35 || (rep && l <= lim && Math.abs(b - r - rep.dc) <= tol)) { if (y >= ya && y < yb) col[x]++; enc[y * w + x] = 1; parRang[y]++; } }
+    for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) { const j = (y * w + x) * 4; if (rcEncrePx(px[j], px[j + 1], px[j + 2], papier, rep, lim, tol)) { if (y >= ya && y < yb) col[x]++; enc[y * w + x] = 1; parRang[y]++; } }
     return { col, enc, parRang }; };
   const trouver = o => { const { col, enc, parRang } = o;
     for (let y = 0; y < h; y++) if (parRang[y] > 0.5 * w) enc.fill(0, y * w, (y + 1) * w);
     /* [C14 1.4.7] (Paul 15:41 : le cadre encore collé en haut de la bande) : les traits verticaux du cahier traversent toute la hauteur lue et
        reliaient le mot au haut et au bas de la bande ; une colonne d'encre sur les trois quarts de la hauteur est un trait du cahier : elle ne relie rien,
        et ne compte pas comme un mot */
-    for (let x = 0; x < w; x++) { let n = 0; for (let y = 0; y < h; y++) n += enc[y * w + x]; if (n >= 0.75 * h) { for (let y = 0; y < h; y++) enc[y * w + x] = 0; col[x] = 0; } }   // [C14 1.4.6] un rang d'encre sur presque toute la ligne est un trait du cahier : il ne relie rien   // 1.4.3 : l'encre est bleue (ou très sombre) ; le quadrillage et les ombres, non
+    for (let x = 0; x < w; x++) { let n = 0; for (let y = 0; y < h; y++) n += enc[y * w + x]; if (n >= 0.75 * h) { for (let y = 0; y < h; y++) enc[y * w + x] = 0; col[x] = 0; (o.cahier || (o.cahier = new Set())).add(x); } }   // [C14 1.4.6] un rang d'encre sur presque toute la ligne est un trait du cahier : il ne relie rien   // 1.4.3 : l'encre est bleue (ou très sombre) ; le quadrillage et les ombres, non
     const seuil = Math.max(2, Math.round((yb - ya) * 0.05)), runs = []; for (let x = 0; x < w; x++) if (col[x] >= seuil) { const a = x; while (x < w && col[x] >= seuil) x++; if (x - a >= 2) runs.push([a, x]); }
     return runs; };
-  let cur = lire(pg && !ancien ? pg : null), runs = trouver(cur);
-  if (!runs.length) { const rl = rcRepere(px, 1); if (rl && rl.l <= 0.62 * rl.papier) { cur = lire(rl); runs = trouver(cur); } }
+  let rep = pg && !ancien ? pg : null, cur = lire(rep), runs = trouver(cur);
+  if (!runs.length) { const rl = rcRepere(px, 1); if (rl && rl.l <= 0.62 * rl.papier) { rep = rl; cur = lire(rl); runs = trouver(cur); } }
+  /* [C20-étude P5, 1.4.55] la bande se pose aussi sur le corps de l'écriture (rcCorpsDe) : quand il descend sous la bande d'aujourd'hui, ses colonnes d'encre s'ajoutent à celles de la bande ; rien n'est retiré */
+  const ob = rcCorpsDe(pid, d), yA = Math.min(L.y0, L.y1), yB = Math.max(L.y0, L.y1);
+  if (ob !== null) { const ra = Math.max(0, Math.floor((yA + ob * pas) * im.h)), rb = Math.min(im.h, Math.ceil((yB + (ob + RC_CORPS.haut) * pas) * im.h));
+    if (rb > y0 + yb) { const c2 = rcLireBande(im, x0, w, ra, rb, papier, rep);
+      if (c2) { const s2 = Math.max(2, Math.round((rb - ra) * 0.05)), oui = new Uint8Array(w); runs.forEach(([a, b]) => oui.fill(1, a, b)); for (let x = 0; x < w; x++) if (c2[x] >= s2 && !(cur.cahier && cur.cahier.has(x))) oui[x] = 1;
+        const tous = []; for (let x = 0; x < w; x++) if (oui[x]) { const a = x; while (x < w && oui[x]) x++; if (x - a >= 2) tous.push([a, x]); } runs = tous; } } }
   const enc = cur.enc, col = cur.col;
   if (!runs.length) return (RC.encre[cle] = null);
+  const traits = runs.map(([a, b]) => [(x0 + a) / im.w, (x0 + b) / im.w]); if (leger) return (RC.encre[cle + "|traits"] = traits);   // [1.4.53] les traits seuls (rcLettre), gardés avec le cache de l'encre et remis à zéro avec lui
   const r = [(x0 + runs[0][0]) / im.w, (x0 + runs[runs.length - 1][1]) / im.w];
-  r.traits = runs.map(([a, b]) => [(x0 + a) / im.w, (x0 + b) / im.w]);
+  r.traits = traits;
   /* [C14 1.4.6] (Paul 15:12 : « il faut que l'app ignore les pieds de lettres de la ligne supérieure ») : le haut et le bas d'un mot se suivent
      trait par trait depuis le corps de ses lettres ; les jambages de la ligne du dessus, qui ne le touchent pas, ne comptent plus ; jamais plus haut
      qu'une hampe (0,62 interligne au-dessus de la ligne). Sans encre sous le mot visé : la hauteur du corps des lettres de la ligne. */
@@ -10068,11 +10147,25 @@ function rcEncre(pid, L, d) {
   r.corps = [(y0 + ya) / im.h, (y0 + yb) / im.h];
   return (RC.encre[cle] = r);
 }
+/* [C20-étude P, 1.4.52] (point 601 : « chaque souligné vérifie lui-même qu'il est sur de l'écriture, à la largeur de son mot ») : données seulement, rien ne s'affiche encore. `sur` est faux quand :
+   (1) la ligne n'a pas d'encre lue ; (2) il n'y a pas d'encre sous le cadre (élargi de 0,01 de chaque côté), sauf pour un ∧, qui va dans un blanc : il doit être dans l'écriture (encre de la ligne élargie de 0,01) ;
+   (3) pour un cadre de mots, sa largeur est loin de celle que ses lettres demandent (rapport à la largeur prévue par le prorata des lettres, hors de 0,4 à 2,5) ;
+   (4) deux lectures de la ligne ne s'accordent pas : le calage des mots, rejoué avec un autre poids du blanc (1,2 au lieu de 0,6), déplace un bord de plus de 0,03. */
+const RC_SUR = { marge: 0.01, petit: 0.4, grand: 2.5, blanc2: 1.2, ecart: 0.03, fin: 0.002 };
+function rcSansFins(e) { const f = e.traits.filter(t => t[1] - t[0] >= RC_SUR.fin); if (f.length === e.traits.length || f.length < 2) return e; const r = [f[0][0], f[f.length - 1][1]]; r.traits = f; return r; }   // la même encre sans ses traits les plus fins (2 points de large ou presque)
+function rcSur(e, type, x0, x1, c0, c1, u, autre) {
+  const tr = e && e.traits; if (!tr || !tr.length) return { sur: false, raison: "pas d'encre lue sur la ligne" };
+  if (type.manque) return x0 >= e[0] - RC_SUR.marge && x1 <= e[1] + RC_SUR.marge ? { sur: true, raison: "" } : { sur: false, raison: "∧ hors de l'écriture" };
+  if (!tr.some(t => t[1] > x0 - RC_SUR.marge && t[0] < x1 + RC_SUR.marge)) return { sur: false, raison: "pas d'encre sous le cadre" };
+  if (!type.ponct && typeof u === "function") { const att = u(c1) - u(c0), r = att > 0 ? (x1 - x0) / att : 1; if (r < RC_SUR.petit || r > RC_SUR.grand) return { sur: false, raison: "largeur loin de ses lettres (" + r.toFixed(2) + ")" }; }
+  if (autre) for (let i = 0; i < autre.length; i++) if (Math.abs(autre[i][0] - x0) > RC_SUR.ecart || Math.abs(autre[i][1] - x1) > RC_SUR.ecart) return { sur: false, raison: "deux lectures de la ligne ne s'accordent pas (" + ["autre poids du blanc", "sans les traits les plus fins"][i] + ")" };
+  return { sur: true, raison: "" };
+}
 function rcPlaceSeg(a) {
   const L = a.l, d = RC.copie === a.k && RC.documents[a.pid] || ((scCopie(a.k).recopie || {}).pages || {})[a.pid], P = rcPosMots(L.texte), len = Math.max(1, L.texte.length);
   const c0 = a.g.a > a.g.de ? P[a.g.de][0] : (P[a.g.de] ? P[a.g.de][0] : len), c1 = a.g.a > a.g.de ? P[a.g.a - 1][1] : c0;
   /* 1.4.3 : chaque lettre compte pour sa largeur habituelle (i, l, t, ponctuation étroits ; m, w, majuscules larges ; l'espace un peu plus) */
-  const poids = ch => ch === " " ? 1.3 : "iljtf.,;:'’!|ïî-".includes(ch) ? 0.55 : "mwMW".includes(ch) ? 1.45 : ch !== ch.toLowerCase() ? 1.25 : 1, cum = [0];
+  const poids = rcPoidsLettre, cum = [0];   // [1.4.53] les poids des lettres : une seule liste (rcPoidsLettre), la même qu'avant
   for (const ch of L.texte) cum.push(cum[cum.length - 1] + poids(ch)); const T = cum[cum.length - 1] || 1;
   const e = rcEncre(a.pid, L, d) || [L.x0, L.x1], u = c => e[0] + (e[1] - e[0]) * cum[Math.min(c, cum.length - 1)] / T, yv = x => L.y0 + (L.y1 - L.y0) * (x - L.x0) / ((L.x1 - L.x0) || 1);
   /* 1.4.3 (Paul 11:25, acquis 12:15) : un mot ou une ponctuation qui manque ne tombe jamais sur un mot : un ∧ dans le blanc ; une ponctuation fausse, un petit cadre */
@@ -10082,20 +10175,23 @@ function rcPlaceSeg(a) {
     const tr = e.traits || [], blancs = []; for (let i = 0; i + 1 < tr.length; i++) blancs.push({ m: (tr[i][1] + tr[i + 1][0]) / 2, l: tr[i + 1][0] - tr[i][1] });
     const nMots = L.texte.trim().split(/\s+/).length, tri = blancs.map(b => b.l).sort((p, q) => q - p), seuil = tri.length ? 0.6 * tri[Math.min(tri.length - 1, Math.max(0, nMots - 2))] : 0;
     let best = null; blancs.filter(b => b.l >= seuil).forEach(b => { if (best === null || Math.abs(b.m - gx) < Math.abs(best - gx)) best = b.m; });
-    if (best !== null && Math.abs(best - gx) < 0.06) gx = best; x0 = gx - 0.004; x1 = gx + 0.004; }
+    if (best !== null && Math.abs(best - gx) < 0.06 && a.g.de < P.length) gx = best;   /* [C20-étude P, 1.4.52] un ∧ après le dernier mot reste au bout de l'écriture : il n'y a pas de blanc entre deux mots où le poser (mesuré : « ligne 44 », le point tombait au milieu de « 44 », sur le blanc entre les deux 4) */
+    x0 = gx - 0.004; x1 = gx + 0.004; }
   else { x0 = u(c0); x1 = Math.max(u(c1), x0 + (type.ponct ? 0.006 : 0.012)); }
   /* [C20 M1-35, 44] (Paul 06/12 : « le cadre toute l'expression ») : une faute de l'IA prend ses mots entiers (mesuré : avant, elle rognait de 4 à 13 points).
      [C20 M1, complément 3, points 45 et 46] (Paul 06/12 18:05 : « Non, recaler les anciennes ») : sur toutes les lignes, y compris celles chargées avant M1, et pour tout cadre
      de la bande (une faute de l'IA, une faute oubliée par l'IA, la phrase qui m'a marqué ; les stickers et les remarques l'étaient déjà) ; ta place l'emporte toujours (juste
      dessous). Une ponctuation fausse ou en trop garde son petit cadre (1.4.3, Paul 11:25 : « une ponctuation fausse, un petit cadre ») ; un mot manquant, son ∧. */
-  if ((a.st || a.rq || /^(stk|rq|rqf):/.test(a.cle || "") || !type.ponct) && !type.manque && e.traits) { const cm = rcCalerMots(e, L.texte, x0, x1, c0, c1, u); x0 = cm[0]; x1 = cm[1]; }
+  let autre = null;   // [1.4.52] la même place lue avec un autre poids du blanc (rcSur : deux lectures qui ne s'accordent pas, la place n'est pas sûre)
+  if ((a.st || a.rq || /^(stk|rq|rqf):/.test(a.cle || "") || !type.ponct) && !type.manque && e.traits) { const cm = rcCalerMots(e, L.texte, x0, x1, c0, c1, u); autre = [rcCalerMots(e, L.texte, x0, x1, c0, c1, u, RC_SUR.blanc2), rcCalerMots(rcSansFins(e), L.texte, x0, x1, c0, c1, u)]; x0 = cm[0]; x1 = cm[1]; }
   const ici = L.places && L.places[a.cle]; if (ici) { x0 = ici.x0; x1 = ici.x1; }
+  const sr = rcSur(e, type, x0, x1, c0, c1, u, ici ? null : autre);   // [1.4.52] (point 601) chaque cadre dit s'il est sûr ; une place que Paul a glissée reste la sienne (sur vrai), la mesure est gardée à part
   const hh = e.haut && e.haut(x0 - (type.manque ? 0.015 : 0), x1 + (type.manque ? 0.015 : 0)), bb = e.bas && e.bas(x0 - (type.manque ? 0.015 : 0), x1 + (type.manque ? 0.015 : 0));
-  return { x0, x1, y0: hh != null ? hh - 0.003 : e.corps ? e.corps[0] : yv(x0) - 0.012, y1: bb != null ? bb + 0.003 : e.corps ? e.corps[1] : yv(x1) + 0.004, encre: e, type };
+  return { x0, x1, y0: hh != null ? hh - 0.003 : e.corps ? e.corps[0] : yv(x0) - 0.012, y1: bb != null ? bb + 0.003 : e.corps ? e.corps[1] : yv(x1) + 0.004, encre: e, type, sur: ici ? true : sr.sur, surRaison: ici ? "place de Paul" : sr.raison, surMesure: sr };
 }
 /* [C14 1.4.17] (Paul 01/11 15:09, C14 464 : les cadres coupaient des mots, « froi|d », « jambe|s ») : le cadre d'un sticker ou d'une remarque prend ses mots
    entiers ; chaque bord se cale sur le blanc entre deux mots le plus proche, mesuré sur la photo (les traits d'encre de la ligne) ; au bout de la ligne, sur l'encre */
-function rcCalerMots(e, texte, x0, x1, c0, c1, u) {
+function rcCalerMots(e, texte, x0, x1, c0, c1, u, pb) {   // [1.4.52] pb : le poids du blanc, 0,6 comme avant ; rcSur le rejoue avec un autre poids pour savoir si la lecture tient
   const tr = e && e.traits; if (!tr || !tr.length) return [x0, x1];
   /* les mots de la ligne comme l'élève les écrit : les morceaux entre deux blancs de ta recopie, la ponctuation collée au mot d'avant (« Louise, », « j'écris ») */
   const T = String(texte || ""), W = [], re = /\S+/g; let m; while ((m = re.exec(T))) { if (W.length && /^[.,;:!?…»)\]]+$/.test(m[0])) W[W.length - 1].b = m.index + m[0].length; else W.push({ a: m.index, b: m.index + m[0].length }); }
@@ -10109,10 +10205,10 @@ function rcCalerMots(e, texte, x0, x1, c0, c1, u) {
       /* [C14, la nuit du 02/11] (C14 479, 535 : sur le blanc correcteur, des cadres décalés d'un mot) : les mots d'encre se choisissent pour que chaque mot ait
          la largeur que ses lettres demandent (« qui » étroit, « rations » large), et que les blancs choisis soient larges ; un grand blanc (le blanc correcteur)
          peut séparer deux mots sans tirer les suivants vers la gauche. La place attendue ne compte plus qu'un peu, pour départager. */
-      const K = n - 1, G = bl.length, lmax = tri[0] || 1, poids = ch => ch === " " ? 1.3 : "iljtf.,;:'’!|ïî-".includes(ch) ? 0.55 : "mwMW".includes(ch) ? 1.45 : ch !== ch.toLowerCase() ? 1.25 : 1;
+      const K = n - 1, G = bl.length, lmax = tri[0] || 1, poids = rcPoidsLettre;   // [1.4.53] une seule liste des poids des lettres
       const om = W.map(w => { let s = 0; for (const ch of T.slice(w.a, w.b)) s += poids(ch); return Math.max(0.5, s); }), somme = om.reduce((a, b) => a + b, 0);
       const E = tr[tr.length - 1][1] - tr[0][0], s0 = Math.max(1e-4, (E - tri.slice(0, K).reduce((a, b) => a + b, 0)) / somme), est = W.slice(1).map(w => u(w.a));
-      const mot = (k, a, b) => { const r = Math.max(1e-4, b - a) / (s0 * om[k]); return Math.log(r) ** 2; }, blanc = j => -0.6 * Math.log(Math.max(1e-4, bl[j].l) / lmax), place = (k, j) => 0.15 * (((bl[j].g + bl[j].d) / 2 - est[k]) / 0.1) ** 2;
+      const mot = (k, a, b) => { const r = Math.max(1e-4, b - a) / (s0 * om[k]); return Math.log(r) ** 2; }, blanc = j => -(pb || 0.6) * Math.log(Math.max(1e-4, bl[j].l) / lmax), place = (k, j) => 0.15 * (((bl[j].g + bl[j].d) / 2 - est[k]) / 0.1) ** 2;
       const f = [], de = []; for (let k = 0; k < K; k++) { f.push(new Array(G).fill(Infinity)); de.push(new Array(G).fill(-1)); }
       for (let j = 0; j < G; j++) f[0][j] = mot(0, tr[0][0], bl[j].g) + blanc(j) + place(0, j);
       for (let k = 1; k < K; k++) for (let j = k; j < G; j++) { let best = Infinity, bj = -1; for (let q = k - 1; q < j; q++) { if (!isFinite(f[k - 1][q])) continue; const v = f[k - 1][q] + mot(k, bl[q].d, bl[j].g); if (v < best) { best = v; bj = q; } } if (bj >= 0) { f[k][j] = best + blanc(j) + place(k, j); de[k][j] = bj; } }
