@@ -3293,3 +3293,14 @@ QCM 8.2.7 (`evaluation-qcm.html`, sources au sas `code-qcm-827`) : `motsCoursNF`
 | `rcRepere(px, pas)` (redaction.html, source `recopie.js`) | les traits les plus foncés d'une zone (0,4 % des points, au moins 12) : leur luminance, leur écart bleu − rouge, le papier ; null si rien n'est nettement plus foncé que le papier |
 | `rcEncreRepere(pid)` | le repère d'une page, lu une fois par photo (`RC.repere`, remis à zéro avec `RC.encre`), entre 14 et 97 % de la largeur et 10 et 90 % de la hauteur |
 | `rcEncre(pid, L, d)` | page bleue ou noire : le critère d'avant ; page grise : les traits à la couleur du repère ; une ligne sans encre réessaie avec ses propres traits les plus foncés |
+
+## Ajout du 23/12/2026 — 1.4.55-RU (les soulignés tombent sur le mot, P, P2, P3, P5, C20-étude)
+| Fonctions | Ce qu'elles font |
+|---|---|
+| `rcIsoles`, `RC_ISOLE` (redaction.html, source `recopie.js`) | met de côté une queue d'encre isolée derrière un blanc en bout de ligne ; jamais en tête (1.4.54) ; jamais le seul groupe |
+| `rcLettre(pid)`, `RC_COUPE` | la largeur d'une lettre de la page (médiane sur les lignes de 20 signes et plus) ; une coupe n'a lieu que si l'encre dépasse 1,2 fois la largeur attendue et en garde 0,6 (0,76 pour 30 signes et plus) |
+| `rcPoidsLettre(ch)` | le poids d'une lettre (espace 1,3 ; iljtf.,;:'’!\|ïî- 0,55 ; mwMW 1,45 ; majuscules 1,25), une seule liste pour `rcPlaceSeg`, `rcCalerMots`, `rcLettre` |
+| `rcSur(e, type, …)`, `RC_SUR`, `rcSansFins` | chaque cadre dit s'il est sûr, et pourquoi ; données seulement, rien ne change à l'écran |
+| `rcCorpsDe(pid, d)`, `RC_CORPS` | où est le corps de l'écriture de la page : la fenêtre de 0,30 pas la plus chargée, cherchée de 0,55 pas au-dessus à 0,6 pas au-dessous de la ligne posée ; gardé avec le cache de l'encre |
+| `rcLireBande`, `rcEncrePx` | lit les colonnes d'encre de la bande du corps et les ajoute à celles de la bande d'aujourd'hui ; `rcEncrePx` est le critère d'encre de la 1.4.49 en une seule fonction |
+
