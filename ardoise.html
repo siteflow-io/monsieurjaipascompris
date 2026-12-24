@@ -309,9 +309,9 @@ function forme(t, x0, y0, x1, y1) {
   const o = {id:nid(), t:Date.now(), type:t, c:couleurDe(t)};
   if (SEULS.includes(t)) return Object.assign(o, {x:r1(t === 'ouvrant' ? x0 : x0 - DENT), y:r1(Math.min(y0, y1)), w:DENT, h:r1(Math.abs(y1 - y0))});   // le trait vertical passe là où le doigt s'est posé
   if (t === 'fleche') {
-    const a = accrocheFleche(x0, y0, true), b = accrocheFleche(x1, y1);
+    const mt = motsTapes(), a = accrocheFleche(x0, y0, true, mt), b = accrocheFleche(x1, y1, false, mt);
     if (b.w) {   // l'arc arrive du côté d'où il vient ; si une autre flèche arrive déjà là, à côté (comme sur la fiche)
-      const arc = Math.abs(a.y - b.y) <= 18, s = arc ? (Math.sign(a.x - b.x) || 1) : -1;
+      const arc = memeLigne(a, b), s = arc ? (Math.sign(a.x - b.x) || 1) : -1;
       let xa = b.x + (arc ? s * b.w * 0.2 : 0);
       for (let k = 0; k < 4 && objs.some(q => q.type === 'fleche' && Math.abs(q.x2 - xa) < 12 && Math.abs(q.y2 - b.y) < 4); k++) xa += s * 16;
       b.x = r1(Math.min(Math.max(xa, b.bx + 6), b.bx + b.w - 6));
@@ -332,7 +332,8 @@ function translater(o, dx, dy) {
 }
 function poignees(o) {
   if (o.type === 'trait' || TEXTES.includes(o.type)) return [];
-  if (o.type === 'souligner' || o.type === 'fleche') return [{k:'p1', x:o.x1, y:o.y1}, {k:'p2', x:o.x2, y:o.y2}];
+  if (o.type === 'fleche') { const B = boutsFleche(o); return [{k:'p1', x:B.x1, y:B.y1}, {k:'p2', x:B.x2, y:B.y2}]; }   // dette 201 : les ronds bleus sur les bouts tels qu'ils se dessinent
+  if (o.type === 'souligner') return [{k:'p1', x:o.x1, y:o.y1}, {k:'p2', x:o.x2, y:o.y2}];
   if (SEULS.includes(o.type)) { const xv = o.type === 'ouvrant' ? o.x : o.x + o.w; return [{k:'n', x:xv, y:o.y}, {k:'s', x:xv, y:o.y + o.h}]; }
   return [{k:'nw', x:o.x, y:o.y}, {k:'ne', x:o.x + o.w, y:o.y}, {k:'sw', x:o.x, y:o.y + o.h}, {k:'se', x:o.x + o.w, y:o.y + o.h}];
 }
@@ -362,7 +363,7 @@ function posCroix(o) {
    l'antécédent, et descend sur lui. Au doigt levé, chaque bout se pose sur le haut de la forme (ovale, cadre) ou du mot
    tapé qui est sous le doigt ; ensuite la flèche ne bouge plus d'elle-même (Déplacer, ronds bleus). */
 const FL = {arcMin:14, arcPente:0.06, arcMax:30, monte:12, marge:16, dessus:38, rayon:9, tete:13, demi:7, point:4.5, pasX:12, pasY:7};
-const routee = q => Math.abs(q.y2 - q.y1) > 18;
+const routee = q => !boutsFleche(q).arc;   // dette 201 : sur les lignes des bouts accrochés
 // Nuances de bleu (Paul, 06/12 : « pour faciliter la correction ») : chaque flèche a la sienne, gardée dans la flèche (`nu`) ;
 // une flèche neuve prend la première nuance qu'aucune flèche n'a, sinon la moins prise.
 const NUANCES = ['#1E4FD8', '#0EA5E9', '#1E3A8A', '#0E7490', '#7C3AED'];
@@ -372,7 +373,7 @@ const teinte = o => o.c && o.c !== 'bleu' && COULEURS[o.c] ? COULEURS[o.c] : (NU
 // hauteurs se chevauchent prennent chacune son couloir — marge plus à gauche, paliers plus hauts —, dans l'ordre où elles
 // ont été tracées : aucun bout de chemin n'est commun à deux flèches.
 function couloir(o) {
-  const prises = [], etendue = q => ({haut:Math.min(q.y1, q.y2) - FL.dessus - 40, bas:Math.max(q.y1, q.y2) + 10});
+  const prises = [], etendue = q0 => { const q = boutsFleche(q0); return {haut:Math.min(q.y1, q.y2) - FL.dessus - 40, bas:Math.max(q.y1, q.y2) + 10}; };
   const prendre = q => { const e = etendue(q), occ = prises.filter(p => p.haut < e.bas && e.haut < p.bas).map(p => p.v); let v = 0; while (occ.includes(v)) v++; prises.push(Object.assign(e, {v})); return v; };
   for (const q of objs) { if (q.type !== 'fleche') continue; const r = q.id === o.id ? o : q; if (!routee(r)) continue; const v = prendre(r); if (q.id === o.id) return v; }
   return prendre(o);   // la flèche en train d'être tracée : après toutes les autres
@@ -381,18 +382,46 @@ function margeGauche() {   // la marge commune des flèches : à gauche de tout 
   let xm = Infinity; for (const q of objs) { if (q.type === 'fleche' || q.type === 'trait') continue; xm = Math.min(xm, boite(q).x); }
   return xm;
 }
-function accrocheFleche(x, y, depart) {   // depart : le point se pose AU-DESSUS du mot ou de l'ovale (il cachait le point d'un i)
-  const haut = depart ? FL.point + 3 : 0;
+// Dette 201 (22/12/2026) : un doigt parti 15,8 px au-dessus de l'ovale n'était pas accroché (tolérance de 4 px) ; l'écart de hauteur avec l'arrivée
+// dépassait 18 px et la flèche, entre deux mots d'une même ligne, faisait le chemin d'une ligne à l'autre, le long du haut de l'ardoise.
+// Désormais un bout qui ne tombe sur aucune forme ni aucun mot s'accroche à l'ovale, au cadre ou au mot tapé le plus proche (à moins d'un interligne),
+// et l'arc ou le chemin se choisit sur les lignes tapées des deux bouts accrochés (la hauteur brute du doigt ne sert que sans ligne).
+const formeFleche = o => o.type === 'entourer' || o.type === 'encadrer';
+function surForme(o, haut, rangees) { return {x:r1(o.x + o.w / 2), y:r1(o.y - 1 - haut), bx:o.x, w:o.w, g:rangeeDe(rangees, o.y + o.h / 2)}; }
+function surMot(w, haut, depart) { return {x:r1(w.xc), y:r1(w.mid - 0.55 * w.g.t - haut - (depart ? 4 : 0)), bx:w.x0, w:w.x1 - w.x0, g:w.g}; }
+function accrocheFleche(x, y, depart, mt) {   // depart : le point se pose AU-DESSUS du mot ou de l'ovale (il cachait le point d'un i)
+  const haut = depart ? FL.point + 3 : 0, {mots, rangees} = mt || motsTapes();
   for (let i = objs.length - 1; i >= 0; i--) { const o = objs[i];
-    if ((o.type === 'entourer' || o.type === 'encadrer') && x >= o.x - 4 && x <= o.x + o.w + 4 && y >= o.y - 4 && y <= o.y + o.h + 4)
-      return {x:r1(o.x + o.w / 2), y:r1(o.y - 1 - haut), bx:o.x, w:o.w}; }
-  for (const w of motsTapes().mots) if (x >= w.x0 - 3 && x <= w.x1 + 3 && Math.abs(y - w.mid) <= w.g.t) return {x:r1(w.xc), y:r1(w.mid - 0.55 * w.g.t - haut - (depart ? 4 : 0)), bx:w.x0, w:w.x1 - w.x0};
-  return {x:r1(x), y:r1(y)};
+    if (formeFleche(o) && x >= o.x - 4 && x <= o.x + o.w + 4 && y >= o.y - 4 && y <= o.y + o.h + 4) return surForme(o, haut, rangees); }
+  for (const w of mots) if (x >= w.x0 - 3 && x <= w.x1 + 3 && Math.abs(y - w.mid) <= w.g.t) return surMot(w, haut, depart);
+  // sinon : l'ovale, le cadre ou le mot le plus proche (distance du doigt à sa boîte), à moins d'un interligne
+  const dist = (x0, y0, x1, y1) => Math.hypot(Math.max(x0 - x, 0, x - x1), Math.max(y0 - y, 0, y - y1));
+  let best = null, d = Infinity;
+  for (let i = objs.length - 1; i >= 0; i--) { const o = objs[i]; if (!formeFleche(o)) continue; const e = dist(o.x, o.y, o.x + o.w, o.y + o.h); if (e < d) { d = e; best = () => surForme(o, haut, rangees); } }
+  for (const w of mots) { const e = dist(w.x0, w.mid - w.g.t / 2, w.x1, w.mid + w.g.t / 2); if (e < d) { d = e; best = () => surMot(w, haut, depart); } }
+  const lh = rangees.length ? Math.max(...rangees.map(g => g.lh)) : 0;
+  return best && d <= lh ? best() : {x:r1(x), y:r1(y)};
 }
+// Les deux bouts d'une flèche tels qu'ils se dessinent, et sa ligne : un bout déjà posé sur le haut d'une forme ou d'un mot (au doigt levé, ou par les
+// ronds bleus) reste au pixel près où il est ; un bout qui flotte (une flèche tracée avant le 22/12, ou déplacée en entier) se pose sur la forme ou le
+// mot le plus proche. Au tableau et au pilotage (?voir), au zoom, les écarts au mot sont agrandis du zoom : la tolérance aussi. Rien n'est réécrit.
+function boutsFleche(o) {
+  const mt = motsTapes(), {mots, rangees} = mt, tol = 0.6 + 12 * Math.abs(ZOOM - 1);
+  const bout = (x, y, depart) => {
+    const haut = depart ? FL.point + 3 : 0, pose = a => x >= a.bx - 1 && x <= a.bx + a.w + 1 && Math.abs(y - a.y) <= tol;
+    for (let i = objs.length - 1; i >= 0; i--) { const q = objs[i]; if (!formeFleche(q)) continue; const a = surForme(q, haut, rangees); if (pose(a)) return {x, y, g:a.g}; }
+    for (const w of mots) { const a = surMot(w, haut, depart); if (pose(a)) return {x, y, g:a.g}; }
+    const a = accrocheFleche(x, y, depart, mt); if (!a.w) return {x, y, g:null};
+    return depart ? {x:a.x, y:a.y, g:a.g} : {x:r1(Math.min(Math.max(x, a.bx + 6), a.bx + a.w - 6)), y:a.y, g:a.g};   // l'arrivée garde sa place sur la largeur du mot
+  };
+  const p = bout(o.x1, o.y1, true), q = bout(o.x2, o.y2, false);
+  return {x1:p.x, y1:p.y, x2:q.x, y2:q.y, arc:memeLigne(p, q)};
+}
+const memeLigne = (a, b) => a.g && b.g ? a.g.rang === b.g.rang : Math.abs(b.y - a.y) <= 18;
 function cheminFleche(o) {
   let c;   // pas de mémoire : la marge dépend des autres éléments, qui peuvent changer
-  const {x1, y1, x2, y2} = o, dx = x2 - x1;
-  if (Math.abs(y2 - y1) <= 18) {   // même ligne : un arc (courbe de Bézier découpée en 24 segments)
+  const B = boutsFleche(o), {x1, y1, x2, y2} = B, dx = x2 - x1;
+  if (B.arc) {   // même ligne : un arc (courbe de Bézier découpée en 24 segments)
     const h = Math.min(FL.arcMax, FL.arcMin + FL.arcPente * Math.abs(dx)), yc = Math.min(y1, y2) - h * 4 / 3, p = [];
     const ax = x1 + dx * 0.12, bx = x2 - dx * 0.12;
     for (let i = 0; i <= 24; i++) { const t = i / 24, u = 1 - t;
@@ -522,7 +551,7 @@ let minutePilote = 0;
 function posterAuPilotage() {
   clearTimeout(minutePilote);
   minutePilote = setTimeout(function go() { if (geste || edition) { minutePilote = setTimeout(go, 300); return; }
-    try { window.parent.postMessage({type:'ardoise-pilote-objs', l:Math.round(W), h:Math.round(H), objs:lecture()}, location.origin); } catch (err) { console.warn('Ardoise : MJPC n\'a pas reçu l\'ardoise de Paul', err); } }, 150);
+    try { window.parent.postMessage(Object.assign({type:'ardoise-pilote-objs', l:Math.round(W), h:Math.round(H), objs:lecture()}, CORRIGE ? {corrige:corrigeLuPourMjpc()} : {}), location.origin); } catch (err) { console.warn('Ardoise : MJPC n\'a pas reçu l\'ardoise de Paul', err); } }, 150);
 }
 function sauverMaintenant(force) {
   if (!sauveEnAttente || VOIR || PILOTE) return;   // l'ardoise de Paul ne touche jamais l'ardoise gardée de la tablette
@@ -830,7 +859,7 @@ const RACINE = PARAMS.has('test') ? '/site/tableau_test/ardoise' : PARAMS.has('r
 const CLE_ENVOI = 'ardoise-envoi', CLE_ARCHIVES = 'ardoise-archives';
 // C21 ARDOISE-SUITE (dette 127) : la version de ce fichier, la même que DR_ARD_VERSION de MJPC (dr-ardoise.js), qui l'écrit dans l'appel ;
 // une tablette qui lit un appel d'une autre version se recharge une fois avec ?v=<version> (un navigateur qui garde une vieille ardoise.html)
-const ARDOISE_VERSION = '2026-12-17', CLE_RECHARGE = 'ardoise-recharge';
+const ARDOISE_VERSION = '2026-12-23a', CLE_RECHARGE = 'ardoise-recharge';
 const ID_ARDOISE = (() => {
   try { let i = localStorage.getItem('ardoise-id'); if (!i) { i = 'a' + Date.now().toString(36) + Math.random().toString(36).slice(2, 8); localStorage.setItem('ardoise-id', i); } return i; }
   catch (err) { return 'a' + Date.now().toString(36) + Math.random().toString(36).slice(2, 8); }
@@ -1046,11 +1075,41 @@ window.addEventListener('message', e => {
   if (!(d.l > 0 && d.h > 0)) return;
   vue = {l:d.l, h:d.h}; ZOOM = d.zoom > 0 ? Math.min(Math.max(+d.zoom, 0.5), 3) : 1; SRC = (Array.isArray(d.objs) ? d.objs : []).filter(valide); objs = SRC; dimensionner();
 });
+// Dette 203 (22/12/2026) : MJPC relit une ardoise déjà enregistrée (le récit de la Relecture et de la page des absents, la note du pilotage) par CETTE lecture(),
+// sur la mise en page de la tablette (largeur l, zoom 1, la police de l'ardoise) : ardoise.html?lire&voir, dans un cadre caché. Rien n'est dessiné ni écrit ;
+// la réponse ne part qu'à la page qui a demandé (même origine). Sans la police, rien n'est relu (les mots tomberaient ailleurs) : MJPC garde ce que l'envoi a lu.
+let fileLire = Promise.resolve();
+window.addEventListener('message', e => {
+  if (!VOIR || e.origin !== location.origin || !e.data || e.data.type !== 'ardoise-lire' || !e.source) return;
+  const d = e.data, src = e.source;
+  fileLire = fileLire.then(async () => {
+    let lu = null, err = '';
+    try { if (document.fonts && document.fonts.load) { const f = await document.fonts.load(T_TEXTE + 'px "ArdoiseRoboto"'); if (!f.length) err = 'police absente'; } }
+    catch (x) { err = 'police absente'; }
+    if (!err) {
+      const sv = {objs, W, H, ZOOM};
+      try { W = +d.l || W; H = +d.h || H; ZOOM = 1; cacheBoite = new WeakMap(); cacheLignes = new WeakMap(); objs = (Array.isArray(d.objs) ? d.objs : []).filter(valide); lu = lecture(); }
+      catch (x) { err = String((x && x.message) || x); console.error('Ardoise : relecture impossible', x); }
+      finally { objs = sv.objs; W = sv.W; H = sv.H; ZOOM = sv.ZOOM; cacheBoite = new WeakMap(); cacheLignes = new WeakMap(); }
+    } else console.warn('Ardoise : relecture sans la police de l\'ardoise, rien n\'est relu');
+    src.postMessage({type:'ardoise-lue', id:d.id, objs:lu, err}, location.origin);
+  });
+});
 // C21 ARDOISE-117 : l'ardoise de Paul (`?pilote`, dans le pilotage) : MJPC lui donne les éléments à reprendre (une fois, au chargement) et la taille de la zone de la tablette
 // (la zone est de la même taille que celle de la tablette : les mots tombent aux mêmes places) ; elle dit à MJPC la hauteur de sa barre, pour que son cadre ait la bonne taille
 window.addEventListener('message', e => {
   if (!PILOTE || e.origin !== location.origin || !e.data || e.data.type !== 'ardoise-pilote') return;
-  objs = (Array.isArray(e.data.objs) ? e.data.objs : []).filter(valide); historique = []; sel = null; redessinerBase(); redessinerSurcouche(); majBoutons();
+  objs = (Array.isArray(e.data.objs) ? e.data.objs : []).filter(valide); historique = []; sel = null;
+  // dette 208 : le corrigé de l'Atelier (?pilote&corrige) : la phrase de la consigne, et le dessin de la forme écrite s'il y en a une ; l'ardoise s'ouvre sur « Souligner » (la phrase est déjà là)
+  if (CORRIGE && e.data.corrige && typeof e.data.corrige === 'object') { const c = e.data.corrige; objs = c.forme ? corrigePoser(Object.assign({}, c.forme, {phrase:c.phrase || c.forme.phrase})).objs : [corTexte(c.phrase)]; objs = objs.filter(valide); outil = 'souligner'; cacheBoite = new WeakMap(); cacheLignes = new WeakMap(); }
+  redessinerBase(); redessinerSurcouche(); majBoutons(); if (CORRIGE) posterAuPilotage();
+});
+// dette 208 : la phrase changée dans l'Atelier (le champ au-dessus de l'ardoise) : le texte posé change, comme une phrase corrigée avec « Taper » (les marques restent où elles sont)
+window.addEventListener('message', e => {
+  if (!PILOTE || !CORRIGE || e.origin !== location.origin || !e.data || e.data.type !== 'ardoise-pilote-phrase') return;
+  const txt = String(e.data.phrase || '').replace(/\s+/g, ' ').trim(); if (!txt) return; const i = objs.findIndex(o => o.type === 'texte');
+  memoriser(); if (i < 0) objs = [corTexte(txt)].concat(objs); else { const n = Object.assign({}, objs[i], {txt}); objs = objs.slice(); objs[i] = n; }
+  cacheBoite = new WeakMap(); cacheLignes = new WeakMap(); redessinerBase(); redessinerSurcouche(); enregistrer(); majBoutons();
 });
 let hautDit = -1;
 function posterHaut() {
@@ -1207,7 +1266,8 @@ function lecture() {
     if (f) return par[f.id].rangs || [];
     const w = mots.find(w => x >= w.x0 - 3 && x <= w.x1 + 3 && Math.abs(y - w.mid) <= w.g.t); return w ? [mots.indexOf(w)] : [];
   };
-  for (const o of objs) if (o.type === 'fleche') Object.assign(par[o.id], {de:bout(o.x1, o.y1), vers:bout(o.x2, o.y2), mots:'', rangsDe:boutRangs(o.x1, o.y1), rangsVers:boutRangs(o.x2, o.y2)});
+  // dette 203 (après la 201) : les bouts tels qu'ils se dessinent (boutsFleche : un bout qui flottait au-dessus de l'ovale ou du mot s'y pose), et non la place brute du doigt
+  for (const o of objs) if (o.type === 'fleche') { const B = boutsFleche(o); Object.assign(par[o.id], {de:bout(B.x1, B.y1), vers:bout(B.x2, B.y2), mots:'', rangsDe:boutRangs(B.x1, B.y1), rangsVers:boutRangs(B.x2, B.y2)}); }
   // crochets seuls : dans l'ordre de lecture, chaque fermant ferme l'ouvrant le plus proche encore ouvert, de même couleur
   const seuls = [];
   for (const o of objs) {
@@ -1236,26 +1296,56 @@ function lecture() {
   const LH = T_TEXTE * INTERLIGNE * ZOOM, gestes = [];
   for (const o of objs) {
     if (!FORMES.includes(o.type) || o.type === 'fleche') continue;   // une flèche n'est pas nommée par une étiquette
-    const b = boite(o); gestes.push({id:o.id, x0:b.x, x1:b.x + b.w, bas:b.y + b.h});
+    const b = boite(o); gestes.push({id:o.id, x0:b.x, x1:b.x + b.w, bas:b.y + b.h, genre:genreTrait(o)});
   }
   for (const s of seuls) {   // une paire ouvrant-fermant sur la même ligne compte aussi comme un seul geste, de l'un à l'autre
     const f = seuls.find(t => t.ferme === s);
-    if (f && f.g === s.g) gestes.push({id:s.o.id, x0:s.xv, x1:f.xv, bas:Math.max(s.o.y + s.o.h, f.o.y + f.o.h)});
+    if (f && f.g === s.g) gestes.push({id:s.o.id, x0:s.xv, x1:f.xv, bas:Math.max(s.o.y + s.o.h, f.o.y + f.o.h), genre:'prop'});
+    // dette 203 : une paire coupée sur deux lignes (ou plus) compte, sur chaque ligne, de son crochet au bout de la ligne : une étiquette posée sous une partie nomme toute la proposition
+    else if (f) for (const g of rangees) {
+      if (g.rang < s.g.rang || g.rang > f.g.rang) continue;
+      const ws = mots.filter(w => w.g === g); if (!ws.length) continue;
+      const x0 = g === s.g ? s.xv : ws[0].x0, x1 = g === f.g ? f.xv : ws[ws.length - 1].x1;
+      if (x1 > x0) gestes.push({id:s.o.id, x0, x1, bas:g === s.g ? s.o.y + s.o.h : g === f.g ? f.o.y + f.o.h : g.mid + 0.85 * g.t, genre:'prop'});
+    }
   }
-  for (const o of objs) {
-    if (o.type !== 'etiquette') continue;
-    const b = boite(o), cx = b.x + b.w / 2, c = par[o.id];
+  const etiqs = objs.filter(o => o.type === 'etiquette').sort((p, q) => boite(p).y - boite(q).y);   // de haut en bas : une étiquette empilée suit celle du dessus, déjà lue
+  for (const o of etiqs) {
+    const b = boite(o), cx = b.x + b.w / 2, c = par[o.id], genre = genreEtiquette(o.txt);
     // son mot (C21 ARDOISE-117) : le mot tapé juste au-dessus de son milieu, par sa place dans la phrase, quel que soit le trait qui la nomme ; l'aimant l'a posée sous lui
     const dessus = mots.filter(w => b.y - w.bas >= -b.h / 2 && b.y - w.bas <= LH);
     const proche = dessus.reduce((m, w) => Math.max(m, w.bas), -Infinity);
     const ligne = dessus.filter(w => w.bas === proche).sort((p, q) => Math.abs(p.xc - cx) - Math.abs(q.xc - cx));
     c.rangs = ligne.length ? [mots.indexOf(ligne[0])] : [];
-    // 1. posée en cliquant sur un trait (et jamais déplacée depuis) : elle nomme ce trait
-    if (o.sous && par[o.sous] && FORMES.includes(par[o.sous].type)) { c.sous = o.sous; c.motsSous = ''; continue; }
-    // 2. sinon, le geste juste au-dessus d'elle : le plus proche, à moins d'une ligne, dont la largeur contient son milieu
+    // 1. posée en cliquant sur un trait (et jamais déplacée depuis : elle est encore là où le clic l'a posée) : elle nomme ce trait, s'il est de son genre
+    const t = o.sous ? objs.find(q => q.id === o.sous && FORMES.includes(q.type) && q.type !== 'fleche') : null;
+    if (t && poseeSous(b, t) && (!genre || genreTrait(t) === genre)) { c.sous = o.sous; c.motsSous = ''; continue; }
+    // 2. sinon, le geste juste au-dessus d'elle, à moins d'une ligne, dont la largeur contient son milieu : une étiquette de mot va au trait de son mot,
+    //    une étiquette de proposition aux crochets ; une étiquette inconnue, sous un mot souligné, entouré ou encadré, va à ce mot (dette 203)
+    const cand = gestes.filter(g => { const e = b.y - g.bas; return cx >= g.x0 && cx <= g.x1 && e >= -b.h / 2 && e <= LH; });
+    // dette 203 : posée sous une autre étiquette (plus près d'elle que de tout trait et de tout mot), elle nomme ce que nomme celle du dessus (les étapes 2 et 4 :
+    // « pr » ou « cds » sous « MS », « vcp » sous « vc »)
+    let haut = null, eh = Infinity, ch = 0;   // celle du dessus : la plus proche en hauteur, qui la chevauche en largeur (le plus, à égalité)
+    for (const q of etiqs) { if (q === o) continue; const bq = boite(q), e = b.y - (bq.y + bq.h), rec = Math.min(b.x + b.w, bq.x + bq.w) - Math.max(b.x, bq.x);
+      if (rec > 0 && e >= -b.h / 2 && e <= LH && (e < eh - 0.5 || (Math.abs(e - eh) <= 0.5 && rec > ch))) { eh = e; haut = q; ch = rec; } }
+    if (haut && cand.every(g => eh < b.y - g.bas) && (!ligne.length || eh < b.y - proche)) { const h = par[haut.id], hg = genreEtiquette(haut.txt);
+      // une étiquette de mot sous une étiquette de mot (« pr », « cds » sous « MS », « vcp » sous « vc »), une de proposition sous une de proposition (« PSCc » sous « PS ») :
+      // elle nomme ce que nomme celle du dessus
+      if ((genre === 'mot' && hg !== 'prop') || (genre === 'prop' && hg === 'prop')) { c.sous = h.sous || ''; c.motsSous = h.motsSous || ''; c.rangs = (h.rangs || []).slice(); continue; }
+      // une étiquette de proposition sous une étiquette de mot (« ps » sous « MS », « FPP » sous « VC », « PP » sous « VCP ») : la proposition qui contient ce mot,
+      // les crochets les plus serrés autour de lui (la méthode écrit PS sous sa proposition) ; sans crochet autour de lui, la géométrie décide
+      const w = genre === 'prop' && h.rangs && h.rangs.length ? mots[h.rangs[0]] : null;
+      const autour = w ? gestes.filter(g => g.genre === 'prop' && g.x0 <= w.xc && g.x1 >= w.xc && g.bas >= w.bas - 2 && g.bas - w.bas < LH / 2).sort((p, q) => (p.x1 - p.x0) - (q.x1 - q.x0)) : [];
+      if (autour.length) { c.sous = autour[0].id; c.motsSous = ''; c.rangs = h.rangs.slice(); continue; }
+      // une étiquette de mot sous une étiquette de proposition (« Ant » sous « DPP ») : le trait de mot que nommerait une étiquette posée à la place de celle du dessus
+      if (genre === 'mot' && hg === 'prop') { const yh = boite(haut).y; let m = null, dm = Infinity;
+        for (const g of gestes) { const e = yh - g.bas; if (g.genre === 'mot' && cx >= g.x0 && cx <= g.x1 && e >= -b.h / 2 && e <= LH && (e < dm - 0.5 || (Math.abs(e - dm) <= 0.5 && g.x1 - g.x0 < m.x1 - m.x0))) { dm = e; m = g; } }
+        if (m) { c.sous = m.id; c.motsSous = ''; continue; } } }
+    const duGenre = cand.filter(g => g.genre === (genre || 'mot'));
+    const pool = duGenre.length ? duGenre : genre === 'mot' && ligne.length ? [] : cand;   // une étiquette de mot sans trait sur son mot : son mot (règle 3)
     let best = null, d = Infinity;
-    for (const g of gestes) {
-      const e = b.y - g.bas; if (cx < g.x0 || cx > g.x1 || e < -b.h / 2 || e > LH) continue;
+    for (const g of pool) {
+      const e = b.y - g.bas;
       if (e < d - 0.5 || (Math.abs(e - d) <= 0.5 && g.x1 - g.x0 < best.x1 - best.x0)) { d = e; best = g; }
     }
     c.sous = best ? best.id : '';
@@ -1265,6 +1355,27 @@ function lecture() {
   }
   return out;
 }
+/* Dette 203 (22/12/2026, Paul : « à régler, tout ») : une étiquette posée sous un mot entre deux crochets nommait la proposition, parce que la règle 2 prenait
+   le geste dont le bas est le plus proche, et que le bas d'un crochet descend plus bas que le trait du mot (mesure 2, maquettes-200-b : 10 étiquettes de mot
+   sur 11 lues comme la proposition). Désormais l'étiquette dit elle-même ce qu'elle nomme. Les étiquettes de la méthode de Paul (DOCS-PAUL/ANALYSE-LOGIQUE,
+   « Analyse-logique-3e-la-methode-dans-l-ordre », partie « 1. Le code ») :
+   - un mot : VC (« je le souligne … et j'écris VC dessous »), MS, et MS/PR, MS/CDS (« je l'entoure … et j'écris MS dessous »), CDC (« entourée en bleu »),
+     sdp (le signe de ponctuation, entouré), Ant (« je l'encadre en vert »), VCP (« j'ajoute un P en vert sous VC ») ;
+   - une proposition : PS, PSR, PSC, PSCc, PSCci (de temps…), PP, PI, DPP, MPP, FPP (« j'écris l'étiquette sous le milieu de la proposition (sous le milieu
+     de chaque morceau pour DPP, MPP, FPP) »).
+   La casse, les points, les espaces, un numéro (PSR 1) ne comptent pas ; « MS/PR », « CDC + PR » : chaque morceau. Une étiquette qui mêle les deux, ou qui
+   n'est pas de la méthode : la géométrie décide. */
+const ETIQ_MOT = ['vc', 'ms', 'pr', 'cds', 'cdc', 'sdp', 'ant', 'vcp'];
+const ETIQ_PROP = ['ps', 'psr', 'psc', 'pscc', 'pscci', 'pp', 'pi', 'dpp', 'mpp', 'fpp'];
+function genreEtiquette(txt) {   // 'mot', 'prop', ou null (inconnue ou mêlée)
+  const m = String(txt || '').trim().replace(/\s+de\s+\S.*$/i, '').split(/\s*[\/+]\s*/).map(s => s.replace(/[.\s]/g, '').replace(/\d+$/, '').toLowerCase()).filter(Boolean);
+  if (!m.length) return null;
+  return m.every(s => ETIQ_MOT.includes(s)) ? 'mot' : m.every(s => ETIQ_PROP.includes(s)) ? 'prop' : null;
+}
+const genreTrait = o => o.type === 'souligner' || o.type === 'entourer' || o.type === 'encadrer' ? 'mot' : 'prop';   // crochets, ouvrant, fermant : une proposition
+// l'étiquette est encore là où un clic sur ce trait l'a posée (creerTexte : centrée sous lui, 10 px sous son bas) ; relue du hub, `sous` est ce que la lecture
+// de l'envoi en a dit, et non le clic : seule sa place dit qu'elle a été posée en cliquant sur le trait
+function poseeSous(b, t) { const bt = boite(t); return Math.abs(b.x + b.w / 2 - (bt.x + bt.w / 2)) <= 2 && Math.abs(b.y - (bt.y + bt.h + 10)) <= 2; }
 
 /* ---------- le zoom de la diapo (C21 ARDOISE-151, 16/12/2026 ; Paul : « le zoom de diapo permette de zoomer la phrase … rien ne casse de ce qu'ils auront mis,
    même si le zoom fait passer la phrase sur deux lignes ») ----------
@@ -1343,16 +1454,14 @@ function ancrer(src, P) {
       A[o.id] = {a:bout(o.x1, o.y1), b:bout(o.x2, o.y2)};
     }
   }
-  // étiquettes : le trait nommé (`sous`), sinon le geste juste au-dessus, sinon le mot juste au-dessus ; puis les traits libres : le mot le plus proche
-  const gestes = src.filter(o => FORMES.includes(o.type) && o.type !== 'fleche').map(o => { const b = boite(o); return {id:o.id, x0:b.x, x1:b.x + b.w, bas:b.y + b.h}; });
-  const LH = T_TEXTE * INTERLIGNE;
+  // étiquettes : ce que la lecture en dit (dette 203 : une seule règle, celle de lecture(), lue sur la mise en page d'origine) : sous un trait, un ovale, un cadre
+  // ou des crochets (objet) elle le suit ; nommant une paire de crochets, ou rien, elle suit son mot ; puis les traits libres : le mot le plus proche
+  const sv = objs; let LU, MT; objs = src; try { LU = new Map(lecture().map(x => [x.id, x])); MT = motsTapes().mots; } finally { objs = sv; }
   for (const o of src) {
     if (o.type === 'etiquette') {
-      const b = boite(o), cx = b.x + b.w / 2; let c = null;
-      if (o.sous && forme.has(o.sous)) c = {forme:o.sous};
-      if (!c) { let best = null, d = Infinity; for (const g of gestes) { const e = b.y - g.bas; if (cx < g.x0 || cx > g.x1 || e < -b.h / 2 || e > LH) continue; if (e < d - 0.5 || (Math.abs(e - d) <= 0.5 && g.x1 - g.x0 < best.x1 - best.x0)) { d = e; best = g; } } if (best) c = {forme:best.id}; }
-      if (!c) { const dessus = M.filter(w => b.y - w.bas >= -b.h / 2 && b.y - w.bas <= LH); const pr = dessus.reduce((m, w) => Math.max(m, w.bas), -Infinity);
-        const l = dessus.filter(w => w.bas === pr).sort((p, q) => Math.abs(p.xc - cx) - Math.abs(q.xc - cx)); if (l.length) c = {m:l[0]}; }
+      const b = boite(o), cx = b.x + b.w / 2, lu = LU.get(o.id) || {}; let c = null;
+      if (lu.sous && forme.has(lu.sous) && !SEULS.includes(forme.get(lu.sous).type)) c = {forme:lu.sous};
+      if (!c) { const w = MT[rangsDe(lu)[0]], m = w ? M.find(q => Math.abs(q.top - w.g.top) < 0.5 && Math.abs(q.x0 - w.x0) < 1) : null; if (m) c = {m}; }
       A[o.id] = c || {m:procheDe(cx, b.y)};
     } else if (o.type === 'trait') { const b = boite(o); A[o.id] = {m:procheDe(b.x + b.w / 2, b.y + b.h / 2)}; }
   }
@@ -1426,6 +1535,153 @@ function recomposer() {   // objs = les éléments reçus (SRC), remis en page a
   cacheBoite = new WeakMap(); cacheLignes = new WeakMap(); objs = out; ZONE = {zoom:z, ancres:A, parts, textes:T1, P0, P};
   let bas = 0; for (const o of out) { const b = boite(o); bas = Math.max(bas, b.y + b.h); } HZOOM = bas + 24;
 }
+
+/* ---------- le corrigé de M. Meney (dette 208, 22/12/2026 ; maquette validée : maquettes-200-c/pour-paul/atelier-corrige-ardoise-v5.html) ----------
+   Le corrigé d'une ardoise se range dans la trame (le bloc ardoise de l'Atelier) sous FORME ÉCRITE, par les mots de la phrase, jamais par des places :
+   { forme:1, phrase, vc:[mots], ms:[{mots, nature}], propositions:[{mots, nom}], antecedents:[{pr, ant}], verbes_completes:[{verbe, cds}] } ;
+   un mot répété porte son rang : « est#2 » est le deuxième « est ». C'est la forme que l'IA d'injection peut écrire, et que MJPC garde.
+   Une seule règle pour les deux sens, ici, dans l'ardoise (une donnée, un propriétaire) :
+   - forme écrite → dessin (corrigeDessin) : la phrase posée comme un élève la tape, puis les marques de la méthode, étape par étape, posées par l'aimant de
+     l'ardoise (M = DOCS-PAUL/ANALYSE-LOGIQUE/Analyse-logique-3e-la-methode-dans-l-ordre.txt) ;
+   - dessin → forme écrite (corrigeForme) : la lecture() de l'ardoise, puis les mots désignés par leur texte.
+   Au pilotage de l'Atelier (`?pilote&corrige`) : M. Meney dessine, l'ardoise renvoie à MJPC, à chaque geste, ce qu'elle lit (`corrige`). Dans le lecteur caché de MJPC
+   (`?lire&voir`) : « ardoise-corrige » rend le dessin, son image (la vignette) et la forme relue. Rien n'est écrit au hub ici. */
+const COR_PONCT = /^[.,;:!?…«»"“”()\[\]{}—–-]+|[.,;:!?…«»"“”()\[\]{}—–-]+$/g;
+const COR_QUE = ["que", "qu'"];
+const corNrm = w => String(w).toLowerCase().replace(/’/g, "'");
+/* les mots d'une phrase, comme motsTapes les compte : la ponctuation seule n'est pas un mot, « qu'il » fait « qu' » + « il » */
+function corMots(txt) { const W = []; for (const tok of String(txt || '').split(/\s+/)) { const net = tok.replace(COR_PONCT, ''); if (!net) continue; const k = net.search(/['’]/);
+  if (k > 0 && k < net.length - 1) W.push(net.slice(0, k + 1), net.slice(k + 1)); else W.push(net); } return W; }
+/* « est descendu » → les rangs de ces mots dans la phrase ; « est#2 » : la deuxième fois. Une suite présente deux fois sans « #n » est refusée (ambiguë). */
+function corRangs(W, des) { const m = /^(.*?)(?:#(\d+))?$/.exec(String(des == null ? '' : des).trim()); const S = corMots(m[1]).map(corNrm); const occ = [];
+  if (!S.length) throw new Error('un mot vide');
+  for (let i = 0; i + S.length <= W.length; i++) if (S.every((s, k) => corNrm(W[i + k]) === s)) occ.push(i);
+  if (!occ.length) throw new Error('« ' + des + ' » : ces mots ne sont pas dans la phrase');
+  if (!m[2] && occ.length > 1) throw new Error('« ' + des + ' » : la suite est ' + occ.length + ' fois dans la phrase, il faut « #1 » ou « #2 »');
+  const n = m[2] ? +m[2] : 1; if (n < 1 || n > occ.length) throw new Error('« ' + des + ' » : il n’y a pas de ' + n + 'e fois');
+  return S.map((s, k) => occ[n - 1] + k); }
+/* l'inverse : des rangs → la désignation (« #n » seulement si la suite revient dans la phrase) */
+function corDesigne(W, R) { if (!R || !R.length) return ''; const a = Math.min(...R), b = Math.max(...R); const S = W.slice(a, b + 1);
+  const txt = S.reduce((s, w, i) => s + (i && !/['’]$/.test(S[i - 1]) ? ' ' : '') + w, ''); const occ = [];
+  for (let i = 0; i + S.length <= W.length; i++) if (S.every((s, k) => corNrm(W[i + k]) === corNrm(s))) occ.push(i);
+  return occ.length > 1 ? txt + '#' + (occ.indexOf(a) + 1) : txt; }
+const COR_PP = ['PP', 'DPP', 'MPP', 'FPP'];
+const corCouleur = nom => { const n = String(nom).toUpperCase().replace(/\s*\d+$/, '').replace(/ DE .*/, ''); return COR_PP.includes(n) ? 'vert' : n === 'PI' ? 'noir' : 'rouge'; };
+const corListe = x => (Array.isArray(x) ? x : x && typeof x === 'object' ? Object.keys(x).sort((a, b) => a - b).map(k => x[k]) : []).filter(v => v != null);   /* relue du hub : objet ou tableau, places vides ignorées */
+/* la forme écrite, vérifiée et mise en rangs (avant tout dessin) : ce qui ne se place pas, et pourquoi */
+function corValider(F) { const err = []; F = F && typeof F === 'object' ? F : {}; const W = corMots(F.phrase);
+  if (!W.length) err.push('la phrase est vide');
+  const R = (d, quoi) => { try { return corRangs(W, d); } catch (e) { err.push(quoi + ' : ' + e.message); return null; } };
+  const vc = corListe(F.vc).map(d => R(d, 'verbe conjugué')).filter(Boolean);
+  const ms = corListe(F.ms).map(x => ({ r: R(x && x.mots, 'mot subordonnant'), nature: String((x && x.nature) || '').toUpperCase(), que: COR_QUE.includes(corNrm(corMots(String((x && x.mots) || '').replace(/#\d+$/, ''))[0] || '')) })).filter(x => x.r);
+  const pr = corListe(F.propositions).map(x => ({ r: R(x && x.mots, 'proposition'), nom: String((x && x.nom) || '').trim(), c: corCouleur(x && x.nom) })).filter(x => x.r);
+  const ant = corListe(F.antecedents).map(x => ({ de: R(x && x.pr, 'pronom relatif'), vers: R(x && x.ant, 'antécédent') })).filter(x => x.de && x.vers);
+  const vcp = corListe(F.verbes_completes).map(x => ({ de: R(x && x.verbe, 'verbe complété'), vers: R(x && x.cds, 'conjonction') })).filter(x => x.de && x.vers);
+  return { W, vc, ms, pr, ant, vcp, err }; }
+/* la phrase posée comme un élève la tape (en haut à gauche, interligne et écart des mots de la tablette) */
+const corTexte = (phrase, t) => ({ id: 'corrige-phrase', t: t || Date.now(), type: 'texte', c: 'noir', txt: String(phrase || '').replace(/\s+/g, ' ').trim(), x: 34, y: 0, il: LH_TEXTE, es: 1 });
+/* dette 200c (23/12/2026) : quand COR_ETAPES n'est pas nul (le lecteur caché, « ardoise-corrige » avec `etapes`), le dessin note, sans rien changer à ce qu'il pose, l'étape de chaque
+   élément (et), les éléments retirés en route (partis : l'étiquette VC devenue VCP, posée à l'étape 1, retirée à l'étape 4) et les éléments de chaque marque de la forme (ids),
+   pour que la page des absents montre l'ardoise après chaque étape et pose ses loupes. */
+let COR_ETAPES = null;
+/* forme écrite → les éléments de l'ardoise, sur la phrase déjà posée dans `objs` (sa mise en page à elle) ; étape par étape, comme la méthode */
+function corrigeDessin(V, T0) {
+  const { mots: M } = motsTapes(); const out = objs.slice(); let t = T0 || Date.now(); const CE = COR_ETAPES; let etape = 0; const pose = o => { o.t = (t += 1000); out.push(o); objs = out; if (CE) CE.et[o.id] = etape; return o; };
+  const note = (k, i, o) => { if (CE && o) { const L = CE.ids[k] = CE.ids[k] || []; (L[i] = L[i] || []).push(o.id); } return o; };
+  const ws = R => R.map(i => M[i]).filter(Boolean); const lignesDe = R => { const L = []; for (const w of ws(R)) { const l = L[L.length - 1]; if (l && l[0].g === w.g) l.push(w); else L.push([w]); } return L; };
+  function etiq(txt, c, centre, yBase, sous) { const d = dimTexte({ type: 'etiquette', txt }); let x = r1(centre - d.w / 2), y = yBase;
+    for (let k = 0; k < 12; k++) { const g = out.find(q => q.type === 'etiquette' && x < q.x + boite(q).w + 4 && x + d.w + 4 > q.x && y < q.y + boite(q).h + 2 && y + d.h + 2 > q.y); if (!g) break; y = r1(g.y + boite(g).h + 4); }
+    const o = { id: nid(), type: 'etiquette', c, txt, x, y: r1(y) }; if (sous) o.sous = sous; return pose(o); }
+  const sous1 = o => { const b = boite(o); return { c: b.x + b.w / 2, y: b.y + b.h + 10 }; };
+  /* étape 1 : je souligne en noir les VC et j'écris VC dessous (M l. 12-13 et 81) */
+  const VCL = {}; etape = 1;
+  V.vc.forEach((R, iv) => { for (const L of lignesDe(R)) { const a = L[0], z = L[L.length - 1]; const s = note('vc', iv, pose(aimanter({ id: nid(), type: 'souligner', c: 'noir', x1: a.x0, x2: z.x1, y1: a.mid + 0.62 * a.g.t, y2: a.mid + 0.62 * a.g.t })));
+    const p = sous1(s); VCL[R.join(',')] = note('vc', iv, etiq('VC', 'noir', p.c, p.y, s.id)); } });
+  /* étape 2 : j'entoure en bleu les MS et j'écris MS dessous, puis PR (ou CDS) quand j'en suis sûr ; sous « que », seulement MS (M l. 82-85) */
+  const MSO = []; etape = 2;
+  V.ms.forEach((m, im) => { const L = ws(m.r); if (!L.length) return; const a = L[0], z = L[L.length - 1]; const e = note('ms', im, pose(aimanter({ id: nid(), type: 'entourer', c: 'bleu', x: a.x0 - 5, y: a.mid - 0.8 * a.g.t, w: z.x1 - a.x0 + 10, h: 1.6 * a.g.t })));
+    const p = sous1(e); const l = note('ms', im, etiq(m.nature === 'SDP' ? 'sdp' : m.nature === 'CDC' ? 'CDC' : 'MS', 'bleu', p.c, p.y, e.id)); MSO.push({ m, e, l, im });
+    if ((m.nature === 'PR' || m.nature === 'CDS') && !m.que) note('ms', im, etiq(m.nature, 'bleu', p.c, boite(l).y + boite(l).h + 4, e.id)); });
+  /* étape 3 : crochets rouges (subordonnées), noirs (PI), verts (ce qui reste, la PP) ; le nom sous le milieu ; « que » : seulement PS (M l. 91-107, 38-39) */
+  const ordre = V.pr.slice().sort((p, q) => (p.c === 'rouge' ? 0 : p.c === 'noir' ? 1 : 2) - (q.c === 'rouge' ? 0 : q.c === 'noir' ? 1 : 2) || p.r[0] - q.r[0]);
+  const PRO = []; etape = 3;
+  for (const p of ordre) { const L = ws(p.r); if (!L.length) continue; const a = L[0], z = L[L.length - 1]; const ip = V.pr.indexOf(p);
+    const ou = note('pr', ip, pose(aimanter({ id: nid(), type: 'ouvrant', c: p.c, x: a.x0 - 6, y: a.mid - 0.85 * a.g.t, w: DENT, h: 1.7 * a.g.t })));
+    note('pr', ip, pose(aimanter({ id: nid(), type: 'fermant', c: p.c, x: z.x1 + 6 - DENT, y: z.mid - 0.85 * z.g.t, w: DENT, h: 1.7 * z.g.t })));
+    const LL = lignesDe(p.r).sort((u, v) => (v[v.length - 1].x1 - v[0].x0) - (u[u.length - 1].x1 - u[0].x0))[0]; const cx = (LL[0].x0 + LL[LL.length - 1].x1) / 2;
+    const que = COR_QUE.includes(corNrm(a.mot)) && /^PS/i.test(p.nom);
+    const l = note('pr', ip, etiq(que ? 'PS' : p.nom, p.c, cx, LL[0].mid + 0.85 * LL[0].g.t + 10, ou.id)); PRO.push({ p, ou, l, que, ip }); }
+  /* étape 4 : PSR → l'antécédent encadré en vert (Ant), flèche du PR vers lui ; PSCc → le verbe complété encadré en vert, VC devient VCP en vert, flèche vers la CDS ; « que » se décide (M l. 108-119, 54-57) */
+  etape = 4;
+  V.ant.forEach((a, ia) => { const L = ws(a.vers), d0 = ws(a.de)[0]; if (!L.length || !d0) return; const x = L[0], z = L[L.length - 1]; const b = note('ant', ia, pose(aimanter({ id: nid(), type: 'encadrer', c: 'vert', x: x.x0 - 4, y: x.mid - 0.68 * x.g.t, w: z.x1 - x.x0 + 8, h: 1.36 * x.g.t })));
+    const p = sous1(b); note('ant', ia, etiq('Ant', 'vert', p.c, p.y, b.id));
+    const A = accrocheFleche(d0.xc, d0.mid, true), B = accrocheFleche((x.x0 + z.x1) / 2, x.mid, false);
+    note('ant', ia, pose({ id: nid(), type: 'fleche', c: 'bleu', x1: A.x, y1: A.y, x2: B.x, y2: B.y })); });
+  V.vcp.forEach((v, iv) => { const L = ws(v.de), c0 = ws(v.vers)[0]; if (!L.length || !c0) return; const x = L[0], z = L[L.length - 1]; note('vcp', iv, pose(aimanter({ id: nid(), type: 'encadrer', c: 'vert', x: x.x0 - 4, y: x.mid - 0.68 * x.g.t, w: z.x1 - x.x0 + 8, h: 1.36 * x.g.t })));
+    const R = V.vc.find(R => R.some(i => v.de.includes(i))); const old = R ? VCL[R.join(',')] : null;
+    if (old) { const i = out.indexOf(old); const n = { id: nid(), type: 'etiquette', c: 'vert', txt: 'VCP', x: old.x, y: old.y, sous: old.sous }; const d = dimTexte(n); n.x = r1(old.x + boite(old).w / 2 - d.w / 2); out.splice(i, 1); objs = out; if (CE) CE.partis.push({ o: old, et: CE.et[old.id] || 1, fin: 4 }); note('vcp', iv, pose(n)); }
+    const A = accrocheFleche((x.x0 + z.x1) / 2, x.mid, true), B = accrocheFleche(c0.xc, c0.mid, false);
+    note('vcp', iv, pose({ id: nid(), type: 'fleche', c: 'bleu', x1: A.x, y1: A.y, x2: B.x, y2: B.y })); });
+  for (const s of MSO) if (s.m.que) note('msQue', s.im, etiq(s.m.nature, 'bleu', sous1(s.e).c, boite(s.l).y + boite(s.l).h + 4, s.e.id));
+  for (const s of PRO) if (s.que) note('prQue', s.ip, etiq(s.p.nom, s.p.c, boite(s.l).x + boite(s.l).w / 2, boite(s.l).y + boite(s.l).h + 4, s.ou.id));
+  return out; }
+/* dessin → forme écrite : la lecture() de l'ardoise, les mots désignés par leur texte ; rend aussi ce qui n'a pas pu être lu (nonLu) */
+const corSig = s => String(s || '').trim().toUpperCase().replace(/[.\s]/g, '');
+const COR_PROPS = ['PS', 'PSR', 'PSC', 'PSCC', 'PSCCI', 'PP', 'DPP', 'MPP', 'FPP', 'PI'];
+function corrigeForme() {
+  const { mots: MT } = motsTapes(); const W = MT.map(m => m.mot); const L = lecture(); const par = Object.fromEntries(L.map(o => [o.id, o])); const nonLu = [];
+  const phrase = objs.filter(o => o.type === 'texte' && String(o.txt || '').trim()).map(o => String(o.txt).replace(/\s+/g, ' ').trim()).join(' ');
+  const et = L.filter(o => o.type === 'etiquette'); const rg = o => (o && Array.isArray(o.rangs) ? o.rangs : []).filter(Number.isInteger); const D = R => corDesigne(W, R);
+  /* VC : chaque souligné est un VC (« a attiré » : un seul trait) ; deux soulignés qui se suivent d'une ligne à la suivante (un VC coupé par la fin de la ligne) n'en font qu'un */
+  const vc = []; L.filter(o => o.type === 'souligner' && rg(o).length).map(o => rg(o).slice().sort((a, b) => a - b)).sort((a, b) => a[0] - b[0]).forEach(R => { const l = vc[vc.length - 1]; const z = l && l[l.length - 1];
+    if (l && R.every(i => l.includes(i))) return; if (l && z === R[0] - 1 && MT[z] && MT[R[0]] && MT[z].g !== MT[R[0]].g) R.forEach(i => { if (!l.includes(i)) l.push(i); }); else vc.push(R); });
+  const sousDe = id => et.filter(e => e.sous === id).sort((a, b) => boite(a).y - boite(b).y);
+  /* MS : chaque entouré ; sa nature : la dernière étiquette posée sous lui qui n'est pas MS (« MS » seul : à décider) */
+  const ms = L.filter(o => o.type === 'entourer' && rg(o).length).map(o => { const n = sousDe(o.id).map(e => corSig(e.txt)).flatMap(s => s.split(/[\/+]/)).filter(s => s && s !== 'MS'); return { r: rg(o), nature: n.length ? n[n.length - 1] : 'MS' }; });
+  /* propositions : chaque paire de crochets (ou des crochets doubles) ; son nom : la dernière étiquette de proposition posée sous elle */
+  const vus = new Set(), pr = [];
+  for (const o of L) { if (vus.has(o.id)) continue; let r = null; const ids = [o.id];
+    if (o.type === 'crochets') r = rg(o); else if ((o.type === 'ouvrant' || o.type === 'fermant') && o.paire && par[o.paire]) { vus.add(o.paire); ids.push(o.paire); r = rg(o); } else if (o.type === 'ouvrant' || o.type === 'fermant') { nonLu.push('crochet ' + o.type + ' sans partenaire'); continue; }
+    if (!r) continue; if (!r.length) { nonLu.push('crochets sans mot'); continue; }
+    const E = ids.flatMap(sousDe).filter(e => COR_PROPS.includes(corSig(e.txt).replace(/\d+$/, '')));
+    pr.push({ r, nom: E.length ? String(E[E.length - 1].txt).trim() : '?' }); }
+  const msDe = R => ms.find(m => R.length && R.every(i => m.r.includes(i)));
+  const ant = [], vcp = [];
+  for (const f of L.filter(o => o.type === 'fleche')) { const de = (f.rangsDe || []).filter(Number.isInteger), vers = (f.rangsVers || []).filter(Number.isInteger); const a = msDe(de), b = msDe(vers);
+    if (a && a.nature === 'PR' && vers.length) ant.push({ pr: D(de), ant: D(vers) }); else if (b && b.nature === 'CDS' && de.length) vcp.push({ verbe: D(de), cds: D(vers) }); else nonLu.push('flèche de « ' + (D(de) || '?') + ' » vers « ' + (D(vers) || '?') + ' »'); }
+  for (const e of et) if (!e.sous && !rg(e).length) nonLu.push('étiquette « ' + String(e.txt).trim() + ' » sous aucun mot');
+  return { forme: { forme: 1, phrase, vc: vc.map(D), ms: ms.map(m => ({ mots: D(m.r), nature: m.nature })), propositions: pr.sort((a, b) => a.r[0] - b.r[0]).map(p => ({ mots: D(p.r), nom: p.nom })), antecedents: ant, verbes_completes: vcp }, nonLu }; }
+/* dette 200c : le rang du premier mot de chaque phrase (une phrase finit par . ! ? ou … suivi d'une espace), compté comme corMots */
+function corDebuts(txt) { const D = []; let n = 0; for (const p of String(txt || '').replace(/\s+/g, ' ').trim().split(/(?<=[.!?…])\s+/)) { D.push(n); n += corMots(p).length; } return D; }
+/* la phrase et le dessin d'une forme écrite, sur une ardoise de largeur l (la mise en page de l'ardoise à ce moment-là) : rend { objs, err } */
+function corrigePoser(F) { const V = corValider(F); if (!V.W.length) return { objs: [], err: V.err };
+  objs = [corTexte(F.phrase)]; cacheBoite = new WeakMap(); cacheLignes = new WeakMap(); const out = corrigeDessin(V); objs = out; return { objs: out, err: V.err }; }
+/* au pilotage de l'Atelier (`?pilote&corrige`) : ce que l'ardoise lit, renvoyé à MJPC avec les éléments */
+const CORRIGE = PARAMS.has('corrige');
+function corrigeLuPourMjpc() { try { return corrigeForme(); } catch (err) { console.error('Ardoise : le corrigé ne se lit pas', err); return { forme: null, nonLu: ['lecture impossible : ' + String((err && err.message) || err)] }; } }
+/* l'image d'une ardoise (la vignette du corrigé) : le blanc de l'ardoise et ses éléments, à la hauteur de ce qui est posé, deux fois plus fin que l'écran */
+function corrigeImage(L, l) { let bas = 0; for (const o of L) { const b = boite(o); bas = Math.max(bas, b.y + b.h); } const h = Math.max(60, Math.ceil(bas + 24)), k = 2;
+  const cv = document.createElement('canvas'); cv.width = Math.round(l * k); cv.height = Math.round(h * k); const cx = cv.getContext('2d'); cx.fillStyle = '#fff'; cx.fillRect(0, 0, cv.width, cv.height); cx.setTransform(k, 0, 0, k, 0, 0);
+  for (const o of L) dessiner(cx, o); return { src: cv.toDataURL('image/png'), l: Math.round(l), h }; }
+/* le lecteur caché de MJPC (`?lire&voir`) : « ardoise-corrige » { id, l, forme } → { objs, forme (relue), nonLu, err, image } — à la largeur l, zoom 1, la police de l'ardoise */
+window.addEventListener('message', e => {
+  if (!VOIR || e.origin !== location.origin || !e.data || e.data.type !== 'ardoise-corrige' || !e.source) return;
+  const d = e.data, src = e.source;
+  fileLire = fileLire.then(async () => {
+    let rep = { objs: null, forme: null, nonLu: [], err: [], image: null };
+    try { if (document.fonts && document.fonts.load) { const f = await document.fonts.load(T_TEXTE + 'px "ArdoiseRoboto"'); if (!f.length) rep.err = ['police absente']; } } catch (x) { rep.err = ['police absente']; }
+    if (!rep.err.length) {
+      const sv = { objs, W, H, ZOOM };
+      try { W = +d.l || 1000; H = 2000; ZOOM = 1; cacheBoite = new WeakMap(); cacheLignes = new WeakMap(); if (d.etapes) COR_ETAPES = { et: {}, partis: [], ids: {} }; const P = corrigePoser(d.forme); rep.objs = P.objs; rep.err = P.err;
+        /* dette 200c : les étapes du dessin, et les mots de la phrase avec les rangs de chaque marque (corValider), pour le récit de la page des absents */
+        if (d.etapes && COR_ETAPES) { const V = corValider(d.forme); rep.etapes = { et: COR_ETAPES.et, partis: COR_ETAPES.partis, ids: COR_ETAPES.ids, mots: V.W, vc: V.vc, ms: V.ms.map(m => ({ r: m.r, nature: m.nature, que: m.que })), pr: V.pr.map(p => ({ r: p.r, nom: p.nom, c: p.c })), ant: V.ant, vcp: V.vcp, debuts: corDebuts(d.forme.phrase) }; }
+        if (P.objs.length) { const r = corrigeForme(); rep.forme = r.forme; rep.nonLu = r.nonLu; rep.image = corrigeImage(P.objs, W); } }
+      catch (x) { rep.err = [String((x && x.message) || x)]; console.error('Ardoise : le corrigé ne se dessine pas', x); }
+      finally { COR_ETAPES = null; objs = sv.objs; W = sv.W; H = sv.H; ZOOM = sv.ZOOM; cacheBoite = new WeakMap(); cacheLignes = new WeakMap(); }
+    } else console.warn('Ardoise : corrigé sans la police de l\'ardoise, rien n\'est dessiné');
+    src.postMessage(Object.assign({ type: 'ardoise-corrige-lu', id: d.id }, rep), location.origin);
+  });
+});
 
 window.ardoise = {version:VERSION, rangsDe, zoom:() => ({zoom:ZOOM, hauteur:HZOOM, objs:JSON.parse(JSON.stringify(objs)), ancres:ZONE ? JSON.parse(JSON.stringify(Object.fromEntries(Object.entries(ZONE.ancres).map(([k, a]) => [k, {mots:(a.mots || []).map(j => j.id), pt:(a.pt || []).map(j => j.id)}])))) : null, lignes:Object.fromEntries(objs.filter(o => o.type === 'texte').map(o => [o.id, lignes(o).map(l => l.trimEnd())]))}), etat:() => ({outil, couleur, sel, hist:historique.length, objs:JSON.parse(JSON.stringify(objs)), boites:Object.fromEntries(objs.map(o => [o.id, boite(o)]))}), lecture};
 </script>
