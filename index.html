@@ -3611,7 +3611,7 @@ var MJPC_APP = {
 var MJPC_MANIFESTE = {
   // M8 : les deux nœuds du lot 1 sont nommés explicitement. Ils vivent SOUS "site",
   // déjà déclaré — mais un contrat qui se lit ne se devine pas par l'ancêtre.
-  noeuds: ["site","site/annonces","site/config","site/atelier","eleves_index","codes","eleves"],   // /codes rendu par le débat (14/07) : les codes personnels sont créés et gérés ICI
+  noeuds: ["site","site/annonces","site/config","site/atelier","eleves_index","codes","eleves","bilan"],   // /codes rendu par le débat (14/07) : les codes personnels sont créés et gérés ICI
   notions: []
 };
 var MJPC_PURGE = {
@@ -3620,7 +3620,7 @@ var MJPC_PURGE = {
   // /taxonomie : propriétaire = manifeste dédié « taxonomie » (preserver vérifié
   // au hub le 19/07) ; index CO-ÉCRIT via l'éditeur M8bis — rien à déclarer ici.
   // [C21 ID-147 · dette 147] les identifiants des élèves (/eleves, /eleves_index) ne sont plus purgés : ils sont gardés, comme la conception.
-  preserver: ["site","site/annonces","site/config","site/atelier","eleves_index","eleves"],   // chapitres publiés par niveau + annonces + réglages : conception pure ; identifiants des élèves
+  preserver: ["site","site/annonces","site/config","site/atelier","eleves_index","eleves","bilan"],   // chapitres publiés par niveau + annonces + réglages : conception pure ; identifiants des élèves ; [PROFIL lot 2] /bilan : conseils et cahiers du bilan de dictée, conception
   purger:    ["codes"]   // codes personnels : nouvelles classes → nouveaux codes à la rentrée
 };
 function publierManifesteREST(){
@@ -5811,6 +5811,7 @@ function _profSectionEleves(){
   html+='<div class="el-toolbar">';
   if(sansCode>0)html+='<button class="mjpc-act"'+profHeureAttr(slug)+' onclick="_genererCodesClasse(\''+slug+'\')">G\u00e9n\u00e9rer '+sansCode+' code'+(sansCode>1?'s':'')+' manquant'+(sansCode>1?'s':'')+'</button>';
   html+='<button class="mjpc-act" onclick="_printCodesClasse(\''+slug+'\')">\ud83d\udda8 Imprimer</button>';
+  html+='<button class="mjpc-act" id="pfb-bilans-classe" title="Un bilan de dict\u00e9e par \u00e9l\u00e8ve, une page chacun, sans note ni points. Les \u00e9l\u00e8ves sans dict\u00e9e corrig\u00e9e te sont nomm\u00e9s avant l\u2019impression." onclick="pfbBilansClasse(\''+slug+'\')">\ud83d\udda8 Bilans de la classe en PDF</button>';   /* [PROFIL lot 2] */
   html+='<button class="mjpc-act danger"'+profHeureAttr(slug)+' onclick="_resetAllCodesClasse(\''+slug+'\')">Tout r\u00e9g\u00e9n\u00e9rer</button></div>';   /* PAN : les codes de la classe, grisés pendant son heure (la raison est sous « + Importer / compléter ») */
   html+='<div class="el-list">';
   names.forEach(function(nom,i){var code=_eleveAUnCode(nom);var aff=secuCodeAffiche(nom);
@@ -6406,6 +6407,312 @@ function prAutocorrection(evenements) {
 if (typeof module !== 'undefined' && module.exports) module.exports = { PR_VERSION: PR_VERSION, prPaires: prPaires, prListe: prListe, prDate: prDate, prNotionsDe: prNotionsDe, prDictees: prDictees, prErreurs: prErreurs, prPieges: prPieges, prATravailler: prATravailler, prProgres: prProgres, prBesoinsClasse: prBesoinsClasse, prFauxPour100: prFauxPour100, prTaxonomie: prTaxonomie, prAutocorrection: prAutocorrection };
 /* ══ fin PROFIL-REGLES ══ */
 /* <<PROFIL-REGLES:FIN>> */
+/* ══ [PROFIL lot 2] LE BILAN DE DICTÉE, SOUS LA FICHE DE L'ÉLÈVE (mandat « vue du profil », contrat de données § 4, 5, 7, 8, 9).
+   MJPC LIT /profil/<clé>, /taxonomie/domaines, /bilan et correction_dictee/<id>/analyse/mots ; il n'y écrit JAMAIS.
+   Une seule mémoire : PFB.classe ne garde que la classe ouverte (une autre classe la remplace) ; ses profils sont lus une fois,
+   puis relus seulement par « Relire les dictées » ou « Réessayer ». La fiche d'identité s'affiche sans attendre : seule la zone
+   #pfb-zone se remplit à l'arrivée de la lecture, sans redessiner la fiche (le brouillon et le curseur ne bougent pas).
+   Lecture manquée : un message et « Réessayer », jamais un bilan vide. Les règles sont dans le bloc PROFIL-REGLES (pr…), jamais ici.
+   La retouche du texte vit dans PFB.retouches (mémoire de la page) : jamais au hub ; un redessin la repose. ══ */
+var PFB={classe:null,retouches:{},tour:0,attenteClasse:null,detailOuvert:false};
+var PFB_MOIS=['janvier','février','mars','avril','mai','juin','juillet','août','septembre','octobre','novembre','décembre'];
+var PFB_MAX_MOTS=8;       /* mots montrés par difficulté ; les autres sont comptés (« et N autres ») et tous dans la partie repliée */
+var PFB_DELAI=20000;      /* une lecture sans réponse au bout de 20 s est une lecture manquée */
+var PFB_ENSEMBLE=4;       /* lectures en même temps (Chrome n'ouvre que 6 connexions par site : le reste du site garde les siennes) */
+var PFB_CSS='.pfb-zone{margin-top:8px}.pfb-attente{color:rgba(255,255,255,.7);font-size:.9rem;padding:8px 0}'
+ +'.pfb-echec{border:1px solid rgba(252,165,165,.6);background:rgba(252,165,165,.08);color:#fecaca;border-radius:10px;padding:10px 12px;font-size:.9rem;line-height:1.5;margin-bottom:10px}'
+ +'.pfb-carte{background:#fdfcf8;color:#1d1a26;border-radius:14px;padding:16px 22px 18px}'
+ +'.pfb-barre{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:6px}'
+ +'.pfb-btn{background:#1e3a8a;color:#fff;border:1px solid #1e3a8a;border-radius:8px;padding:8px 14px;font-weight:700;font-size:.9rem;cursor:pointer;min-height:40px}'
+ +'.pfb-btn2{background:none;color:#1d1a26;border:1px solid #b9b4a6;border-radius:8px;padding:8px 12px;font-size:.86rem;cursor:pointer;min-height:40px}'
+ +'.pfb-etat{color:#14532d;font-size:.86rem;font-family:system-ui,sans-serif}.pfb-aide{color:#5b5670;font-size:.8rem;font-family:system-ui,sans-serif;margin-bottom:10px}'
+ +'.pfb{font-family:Georgia,"Times New Roman",serif;font-size:15px;line-height:1.55;color:#1d1a26;background:#fdfcf8;outline:none}'
+ +'.pfb-qui{color:#5b5670;font-size:.92em}.pfb-tete{font-size:1.3em;font-weight:700;line-height:1.35;margin:4px 0 12px}'
+ +'.pfb-st{font-weight:700;font-size:.82em;letter-spacing:.06em;text-transform:uppercase;color:#5b5670;border-top:1px solid #dcd8cc;padding-top:10px;margin-top:12px}'
+ +'.pfb-d{display:grid;grid-template-columns:minmax(150px,26%) 1fr;gap:4px 22px;padding:9px 0}.pfb-dt{font-weight:700;font-size:1.08em;line-height:1.3}'
+ +'.pfb-faux{color:#b42318}.pfb-juste{color:#14532d}.pfb-petit{color:#5b5670;font-size:.86em}'
+ +'.pfb-prog{background:#e8f3ea;border-radius:10px;padding:12px 18px 14px;margin-top:14px}.pfb-pt{color:#14532d;font-weight:700;font-size:1.15em}'
+ +'.pfb-ct{font-weight:700;margin-top:8px}.pfb-cc{color:#14532d;font-weight:700;font-size:.92em}'
+ +'.pfb-paul{font-family:system-ui,sans-serif;font-size:.82rem;color:#92400e;background:#fef3c7;border-radius:6px;padding:4px 8px;margin:6px 0}'
+ +'.pfb-detail{margin-top:14px;border-top:1px solid #dcd8cc;padding-top:10px;font-family:system-ui,sans-serif;font-size:.86rem;color:#1d1a26}.pfb-detail summary{cursor:pointer;color:#1d4ed8;font-size:.95rem}'
+ +'.pfb-detail table{border-collapse:collapse;margin:10px 0;width:100%}.pfb-detail th,.pfb-detail td{border:1px solid #dcd8cc;padding:5px 8px;text-align:left;vertical-align:top}.pfb-detail th{background:#f1eee4}'
+ +'.pfb-dh{font-weight:700;margin:12px 0 4px}.pfb-dn{margin:3px 0}'
+ +'@media (max-width:700px){.pfb-carte{padding:12px 12px 14px}.pfb-d{grid-template-columns:1fr}.pfb-detail table{font-size:.78rem}}';
+var PFB_CSS_PAPIER='@page{size:A4;margin:14mm}body.pfb-papier{margin:0;background:#fff}body.pfb-papier .pfb{font-size:10.5pt;background:#fff}'
+ +'.pfb-page{break-after:page;page-break-after:always}.pfb-page:last-child{break-after:auto;page-break-after:auto}.pfb-d{break-inside:avoid}.pfb-prog{break-inside:avoid}';
+function pfbCss(){ if(document.getElementById('pfb-css'))return; var s=document.createElement('style'); s.id='pfb-css'; s.textContent=PFB_CSS; document.head.appendChild(s); }
+
+/* ── lire (jamais écrire) ── */
+function pfbLire(chemin){
+  var ctl=(typeof AbortController==='function')?new AbortController():null;
+  return new Promise(function(ok,ko){
+    var fini=false,min=setTimeout(function(){ if(fini)return; fini=true; if(ctl){try{ctl.abort();}catch(e){console.warn('[PFB] abandon',e);}} ko(new Error('pas de réponse du hub en '+(PFB_DELAI/1000)+' s')); },PFB_DELAI);
+    fetch(FIREBASE_BASE+chemin+'.json',ctl?{signal:ctl.signal}:undefined)
+      .then(function(r){ if(!r.ok)throw new Error('le hub a répondu '+r.status); return r.text(); })
+      .then(function(t){ if(fini)return; fini=true; clearTimeout(min); ok({v:JSON.parse(t),o:t.length}); })
+      .catch(function(e){ if(fini)return; fini=true; clearTimeout(min); ko((e&&e.name==='TypeError')?new Error('le hub ne répond pas'):e); });
+  });
+}
+function pfbCles(slug){ var vu={},out=[]; extractEleves(classesData[slug],[]).forEach(function(n){ var k=sanMJPC(n); if(k&&!vu[k]){vu[k]=1;out.push(k);} }); return out; }
+/* Deux homonymes de deux classes partagent /profil/<clé> : une dictée dont la classe est UNE AUTRE classe connue du site n'entre pas dans ce bilan. */
+function pfbProfilDeClasse(profil,slug){
+  if(!profil||typeof profil!=='object')return {};
+  var autres={},moi=classesData[slug]||{};
+  Object.keys(classesData||{}).forEach(function(s){ var c=classesData[s]; if(s===slug||!c||typeof c!=='object')return; autres[s]=1; if(c.nom)autres[c.nom]=1; });
+  delete autres[slug]; if(moi.nom)delete autres[moi.nom];
+  var hors={},n=0; prPaires(profil.dictees).forEach(function(p){ var d=p[1]; if(d&&typeof d==='object'&&d.classe&&autres[d.classe]){hors[p[0]]=1;n++;} });
+  if(!n)return profil;
+  var out={dictees:{},events:{}};
+  prPaires(profil.dictees).forEach(function(p){ if(!hors[p[0]])out.dictees[p[0]]=p[1]; });
+  prPaires(profil.events).forEach(function(p){ var ev=p[1]; if(!(ev&&typeof ev==='object'&&hors[ev.instance_id]))out.events[p[0]]=ev; });
+  return out;
+}
+/* Les profils de la classe, la taxonomie, les conseils et cahiers, puis la description des mots de leurs dictées. Tout ou rien. */
+function pfbChargerClasse(slug,relire){
+  var C=PFB.classe;
+  if(C&&C.slug===slug&&!relire&&!(C.etat==='pret'&&pfbCles(slug).some(function(k){ return !Object.prototype.hasOwnProperty.call(C.profils,k); })))return C;   /* un élève ajouté depuis la lecture : on relit, jamais un bilan vide par défaut */
+  var tour=++PFB.tour;
+  C=PFB.classe={slug:slug,etat:'lecture',profils:{},analyses:{},taxo:{familles:{},libelles:{}},conseils:{},cahiers:{},t0:Date.now(),ms:0,octets:0,lectures:0,erreur:''};
+  var vivant=function(){ return PFB.tour===tour&&PFB.classe===C; };
+  var echec=function(e){ if(!vivant()||C.etat!=='lecture')return; C.etat='echec'; C.erreur=String((e&&e.message)||e||'lecture impossible'); C.ms=Date.now()-C.t0; console.warn('[PFB] lecture du profil manquée',e); pfbRafraichir(); };
+  var file=function(taches,suite){
+    var i=0,enCours=0,arret=false;
+    var un=function(){
+      if(arret||!vivant())return;
+      if(i>=taches.length){ if(!enCours){arret=true;suite();} return; }
+      var t=taches[i++]; enCours++;
+      pfbLire(t[0]).then(function(x){ if(arret||!vivant())return; C.octets+=x.o; C.lectures++; t[1](x.v); enCours--; un(); }).catch(function(e){ arret=true; echec(e); });   /* une lecture manquée ou une donnée illisible : tout s'arrête, et c'est dit */
+    };
+    if(!taches.length){suite();return;}
+    for(var k=0;k<Math.min(PFB_ENSEMBLE,taches.length);k++)un();
+  };
+  var t1=pfbCles(slug).map(function(k){ return ['/profil/'+encodeURIComponent(k),function(v){ C.profils[k]=pfbProfilDeClasse(v,slug); }]; });
+  t1.push(['/taxonomie/domaines',function(v){ C.taxo=prTaxonomie({domaines:v}); }]);
+  t1.push(['/bilan',function(v){ v=(v&&typeof v==='object')?v:{}; C.conseils=(v.conseils&&typeof v.conseils==='object')?v.conseils:{}; C.cahiers=(v.cahiers&&typeof v.cahiers==='object')?v.cahiers:{}; }]);
+  file(t1,function(){
+    var ids={}; prPaires(C.profils).forEach(function(p){ prDictees(p[1]).faites.forEach(function(d){ ids[d.id]=1; }); });
+    var t2=Object.keys(ids).map(function(id){ return ['/correction_dictee/'+encodeURIComponent(id)+'/analyse/mots',function(v){ if(v&&typeof v==='object')C.analyses[id]=v; }]; });
+    file(t2,function(){ if(!vivant())return; C.etat='pret'; C.ms=Date.now()-C.t0; pfbRafraichir(); });
+  });
+  return C;
+}
+function pfbRafraichir(){
+  var z=document.getElementById('pfb-zone');
+  if(z&&ELF.ouverte&&PFB.classe&&PFB.classe.slug===ELF.slug)z.innerHTML=pfbZoneInterieur();
+  if(PFB.attenteClasse&&PFB.classe&&PFB.attenteClasse===PFB.classe.slug&&PFB.classe.etat!=='lecture'){ var s=PFB.attenteClasse; PFB.attenteClasse=null; pfbBilansClasse(s); }
+}
+function pfbReessayer(){ if(!ELF.ouverte)return; pfbChargerClasse(ELF.slug,true); pfbRafraichir(); }
+
+/* ── les mots ── */
+function pfbPrenom(nom){ var x=(typeof dr_nomPrenom==='function')?dr_nomPrenom(nom):null; return (x&&x.pre)||String(nom||'').trim().split(/\s+/).pop()||''; }
+function pfbDe(mot){ return (/^[aeiouyhàâéèêîôûœ]/i.test(mot)?'d’':'de ')+mot; }
+function pfbMin(t){ t=String(t||''); return t.charAt(0).toLowerCase()+t.slice(1); }
+function pfbNb(n,un,plusieurs){ return n+' '+(n>1?plusieurs:un); }
+function pfbJour(ms){ if(ms===null||ms===undefined)return '—'; var d=new Date(ms); return _elfP2(d.getDate())+'/'+_elfP2(d.getMonth()+1)+'/'+d.getFullYear(); }
+function pfbEt(l){ return l.length<2?l.join(''):l.slice(0,-1).join(', ')+' et '+l[l.length-1]; }
+function pfbLibelle(id){ var C=PFB.classe,l=C&&C.taxo.libelles[id]; return (l&&(l.eleve||l.prof))||id; }
+/* Comment nommer chaque dictée : par son mois s'il ne désigne qu'elle, sinon par son titre. */
+function pfbNoms(faites){
+  var mois={},compte={},out={};
+  faites.forEach(function(d){ var m=d.date!==null?PFB_MOIS[new Date(d.date).getMonth()]:null; mois[d.id]=m; if(m)compte[m]=(compte[m]||0)+1; });
+  faites.forEach(function(d){ var m=mois[d.id],t='« '+d.titre+' »';
+    out[d.id]=(m&&compte[m]===1)?{en:'en '+m,que:'qu’en '+m,la:'la dictée '+pfbDe(m)}:{en:'dans '+t,que:'que dans '+t,la:'la dictée '+t}; });
+  return out;
+}
+/* Un mot faux n'est jamais montré seul (contrat § 8) : dans son groupe s'il est décrit, sinon « forme écrite → mot juste ». */
+function pfbMotHtml(ev){
+  var esc=escapeHtml,det=ev.detail||{},faux=String(det.mot_fautif||''),juste=String(det.mot_correct||''),idx=prIdx(ev);
+  var A=PFB.classe.analyses[ev.instance_id],desc=(A&&idx!==null)?A[idx]:null;
+  var ok=!!(desc&&typeof desc==='object'&&typeof desc.mot==='string'&&desc.mot.toLowerCase()===juste.toLowerCase());
+  var g=(ok&&typeof desc.groupe==='string'&&desc.groupe.indexOf('_')>=0)?desc.groupe.split('_'):null;
+  var raison=(ok&&faux&&desc.raisons&&typeof desc.raisons==='object'&&typeof desc.raisons[faux]==='string')?desc.raisons[faux]:'';
+  var tt=raison?' title="'+esc(raison)+'"':'';
+  if(faux&&g)return esc(g[0])+'<b class="pfb-faux"'+tt+'>'+esc(faux)+'</b>'+esc(g.slice(1).join('_'))+' → '+esc(juste);
+  if(faux)return '<b class="pfb-faux"'+tt+'>'+esc(faux)+'</b> → '+esc(juste);
+  if(g)return esc(g[0])+'<b class="pfb-juste">'+esc(juste)+'</b>'+esc(g.slice(1).join('_'));
+  return 'mot attendu : <b class="pfb-juste">'+esc(juste)+'</b>';
+}
+function pfbMotsHtml(evs,max){
+  var vu={},l=[]; evs.forEach(function(ev){ var h=pfbMotHtml(ev); if(!vu[h]){vu[h]=1;l.push(h);} });
+  var reste=(max&&l.length>max)?l.length-max:0; if(reste)l=l.slice(0,max);
+  return l.join(' · ')+(reste?' · et '+pfbNb(reste,'autre','autres'):'');
+}
+/* Le point est-il absent de la dernière dictée ? Oui si aucun mot décrit de cette dictée ne porte une de ces notions et si aucun élève de la classe ne s'y est trompé ainsi. */
+function pfbPointAbsent(notions,idDictee){
+  var C=PFB.classe,la=false,dans=function(n){ return notions.indexOf(n)>=0; };
+  prListe(C.analyses[idDictee]).forEach(function(d){ if(!d||typeof d!=='object')return; (typeof d.notion==='string'?[d.notion]:prListe(d.notion)).forEach(function(n){ if(dans(n))la=true; }); });
+  if(!la)prPaires(C.profils).forEach(function(p){ if(la)return; prErreurs(p[1],idDictee).forEach(function(ev){ if(prNotionsDe(ev).some(dans))la=true; }); });
+  return !la;
+}
+
+/* ── le bilan d'un élève : ce que les règles disent (aucun texte ici) ── */
+function pfbModele(slug,nom){
+  var C=PFB.classe,cl=classesData[slug]||{},profil=C.profils[sanMJPC(nom)]||{},D=prDictees(profil),f=D.faites;
+  var progres=prProgres(profil,C.profils),atr=prATravailler(profil,C.taxo.familles,progres.map(function(x){return x.id;}));
+  var deux=f.slice(-2),total=0; deux.forEach(function(d){ total+=prErreurs(profil,d.id).length; });
+  return {slug:slug,nom:nom,prenom:pfbPrenom(nom),classe:cl.nom||slug,niveau:elfNiveau(cl),annee:cl.annee||_anneeScolaire(),profil:profil,faites:f,absences:D.absences,deux:deux,total:total,noms:pfbNoms(f),progres:progres,atr:atr};
+}
+function pfbPhraseTete(M){
+  var f=M.faites,n=f.length,d1=M.atr.length?pfbMin(pfbLibelle(M.atr[0].id)):'',ph=[];
+  if(n===1)return 'D’après une seule dictée : '+(d1?'la difficulté principale est '+d1+'.':'aucune difficulté ne revient trois fois.');
+  var A=f[n-2],B=f[n-1],a=prFauxPour100(M.profil,A.id),b=prFauxPour100(M.profil,B.id);
+  if(A.amenagee||B.amenagee)ph.push('Une des deux dernières dictées était aménagée : elles ne se comparent pas.');
+  else if(a!==null&&b!==null){ var x=Math.round(a),y=Math.round(b),mf=function(v){ return v+(v>1?' mots faux':' mot faux')+' pour 100 mots'; };
+    if(y===x)ph.push(M.prenom+' fait autant d’erreurs '+M.noms[A.id].que+' : '+mf(x)+' dans les deux dictées.');
+    else ph.push(M.prenom+' fait '+(y<x?'moins':'plus')+' d’erreurs '+M.noms[A.id].que+' : '+mf(x)+', puis '+y+'.'); }
+  ph.push(d1?'La difficulté principale : '+d1+'.':'Aucune difficulté ne revient trois fois dans les deux dernières dictées.');
+  return ph.join(' ');
+}
+function pfbCompteHtml(M,df){
+  var n=df.erreurs.length,d=M.deux;
+  if(d.length<2)return pfbNb(n,'erreur','erreurs')+' sur '+M.total+' '+M.noms[d[0].id].en;
+  var part=function(dc){ var k=df.parDictee[dc.id]||0; return (k?String(k):'aucune')+' '+M.noms[dc.id].en; };
+  return pfbNb(n,'erreur','erreurs')+' sur '+M.total+' dans les deux dernières dictées : '+part(d[0])+', '+part(d[1]);
+}
+function pfbAutoHtml(evs){
+  var c=prAutocorrection(evs),faites=c.premier+c.plusieurs+c.pasCorrigee,l=[];
+  if(!faites)return '';   /* autocorrection pas encore faite : elle ne dit rien ici (dite dans la partie repliée) */
+  if(c.premier)l.push(pfbNb(c.premier,'retrouvée','retrouvées')+' au premier essai');
+  if(c.plusieurs)l.push(pfbNb(c.plusieurs,'retrouvée','retrouvées')+' après plusieurs essais');
+  if(c.pasCorrigee)l.push(pfbNb(c.pasCorrigee,'pas retrouvée','pas retrouvées'));
+  if(c.pasFaite)l.push('autocorrection pas encore faite pour '+c.pasFaite);
+  return 'À l’autocorrection : '+l.join(', ')+'.';
+}
+/* Le texte du bilan (ce qui se retouche, se copie et s'imprime) : ni note ni points. Les lignes .dr-pour-paul ne se voient qu'à l'écran. */
+function pfbBilanHtml(M){
+  var esc=escapeHtml,C=PFB.classe,f=M.faites,n=f.length,h='';
+  var mois=[]; f.forEach(function(d){ if(d.date===null)return; var m=PFB_MOIS[new Date(d.date).getMonth()]; if(mois.indexOf(m)<0)mois.push(m); });
+  h+='<div class="pfb-qui"><b>'+esc(M.nom)+'</b> · '+esc(M.classe)+' · bilan d’après '+(n===1?'une seule dictée':n+' dictées')+(mois.length?', '+pfbEt(mois):'')+'</div>';
+  h+='<div class="pfb-tete">'+esc(pfbPhraseTete(M))+'</div>';
+  var paul=function(t){ return '<div class="pfb-paul dr-pour-paul" contenteditable="false">'+esc(t)+'</div>'; };
+  var derniere=n?f[n-1].id:null;
+  if(M.atr.length){
+    h+='<div class="pfb-s"><div class="pfb-st">À travailler</div>';
+    M.atr.forEach(function(df){
+      var lib=pfbLibelle(df.id),auto=pfbAutoHtml(df.erreurs),absent=n>1&&!(df.parDictee[derniere])&&pfbPointAbsent(df.notions,derniere);
+      var evs=df.erreurs.slice().sort(function(a,b){ return (a.instance_id===derniere?0:1)-(b.instance_id===derniere?0:1); });
+      h+='<div class="pfb-d"><div class="pfb-dt">'+esc(lib)+'</div><div class="pfb-dc">';
+      if(df.genre==='famille')h+='<div>Plus précisément : '+esc(df.notions.map(function(x){return pfbMin(pfbLibelle(x));}).join(', '))+'.</div>';
+      if(absent)h+='<div>Des dictées ultérieures travailleront ce point, '+esc(M.prenom)+' peut s’entraîner dès maintenant sur ce point de langue.</div>';
+      if(auto)h+='<div>'+esc(auto)+'</div>';
+      h+='<div class="pfb-mots">'+pfbMotsHtml(evs,PFB_MAX_MOTS)+'</div>';
+      h+='<div class="pfb-petit">'+esc(pfbCompteHtml(M,df))+(absent?' ; point absent de '+esc(M.noms[derniere].la):'')+'</div>';
+      h+='</div></div>';
+      if(lib===df.id)h+=paul('La taxonomie n’a pas de libellé pour « '+df.id+' » : son identifiant est affiché à la place.');
+    });
+    h+='</div>';
+  }
+  if(M.progres.length){
+    h+='<div class="pfb-s"><div class="pfb-st">En progrès</div>';
+    M.progres.forEach(function(p){
+      h+='<div class="pfb-d"><div class="pfb-dt">'+esc(pfbLibelle(p.id))+'</div><div class="pfb-dc"><div>Mots pièges ratés : '+p.avant.rates+' sur '+p.avant.pieges+' '+esc(M.noms[p.avant.dictee].en)+', '+(p.apres.rates?String(p.apres.rates):'aucun')+' sur '+p.apres.pieges+' '+esc(M.noms[p.apres.dictee].en)+'.</div></div></div>';
+    });
+    h+='</div>';
+  }
+  if(M.atr.length){
+    var cah=(C.cahiers[M.niveau]&&typeof C.cahiers[M.niveau]==='object')?C.cahiers[M.niveau][M.annee]:null,pages=(cah&&typeof cah==='object'&&cah.pages&&typeof cah.pages==='object')?cah.pages:{},corps='',rang=0,manque=[];
+    M.atr.forEach(function(df){
+      var c=C.conseils[df.id],pg=(typeof pages[df.id]==='string')?pages[df.id]:'',lib=pfbLibelle(df.id),aConseil=!!(c&&typeof c==='object'&&(c.titre||c.texte));
+      if(!aConseil)manque.push(lib);
+      if(!aConseil&&!pg)return;
+      rang++;
+      corps+='<div class="pfb-ct">'+rang+'. '+esc(aConseil&&c.titre?c.titre:lib)+'</div>'+(aConseil&&c.texte?'<div>'+esc(c.texte)+'</div>':'')+(pg?'<div class="pfb-cc">'+esc((cah.titre||'Cahier')+' : '+pg)+'</div>':'');
+    });
+    if(corps)h+='<div class="pfb-prog"><div class="pfb-pt">Pour progresser</div>'+corps+'</div>';
+    manque.forEach(function(lib){ h+=paul('Aucun conseil n’est encore écrit pour « '+lib+' » : rien n’est inventé, le bilan copié ou imprimé n’en dit rien.'); });
+  }
+  return h;
+}
+/* La partie repliée : les notes, les chiffres et tous les mots. Jamais copiée ni imprimée. */
+function pfbDetailHtml(M){
+  var esc=escapeHtml,C=PFB.classe,auto={faite:'faite',commencee:'commencée',pas_faite:'pas encore faite'};
+  var h='<details class="pfb-detail" id="pfb-detail"'+(PFB.detailOuvert?' open':'')+' ontoggle="PFB.detailOuvert=this.open"><summary>Voir les notes, les chiffres et tous les mots</summary>';
+  h+='<table><thead><tr><th>Dictée</th><th>Corrigée le</th><th>Note</th><th>Mots faux</th><th>Copie</th><th>Autocorrection</th></tr></thead><tbody>';
+  M.faites.forEach(function(d){
+    var p=prFauxPour100(M.profil,d.id);
+    h+='<tr><td>'+esc(d.titre)+'</td><td>'+pfbJour(d.date)+'</td><td>'+(d.note!==null?String(d.note).replace('.',',')+(d.base!==null?' / '+d.base:''):'—')+'</td>'
+      +'<td>'+(p!==null?d.motsFaux+' sur '+d.mots+', soit '+String(p).replace('.',',')+' pour 100 mots':(d.reconstituee?'nombre de mots inconnu : dictée corrigée avant les notions exactes':'—'))+'</td>'
+      +'<td>'+(d.reconstituee?'—':(d.amenagee?'aménagée':'entière'))+'</td><td>'+(d.reconstituee?'—':(auto[d.autocorrection]||'pas encore faite'))+'</td></tr>';
+  });
+  M.absences.forEach(function(a){ h+='<tr><td>'+esc(a.titre)+'</td><td colspan="5">absent</td></tr>'; });
+  h+='</tbody></table>';
+  M.faites.slice().reverse().forEach(function(d){
+    var evs=prErreurs(M.profil,d.id),par={},sans=[];
+    evs.forEach(function(ev){ var ns=prNotionsDe(ev); if(!ns.length){sans.push(ev);return;} var k=ns.map(pfbLibelle).join(' ; '); (par[k]=par[k]||[]).push(ev); });
+    h+='<div class="pfb-dh">'+esc(d.titre)+' : '+(evs.length?pfbNb(evs.length,'erreur','erreurs'):'aucune erreur')+'</div>';
+    Object.keys(par).sort(function(a,b){ return par[b].length-par[a].length||a.localeCompare(b); }).forEach(function(k){ h+='<div class="pfb-dn"><b>'+esc(k)+'</b> ('+par[k].length+') : '+pfbMotsHtml(par[k],0)+'</div>'; });
+    if(sans.length)h+='<div class="pfb-dn"><b>Sans notion exacte</b> ('+sans.length+') : '+pfbMotsHtml(sans,0)+'<br>'+(sans.length>1?'Ces erreurs sont comptées dans la dictée, mais dans aucune difficulté.':'Cette erreur est comptée dans la dictée, mais dans aucune difficulté.')+'</div>';
+  });
+  return h+'</details>';
+}
+function pfbCleRetouche(slug,nom){ return slug+'|'+sanMJPC(nom); }
+/* Le texte tel qu'il part (copie, PDF) : la retouche de Paul s'il y en a une, sinon le texte des règles. null : pas de dictée, pas de bilan. */
+function pfbTexte(slug,nom){
+  var M=pfbModele(slug,nom); if(!M.faites.length)return null;
+  var r=PFB.retouches[pfbCleRetouche(slug,nom)];
+  return {M:M,html:r?r.html:pfbBilanHtml(M),retouche:!!r};
+}
+function pfbZoneHtml(){ pfbCss(); pfbChargerClasse(ELF.slug); return '<div class="pfb-zone" id="pfb-zone">'+pfbZoneInterieur()+'</div>'; }
+function pfbZoneInterieur(){
+  var esc=escapeHtml,C=PFB.classe,t='<div class="elf-bloc-t">Historique et progression de l’élève</div>';
+  if(!C||C.slug!==ELF.slug||C.etat==='lecture')return t+'<div class="pfb-attente" id="pfb-attente">Lecture des dictées de la classe…</div>';
+  if(C.etat==='echec')return t+'<div class="pfb-echec" id="pfb-echec"><b>Le profil n’a pas pu être lu</b> ('+esc(C.erreur)+'). Aucun bilan n’est affiché : une lecture manquée ne doit pas passer pour « aucune erreur ».</div><button class="eli-btn" id="pfb-reessayer" onclick="pfbReessayer()">Réessayer</button>';
+  var T=pfbTexte(ELF.slug,ELF.nom),relire='<button class="pfb-btn2" id="pfb-relire" title="Relit au hub les dictées de la classe, par exemple après une correction faite dans un autre onglet." onclick="pfbReessayer()">↻ Relire les dictées</button>';
+  if(!T){ var M0=pfbModele(ELF.slug,ELF.nom);
+    return t+'<div class="pfb-carte"><div class="pfb" id="pfb-vide">Aucune dictée corrigée pour l’instant : pas de bilan.'+(M0.absences.length?' Absence déclarée : '+esc(pfbEt(M0.absences.map(function(a){return '« '+a.titre+' »';})))+'.':'')+'</div><div class="pfb-barre" style="margin-top:10px">'+relire+'</div></div>'; }
+  var h=t+'<div class="pfb-carte"><div class="pfb-barre">'
+    +'<button class="pfb-btn" id="pfb-copier" title="Copie le bilan tel qu’il est écrit ci-dessous, mise en forme comprise, sans note ni points." onclick="pfbCopier()">Copier pour École Directe — bilan</button>'
+    +'<button class="pfb-btn" id="pfb-pdf" title="Ouvre le bilan dans une fenêtre d’impression : une page, sans note ni points." onclick="pfbPdf()">🖨 Éditer en PDF</button>'
+    +'<button class="pfb-btn2" id="pfb-revenir" title="Efface ta retouche et remet le texte écrit par le site."'+(T.retouche?'':' hidden')+' onclick="pfbRevenir()">Revenir au texte du site</button>'
+    +relire+'<span class="pfb-etat" id="pfb-etat"></span></div>'
+    +'<div class="pfb-aide">Le texte ci-dessous se retouche avant la copie ou le PDF. Une retouche n’est pas enregistrée : elle reste jusqu’au rechargement de la page.</div>'
+    +'<div class="pfb" id="pfb-texte" contenteditable="true" spellcheck="false" oninput="pfbRetouche()" onpaste="pfbColler(event)">'+T.html+'</div>'
+    +pfbDetailHtml(T.M)+'</div>';
+  return h;
+}
+function pfbRetouche(){ var el=document.getElementById('pfb-texte'); if(!el||!ELF.ouverte)return; PFB.retouches[pfbCleRetouche(ELF.slug,ELF.nom)]={html:el.innerHTML}; var b=document.getElementById('pfb-revenir'); if(b)b.hidden=false; }
+function pfbColler(e){ try{ var t=(e.clipboardData||window.clipboardData).getData('text/plain'); e.preventDefault(); document.execCommand('insertText',false,t); }catch(x){ console.warn('[PFB] collage',x); } }   /* du texte seul : jamais la mise en forme ni le code d'une autre page */
+function pfbRevenir(){ if(!ELF.ouverte)return; delete PFB.retouches[pfbCleRetouche(ELF.slug,ELF.nom)]; pfbRafraichir(); }
+function pfbDire(m){ var z=document.getElementById('pfb-etat'); if(z)z.textContent=m; }
+/* Ce qui part : sans les lignes pour Paul, sans bouton, sans rien d'actif. */
+function pfbPropre(html){
+  var d=document.createElement('div'); d.innerHTML=html;
+  Array.prototype.forEach.call(d.querySelectorAll('.dr-pour-paul,button,script,style,iframe,details'),function(x){ x.remove(); });
+  Array.prototype.forEach.call(d.querySelectorAll('*'),function(x){ Array.prototype.slice.call(x.attributes).forEach(function(a){ if(/^on/i.test(a.name)||a.name==='contenteditable')x.removeAttribute(a.name); }); });
+  return d.innerHTML;
+}
+function pfbCopier(){
+  var el=document.getElementById('pfb-texte'); if(!el||!ELF.ouverte)return;
+  if(typeof dr_recitCopierED!=='function'){ pfbDire('la copie n’est pas disponible sur cette page'); return; }
+  dr_recitCopierED('<div class="pfb">'+pfbPropre(el.innerHTML)+'</div>',null,'copié : le bilan de '+pfbPrenom(ELF.nom),pfbDire);
+}
+/* L'impression du navigateur, comme les autres impressions du site : une fenêtre ouverte DANS le geste, une page par élève. */
+function pfbImprimer(pages,titre){
+  var w=window.open('','_blank'); if(!w)return null;
+  var corps=pages.map(function(p){ return '<section class="pfb-page"><div class="pfb">'+pfbPropre(p)+'</div></section>'; }).join('');
+  w.document.open(); w.document.write('<!DOCTYPE html><html lang="fr"><head><meta charset="utf-8"><title>'+escapeHtml(titre)+'</title><style>'+PFB_CSS+PFB_CSS_PAPIER+'</style></head><body class="pfb-papier">'+corps+'</body></html>'); w.document.close();
+  setTimeout(function(){ try{w.focus();w.print();}catch(e){console.warn('[PFB] impression',e);} },300);
+  return w;
+}
+function pfbPdf(){
+  var el=document.getElementById('pfb-texte'); if(!el||!ELF.ouverte)return;
+  if(!pfbImprimer([el.innerHTML],'Bilan de dictée — '+ELF.nom))pfbDire('la fenêtre d’impression a été bloquée par le navigateur');
+}
+/* « Bilans de la classe en PDF » (Élèves & codes) : un bilan par élève ayant au moins une dictée ; les autres sont nommés avant l'impression. */
+function pfbBilansClasse(slug){
+  pfbCss();
+  var esc=escapeHtml,cl=classesData[slug]||{},titre='Bilans de la classe en PDF — '+(cl.nom||slug),C=pfbChargerClasse(slug);
+  if(C.etat==='lecture'){ PFB.attenteClasse=slug; _showConsoleModal(titre,'<div class="cm-sub" id="pfb-cl-attente">Lecture des dictées de la classe…</div>',[{label:'Annuler',cls:'ghost',onclick:function(){PFB.attenteClasse=null;}}]); return; }
+  if(C.etat==='echec'){ _showConsoleModal(titre,'<div class="cm-sub" id="pfb-cl-echec"><b>Les profils de la classe n’ont pas pu être lus</b> ('+esc(C.erreur)+'). Rien n’est imprimé : une lecture manquée ne doit pas passer pour « aucune erreur ».</div>',
+      [{label:'Fermer',cls:'ghost'},{label:'Réessayer',cls:'primary',onclick:function(){ pfbChargerClasse(slug,true); pfbRafraichir(); pfbBilansClasse(slug); return true; }}]); return; }
+  var avec=[],sans=[],vu={};
+  extractEleves(cl,[]).forEach(function(nom){ var k=sanMJPC(nom); if(vu[k])return; vu[k]=1; var T=pfbTexte(slug,nom); if(T)avec.push(T.html); else sans.push(nom); });
+  if(!avec.length){ _showConsoleModal(titre,'<div class="cm-sub" id="pfb-cl-rien">Aucun élève de cette classe n’a de dictée corrigée : rien à imprimer.</div>',[{label:'Fermer',cls:'primary'}]); return; }
+  var corps='<div class="cm-sub" id="pfb-cl-pret"><b>'+pfbNb(avec.length,'bilan','bilans')+'</b> à imprimer, une page par élève, sans note ni points.'
+    +(sans.length?'<br><br>Sans dictée corrigée, pas de bilan pour : <span id="pfb-cl-sans">'+esc(sans.join(', '))+'</span>.':'<br><br>Tous les élèves de la classe ont un bilan.')+'</div>';
+  _showConsoleModal(titre,corps,[{label:'Annuler',cls:'ghost'},{label:'Imprimer '+pfbNb(avec.length,'bilan','bilans'),cls:'primary',onclick:function(){ if(!pfbImprimer(avec,'Bilans de dictée — '+(cl.nom||slug)))alert('La fenêtre d’impression a été bloquée par le navigateur.'); }}]);
+}
+/* ══ fin [PROFIL lot 2] ══ */
 /* ══ [ELEVE-1 ③] LA FICHE ÉLÈVE — la fiche d'identité, en tête du profil longitudinal (cadrage 6 · 3.1, 3.1 bis,
    3.2, 3.4 ter ; capture T284-e2), et LE RAPPEL DES ÉQUIPES ÉDUCATIVES (3.4 quater ; capture T284-e4).
    La fiche est un mode de la section « Élèves & codes » : tout redessin la redessine depuis ELF (ce qui est
@@ -6487,7 +6794,7 @@ function elfFicheHtml(){
   if(ELF.message)h+='<div class="eli-msg" id="elf-msg">'+ELF.message+'</div>';
   h+='<div class="elf-pied"><button class="eli-btn prim" id="elf-enregistrer" title="Chiffre avec ta clé et écrit : le dispositif, les cases, les remarques, la synthèse et la date du jour ; publie pour les apps « dictée aménagée » (la case pap-15). Ta clé est nécessaire." onclick="elfEnregistrer()"'+(ELF.enCours?' disabled':'')+profHeureAttr(ELF.slug)+'>Enregistrer la fiche</button>'
     +'<button class="eli-btn" title="Revient à la liste de la classe. Ce qui n’est pas enregistré est perdu." onclick="elfFermer()">Fermer</button></div>'+profHeureLigne(ELF.slug,null);   /* PAN : la fiche écrit sous classes/<classe> */
-  h+='<div class="elf-reserve" title="Réservé : rien ne s’y écrit encore."><div class="elf-bloc-t">Historique et progression de l’élève</div>Cette partie arrivera avec le profil de l’élève : ses dictées et résultats, ses évaluations, ses carnets d’erreurs, sa progression notion par notion — dans l’année seulement.</div>';
+  h+=pfbZoneHtml();   /* [PROFIL lot 2] à la place du bloc réservé : le bilan de dictée, lu dans /profil (lecture seule) */
   return h+'</div>';
 }
 function elfCase(id,v){if(!ELF.brouillon)return;ELF.brouillon.pap[id]=!!v;if(id==='pap-15'){var a=document.querySelector('.elf-apps b');if(a)a.textContent=v?'oui':'non';}}
@@ -6722,7 +7029,8 @@ var HUB_NODE_LABELS={
   plan_de_travail:'Plans de travail', results:'Résultats QCM',
   classes_amenages:'Élèves à dispositif aménagé', presence:'Présence (temps réel)',
   intent:'Intentions', locks:'Verrous (temporaires)', students_sim:'Élèves (simulation)',
-  eleves:'Profils UUID', eleves_index:'Index UUID'   /* [C21 ID-147] plus « abandonnés » : chaque élève inscrit y a son identifiant */
+  eleves:'Profils UUID', eleves_index:'Index UUID'   /* [C21 ID-147] plus « abandonnés » : chaque élève inscrit y a son identifiant */,
+  bilan:'Conseils et cahiers du bilan de dictée'   /* [PROFIL lot 2] nœud de conception, lu par la fiche élève */
 };
 function _nodeLabel(k){return HUB_NODE_LABELS[k]||k;}
 function _kindLabel(k){return k==='export'?'Sauvegarde':(k==='archive-avant-import'?'Archive (avant import)':(k==='import'?'Import':k));}
