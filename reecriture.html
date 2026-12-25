@@ -606,6 +606,103 @@ function mjpcValiderCleLocale(secret){
       return mjpcDechiffrer(cle,canari).then(function(t){return t==="MJPC-CANARI|coffre-v1";},function(){return false;});
     });
 }
+/* ═══ MJPC-COFFRE-140 — la clé du coffre gardée CHIFFRÉE sur cet appareil (dette 140, décision 113, Paul 23/12) ═══
+   Le même bloc, à l'identique, dans index.html et dans les dix applis de la porte professeur : il est le SEUL
+   à lire, garder et oublier la clé retenue. La clé saisie par Paul n'est plus jamais écrite en clair : elle est
+   chiffrée (AES-GCM) par une clé d'appareil NON EXTRACTIBLE rangée dans IndexedDB (base « mjpc_coffre »), et le
+   chiffré va dans localStorage sous « mjpc_coffre_chiffre ». Au premier passage, l'ancienne « mjpc_coffre_secret »
+   (en clair) est reprise, chiffrée, puis effacée : Paul ne retape rien. Si IndexedDB ou le chiffrement manque ou
+   échoue : jamais de retour au clair, la clé n'est pas retenue et elle est redemandée (avertissement en console).
+   Limite : une autre page du même domaine (même origine) peut toujours demander ce déchiffrement.
+   mjpcCoffreLire() → Promise<clé|null> · mjpcCoffreGarder(clé) → Promise<retenue ?> · mjpcCoffreOublier() → Promise
+   mjpcCoffreConnu() → la clé déjà lue par cette page, null (aucune), undefined (pas encore lue) — sans attendre. */
+var MJPC_COFFRE={nom:"mjpc_coffre_chiffre",ancien:"mjpc_coffre_secret",base:"mjpc_coffre",magasin:"cles",id:"appareil",sec:undefined,lu:null,etat:""};
+function _mjpcCoffreDire(quoi,e){MJPC_COFFRE.etat=quoi;console.warn("[coffre 140] "+quoi,e&&e.message?e.message:(e||""));}
+function _mjpcCoffreLS(k,v){if(v===undefined)return localStorage.getItem(k);if(v===null){localStorage.removeItem(k);return null;}localStorage.setItem(k,v);return v;}
+function _mjpcCoffreB64(buf){var b="",a=new Uint8Array(buf);for(var i=0;i<a.length;i++)b+=String.fromCharCode(a[i]);return btoa(b);}
+function _mjpcCoffreDeB64(s){var b=atob(s),a=new Uint8Array(b.length);for(var i=0;i<b.length;i++)a[i]=b.charCodeAt(i);return a;}
+function _mjpcCoffreBase(){return new Promise(function(res,rej){
+  if(typeof indexedDB==="undefined"||!indexedDB)throw new Error("IndexedDB absent");
+  var r=indexedDB.open(MJPC_COFFRE.base,1);
+  r.onupgradeneeded=function(){if(!r.result.objectStoreNames.contains(MJPC_COFFRE.magasin))r.result.createObjectStore(MJPC_COFFRE.magasin);};
+  r.onsuccess=function(){res(r.result);};
+  r.onerror=function(){rej(r.error||new Error("IndexedDB refuse"));};
+  r.onblocked=function(){rej(new Error("IndexedDB bloqu\u00e9"));};
+});}
+/* une transaction sur la clé d'appareil ; `faire(magasin, fin)` pose la requête et range le résultat par fin(v) */
+function _mjpcCoffreTx(mode,faire){return _mjpcCoffreBase().then(function(db){return new Promise(function(res,rej){
+  var tx,v=null;try{tx=db.transaction(MJPC_COFFRE.magasin,mode);}catch(e){db.close();rej(e);return;}
+  tx.oncomplete=function(){db.close();res(v);};
+  tx.onerror=tx.onabort=function(){db.close();rej(tx.error||new Error("IndexedDB refuse"));};
+  faire(tx.objectStore(MJPC_COFFRE.magasin),function(x){v=x;});
+});});}
+/* la clé d'appareil : lue ; si `creer` et absente, posée — lecture et pose dans UNE transaction : deux onglets qui
+   migrent en même temps finissent avec la même clé (le second trouve celle du premier) */
+function _mjpcCoffreCle(creer){
+  return Promise.resolve().then(function(){
+    if(typeof crypto==="undefined"||!crypto.subtle||!crypto.getRandomValues)throw new Error("chiffrement absent");
+    return creer?crypto.subtle.generateKey({name:"AES-GCM",length:256},false,["encrypt","decrypt"]):null;
+  }).then(function(neuve){return _mjpcCoffreTx(neuve?"readwrite":"readonly",function(st,fin){
+    var g=st.get(MJPC_COFFRE.id);
+    g.onsuccess=function(){var k=g.result||null;if(!k&&neuve){st.put(neuve,MJPC_COFFRE.id);k=neuve;}fin(k);};
+  });});
+}
+/* garder la clé (chiffrée) ; le clair ancien est effacé dans tous les cas */
+function mjpcCoffreGarder(secret){
+  secret=String(secret||"");
+  var p=_mjpcCoffreCle(true).then(function(k){
+    if(!secret)throw new Error("cl\u00e9 vide");
+    var iv=crypto.getRandomValues(new Uint8Array(12));
+    return crypto.subtle.encrypt({name:"AES-GCM",iv:iv},k,new TextEncoder().encode(secret)).then(function(ct){
+      _mjpcCoffreLS(MJPC_COFFRE.nom,JSON.stringify({v:1,iv:_mjpcCoffreB64(iv),ct:_mjpcCoffreB64(ct)}));
+      MJPC_COFFRE.sec=secret;MJPC_COFFRE.etat="gard\u00e9e";return true;
+    });
+  }).then(null,function(e){
+    _mjpcCoffreDire("la cl\u00e9 n\u2019est pas retenue sur cet appareil, elle sera redemand\u00e9e",e);
+    try{_mjpcCoffreLS(MJPC_COFFRE.nom,null);}catch(x){_mjpcCoffreDire("effacement du chiffr\u00e9 impossible",x);}
+    MJPC_COFFRE.sec=null;return false;
+  }).then(function(ok){
+    try{_mjpcCoffreLS(MJPC_COFFRE.ancien,null);}catch(x){_mjpcCoffreDire("effacement de l\u2019ancienne cl\u00e9 en clair impossible",x);}
+    return ok;
+  });
+  MJPC_COFFRE.lu=p.then(function(ok){return ok?secret:null;});
+  return p;
+}
+/* lire la clé retenue ; une ancienne clé en clair est d'abord reprise (chiffrée, effacée) */
+function mjpcCoffreLire(){
+  var clair=null,txt=null;
+  try{clair=_mjpcCoffreLS(MJPC_COFFRE.ancien);txt=_mjpcCoffreLS(MJPC_COFFRE.nom);}catch(e){_mjpcCoffreDire("stockage illisible, la cl\u00e9 sera redemand\u00e9e",e);return Promise.resolve(null);}
+  if(clair)return mjpcCoffreGarder(clair).then(function(ok){return ok?clair:null;});
+  if(MJPC_COFFRE.lu)return MJPC_COFFRE.lu;
+  if(!txt){MJPC_COFFRE.sec=null;MJPC_COFFRE.lu=Promise.resolve(null);return MJPC_COFFRE.lu;}
+  var lu=_mjpcCoffreCle(false).then(function(k){
+    var o=null,iv,ct;
+    if(!k)return {perdu:"cl\u00e9 d\u2019appareil absente"};
+    try{o=JSON.parse(txt);iv=_mjpcCoffreDeB64(o.iv);ct=_mjpcCoffreDeB64(o.ct);}catch(e){return {perdu:"chiffr\u00e9 illisible"};}
+    return crypto.subtle.decrypt({name:"AES-GCM",iv:iv},k,ct).then(function(b){return {sec:new TextDecoder().decode(b)};},function(){return {perdu:"d\u00e9chiffrement refus\u00e9"};});
+  },function(e){return {panne:e};}).then(function(r){
+    if(r.sec){MJPC_COFFRE.sec=r.sec;MJPC_COFFRE.etat="lue";return r.sec;}
+    if(r.perdu){
+      _mjpcCoffreDire(r.perdu+" : la cl\u00e9 sera redemand\u00e9e");
+      try{if(_mjpcCoffreLS(MJPC_COFFRE.nom)===txt)_mjpcCoffreLS(MJPC_COFFRE.nom,null);}catch(x){_mjpcCoffreDire("effacement du chiffr\u00e9 impossible",x);}
+    }else{_mjpcCoffreDire("IndexedDB ou chiffrement indisponible, la cl\u00e9 sera redemand\u00e9e",r.panne);MJPC_COFFRE.lu=null;}
+    MJPC_COFFRE.sec=null;return null;
+  });
+  MJPC_COFFRE.lu=lu;return lu;
+}
+/* « Oublier la clé ici » : le chiffré, l'ancien clair et la clé d'appareil */
+function mjpcCoffreOublier(){
+  try{_mjpcCoffreLS(MJPC_COFFRE.nom,null);_mjpcCoffreLS(MJPC_COFFRE.ancien,null);}catch(e){_mjpcCoffreDire("effacement impossible",e);}
+  MJPC_COFFRE.sec=null;MJPC_COFFRE.lu=Promise.resolve(null);
+  return _mjpcCoffreTx("readwrite",function(st,fin){st.delete(MJPC_COFFRE.id);fin(true);})
+    .then(null,function(e){_mjpcCoffreDire("effacement de la cl\u00e9 d\u2019appareil impossible",e);return false;});
+}
+function mjpcCoffreConnu(){return MJPC_COFFRE.sec;}
+/* une autre page (onglet, appli) a gardé ou oublié la clé : cette page la relira */
+if(typeof window!=="undefined"&&window.addEventListener)window.addEventListener("storage",function(ev){
+  if(!ev||ev.key==null||ev.key===MJPC_COFFRE.nom||ev.key===MJPC_COFFRE.ancien){MJPC_COFFRE.lu=null;MJPC_COFFRE.sec=undefined;}
+});
+/* ═══ fin MJPC-COFFRE-140 ═══ */
 /* La porte professeur (M-SÉCU-3) : la CLÉ (canari) et les EMPREINTES du hub.
    Plus aucun code en clair. Hors https : voie "indisponible", la porte se
    déclare fermée sans jamais casser l'app. */
@@ -614,7 +711,7 @@ function mjpcVerifierProf(saisie){
   var s=String(saisie||"");
   var parCle=(s.length>=8)
     ? mjpcValiderCleLocale(s).then(function(ok){
-        if(ok){try{localStorage.setItem("mjpc_coffre_secret",s);}catch(e){}return {ok:true,voie:"cle"};}
+        if(ok)return mjpcCoffreGarder(s).then(function(){return {ok:true,voie:"cle"};});   /* C20 140 : gardée chiffrée AVANT la suite (la session prof recharge la page) */
         return null;})
     : Promise.resolve(null);
   return parCle.then(function(r){
@@ -631,13 +728,14 @@ function mjpcVerifierProf(saisie){
 var MJPC_TXT_PROF_HORS_LIGNE="L\u2019espace professeur s\u2019ouvre depuis le site publi\u00e9.";
 /* La clé est-elle déjà mémorisée ET valide sur cet appareil ? */
 function mjpcProfDejaLa(){
-  var sec=null;try{sec=localStorage.getItem("mjpc_coffre_secret");}catch(e){}
-  if(!sec)return Promise.resolve(false);
-  return mjpcValiderCleLocale(sec);
+  return mjpcCoffreLire().then(function(sec){   /* C20 140 : la clé gardée chiffrée */
+    if(!sec)return false;
+    return mjpcValiderCleLocale(sec);
+  });
 }
 /* Oubli local : le même geste que sur le site, atteignable depuis l'app */
 function mjpcOublierCleIci(){
-  try{localStorage.removeItem("mjpc_coffre_secret");}catch(e){}
+  mjpcCoffreOublier();   /* C20 140 : le chiffré et la clé d'appareil */
   var b=document.getElementById("mjpc-secu2-profbtn");if(b)b.remove();
 }
 /* Le bandeau du portail : visible SEULEMENT si la clé mémorisée est valide.

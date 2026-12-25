@@ -3223,7 +3223,7 @@ function mjpcEcrireRest(url,options,cb){
    (les 3 gestes, le geste conservatoire par app, ce qui ne peut pas arriver).
    RESTAURER LA VERSION PRÉCÉDENTE : docs/MJPC6-restauration.md (convention BUG).
    ═══════════════════════════════════════════════════════════════════════════ */
-var APP_VERSION="9.14.0-104";
+var APP_VERSION="9.14.0-105";
 var APP_VERSION_DATE="2026-10-01";
 // ── 11. Coffre : dérivation, chiffrement, empreinte (v1.3.0) ──
 // (Le canon porte deux sections « 8 » — dette de numérotation connue, non corrigée
@@ -4976,7 +4976,7 @@ function doLogin(){
     status.textContent='V\u00e9rification\u2026';btn.disabled=true;
     secuValiderSecret(code).then(function(r){
       btn.disabled=false;status.textContent='';
-      if(r.ok){secuLS('mjpc_coffre_secret',code);SECU.cle=r.cle;SECU.valide=true;SECU.secretPresent=true;secuEnregistrerAppareil();loginAsProf();return;}
+      if(r.ok){mjpcCoffreGarder(code);/* C20 140 : gardée chiffrée */SECU.cle=r.cle;SECU.valide=true;SECU.secretPresent=true;secuEnregistrerAppareil();loginAsProf();return;}
       err.textContent='Cette cl\u00e9 ne correspond pas \u00e0 celle qui a verrouill\u00e9 les codes. V\u00e9rifie la saisie.';
       setTimeout(function(){err.textContent='';},4000);
     });
@@ -8962,7 +8962,7 @@ function atIAApercu(){
   var h='<div class="at-ia-apercu-boite"><div class="at-ia-apercu-titre">Voici ce qui sera \u00e9crit. Rien n\u2019est enregistr\u00e9 tant que tu n\u2019as pas choisi.</div>';
   h+='<div class="at-ia-ap-l"><b>Titre de la feuille :</b> '+atEsc(o.titre||'(sans titre)')+'</div>';
   if(o.produit&&ATELIER_PRODUITS[o.produit])h+='<div class="at-ia-ap-l"><b>Type :</b> '+atEsc(ATELIER_PRODUITS[o.produit].libelle)+'</div>';
-  if(AT_IA.adresse){var _aa=AT_IA.adresse;h+='<div class="at-ia-ap-l"><b>Adresse v\u00e9rifi\u00e9e :</b> '+atEsc(_aa.niveau+(_aa.chapitre?(' \u00b7 Chapitre '+_aa.chapitreOrdre+' \u2014 '+_aa.chapitreTitre):'')+(_aa.seance?(' \u00b7 S\u00e9ance '+_aa.seanceOrdre+' \u2014 '+_aa.seanceTitre):''))+'</div>';}
+  if(AT_IA.adresse){var _aa=AT_IA.adresse;h+='<div class="at-ia-ap-l"><b>Adresse v\u00e9rifi\u00e9e :</b> '+atEsc(_aa.niveau+(_aa.chapitre?(' \u00b7 Chapitre '+_aa.chapitreOrdre+' \u2014 '+_aa.chapitreTitre):'')+(_aa.seance?(' \u00b7 '+seNumTitre(_aa.seanceOrdre,_aa.seanceTitre)):''))+'</div>';}
   h+='<div class="at-ia-ap-l"><b>\u00c9l\u00e9ments qui appara\u00eetront ('+cases.length+') :</b><ul>';
   cases.forEach(function(id){h+='<li>'+atEsc(ATELIER_COMPOSANTES[id].libelle)+'</li>';});
   h+='</ul></div>';
@@ -9081,7 +9081,7 @@ function atIAInjecterAvecDestination(o){
   var l=atSeances(ch);
   ED_SEL.v=(AT_IA.adresse&&AT_IA.adresse.seance!=null&&l.some(function(p){return String(p.j)===String(AT_IA.adresse.seance);}))?String(AT_IA.adresse.seance):(l[0]&&l[0].j);
   var choix=l.map(function(p,ip){
-    return '<option value="'+atEsc(p.j)+'"'+((String(ED_SEL.v)===String(p.j))?' selected':'')+'>S\u00e9ance '+(ip+1)+' \u2014 '+atEsc(p.se.title||'')+'</option>';
+    return '<option value="'+atEsc(p.j)+'"'+((String(ED_SEL.v)===String(p.j))?' selected':'')+'>'+atEsc(seNumTitre(ip+1,p.se.title||''))+'</option>';   /* dette 216 */
   }).join('');
   atModaleChoix('Dans quelle s\u00e9ance de \u00ab '+atEsc(ch.title||chn)+' \u00bb ('+atEsc(lvl)+') d\u00e9poser la feuille ?<br>'
     +'<select class="at-sel" id="at-inj-se" onchange="ED_SEL.v=this.value">'+choix+'</select>',
@@ -11227,7 +11227,7 @@ function atCtxAffichage(ctxVue,quoi){
   }
   if(!ctxVue.seance)return '';
   var s=atSeancesDe(ctxVue.niveau,ctxVue.chapitre).filter(function(x){return x.num===String(ctxVue.seance);})[0];
-  return s?('Séance '+s.rang+' — '+s.titre):'';
+  return s?seNumTitre(s.rang,s.titre):'';   /* dette 216 */
 }
 function atelierDocumentHTML(doc,ctxEleve,options){
   options=options||{};
@@ -13294,8 +13294,8 @@ function atAdresseAffichage(doc,quoi){
   }
   if(!r.seance)return '';
   var s=atSeancesDe(r.niveau,r.chapitre).filter(function(x){return x.num===String(r.seance);})[0];
-  if(s)return 'Séance '+s.rang+' — '+s.titre;
-  return r.seanceTitre?('Séance '+r.seance+' — '+r.seanceTitre):'';
+  if(s)return seNumTitre(s.rang,s.titre);   /* dette 216 */
+  return r.seanceTitre?seNumTitre(r.seance,r.seanceTitre):'';
 }
 /* ── L'ADRESSE VENUE D'UNE IA SE VALIDE — refus NOMMÉS, libellés du hub ──
    Comparaisons STRICTES en codepoints (une apostrophe courbe n'est pas une droite,
@@ -13930,6 +13930,9 @@ function atInfoInjection(voie){
    Une seule lecture pour tout le morceau : des paires {j:index RÉEL, se:séance},
    parce que l'éditeur écrit /seances/<j>/… et que j doit être la clé vraie. */
 /* E1 (§12.39-3, 13 · 80) : le NUMÉRO AFFICHÉ d'une séance est un rang calculé (sa place dans l'`ordre`, 1, 2, 3… sans trou) — jamais la clé, jamais la valeur brute d'`ordre` */
+/* C22 dette 216 (Paul 24/12 : une seule forme partout, « Séance N : titre ») : LA fonction qui écrit le numéro et le titre d'une séance. Sans titre : « Séance N ».
+   `mot` : le mot devant le numéro (« Séance » par défaut ; '' là où « Séance » est déjà l'intitulé de la case, « séance » dans une suite). Seul l'affichage : rien n'est changé au hub. */
+function seNumTitre(n,titre,mot){ var t=String(titre==null?'':titre); return (mot==null?'Séance ':mot)+(n==null?'':n)+(t.trim()?' : '+t:''); }
 function seRangDe(coll,k){ var p=ordPaires(coll); for(var i=0;i<p.length;i++){ if(String(p[i].k)===String(k))return i+1; } return 0; }
 function atSeances(ch){
   /* [C5-ORD] ② le tri se fait sur `ordre` — comme renderChapitres. L'atelier et
@@ -14514,7 +14517,7 @@ function edDeplacerVersSeance(j,k){
   if(!autres.length){atInfo('Le chapitre n’a pas d’autre séance.');return;}
   ED_SEL.v=autres[0].j;
   var choix=autres.map(function(p){
-    return '<option value="'+atEsc(p.j)+'">Séance '+(seRangDe(c.ch.seances,p.j)||ordDe(p.se,p.j))+' — '+atEsc(p.se.title||'')+'</option>';
+    return '<option value="'+atEsc(p.j)+'">'+atEsc(seNumTitre(seRangDe(c.ch.seances,p.j)||ordDe(p.se,p.j),p.se.title||''))+'</option>';   /* dette 216 */
   }).join('');
   atModaleChoix('Déplacer « '+atEsc(it.title||k)+' » vers :<br>'
     +'<select class="at-sel" id="ed-depl-se" onchange="ED_SEL.v=this.value">'+choix+'</select><br>'
@@ -16340,7 +16343,7 @@ function atFichesListe(o){
     var dern='\u0000';
     F.forEach(function(x,i){
       var cle=x.rang!=null?String(x.rang):'';
-      if(cle!==dern){h+='<div class="at-fl-se">'+(x.rang!=null?('Séance '+x.rang+' « '+e(x.seT)+' »'):'Sans séance')+'</div>';dern=cle;}
+      if(cle!==dern){h+='<div class="at-fl-se">'+(x.rang!=null?e(seNumTitre(x.rang,x.seT)):'Sans séance')+'</div>';dern=cle;}
       var ail=A[x.id];
       h+='<div class="at-fl-l"><input type="checkbox" data-fl="'+i+'"'+(ail?'':' checked')+' title="Cochée : la fiche part '+AVEC+'. Décochée : elle reste dans l’atelier.">'
         +'<span class="at-fl-t">'+e(x.t)+'<i class="at-fl-g" data-flg="'+i+'">'+(ail?(' — sert aussi à '+e(ail.join(', '))):'')+'</i></span>'
@@ -16768,7 +16771,7 @@ function atHtmlRattachement(){
       if(r.chapitre){
         var ss=atSeancesDe(r.niveau,r.chapitre);
         if(ss.length){
-          h+='<select class="at-sel" onchange="atSetRatt(\'seance\',this.value)"><option value="">\u2014 s\u00e9ance \u2014</option>'+ss.map(function(s){return '<option value="'+atEsc(s.num)+'"'+(r.seance===s.num?' selected':'')+'>'+atEsc('S\u00e9ance '+s.ordre+' \u2014 '+s.titre)+'</option>';}).join('')+'</select>';
+          h+='<select class="at-sel" onchange="atSetRatt(\'seance\',this.value)"><option value="">\u2014 s\u00e9ance \u2014</option>'+ss.map(function(s){return '<option value="'+atEsc(s.num)+'"'+(r.seance===s.num?' selected':'')+'>'+atEsc(seNumTitre(s.ordre,s.titre))+'</option>';}).join('')+'</select>';
         }else{
           h+='<span class="at-ratt-note">\u2014 aucune s\u00e9ance dans ce chapitre pour l\u2019instant \u2014</span>';
         }
@@ -17292,6 +17295,104 @@ function mjpcFetchOk(url,options){
 }
 
 
+/* ═══ MJPC-COFFRE-140 — la clé du coffre gardée CHIFFRÉE sur cet appareil (dette 140, décision 113, Paul 23/12) ═══
+   Le même bloc, à l'identique, dans index.html et dans les dix applis de la porte professeur : il est le SEUL
+   à lire, garder et oublier la clé retenue. La clé saisie par Paul n'est plus jamais écrite en clair : elle est
+   chiffrée (AES-GCM) par une clé d'appareil NON EXTRACTIBLE rangée dans IndexedDB (base « mjpc_coffre »), et le
+   chiffré va dans localStorage sous « mjpc_coffre_chiffre ». Au premier passage, l'ancienne « mjpc_coffre_secret »
+   (en clair) est reprise, chiffrée, puis effacée : Paul ne retape rien. Si IndexedDB ou le chiffrement manque ou
+   échoue : jamais de retour au clair, la clé n'est pas retenue et elle est redemandée (avertissement en console).
+   Limite : une autre page du même domaine (même origine) peut toujours demander ce déchiffrement.
+   mjpcCoffreLire() → Promise<clé|null> · mjpcCoffreGarder(clé) → Promise<retenue ?> · mjpcCoffreOublier() → Promise
+   mjpcCoffreConnu() → la clé déjà lue par cette page, null (aucune), undefined (pas encore lue) — sans attendre. */
+var MJPC_COFFRE={nom:"mjpc_coffre_chiffre",ancien:"mjpc_coffre_secret",base:"mjpc_coffre",magasin:"cles",id:"appareil",sec:undefined,lu:null,etat:""};
+function _mjpcCoffreDire(quoi,e){MJPC_COFFRE.etat=quoi;console.warn("[coffre 140] "+quoi,e&&e.message?e.message:(e||""));}
+function _mjpcCoffreLS(k,v){if(v===undefined)return localStorage.getItem(k);if(v===null){localStorage.removeItem(k);return null;}localStorage.setItem(k,v);return v;}
+function _mjpcCoffreB64(buf){var b="",a=new Uint8Array(buf);for(var i=0;i<a.length;i++)b+=String.fromCharCode(a[i]);return btoa(b);}
+function _mjpcCoffreDeB64(s){var b=atob(s),a=new Uint8Array(b.length);for(var i=0;i<b.length;i++)a[i]=b.charCodeAt(i);return a;}
+function _mjpcCoffreBase(){return new Promise(function(res,rej){
+  if(typeof indexedDB==="undefined"||!indexedDB)throw new Error("IndexedDB absent");
+  var r=indexedDB.open(MJPC_COFFRE.base,1);
+  r.onupgradeneeded=function(){if(!r.result.objectStoreNames.contains(MJPC_COFFRE.magasin))r.result.createObjectStore(MJPC_COFFRE.magasin);};
+  r.onsuccess=function(){res(r.result);};
+  r.onerror=function(){rej(r.error||new Error("IndexedDB refuse"));};
+  r.onblocked=function(){rej(new Error("IndexedDB bloqu\u00e9"));};
+});}
+/* une transaction sur la clé d'appareil ; `faire(magasin, fin)` pose la requête et range le résultat par fin(v) */
+function _mjpcCoffreTx(mode,faire){return _mjpcCoffreBase().then(function(db){return new Promise(function(res,rej){
+  var tx,v=null;try{tx=db.transaction(MJPC_COFFRE.magasin,mode);}catch(e){db.close();rej(e);return;}
+  tx.oncomplete=function(){db.close();res(v);};
+  tx.onerror=tx.onabort=function(){db.close();rej(tx.error||new Error("IndexedDB refuse"));};
+  faire(tx.objectStore(MJPC_COFFRE.magasin),function(x){v=x;});
+});});}
+/* la clé d'appareil : lue ; si `creer` et absente, posée — lecture et pose dans UNE transaction : deux onglets qui
+   migrent en même temps finissent avec la même clé (le second trouve celle du premier) */
+function _mjpcCoffreCle(creer){
+  return Promise.resolve().then(function(){
+    if(typeof crypto==="undefined"||!crypto.subtle||!crypto.getRandomValues)throw new Error("chiffrement absent");
+    return creer?crypto.subtle.generateKey({name:"AES-GCM",length:256},false,["encrypt","decrypt"]):null;
+  }).then(function(neuve){return _mjpcCoffreTx(neuve?"readwrite":"readonly",function(st,fin){
+    var g=st.get(MJPC_COFFRE.id);
+    g.onsuccess=function(){var k=g.result||null;if(!k&&neuve){st.put(neuve,MJPC_COFFRE.id);k=neuve;}fin(k);};
+  });});
+}
+/* garder la clé (chiffrée) ; le clair ancien est effacé dans tous les cas */
+function mjpcCoffreGarder(secret){
+  secret=String(secret||"");
+  var p=_mjpcCoffreCle(true).then(function(k){
+    if(!secret)throw new Error("cl\u00e9 vide");
+    var iv=crypto.getRandomValues(new Uint8Array(12));
+    return crypto.subtle.encrypt({name:"AES-GCM",iv:iv},k,new TextEncoder().encode(secret)).then(function(ct){
+      _mjpcCoffreLS(MJPC_COFFRE.nom,JSON.stringify({v:1,iv:_mjpcCoffreB64(iv),ct:_mjpcCoffreB64(ct)}));
+      MJPC_COFFRE.sec=secret;MJPC_COFFRE.etat="gard\u00e9e";return true;
+    });
+  }).then(null,function(e){
+    _mjpcCoffreDire("la cl\u00e9 n\u2019est pas retenue sur cet appareil, elle sera redemand\u00e9e",e);
+    try{_mjpcCoffreLS(MJPC_COFFRE.nom,null);}catch(x){_mjpcCoffreDire("effacement du chiffr\u00e9 impossible",x);}
+    MJPC_COFFRE.sec=null;return false;
+  }).then(function(ok){
+    try{_mjpcCoffreLS(MJPC_COFFRE.ancien,null);}catch(x){_mjpcCoffreDire("effacement de l\u2019ancienne cl\u00e9 en clair impossible",x);}
+    return ok;
+  });
+  MJPC_COFFRE.lu=p.then(function(ok){return ok?secret:null;});
+  return p;
+}
+/* lire la clé retenue ; une ancienne clé en clair est d'abord reprise (chiffrée, effacée) */
+function mjpcCoffreLire(){
+  var clair=null,txt=null;
+  try{clair=_mjpcCoffreLS(MJPC_COFFRE.ancien);txt=_mjpcCoffreLS(MJPC_COFFRE.nom);}catch(e){_mjpcCoffreDire("stockage illisible, la cl\u00e9 sera redemand\u00e9e",e);return Promise.resolve(null);}
+  if(clair)return mjpcCoffreGarder(clair).then(function(ok){return ok?clair:null;});
+  if(MJPC_COFFRE.lu)return MJPC_COFFRE.lu;
+  if(!txt){MJPC_COFFRE.sec=null;MJPC_COFFRE.lu=Promise.resolve(null);return MJPC_COFFRE.lu;}
+  var lu=_mjpcCoffreCle(false).then(function(k){
+    var o=null,iv,ct;
+    if(!k)return {perdu:"cl\u00e9 d\u2019appareil absente"};
+    try{o=JSON.parse(txt);iv=_mjpcCoffreDeB64(o.iv);ct=_mjpcCoffreDeB64(o.ct);}catch(e){return {perdu:"chiffr\u00e9 illisible"};}
+    return crypto.subtle.decrypt({name:"AES-GCM",iv:iv},k,ct).then(function(b){return {sec:new TextDecoder().decode(b)};},function(){return {perdu:"d\u00e9chiffrement refus\u00e9"};});
+  },function(e){return {panne:e};}).then(function(r){
+    if(r.sec){MJPC_COFFRE.sec=r.sec;MJPC_COFFRE.etat="lue";return r.sec;}
+    if(r.perdu){
+      _mjpcCoffreDire(r.perdu+" : la cl\u00e9 sera redemand\u00e9e");
+      try{if(_mjpcCoffreLS(MJPC_COFFRE.nom)===txt)_mjpcCoffreLS(MJPC_COFFRE.nom,null);}catch(x){_mjpcCoffreDire("effacement du chiffr\u00e9 impossible",x);}
+    }else{_mjpcCoffreDire("IndexedDB ou chiffrement indisponible, la cl\u00e9 sera redemand\u00e9e",r.panne);MJPC_COFFRE.lu=null;}
+    MJPC_COFFRE.sec=null;return null;
+  });
+  MJPC_COFFRE.lu=lu;return lu;
+}
+/* « Oublier la clé ici » : le chiffré, l'ancien clair et la clé d'appareil */
+function mjpcCoffreOublier(){
+  try{_mjpcCoffreLS(MJPC_COFFRE.nom,null);_mjpcCoffreLS(MJPC_COFFRE.ancien,null);}catch(e){_mjpcCoffreDire("effacement impossible",e);}
+  MJPC_COFFRE.sec=null;MJPC_COFFRE.lu=Promise.resolve(null);
+  return _mjpcCoffreTx("readwrite",function(st,fin){st.delete(MJPC_COFFRE.id);fin(true);})
+    .then(null,function(e){_mjpcCoffreDire("effacement de la cl\u00e9 d\u2019appareil impossible",e);return false;});
+}
+function mjpcCoffreConnu(){return MJPC_COFFRE.sec;}
+/* une autre page (onglet, appli) a gardé ou oublié la clé : cette page la relira */
+if(typeof window!=="undefined"&&window.addEventListener)window.addEventListener("storage",function(ev){
+  if(!ev||ev.key==null||ev.key===MJPC_COFFRE.nom||ev.key===MJPC_COFFRE.ancien){MJPC_COFFRE.lu=null;MJPC_COFFRE.sec=undefined;}
+});
+/* ═══ fin MJPC-COFFRE-140 ═══ */
+
 /* ═══════════════════════════════════════════════════════════════════════════
    LE COFFRE DES CODES (M-SÉCU-1) — la protection est dans la donnée, pas le mur
    La clé de chiffrement : saisie UNE FOIS par appareil, restaurée à chaque
@@ -17343,15 +17444,17 @@ function secuValiderSecret(secret){
 
 /* ── restauration au chargement : la clé mémorisée revient SANS ressaisie ── */
 function secuBoot(){
-  var secret=secuLS('mjpc_coffre_secret');
+  if(!mjpcCryptoDispo())return;
+  mjpcCoffreLire().then(function(secret){   /* C20 140 : la clé gardée chiffrée (l'ancienne en clair reprise, puis effacée) */
   SECU.secretPresent=!!secret;
-  if(!secret||!mjpcCryptoDispo())return;
+  if(!secret)return;
   secuValiderSecret(secret).then(function(r){
     if(r.ok){SECU.cle=r.cle;SECU.valide=true;SECU.raison='';}
     else if(r.raison==='canari-absent'){SECU.cle=r.cle;SECU.valide=true;SECU.raison='';secuEcrireCanari(r.cle);}
     else {SECU.valide=false;SECU.raison=r.raison;}
     var pan=document.getElementById('tprof-content');
     if(pan&&document.querySelector('.tprof-section-btn[data-section="eleves"].active'))showProfSection('eleves');
+  });
   });
 }
 function secuEcrireCanari(cle){
@@ -17391,7 +17494,7 @@ function secuPoserCle(){
       }
     }
     SECU.cle=r.cle;SECU.valide=true;SECU.raison='';
-    secuLS('mjpc_coffre_secret',secret);SECU.secretPresent=true;
+    mjpcCoffreGarder(secret);SECU.secretPresent=true;   /* C20 140 : gardée chiffrée */
     var suite=(r.raison==='canari-absent')?secuEcrireCanari(r.cle):Promise.resolve();
     suite.then(function(){
       secuEnregistrerAppareil();
@@ -17408,7 +17511,7 @@ function secuOublier(){
   _modaleConfirme('Oublier la cl\u00e9 sur cet appareil',
     'Les codes redeviendront illisibles ici jusqu\u2019\u00e0 la prochaine saisie. Les donn\u00e9es ne bougent pas.<br><br>\u00c0 faire en quittant un poste partag\u00e9 (salle de classe, CDI) : la cl\u00e9 m\u00e9moris\u00e9e y afficherait les codes \u00e0 quiconque s\u2019assoit.',
     function(){
-      secuLS('mjpc_coffre_secret',null);
+      mjpcCoffreOublier();   /* C20 140 : le chiffré et la clé d'appareil */
       SECU.cle=null;SECU.valide=false;SECU.secretPresent=false;SECU.cache={};SECU.cacheFait=false;
       secuEcrire(SECU_CH_APPAREILS+'/'+secuIdAppareil()+'/oublie_le',Date.now()); /* meilleur effort, verdict socle */
       showProfSection('eleves');
@@ -17932,7 +18035,7 @@ function atVuesBarreHtml(){
       +'<button class="at-onglet" data-vue="atelier" id="ong-atelier" data-atelier="1" hidden tabindex="-1" aria-hidden="true"></button>'   /* le déroulé lit #ong-atelier : présent, jamais montré ni cliquable */
       +defs.map(function(d){
       return '<button class="at-onglet'+(ATVUES.vue===d[0]?' at-onglet-actif':'')+'" data-vue="'+d[0]+'" id="'+ids[d[0]]+'" title="'+d[2]+'" onclick="atVuesAller(this.dataset.vue,true)">'+d[1]+'</button>';
-    }).join('')+'<span class="at-classe-seance" id="dr-seance"></span>'   /* C21 PILOTE-184 : « Séance N · titre », rempli par dr_hautSeance, visible au pilotage seulement (CSS) */
+    }).join('')+'<span class="at-classe-seance" id="dr-seance"></span>'   /* C21 PILOTE-184 : « Séance N : titre » (dette 216), rempli par dr_hautSeance, visible au pilotage seulement (CSS) */
       +'<span class="at-dr-etat" id="at-dr-etat" title="L’enregistrement de l’heure au hub : il se fait seul, moins d’une seconde après chaque geste"></span>'
       +'<button class="at-btn at-classe-site" onclick="atClasseSiteAilleurs()" title="Ouvre l’accueil du site dans un nouvel onglet, pour aller ailleurs sans quitter l’heure : cet écran reste ouvert ici, l’heure continue.">↗ Le site dans un nouvel onglet</button>'
       +'<button class="at-btn at-classe-fermer" id="at-classe-fermer" onclick="atClasseFermer()" title="Ferme l’écran de la classe et ramène à l’emploi du temps. Possible avant le lancement et après « Clore l’heure » ; pendant l’heure, l’écran ne se quitte pas.">✕ Fermer</button></div>';
@@ -21487,7 +21590,7 @@ function rendre(mur, et){ const et0 = et; /* (p8-5f) */ if (et && et.atelier && 
       + (f.onglet === 'contenu' && (nd >= 3 || et.pilote)
           ? cel(2, `<div class="ed-carte">${et.pilote ? `<div class="rv"><span class="${f.version === 'moi' ? '' : 'on'}" data-rv="site" title="Le récit composé par le site — il se réécrit tout seul à chaque geste ; ta version reste gardée">composé par le site</span><span class="${f.version === 'moi' ? 'on' : ''}" data-rv="moi" title="Ta version : le récit devient modifiable ici, avec Ctrl+Z / Ctrl+Y ; chaque modification est une version gardée">ma version (modifier)</span><span class="rv-h">${f.version === 'moi' && f.suite ? `<button id="rv-reprendre" title="Colle la suite composée par le site à la fin de ta version, en un seul texte à corriger">Reprendre la suite dans ma version</button>` : ''}<button id="rv-undo" title="Revenir à la version précédente">↶</button><button id="rv-redo" title="Rétablir la version suivante">↷</button></span></div>` : ''}<div class="ed-matiere">FRANCAIS — contenu de la séance${f.version === 'moi' ? ' · ma version' : ''}</div>${f.recitTete ? '<div class="ed-texte ed-recit ed-recit-tete">' + f.recitTete + '</div>' : ''}<div class="ed-texte ed-recit"${et.pilote && f.version === 'moi' ? ' contenteditable="true" id="ed-recit-edit"' : ''} data-p="0.r">${f.recit || '<i>rien encore</i>'}</div></div>`)
           : cel(1, `<div class="ed-carte"><div class="ed-matiere">FRANCAIS</div>${f.deja ? `<div class="ed-deja">déjà donné pour cette date (${dr_esc(f.dejaQuand)}) : ${dr_esc(f.deja)}</div>` : ''}<div class="ed-texte"${et.pilote ? ' contenteditable="true" id="ed-edit" title="Écris ici : c\'est ce que les élèves voient, ce qui partira dans École Directe, le récit et l\'historique"' : ''} data-p="0.w">${f.travail ? dr_esc(f.travail).replace(/\n/g, '<br>') : '' /* C21 MICRO-138 (dette 138, Paul 09/12) : carte vide, rien au tableau ni au pilote — plus jamais « rien pour la prochaine fois » écrit de lui-même */}</div><div class="ed-donne">Donné le ${dr_esc(f.donne)}</div></div>`))
-      + `</div></div>` + cel(3, `<div class="ed-part"><span class="dr-g">${f.qui.length} élève${f.qui.length > 1 ? 's' : ''} sur ${f.total} ${f.qui.length > 1 ? 'ont' : 'a'} participé</span><span>${f.qui.length ? f.qui.map(o => dr_esc(o.p) + (o.n > 1 ? ' <i class="qn">×' + o.n + '</i>' : '')).join(' · ') : 'personne pour l\'instant'}</span><span class="m">${f.ecrit} réponse${f.ecrit > 1 ? 's' : ''} écrite${f.ecrit > 1 ? 's' : ''} · ${f.oral} prise${f.oral > 1 ? 's' : ''} de parole · ${f.total - f.qui.length ? 'il reste ' + (f.total - f.qui.length) + ' à passer' : 'tout le monde a participé'}</span></div>`) + `</div>`; }
+      + `</div></div>` + (!f.qui ? '' /* C22 CAHIER-215 : participation pas connue (vignette de la Relecture, heure sans trace) — rien, jamais un 0 faux */ : cel(3, `<div class="ed-part"><span class="dr-g">${f.qui.length} élève${f.qui.length > 1 ? 's' : ''} sur ${f.total} ${f.qui.length > 1 ? 'ont' : 'a'} participé</span><span>${f.qui.length ? f.qui.map(o => dr_esc(o.p) + (o.n > 1 ? ' <i class="qn">×' + o.n + '</i>' : '')).join(' · ') : 'personne pour l\'instant'}</span><span class="m">${f.ecrit} réponse${f.ecrit > 1 ? 's' : ''} écrite${f.ecrit > 1 ? 's' : ''} · ${f.oral} prise${f.oral > 1 ? 's' : ''} de parole · ${f.total - f.qui.length ? 'il reste ' + (f.total - f.qui.length) + ' à passer' : 'tout le monde a participé'}</span></div>`)) + `</div>`; }
   else if (b0 && b0.t === 'ouverture' && !et.doc && typeof dr_ouvHtml === 'function') { h += dr_ouvHtml(e, b0, et); filSombre = !/^(parcours|competences)$/.test(String(b0.forme || '')); }   /* C16 : les diapos d'ouverture au canon — leur décor, leurs lignes ; ni étiquette ni zone d'écriture */
   else if (et.doc) { h += actHtml + docHtml(et.doc) + (et.pilote ? `<button class="doc-x" data-docx="1" title="Ferme le document : retour à la diapo (le journal note le départ)">✕ retour à la diapo</button>` : ''); }
   else if (b0 && b0.t === 'video') { const vAtt = et.nObj === 0 && !et.atelier; /* C19-c (décision 29) : la vidéo attend le premier ▶ — au tableau, rien ; au pilote, pâle */ if (!vAtt || et.pilote) h += actHtml + videoHtml(b0, et, vAtt ? ' pas' : (et.nObj === 1 && et.neufO === 0 && (e.anim || {}).objets !== 'sans' ? ' neuf-vu' : '')); }
@@ -22550,7 +22653,7 @@ function dr_ficheSeparer(i){ const E = seance().ecrans; const e = E[i]; if (!e |
 function dr_heuresParDurees(ecrans){ /* l'heure de chaque écran d'une séance, sans rien écrire : celle de sa trame si elle a une frontière, sinon par les durées (le calcul d'E2, le temps utile du créneau proposé) */
   const pleines = (ecrans || []).filter(e => e && e.role !== 'fin'); if (new Set(pleines.map(e => +e.heure || 1)).size > 1) return ecrans.map(e => +e.heure || 1);
   let utile = 50; try { const p = typeof dr_proposer === 'function' ? dr_proposer() : null; if (p && p.creneau && typeof dr_utileCreneau === 'function') utile = dr_utileCreneau(p.creneau) || 50; } catch (e) {} let cum = 0, der = 1; return ecrans.map(e => { if (e.role === 'fin') return der; der = 1 + Math.floor(cum / utile); cum += +e.dur || 0; return der; }); }
-function envoyerVersSeance(i, lot){ const E = seance().ecrans; const L = (lot && lot.length) ? lot.map(id => E.find(x => x.eid === id)).filter(Boolean) : [E[i]]; const e = L[0]; if (!e) return; /* EX (§12.62 (4)) : une diapo, ou les diapos choisies (Maj / Ctrl + clic), par leur identité */ if (dr_seances()/* E1 : lisait DATA.seances */.length < 2) return dr_dire('Une seule séance dans le chapitre : rien où envoyer.'); fermerChoix(); const z = document.createElement('div'); z.className = 'choix-obj'; const dur = L.reduce((t, x) => t + (x.masquee ? 0 : (x.dur || 0)), 0); const HV = new Map(); const hv = sc => { if (!HV.has(sc)) HV.set(sc, dr_heuresParDurees(sc.ecrans)); return HV.get(sc); }; const compte = (sc, h) => sc.ecrans.filter((x, q) => hv(sc)[q] === h && x.role !== 'fin').reduce((t, x) => t + (x.dur || 0), 0); /* E1 (E4 ligne 173) : chaque séance ses heures — celles de sa trame, ou sa frontière par les durées, comme dans l'atelier */ const oH = ordreHeure(e.heure); const resteIci = oH.filter(q => L.indexOf(E[q]) < 0 && E[q].role !== 'fin' && !E[q].masquee).reduce((t, q) => t + (E[q].dur || 0), 0); z.innerHTML = `<h4><span>ENVOYER ${L.length > 1 ? 'LES ' + L.length + ' DIAPOS CHOISIES' : '« ' + dr_esc(e.act || 'sans titre') + ' »'} VERS UNE AUTRE SÉANCE — identité inchangée, heure prévue recalculée à l'arrivée</span><span class="x">✕</span></h4><div class="form">${dr_seances()/* E1 : lisait DATA.seances */.map((sc, k) => { if (k === S.si) return ''; const heures = [...new Set(hv(sc).filter((x, q) => sc.ecrans[q].role !== 'fin'))].sort((a, b) => a - b); return `<div class="fe"><b>Séance ${dr_rangAffiche(k)} — ${dr_esc(sc.titre || '')}</b> · ${heures.length} heure${heures.length > 1 ? 's' : ''} prévue${heures.length > 1 ? 's' : ''}<br>${heures.map(h => { const c = compte(sc, h) + dur + 5; return `<span class="fi" data-si="${k}" data-h="${h}" style="${c <= 50 ? 'background:#fff7e0' : ''}" title="La diapo arrive avant la fin d'heure de H${h} ; ses notions et ses réponses d'élèves la suivent">à la fin de H${h} · ${compte(sc, h)} + ${dur} + 5 = ${c} min${c > 50 ? ' +' + (c - 50) : ' ✔'}</span>`; }).join('')}</div>`; }).join('')}<div class="dr-err" style="color:#6a5a48">Ici, elle sort du compte : l'heure prévue ${e.heure} revient à ${resteIci} + 5 = ${resteIci + 5} min${resteIci + 5 > 50 ? ' +' + (resteIci + 5 - 50) : ' ✔'}.</div></div>`; document.querySelector('.scene').appendChild(z); z.querySelector('.x').onclick = fermerChoix; z.querySelectorAll('[data-si]').forEach(b => b.onclick = () => { const k = +b.dataset.si, h = +b.dataset.h; const cible = dr_seances()/* E1 : lisait DATA.seances */[k]; const hc = hv(cible); const posee = new Set(cible.ecrans.filter(x => x.role !== 'fin').map(x => +x.heure || 1)).size > 1; L.forEach(x => { const q = E.indexOf(x); if (q >= 0) E.splice(q, 1); }); const anc = e.heure; L.forEach(x => { x.heure = posee ? h : 1; delete x.actId; }); /* une séance sans frontière posée la garde par les durées */ let pos = cible.ecrans.length; for (let q = cible.ecrans.length - 1; q >= 0; q--) { if (hc[q] === h && cible.ecrans[q].role !== 'fin' && cible.ecrans[q].role !== 'bilan') { pos = q + 1; break; } if (hc[q] === h && cible.ecrans[q].role === 'fin') pos = q; } cible.ecrans.splice(pos, 0, ...L); fermerChoix(); dr_colSelVider(); apresTrame({ envoye: L.map(x => x.eid), vers: k, heure: h, de: anc }); S.di = Math.max(0, Math.min(i, E.length - 1)); toast((L.length > 1 ? L.length + ' diapos envoyées' : 'Diapo envoyée') + ' vers la séance ' + dr_rangAffiche(k) + ', à la fin de H' + h + ' — identité inchangée.'); dr_tout(); }); }
+function envoyerVersSeance(i, lot){ const E = seance().ecrans; const L = (lot && lot.length) ? lot.map(id => E.find(x => x.eid === id)).filter(Boolean) : [E[i]]; const e = L[0]; if (!e) return; /* EX (§12.62 (4)) : une diapo, ou les diapos choisies (Maj / Ctrl + clic), par leur identité */ if (dr_seances()/* E1 : lisait DATA.seances */.length < 2) return dr_dire('Une seule séance dans le chapitre : rien où envoyer.'); fermerChoix(); const z = document.createElement('div'); z.className = 'choix-obj'; const dur = L.reduce((t, x) => t + (x.masquee ? 0 : (x.dur || 0)), 0); const HV = new Map(); const hv = sc => { if (!HV.has(sc)) HV.set(sc, dr_heuresParDurees(sc.ecrans)); return HV.get(sc); }; const compte = (sc, h) => sc.ecrans.filter((x, q) => hv(sc)[q] === h && x.role !== 'fin').reduce((t, x) => t + (x.dur || 0), 0); /* E1 (E4 ligne 173) : chaque séance ses heures — celles de sa trame, ou sa frontière par les durées, comme dans l'atelier */ const oH = ordreHeure(e.heure); const resteIci = oH.filter(q => L.indexOf(E[q]) < 0 && E[q].role !== 'fin' && !E[q].masquee).reduce((t, q) => t + (E[q].dur || 0), 0); z.innerHTML = `<h4><span>ENVOYER ${L.length > 1 ? 'LES ' + L.length + ' DIAPOS CHOISIES' : '« ' + dr_esc(e.act || 'sans titre') + ' »'} VERS UNE AUTRE SÉANCE — identité inchangée, heure prévue recalculée à l'arrivée</span><span class="x">✕</span></h4><div class="form">${dr_seances()/* E1 : lisait DATA.seances */.map((sc, k) => { if (k === S.si) return ''; const heures = [...new Set(hv(sc).filter((x, q) => sc.ecrans[q].role !== 'fin'))].sort((a, b) => a - b); return `<div class="fe"><b>${dr_esc(seNumTitre(dr_rangAffiche(k), sc.titre || ''))}</b> · ${heures.length} heure${heures.length > 1 ? 's' : ''} prévue${heures.length > 1 ? 's' : ''}<br>${heures.map(h => { const c = compte(sc, h) + dur + 5; return `<span class="fi" data-si="${k}" data-h="${h}" style="${c <= 50 ? 'background:#fff7e0' : ''}" title="La diapo arrive avant la fin d'heure de H${h} ; ses notions et ses réponses d'élèves la suivent">à la fin de H${h} · ${compte(sc, h)} + ${dur} + 5 = ${c} min${c > 50 ? ' +' + (c - 50) : ' ✔'}</span>`; }).join('')}</div>`; }).join('')}<div class="dr-err" style="color:#6a5a48">Ici, elle sort du compte : l'heure prévue ${e.heure} revient à ${resteIci} + 5 = ${resteIci + 5} min${resteIci + 5 > 50 ? ' +' + (resteIci + 5 - 50) : ' ✔'}.</div></div>`; document.querySelector('.scene').appendChild(z); z.querySelector('.x').onclick = fermerChoix; z.querySelectorAll('[data-si]').forEach(b => b.onclick = () => { const k = +b.dataset.si, h = +b.dataset.h; const cible = dr_seances()/* E1 : lisait DATA.seances */[k]; const hc = hv(cible); const posee = new Set(cible.ecrans.filter(x => x.role !== 'fin').map(x => +x.heure || 1)).size > 1; L.forEach(x => { const q = E.indexOf(x); if (q >= 0) E.splice(q, 1); }); const anc = e.heure; L.forEach(x => { x.heure = posee ? h : 1; delete x.actId; }); /* une séance sans frontière posée la garde par les durées */ let pos = cible.ecrans.length; for (let q = cible.ecrans.length - 1; q >= 0; q--) { if (hc[q] === h && cible.ecrans[q].role !== 'fin' && cible.ecrans[q].role !== 'bilan') { pos = q + 1; break; } if (hc[q] === h && cible.ecrans[q].role === 'fin') pos = q; } cible.ecrans.splice(pos, 0, ...L); fermerChoix(); dr_colSelVider(); apresTrame({ envoye: L.map(x => x.eid), vers: k, heure: h, de: anc }); S.di = Math.max(0, Math.min(i, E.length - 1)); toast((L.length > 1 ? L.length + ' diapos envoyées' : 'Diapo envoyée') + ' vers la séance ' + dr_rangAffiche(k) + ', à la fin de H' + h + ' — identité inchangée.'); dr_tout(); }); }
 
 function menuAtelierDiapo(i, x, y){ const E = seance().ecrans; const e = E[i]; if (!e) return; { const sel = dr_colSel(); if (sel.length > 1 && sel.indexOf(e.eid) >= 0) return dr_colMenuLot(x, y); if (sel.length && sel.indexOf(e.eid) < 0) dr_colSelVider(); }   /* EX (§12.62 (4)) : sur une diapo choisie parmi plusieurs, le menu du lot */ const a = actDe(e); const rf = roleFixe(e); const h = e.heure; const o = ordreHeure(h); const enTete = `${e.role === 'fin' ? 'Cahier de textes (fin d\'heure)' : (e.act || 'diapo sans titre')}${a ? ' · A' + a.num : ''} · H${h}`;
   let noteDesc = ''; const j = i + 1; if (!rf && E[j] && E[j].role === 'fin') { const hS = E.slice(j + 1).find(z => z.heure !== h); if (hS) { const p1 = o.filter(k => E[k].role !== 'fin' && k !== i).reduce((t, k) => t + (E[k].dur || 0), 0); const p2 = ordreHeure(hS.heure).filter(k => E[k].role !== 'fin').reduce((t, k) => t + (E[k].dur || 0), 0) + (e.dur || 0); noteDesc = `↓ en descendant, elle passe en H${hS.heure} : l'heure prévue ${h} revient à ${p1} + 5 = ${p1 + 5} min${p1 + 5 - 50 > 0 ? ' +' + (p1 + 5 - 50) : ' ✔'}, l'heure prévue ${hS.heure} monte à ${p2 + 5} min${p2 + 5 - 50 > 0 ? ' +' + (p2 + 5 - 50) : ' ✔'}`; } }
@@ -22836,7 +22939,7 @@ function arTaVersion(quoi){ try { const role = quoi === 'chapitre' ? 'presentati
   for (const i of idx) { const e = ((SE[i] || {}).ecrans || []).find(x => x && x.role === role); if (e) return dr_invIntacte(e) ? null : String(e.act || ''); } } catch (e) {} return null; }
 function arValeur(ch, v){ if (ch === 'evaluee') return v === true ? 'oui' : v === false ? 'non' : ''; return v == null ? '' : String(v); }
 function arApercuHtml(lu){ const z = s => dr_esc(s); if (!lu) return '<div class="at-note" style="margin-top:6px">Colle la réponse de l’instance dans le cadre : ce que le site va remplir paraît ici, avant toute écriture.</div>';
-  const L = arSeancesDuChapitre(); const nomSe = k => { if (k.quoi === 'chapitre') return 'Chapitre'; const t = String(((L[k.r - 1] || {}).se || {}).title || '').trim(); return 'Séance ' + k.r + (t ? ' « ' + (t.length > 34 ? t.slice(0, 34) + '…' : t) + ' »' : ''); };
+  const L = arSeancesDuChapitre(); const nomSe = k => { if (k.quoi === 'chapitre') return 'Chapitre'; const t = String(((L[k.r - 1] || {}).se || {}).title || '').trim(); return seNumTitre(k.r, t.length > 34 ? t.slice(0, 34) + '…' : t); };   /* dette 216 */
   let h = (lu.incompris.length || lu.absentes.length) ? `<div id="ar-incompris" style="margin-top:8px;font-size:.85rem;color:#a0412d"><b>Ce que le site ne comprend pas, ou ne trouve pas — il n’invente rien :</b>${lu.incompris.concat(lu.absentes).map(t => `<div style="margin-left:10px">· ${z(t)}</div>`).join('')}</div>` : '';
   h += lu.cases.length ? `<div style="margin-top:8px;font-size:.85rem"><b>Ce que le site va remplir</b> — rien n’est écrit avant « Remplir » :</div><table id="ar-cases" style="width:100%;border-collapse:collapse;font-size:.85rem;margin-top:4px">${lu.cases.map(k => { const av = arValeur(k.ch, k.avant); return `<tr data-case="${z(k.quoi + '/' + k.ch)}" style="border-top:1px solid #e6dccb${av ? ';background:#fff1cf' : ''}"><td style="padding:3px 6px;white-space:nowrap;vertical-align:top">${z(nomSe(k))}</td><td style="padding:3px 6px;white-space:nowrap;vertical-align:top"><b>${z(k.nom)}</b></td><td style="padding:3px 6px;vertical-align:top" data-val="1">${z(arValeur(k.ch, k.val))}</td><td style="padding:3px 6px;vertical-align:top;color:${av ? '#a0412d' : '#8a7a66'}" data-avant="1">${av ? 'remplace « ' + z(av) + ' »' : k.ch === 'evaluee' ? 'pas encore dit' : 'vide'}${k.ta != null ? `<div class="ar-ta" style="color:#6a5a48">la diapo « ${z(k.ta)} » est « ta version » : elle garde ton texte, rien n’y est écrit</div>` : ''}</td></tr>`; }).join('')}</table>` : '';
   if (lu.blocs) h += `<div class="at-note" id="ar-code" style="margin-top:6px">${lu.blocs > 1 ? lu.blocs + ' blocs de code' : 'Un bloc de code'} (des pages HTML) dans la réponse : le site ne les écrit pas — range chaque page toi-même dans mjpc-medias.</div>`;
@@ -23514,7 +23617,7 @@ function volet(){ if (S.atelier) return; if (window.DR_TC) return; if (typeof DR
 function miniatures(v){ /* chaque vignette est la diapo elle-même, rendue et réduite ; on ne la re-rend que si son contenu a changé */
   v.querySelectorAll('.mini[data-i]').forEach(m => { const i = +m.dataset.i; const ev = typeof dr_relEcranVu === 'function' ? dr_relEcranVu(seance().ecrans[i]) : null; /* DB (1 bis) : dans la Relecture, une diapo d'ouverture telle que la copie de la classe la porte */ const e = ev || seance().ecrans[i]; const st = parDiapo[K(i)] || {}; const tx = typeof dr_relTextes === 'function' ? dr_relTextes(seance().ecrans[i], st) : (st.textes || {}); /* C22 nuit 108 (dette 211) : dans la Relecture, la vignette porte la copie de la classe de l'heure relue, par la même fonction que la diapo en grand (dette 163) ; ailleurs, st.textes comme avant */ const w = m.clientWidth || 150; const sc = w / 1096; m.style.height = Math.round(616 * sc) + 'px';
     const pgI = m.dataset.pg != null && m.dataset.pg !== '' ? +m.dataset.pg : null; const P = pgI != null ? p85hPages(i) : null; const nDevV = (pgI != null && i === S.di) ? etatDiapo().nDev : elements(e).length; /* (p8-5h, 1) la page : ses lignes, ses hors, le dévoilement du moment (la diapo courante) */
-    const hash = JSON.stringify([e.eid, e.blocs, e.act, tx, st.reps, st.tailles, S.videoPos[e.eid], w, e.role === 'fin' ? [(S.cahierScroll || {})[S.heure], (S.cahierGrand || {})[S.heure] !== false, S.finVue, (() => { try { return texteTravailED(); } catch (x) { return ''; } })(), S.echeance, pgI === 1 ? J.length : 0] : 0, pgI, nDevV, P && P.pagesP]); if (m.dataset.hash === hash) return; m.dataset.hash = hash;
+    const hash = JSON.stringify([e.eid, e.blocs, e.act, tx, st.reps, st.tailles, S.videoPos[e.eid], w, e.role === 'fin' ? [(S.cahierScroll || {})[S.heure], (S.cahierGrand || {})[S.heure] !== false, S.finVue, (() => { try { return texteTravailED(); } catch (x) { return ''; } })(), S.echeance, pgI === 1 ? J.length : 0, typeof dr_cahierMiniCle === 'function' ? dr_cahierMiniCle() : 0 /* C22 CAHIER-215 : dans la Relecture, la participation de l'heure relue (une prise ajoutée après l'heure, une autre heure, une autre classe) redessine la vignette ; ailleurs 0, comme avant */] : 0, pgI, nDevV, P && P.pagesP]); if (m.dataset.hash === hash) return; m.dataset.hash = hash;
     let inner = m.querySelector(':scope > .mur'); if (!inner) { inner = document.createElement('div'); inner.className = 'mur'; m.appendChild(inner); } inner.style.transform = `scale(${sc})`;
     const et = { si: S.si, di: i, nDev: elements(e).length, lum: [], ecr: [], taille: 1, page: 0, reps: st.reps || {}, tailles: st.tailles || {}, textes: tx, fsBloc: {}, pilote: false, videoPos: S.videoPos[e.eid] || 0, sansPages: true };
     if (ev) et.ecranVu = ev;
@@ -24175,8 +24278,17 @@ function dr_cahierMiniRecit(){ const k = S.si + '|' + S.heure; const charge = !!
   const compose = () => ((typeof dr_contenuSeanceCarte === 'function' ? dr_contenuSeanceCarte(S.heure).recit : recitPourED(S.heure)) || '');
   if (ici) DR_CDT_MINI[k] = compose(); else if (relue && !charge) return compose() || DR_CDT_MINI[k] || '';   /* C22 nuit 108 (dette 160, Paul 17/12 : « La diapo du cahier de texte doit afficher ce que j'ai écrit dans le cahier de texte à la fin de l'heure ») : dans la Relecture, la vignette ② et sa diapo en grand composent le contenu de séance de l'heure relue (S.heure posé sur elle par dr_voletRelu, dr_relGrand), comme le pilote ; rien n'est rangé dans DR_CDT_MINI ; jamais pendant une lecture du créneau (C17 BH2) — avant : « rien encore » */
   return DR_CDT_MINI[k] || ''; }   /* DB (②) : la vignette ② montre la carte même */
+/* C22 CAHIER-215 (dette 215, décision de Paul du 24/12) : dans la Relecture, « N élèves sur T ont participé » est le compte de l'heure relue (S.heure, posé sur elle par dr_voletRelu et dr_relGrand) —
+   N et les noms : la seule liste des participants de l'heure (dr_participationH, dr-recit.js : celle du bilan du récit) ; T : les présents de la classe relue à cette heure (dr_recitPresents, comme le bilan) ;
+   avant : `qui: []`, 0 réponse, 0 prise écrits en dur, et T = les présents de la classe du pilote (dr_presents : une autre classe). Une heure sans trace au journal (pas jouée) : `qui: null`, la ligne n'est pas montrée
+   (jamais un 0 faux). Hors de la Relecture : rien ne change. */
+function dr_cahierMiniPart(){ const vide = { qui: [], total: dr_presents(), ecrit: 0, oral: 0 }; if (!document.body.classList.contains('vue-relecture') || typeof dr_participationH !== 'function') return vide;
+  try { const h = S.heure; if (!heuresJouees().includes(h)) return { qui: null, total: 0, ecrit: 0, oral: 0 };
+    const P = dr_participationH(h); const L = dr_recitEleves(); const noms = L.filter(e => P.noms.has(e)); P.noms.forEach(e => { if (!noms.includes(e)) noms.push(e); });   /* dans l'ordre de la classe relue ; un élève qui n'est plus dans la liste reste compté et nommé */
+    return { qui: noms.map(e => ({ p: prenomUnique(e), n: P.n[e] || 1 })), total: Math.max(dr_recitPresents(h), noms.length), ecrit: P.ecrit, oral: P.oral }; } catch (e) { console.warn('[215] la participation de l\'heure relue, vignette du cahier de textes :', e); return { qui: null, total: 0, ecrit: 0, oral: 0 }; } }
+function dr_cahierMiniCle(){ try { return document.body.classList.contains('vue-relecture') ? [S.heure, typeof DR_RECIT_CLASSE !== 'undefined' ? DR_RECIT_CLASSE : '', dr_cahierMiniPart()] : 0; } catch (e) { return 0; } }
 function dr_cahierMini(pg){ try { const sim = dr_heureDe(S.heure) || {}; const p = ((dr_classe() || {}).prochaines || []).find(x => x.iso === S.echeance) || {};
-  return { onglet: pg ? 'contenu' : 'travail', grand: true, version: 'site', classe: (document.body.classList.contains('vue-relecture') && typeof dr_recitClasseNom === 'function') ? dr_recitClasseNom() : undefined /* C20 RELEC-1 : dans la Relecture, la classe relue (avant : dr_classe(), la classe de la prochaine case — mesuré : l'autre classe) */, recit: pg ? dr_cahierMiniRecit() : '', travail: texteTravailED() || '', date: (S.echeance && p.l) || 'la prochaine fois', donne: String(sim.jour || '').replace(/^\S+\s/, '').replace(/ \d{4}$/, ''), jour: sim.jour || '', de: String(sim.debut || '').replace(':', ' h '), a: String(sim.fin || '').replace(':', ' h '), qui: [], total: dr_presents(), ecrit: 0, oral: 0 }; } catch (e) { return null; } }
+  return { onglet: pg ? 'contenu' : 'travail', grand: true, version: 'site', classe: (document.body.classList.contains('vue-relecture') && typeof dr_recitClasseNom === 'function') ? dr_recitClasseNom() : undefined /* C20 RELEC-1 : dans la Relecture, la classe relue (avant : dr_classe(), la classe de la prochaine case — mesuré : l'autre classe) */, recit: pg ? dr_cahierMiniRecit() : '', travail: texteTravailED() || '', date: (S.echeance && p.l) || 'la prochaine fois', donne: String(sim.jour || '').replace(/^\S+\s/, '').replace(/ \d{4}$/, ''), jour: sim.jour || '', de: String(sim.debut || '').replace(':', ' h '), a: String(sim.fin || '').replace(':', ' h '), ...dr_cahierMiniPart() }; } catch (e) { return null; } }
 /* « ✎ Cahier de textes » (la barre) : un clic = la préparation, le vrai gel ; déjà sur le cahier : la carte du travail ; hors d'une heure de classe : la colonne du cahier */
 function dr_cahierBouton(){ if (typeof S !== 'object' || !S) return; if (S.repetition || !S.lancee || S.close || S.atelier) { ouvrirFin(true); return; }
   if (S.preparation) { dr_cahierFocus(); return; } if (ecran().role === 'fin') { ouvrirFin(true); return; } preparerCahier(); }
@@ -24587,7 +24699,7 @@ $('bfin').onclick = () => { if (p8CopieDiffere()) S.cahierAvantClore = true; /* 
 function faisceauHtml(h){ /* 7.1 : pour chaque activité de l'heure qui remobilise une notion non travaillée, un faisceau de questions oui / non ; une notion à la fois */ const E = seance().ecrans; if (!dr_remobAvantPret()) { dr_remobAvantLire(neuve => { if (neuve && $('ecran-fin').classList.contains('ouverture') && S.heure + 1 === h) ouvrirOuverture(); }); if (!dr_remobAvantPret()) { S.faisceau = null; return ''; } }   /* C21 ENCART-2 (dette 91) : l'encart attend la relecture des séances d'avant (une notion travaillée là n'a pas d'encart) — puis l'écran se redessine */
   const liste = remobNonTravaillees(h).filter(r => !(S.faisceauFait || {})[h + ':' + r.id + ':' + r.di]); if (!liste.length) { S.faisceau = null; return ''; } const r = liste[0]; const f = S.faisceau && S.faisceau.h === h && S.faisceau.id === r.id && S.faisceau.di === r.di ? S.faisceau : (S.faisceau = { h, id: r.id, di: r.di, q: 1, reps: [] }); const src = r.source; const prevuSrc = src ? dureeDe(src, true) : 0;   /* C21 ENCART-2 (dette 89) : la durée prévue de l'activité qui travaille la notion (avant : ses diapos de l'heure close, « 0 min ») */ const prevuH = ordreHeure(h).filter(i => E[i].role !== 'fin').reduce((t, i) => t + (E[i].dur || 0), 0); const utiles = (dr_heureDe(h)/* E1 : lisait HEURES_SIM */ && dr_heureDe(h)/* E1 : lisait HEURES_SIM */.utiles) || 50; const depasse = Math.max(0, prevuH + prevuSrc - utiles);
   /* C21 ENCART-70 (décision 70 de Paul : « il faut qu'on sache d'où ça vient précisément (quelle activité, quelle question, quelle séance) ») : l'activité par son titre, la diapo qui porte la notion (son titre, son n° dans la séance), la séance (son rang, son titre) */   /* C21 ENCART-2 (dette 90) : `num` est le n° de l'activité dans la séance — le texte dit « de la séance » (avant : « de cette heure », « de l'heure n ») ; (dette 91) l'activité qui la travaille dans une séance d'avant : « Séance N « titre », activité n » */
-  const ctx = `<div class="ctx">${r.a ? '<b>« ' + dr_esc(r.a.titre) + ' »</b> (activité ' + r.a.num + ' de la séance), diapo « ' + dr_esc(r.act) + ' »' : 'diapo <b>« ' + dr_esc(r.act) + ' »</b>'} (n° ${r.di + 1} de la séance) remobilise <b>« ${dr_esc(r.lib)} »</b> — <b>non travaillée</b>${src ? ' : « ' + dr_esc(src.titre) + ' » (activité ' + src.num + ' de la séance, heure ' + (E[src.diapos[0]].heure) + ') est ' + dr_esc(r.sourceEtat) + '.' : r.sourceAvant ? ' : « ' + dr_esc(r.sourceAvant.titre) + ' » (Séance ' + r.sourceAvant.rang + (r.sourceAvant.seance ? ' « ' + dr_esc(r.sourceAvant.seance) + ' »' : '') + ', activité ' + r.sourceAvant.num + ') est ' + dr_esc(r.sourceAvant.etat) + '.' : '.'}<div>Séance ${dr_rangAffiche(S.si)}${seance().titre ? ' « ' + dr_esc(seance().titre) + ' »' : ''}</div></div>`;
+  const ctx = `<div class="ctx">${r.a ? '<b>« ' + dr_esc(r.a.titre) + ' »</b> (activité ' + r.a.num + ' de la séance), diapo « ' + dr_esc(r.act) + ' »' : 'diapo <b>« ' + dr_esc(r.act) + ' »</b>'} (n° ${r.di + 1} de la séance) remobilise <b>« ${dr_esc(r.lib)} »</b> — <b>non travaillée</b>${src ? ' : « ' + dr_esc(src.titre) + ' » (activité ' + src.num + ' de la séance, heure ' + (E[src.diapos[0]].heure) + ') est ' + dr_esc(r.sourceEtat) + '.' : r.sourceAvant ? ' : « ' + dr_esc(r.sourceAvant.titre) + ' » (Séance ' + r.sourceAvant.rang + (r.sourceAvant.seance ? ' « ' + dr_esc(r.sourceAvant.seance) + ' »' : '') + ', activité ' + r.sourceAvant.num + ') est ' + dr_esc(r.sourceAvant.etat) + '.' : '.'}<div>${dr_esc(seNumTitre(dr_rangAffiche(S.si), seance().titre))}</div></div>`;   /* dette 216 : la ligne de la séance, par la fonction unique */
   const Q = { 1: 'Cette heure a-t-elle besoin de cette notion pour tenir ?', 2: src ? `As-tu le temps de jouer d'abord « ${dr_esc(src.titre)} » (${prevuSrc} min prévues${depasse ? ' — l\'heure dépasserait de ' + depasse + ' min' : ''}) ?` : 'As-tu le temps de jouer d\'abord l\'activité qui la travaille ?', 3: 'Peux-tu reprendre la notion toi-même, à l\'oral, en quelques minutes ?' };
   const ENT = { 1: `Si <b>non</b> → on laisse tel quel (noté au journal). Si <b>oui</b> → question 2.`, 2: `Si <b>oui</b> → on remet « ${src ? dr_esc(src.titre) : 'l\'activité'} » avant, en tête de l'heure. Si <b>non</b> → question 3.`, 3: `Si <b>oui</b> → une reprise à l'oral avant « ${dr_esc(r.act)} » (une ligne dans l'ordre de l'heure). Si <b>non</b> → on décale « ${dr_esc(r.a ? r.a.titre : r.act)} » à l'heure suivante.` };   /* C21 ENCART-70 : « Valider » décale l'activité entière (S.decisions[r.a.id]) : la phrase la nomme (avant : le titre de la diapo) */
   const fil = f.reps.map((x, k) => `<div class="fil">${k + 1} · ${Q[k + 1].replace(/<[^>]+>/g, '')} — <b>${x ? 'oui' : 'non'}</b></div>`).join('');
@@ -24612,7 +24724,7 @@ function ouvrirOuverture(){ if (S.anim) { clearInterval(S.anim); S.anim = null; 
   x += `<div style="height:70px"></div><div class="barre-fin"><span style="color:var(--texte2)">Lancer ouvre l'heure ${h} sur ${dr_ouvertureSur(o, h)} ; rien n'est projeté avant.</span><span style="flex:1"></span><button class="btn" id="o-relecture" title="Ouvre la relecture de l\'heure d\'avant : le récit, ce qui s\'est passé, le papier — rien n\'est lancé">Voir la relecture de l'heure ${S.heure}</button><button class="btn or" id="o-lancer" ${S.close ? 'title="Lance l\'heure ' + h + ' : le chrono démarre, ' + dr_esc(dr_ouvertureSur(o, h).replace(/<[^>]+>/g, '')) + ' va au tableau, tout s\'enregistre pour la classe"' : 'disabled title="Clos d\'abord l\'heure précédente (Fin de l\'heure)"'}>Lancer l'heure ${h}</button></div>`;
   poserHtml($('fin'), x); $('ecran-fin').classList.add('on', 'ouverture'); brancherFaisceau(h); dr_reactBrancher(h, ouvrirOuverture); dr_prepBrancher();
   const rv = $('o-reverif'); if (rv) rv.onclick = () => (typeof dr_cleReverifier === 'function' ? dr_cleReverifier(() => ouvrirOuverture()) : ouvrirOuverture());   /* E1 (§12.44) : la lecture refaite, puis l'écran */ $('o-relecture').onclick = () => { $('ecran-fin').classList.remove('on', 'ouverture'); voir('relecture'); dr_ouvRelRetourPoser(h); };   /* C16 AM (dette 7, 2) : « ◀ Revenir à Où en est la classe » dans la Relecture */
-  $('o-lancer').onclick = function () { if (this.__clic && Date.now() - this.__clic < 180000) return; if (dr_lanceEnCours()) return;   /* C21 LANCE-88 : au-delà de 3 minutes (veille, onglet gelé), le lancement d'avant attend toujours le hub : pas de second */ DECALAGE = 0; S.paliers = {}; S.t5 = false; S.palier = null; if (!S.close) return; this.__clic = Date.now(); DR_CL.react.decide[h] = true; dr_lanceSuivre(); dr_lancerSuite(h); }; } /* C20 CLOS-1 (à confirmer par Paul) : un clic, un lancement — un second clic pendant que le premier attend le hub ne relance pas (3 min au plus, la limite du mandat F) ; mesuré : 3 clics, 3 « lancement » au journal */ /* E2 : la classe, le créneau, le hub — avant : lancerHeure(h) seul */
+  $('o-lancer').onclick = function () { if (this.__clic && Date.now() - this.__clic < 180000 && this.__clicGen === DR_LANCE_GEN) return;   /* C21 LANCE-217 : un lancement annulé (« ✕ Fermer », nouveau numéro) ne retient plus le bouton, que le redessin garde (poserHtml) — avant : la case rouverte, « Lancer l’heure n » ne faisait rien pendant 3 min */ if (dr_lanceEnCours()) return;   /* C21 LANCE-88 : au-delà de 3 minutes (veille, onglet gelé), le lancement d'avant attend toujours le hub : pas de second */ DECALAGE = 0; S.paliers = {}; S.t5 = false; S.palier = null; if (!S.close) return; this.__clic = Date.now(); this.__clicGen = DR_LANCE_GEN; DR_CL.react.decide[h] = true; dr_lanceSuivre(); dr_lancerSuite(h); }; } /* C20 CLOS-1 (à confirmer par Paul) : un clic, un lancement — un second clic pendant que le premier attend le hub ne relance pas (3 min au plus, la limite du mandat F) ; mesuré : 3 clics, 3 « lancement » au journal */ /* E2 : la classe, le créneau, le hub — avant : lancerHeure(h) seul */
 
 /* C16 AM (dette 7, 1) : les élèves DISTINCTS qui ont pris la parole à l'heure h, comptés comme le paquet de l'heure (`dr_partsHeure`) : la palette et le VIF (`S.parts`)
    ET chaque réponse écrite avec son élève dans une diapo jouée à cette heure (les diapos : les entrées « diapo » du journal de l'heure, comme `dr_paquetHeure`) */
@@ -25794,13 +25906,13 @@ function dr_hautReste(){ const re = document.getElementById('dr-reste'); if (!re
   try { const ailleurs = (typeof dr_relueEnHaut === 'function' && dr_relueEnHaut()) || (typeof dr_atelierCommun === 'function' && dr_atelierCommun());
     if (!ailleurs && S.lancee && !S.close && !S.repetition) { const r = dr_finCreneau() - dr_nowCase(); tr = 'reste ' + Math.max(0, Math.ceil(r / 60000)) + ' min'; const hj = dr_heureJouee(S.heure); if (hj && hj.fin) ti += ' (' + hj.fin + ')'; } } catch (e) { console.warn('[PILOTE-184] décompte', e); }
   dr_poseSi(re, 'textContent', tr); dr_poseSi(re, 'title', ti); const on = !!(S.lancee && !S.repetition); if (re.classList.contains('on') !== on) re.classList.toggle('on', on); }   /* la place du décompte : toute l'heure de la classe, close comprise ; ni avant le lancement ni en répétition */
-/* C21 PILOTE-184 (maquette A choisie par Paul) : « Séance N · titre » au milieu de la barre de la classe (Pilotage · Relecture · … · Le site dans un nouvel onglet), au pilotage SEULEMENT :
+/* C21 PILOTE-184 (maquette A choisie par Paul ; dette 216 : la forme unique) : « Séance N : titre » au milieu de la barre de la classe (Pilotage · Relecture · … · Le site dans un nouvel onglet), au pilotage SEULEMENT :
    ni au tableau (la barre n'y existe pas), ni dans la Relecture (l'onglet actif n'est plus Pilotage), ni dans l'Atelier ni en répétition (leur barre est celle de l'Atelier, sans cet élément).
    D'où viennent les deux : le titre est celui de la séance jouée dans le chapitre (seance(), la trame du chapitre : titre ou title) ; N est le rang MONTRÉ de cette séance dans le chapitre,
    dr_rangAffiche(S.si) = seRangDe, le même numéro que Structure et que « Ce qui n'a pas été fait » — jamais un rang inventé. Posé par tick et à chaque changement d'onglet (dr_poseSi : seul ce qui change). */
 function dr_hautSeance(){ const el = document.getElementById('dr-seance'); if (!el) return; let ts = '';
   try { const ici = typeof atClasseEnCours === 'function' && atClasseEnCours() && typeof ATVUES === 'object' && ATVUES && ATVUES.vue === 'pilotage' && !document.body.classList.contains('vue-relecture');
-    if (ici && S.lancee && !S.repetition) { const se0 = seance(); const t = String((se0 && (se0.titre || se0.title)) || '').trim(); ts = 'Séance ' + dr_rangAffiche(S.si) + (t ? ' · ' + t : ''); } } catch (e) { console.warn('[PILOTE-184] séance de la barre', e); }
+    if (ici && S.lancee && !S.repetition) { const se0 = seance(); const t = String((se0 && (se0.titre || se0.title)) || '').trim(); ts = seNumTitre(dr_rangAffiche(S.si), t);   /* dette 216 : « Séance N : titre », la forme unique */ } } catch (e) { console.warn('[PILOTE-184] séance de la barre', e); }
   dr_poseSi(el, 'textContent', ts); dr_poseSi(el, 'title', ts); }
 function tick(){ dr_hautReste(); dr_hautSeance(); if ((document.getElementById('fin').parentElement === document.getElementById('ecran-fin') && document.getElementById('ecran-fin').classList.contains('on'))) { dr_poseSi($('heure'), 'textContent', hhmm()); return; } if (S.lancee && !S.close && S.ecoule % 15 === 0 && !(document.activeElement && document.activeElement.classList.contains('dur-in'))) { try { ouOnEnEst(); } catch (e) {} } if (!S.lancee) { dr_poseSi($('chr'), 'textContent', '—'); dr_poseSi($('chr'), 'className', ''); dr_poseSi($('heure'), 'textContent', ''); return; }   /* §12.56 (1)(d) : l'horloge ne pose que ce qui change */ if (S.close) { try { if (S.palier) alerteFermer(); } catch (e) {} return; } /* E2 : l'heure close, le chrono s'arrête (relecteur neuf n°2) */ try { if (dr_decisionsSuivre() && document.getElementById('fin') && document.getElementById('fin').offsetParent) ouvrirFin(!!document.getElementById('f-clore')); }   /* E2 (§12.28, B12) : le redessin garde le mode de la séquence (« Clore l'heure » reste) — avant : ouvrirFin() la repassait en « Garder ces décisions » */ catch (e) {} S.ecoule++; if (S.ecoule % 60 === 30) { try { dr_etatAuto(true); } catch (e) {} }   /* le battement de l'état (une écriture par minute) : la reprise sait jusqu'à quand la page vivait */ dr_poseSi($('heure'), 'textContent', hhmm()); const chr = $('chr'); const reste = heureCahier() - dr_nowCase();   /* C16 (515) : les alertes et le compte à rebours, à l'horloge de la case */
   if (S.close || reste > 5 * 60000) { const m = Math.floor(S.ecoule / 60), s = S.ecoule % 60; dr_poseSi(chr, 'textContent', String(m).padStart(2, '0') + ':' + String(s).padStart(2, '0')); dr_poseSi(chr, 'className', ''); dr_poseSi(chr, 'title', 'Le temps écoulé depuis le lancement de l\'heure'); return; }
@@ -26018,7 +26130,7 @@ function dr_creneauApres(){
   const barre = (() => { const b = rel.querySelector('#r-copie-contenu'); if (!b) return null; let z = b; while (z.parentNode && z.parentNode !== rel) z = z.parentNode; return z.parentNode === rel ? z : null; })();
   const vive = document.createElement('div'); vive.className = 'dr-creneau-part'; vive.dataset.ch = P.ici; Array.from(rel.childNodes).forEach(n => { if (n !== barre) vive.appendChild(n); });
   P.L.forEach(x => { let d = vive; if (x.chemin !== P.ici) { d = document.createElement('div'); d.className = 'dr-creneau-part'; d.dataset.ch = x.chemin; d.innerHTML = D.parts[dr_creneauCle(S.face, x.chemin)].html; }
-    if (S.face === 'passe') { const t = document.createElement('h3'); t.className = 'dr-creneau-titre'; t.textContent = 'Séance ' + (x.rang || '') + ' — ' + (x.titre || '') + (x.trace && x.trace.heure ? ' (son heure ' + x.trace.heure + ')' : ''); d.insertBefore(t, d.firstChild); }   /* « Ce qui s'est passé » n'a pas d'entête de séance : chaque partie sous le titre de la sienne */
+    if (S.face === 'passe') { const t = document.createElement('h3'); t.className = 'dr-creneau-titre'; t.textContent = seNumTitre(x.rang || '', x.titre || '') + (x.trace && x.trace.heure ? ' (son heure ' + x.trace.heure + ')' : ''); d.insertBefore(t, d.firstChild); }   /* « Ce qui s'est passé » n'a pas d'entête de séance : chaque partie sous le titre de la sienne */
     rel.appendChild(d); });
   rel.querySelectorAll('.dr-creneau-part + .dr-creneau-part').forEach(d => { d.style.cssText = 'margin-top:1.4em;padding-top:1em;border-top:1px solid #e3dccd'; });
   if (S.face === 'recit') { try { dr_creneauComposer(Array.from(rel.querySelectorAll(':scope > .dr-creneau-part')).map((d, i) => ({ node: d, chemin: P.L[i].chemin, rang: P.L[i].rang, titre: P.L[i].titre })), dr_recitCle(S.faceH)); } catch (e) {} }   /* C17 mandat BF : une ouverture, le passage, une fin */
@@ -26060,7 +26172,7 @@ function dr_creneauComposer(parts, cle){
     if (i > 0 && rec) Array.from(rec.querySelectorAll(':scope > p.rt')).forEach(p => { p.innerHTML = p.innerHTML.replace(/^Cette heure, on a fait/, 'On a fait').replace(/^Au début de l'heure, on a commencé par/, 'On a commencé par'); });   /* une seule fois « Cette heure, on a fait » ; la séance suivante ne commence pas « au début de l'heure » */
     Array.from(d.querySelectorAll('p.bilan')).forEach(p => { p.innerHTML = p.innerHTML.replace(/qu'on (fera|regardera) à la prochaine séance/g, 'qu\'on $1 à l\'heure suivante'); });   /* la suite de la même séance n'est pas « la prochaine séance » */
     const inf = dr_creneauInfo(x.chemin) || {}; const rang = x.rang || inf.rang, titre = x.titre || inf.titre || ''; x.rang = rang; x.titre = titre;
-    const t = document.createElement('p'); t.className = 'dr-creneau-titre'; t.style.marginTop = '1em'; t.innerHTML = (typeof dr_typo === 'function' ? dr_typo : (z => z))('<b>' + dr_esc('Séance ' + (rang || '') + (titre ? ' — ' + titre : '')) + '</b>');   /* un paragraphe en gras, pas un intertitre en capitales ; la typographie du récit (dr_typo) */ d.insertBefore(t, d.firstChild);
+    const t = document.createElement('p'); t.className = 'dr-creneau-titre'; t.style.marginTop = '1em'; t.innerHTML = (typeof dr_typo === 'function' ? dr_typo : (z => z))('<b>' + dr_esc(seNumTitre(rang || '', titre)) + '</b>');   /* un paragraphe en gras, pas un intertitre en capitales ; la typographie du récit (dr_typo) */ d.insertBefore(t, d.firstChild);
     if (i > 0) { const ps = document.createElement('p'); ps.className = 'cadre dr-creneau-passage'; ps.innerHTML = 'Puis, ' + (debut ? 'à <b>' + dr_esc(debut) + '</b>, ' : '') + 'on a commencé la séance ' + (rang || 'suivante') + '.'; d.insertBefore(ps, d.firstChild); } });
   /* l'ouverture : « Ce qu'on a fait aujourd'hui », la classe, le chapitre, le jour, le créneau ; commencée à l'heure de la première partie, finie à celle de la dernière */
   const o = document.createElement('div'); o.className = 'dr-creneau-ouverture'; const r0 = document.createElement('div'); r0.className = 'recit'; o.appendChild(r0);
@@ -26988,7 +27100,7 @@ function dr_lanceEtape(k, etat){ const L = DR_LANCE; if (!L || !(L.attente || L.
 function dr_lanceEtapesHtml(et){ return (et || []).map(e => { const m = DR_LANCE_MOTS[e.k] || [e.k, e.k];
   return ' · <span data-etape="' + dr_esc(e.k) + '" data-etat="' + e.etat + '">' + dr_esc(e.etat === 'fait' ? DR_LANCE_MOTS.fait + m[0] : m[1] + (e.etat === 'arret' ? DR_LANCE_MOTS.arret : e.etat === 'panne' ? DR_LANCE_MOTS.panne : DR_LANCE_MOTS.attend)) + '</span>'; }).join(''); }
 function dr_lanceSuivre(){ let L = DR_LANCE; if (!L) L = DR_LANCE = { t0: Date.now(), attente: false, gardes: 0, avant: false, hou: false };
-  if (L.attente) { L.attente = false; L.tDec = Date.now(); } clearInterval(L.tic); L.suivi = true; L.t1 = Date.now(); L.etapes = []; DR_LANCE_ARRET = null; L.tic = setInterval(dr_lanceTic, 250); dr_lanceBande(); }
+  if (L.attente) { L.attente = false; L.tDec = Date.now(); } clearInterval(L.tic); L.suivi = true; L.t1 = Date.now(); L.etapes = []; DR_LANCE_ARRET = null; try { L.ouverte0 = DR_CL.ouverte; L.cours0 = AT_DR_COURS; L.regime0 = AT_DR_REGIME; L.suite0 = DR_CL.suite; } catch (e) { try { console.warn('[lance 217] la photo de la page au clic sur « Lancer l’heure n » : ' + e.message); } catch (x) {} }   /* C21 LANCE-217 : la page telle qu’au clic sur « Lancer l’heure n », que « ✕ Fermer » remet (dr_lanceAnnuler) */ L.tic = setInterval(dr_lanceTic, 250); dr_lanceBande(); }
 function dr_lanceSuiviFin(raison){ const L = DR_LANCE; if (!L || !L.suivi) return; L.suivi = false; clearInterval(L.tic);
   try { const ho = document.getElementById('hou'); if (L.hou && ho && ho.textContent === 'L’heure se lance…') ho.textContent = raison === 'partie' && S.heure ? dr_entete(S.heure) : 'aucune heure lancée'; } catch (e) {}
   if (raison === 'refus') dr_lanceArreter(L); else dr_lanceLentOter(L); dr_lanceBande(); }
@@ -27018,8 +27130,9 @@ const DR_LANCE_TITRE = 'L’heure est en train de se lancer : fermer l’atelier
 function dr_lanceTitres(on){ try { document.querySelectorAll('button[onclick^="atelierFermer"]').forEach(b => {
   if (on) { if (b.dataset.drTitre === undefined) b.dataset.drTitre = b.title || ''; if (b.title !== DR_LANCE_TITRE) b.title = DR_LANCE_TITRE; }
   else if (b.dataset.drTitre !== undefined) { b.title = b.dataset.drTitre; delete b.dataset.drTitre; } }); } catch (e) {} }
-function dr_lanceAnnuler(muet){ const L = DR_LANCE; if (!L || !L.attente || L.reprise) return false;
-  DR_LANCE_ANNULES[DR_LANCE_GEN] = true; L.attente = false; clearInterval(L.tic); const n = L.gardes; L.gardes = 0; DR_LANCE = null; dr_lanceLentOter(L);   /* C21 LANCE-88 */
+function dr_lanceAnnuler(muet){ const L = DR_LANCE; if (!L || !(L.attente || L.suivi) || L.reprise) return false;
+  /* C21 LANCE-217 (dette 217) : le suivi de « Lancer l’heure n » s’annule comme l’attente de la case — avant, seule l’attente : une chaîne qui ne rendait jamais la main gardait la bande et la garde de la 88 jusqu’au rechargement, puis sa réponse en retard lançait l’heure derrière l’emploi du temps. Le numéro annulé arrête la chaîne ; le suivant sert au lancement d’après (la photo de « ✕ Fermer » suit le numéro). */
+  const g = DR_LANCE_GEN, suivi = !!L.suivi; DR_LANCE_ANNULES[g] = true; if (suivi) { DR_LANCE_GEN++; try { if (DR_CL.avantGen === g) DR_CL.avantGen = DR_LANCE_GEN; } catch (e) { try { console.warn('[lance 217] le numéro de la photo de « ✕ Fermer » : ' + e.message); } catch (x) {} } } L.attente = false; L.suivi = false; clearInterval(L.tic); const n = L.gardes; L.gardes = 0; DR_LANCE = null; dr_lanceLentOter(L);   /* C21 LANCE-88 */
   try { const ho = document.getElementById('hou'); if (L.hou && ho && ho.textContent === 'L’heure se lance…') ho.textContent = 'aucune heure lancée'; } catch (e) {}
   try { const o = DR_CL.ouverte; if (o && o !== L.ouverte0) {   /* le lancement avait déjà écrit : tout revient comme avant (la règle de « Annuler cette heure ») */
       let sig = ''; try { sig = _drSignatureCours(dr_coursIci()); } catch (e) {}
@@ -27030,10 +27143,10 @@ function dr_lanceAnnuler(muet){ const L = DR_LANCE; if (!L || !L.attente || L.re
   try { AT_DR_COURS = L.cours0; AT_DR_REGIME = L.regime0; if ('suite0' in L && DR_CL.react && DR_CL.react.enCours) DR_CL.suite = L.suite0; } catch (e) {}   /* C21 RESTES-1 : annulé pendant que la réactivation de l'heure 1 se prépare (enCours), la classe de la case posée pour elle s'en va avec le lancement ; ailleurs, rien ne change */
   dr_lanceBande(); if (!muet) try { atInfo('L’atelier est fermé pendant le lancement : l’heure n’est pas partie' + (n ? ' et ' + (n === 1 ? 'le ▶ gardé ne se fera pas' : 'les ' + n + ' ▶ gardés ne se feront pas') : '') + '. Relance-la depuis l’emploi du temps.'); } catch (e) {}
   return true; }
-document.addEventListener('click', ev => { try { if (DR_LANCE && DR_LANCE.attente && ev.target && ev.target.closest && ev.target.closest('button[onclick^="atelierFermer"]')) dr_lanceAnnuler(); } catch (e) {} }, true);
+document.addEventListener('click', ev => { try { if (DR_LANCE && (DR_LANCE.attente || DR_LANCE.suivi) && ev.target && ev.target.closest && ev.target.closest('button[onclick^="atelierFermer"]')) dr_lanceAnnuler(); } catch (e) {} }, true);   /* C21 LANCE-217 : aussi le suivi de « Lancer l’heure n » */
 /* DA (SF3-03) : le clic de Paul sur « ✕ Fermer » (l'écran de la classe) pendant « L'heure se lance… » annule le lancement, comme « Fermer l'atelier » : la bande s'en va,
    rien ne s'ouvre ensuite — sans message : fermer, c'est ne pas lancer. Le clic seul (pas les fermetures que le site fait de lui-même), une heure déjà partie non plus. */
-document.addEventListener('click', ev => { try { if (DR_LANCE && DR_LANCE.attente && !DR_LANCE.reprise && ev.target && ev.target.closest && ev.target.closest('#at-classe-fermer')) dr_lanceAnnuler(true); } catch (e) {} }, true);
+document.addEventListener('click', ev => { try { if (DR_LANCE && (DR_LANCE.attente || DR_LANCE.suivi) && !DR_LANCE.reprise && ev.target && ev.target.closest && ev.target.closest('#at-classe-fermer')) dr_lanceAnnuler(true); } catch (e) {} }, true);   /* C21 LANCE-217 : aussi le suivi de « Lancer l’heure n » */
 function dr_lanceBande(){ dr_lanceTitres(!!(DR_LANCE && DR_LANCE.attente && !DR_LANCE.reprise)); let b = document.getElementById('dr-lance');
   if (DR_LANCE_ARRET && !(DR_LANCE && (DR_LANCE.attente || DR_LANCE.suivi))) { if (b) { const h = dr_esc(DR_LANCE_MOTS.arrete) + dr_lanceEtapesHtml(DR_LANCE_ARRET.etapes); if (b.__h !== h) { b.innerHTML = h; b.__h = h; } b.style.animation = 'none'; b.style.display = ''; } return; }   /* C21 LANCE-1 : où ça s'est arrêté */
   if (!DR_LANCE) { if (b) b.remove(); return; }
@@ -27323,7 +27436,7 @@ function dr_ratDessiner(){ let g = document.getElementById('dr-grat'); if (!DR_R
     corps = `<div class="dr-rat-cout" style="font-weight:600;margin-bottom:8px;color:${c.depasse ? 'var(--rouge, #e07a6a)' : 'var(--or)'}">${dr_esc(DR_RAT_LIB.cout(c.n, c.hm))}</div>`;
     corps += `<div class="dr-fl dr-rat-tous"><div class="dr-fl-t"><b>${dr_esc(DR_RAT_LIB.toutes)}</b></div><div class="dec">${CH.map(x => { const P = L.filter(l => dr_ratPermis(l, x[0]) && !dr_ratGrise(l, x[0])); return `<button class="btn ${P.length && P.every(l => DR_RAT.choix[l.k] === x[0]) ? 'on' : ''}" data-rat-tous="${x[0]}"${P.length ? '' : ' disabled'} title="${P.length ? 'Pour toutes les lignes' + (P.length < L.length ? ' qui l’offrent' : '') + ' : ' + dr_esc(bulle(x[0])) : 'Aucune ligne ne l’offre'}">${dr_esc(x[1])}</button>`; }).join('')}</div></div>`;
     let sk0 = null; corps += '<div class="rangee dr-fl-liste">';
-    L.forEach(l => { if (l.sk !== sk0) { sk0 = l.sk; corps += `<div class="dr-rat-seance" style="margin-top:8px;font-weight:600">Séance ${dr_esc(String(l.rang))}${l.seance ? ' « ' + dr_esc(l.seance) + ' »' : ''}</div>`; }
+    L.forEach(l => { if (l.sk !== sk0) { sk0 = l.sk; corps += `<div class="dr-rat-seance" style="margin-top:8px;font-weight:600">${dr_esc(seNumTitre(l.rang, l.seance))}</div>`; }
       const ch = DR_RAT.choix[l.k] || null; const etat = (l.commencee ? 'montrée' : 'pas montrée') + (l.a ? ' · activité ' + dr_esc(String(l.a.num)) : ' · sans activité') + ' · ' + l.dur + ' min · ' + dr_esc(l.d ? libDecision(l.d) : DR_RAT_LIB.sansDecision);
       corps += `<div class="dr-fl" data-rat="${dr_esc(l.k)}" data-kind="diapo"><div class="dr-fl-t"><b>Diapo ${l.i + 1} — ${dr_esc(l.e.act || '')}</b> <span class="dr-fl-e">· ${etat}</span></div><div class="dec">${CH.filter(x => dr_ratPermis(l, x[0])).map(x => `<button class="btn ${ch === x[0] ? 'on' : ''}" data-c="${x[0]}"${dr_ratGrise(l, x[0]) ? ' disabled' : ''} title="${dr_ratGrise(l, x[0]) ? dr_esc(l.clePourquoi) + ' — ' : ''}Pour cette diapo seule : ${dr_esc(bulle(x[0]))}">${dr_esc(x[1])}</button>`).join('')}</div></div>`; });
     corps += '</div>'; }
@@ -28636,11 +28749,11 @@ function dr_ardFormulaire(f){ f.innerHTML = '<label>La consigne (sur les tablett
    l'outil « Souligner » choisi ; à droite, ce que le site lit de l'analyse, à chaque geste (la lecture() de l'ardoise). « Enregistrer le corrigé » le range
    sous forme écrite dans le bloc ardoise de la TRAME (seances[k].deroule.ecrans[i].blocs[j].corrige), par l'écriture de l'Atelier (dr_sauve : relire, n'écrire
    que la diapo changée, conflits dits) ; « Corrigé enregistré » ne se dit qu'une fois le corrigé relu au hub (geste 7). Jamais dans la copie d'une classe :
-   pendant une heure de classe (l'Atelier montre la copie), le cadre n'est pas là.
+   pendant une heure de classe (l'Atelier montre la copie), le cadre n'est pas là. Dette 213 (mesuré le 24/12, sonde acces-213) : aucun geste de Paul n'ouvre l'Atelier pendant l'heure ni à « Où en est la classe ».
    Une donnée, un propriétaire : la forme écrite est la seule chose gardée ; le dessin, la vignette et la lecture sont faits par l'ardoise elle-même (ardoise.html :
    corrigeDessin, corrigeForme), dans le lecteur caché de la dette 203 pour la vignette. Un corrigé venu par l'import du chapitre (le champ `corrige` du bloc)
    se montre de même ; seule la ligne d'origine change (`fait` : l'heure où il a été dessiné ici ; sans `fait`, venu avec le chapitre). */
-var DR_ARD_COR = { img: new Map(), attente: new Map(), n: 0, saisie: null, etat: {}, T: null };
+var DR_ARD_COR = { img: new Map(), attente: new Map(), n: 0, saisie: null, etat: {}, T: null, hub: {}, suivi: {}, jeton: 0 };   /* dette 214 : hub[bid] = le corrigé relu au hub (forme comparée) ; suivi[bid] = la relecture en cours, la dernière seule compte */
 const DR_ARD_COR_L = 1000, DR_ARD_COR_H = 620;   /* la zone de l'ardoise de saisie : la taille d'une tablette couchée ; réduite pour tenir dans l'écran, les mots ne bougent pas */
 /* le corrigé peut-il se faire ici ? l'Atelier de la trame seulement : ni la répétition, ni l'heure d'une classe (l'Atelier montre alors sa copie) */
 function dr_ardCorIci(){ try { if (typeof S !== 'object' || !S || !S.atelier || S.repetition) return false; const x = dr_ctx(); if (!x || x.regime === 'classe' || x.snum == null) return false; return !(typeof dr_copieOuverte === 'function' && dr_copieOuverte(x.snum)); } catch (e) { console.warn('[CORRIGÉ] l’Atelier de la trame ?', e); return false; } }
@@ -28671,7 +28784,7 @@ function dr_ardCorResume(F){ const n = (x, un, plus) => x + ' ' + (x > 1 ? plus 
 function dr_ardCorOrigine(F){ const t = +F.fait; if (!(t > 0)) return 'venu avec le chapitre (fichier d’import)'; const d = new Date(t), z = n => String(n).padStart(2, '0'); return 'dessiné ici le ' + z(d.getDate()) + '/' + z(d.getMonth() + 1) + ' à ' + z(d.getHours()) + ' h ' + z(d.getMinutes()); }
 const DR_ARD_COR_SEUL = 'Pour toi seul, dans l\'Atelier : ni la classe ni le tableau ne le voient.';
 /* le cadre, sous la consigne du bloc (Atelier de la trame seulement) */
-function dr_ardCorHtml(b, bi, e){ if (!dr_ardCorIci()) return ''; const bid = dr_esc(b.id || b.bid || ''), eid = dr_esc(e && e.eid);
+function dr_ardCorHtml(b, bi, e){ if (!dr_ardCorIci()) return ''; dr_ardCorSuivreRendu(b, e); const bid = dr_esc(b.id || b.bid || ''), eid = dr_esc(e && e.eid);
   const at = ' data-ard-corr-eid="' + eid + '" data-ard-corr-bid="' + bid + '"';
   if (!b.corrige || typeof b.corrige !== 'object') return '<div class="ard-corr"' + at + '><button type="button" class="ard-corr-b" data-ard-corr-act="faire">✎ Faire le corrigé</button><span class="ard-corr-s">' + dr_esc(DR_ARD_COR_SEUL) + '</span></div>';
   const F = b.corrige, im = dr_ardCorDessin(F), et = DR_ARD_COR.etat[b.id || b.bid];
@@ -28732,14 +28845,14 @@ function dr_ardCorEnregistrer(){ const s = DR_ARD_COR.saisie; if (!s || s.envoi)
   if (!x) { if (et) { et.className = 'acs-etat acs-ko'; et.textContent = 'Pas écrit au hub : refais le geste.'; } console.warn('[CORRIGÉ] le bloc n’est plus dans la trame'); return; }
   const lu = s.lu && s.lu.forme ? s.lu.forme : null; if (!lu) return;
   const F = dr_ardCorPropre(Object.assign({}, lu, { phrase: lu.phrase || s.phrase }), Date.now());
-  x.b.corrige = F; DR_ARD_COR.etat[x.b.id || x.b.bid] = 'attente'; s.envoi = true;
+  x.b.corrige = F; s.envoi = true;
   const bt = s.d.querySelector('#acs-enr'); if (bt) bt.disabled = true; if (et) { et.className = 'acs-etat'; et.textContent = '● modification en cours — pas encore au hub'; }
-  marquerModif({ di: x.di, bloc: 'corrige', bi: x.bi }); dr_tout();
-  dr_ardCorVerifier(x.k, s.eid, s.bid, F, ok => { DR_ARD_COR.etat[s.bid] = ok ? null : 'ko'; if (DR_ARD_COR.saisie === s) { if (ok) dr_ardCorFermer(); else { s.envoi = false; if (bt) bt.disabled = false; if (et) { et.className = 'acs-etat acs-ko'; et.textContent = 'Pas écrit au hub : refais le geste.'; } } }
-    if (!ok) dr_ardCorSuivre(x.k, s.eid, s.bid, F); dr_ardRedessiner(); }); }
-/* Retirer (après confirmation) : le champ quitte le bloc de la trame, puis relu absent au hub */
-function dr_ardCorRetirer(x){ const bid = x.b.id || x.b.bid; delete x.b.corrige; DR_ARD_COR.etat[bid] = 'attente'; marquerModif({ di: x.di, bloc: 'corrige', bi: x.bi }); dr_tout();
-  dr_ardCorVerifier(x.k, x.e.eid, bid, undefined, ok => { DR_ARD_COR.etat[bid] = ok ? null : 'ko'; if (!ok) { dr_dire('Pas écrit au hub : refais le geste.'); dr_ardCorSuivre(x.k, x.e.eid, bid, undefined); } dr_ardRedessiner(); }); }
+  dr_ardCorSuivreHub(x.k, s.eid, s.bid, F, ok => { if (DR_ARD_COR.saisie === s) { if (ok) dr_ardCorFermer(); else { s.envoi = false; if (bt) bt.disabled = false; if (et) { et.className = 'acs-etat acs-ko'; et.textContent = 'Pas écrit au hub : refais le geste.'; } } } }, true);
+  marquerModif({ di: x.di, bloc: 'corrige', bi: x.bi }); dr_tout(); }
+/* Retirer (après confirmation) : le champ quitte le bloc de la trame, puis relu absent au hub. Dette 214 : le retour arrière est celui de l'Atelier,
+   « ↶ Annuler » (Ctrl + Z hors d'un champ ; dr_annuler, dr-recyclage.js : la trame d'avant, réécrite au hub) ; le cadre le suit (dr_ardCorSuivreRendu) */
+function dr_ardCorRetirer(x){ const bid = x.b.id || x.b.bid; delete x.b.corrige; dr_ardCorSuivreHub(x.k, x.e.eid, bid, undefined, ok => { if (!ok) dr_dire('Pas écrit au hub : refais le geste.'); });
+  marquerModif({ di: x.di, bloc: 'corrige', bi: x.bi }); dr_tout(); }
 /* relire au hub le champ `corrige` du bloc (par l'eid de la diapo et l'identité du bloc), jusqu'à ce qu'il soit celui attendu ; 15 s au plus (geste 7) */
 function dr_ardCorVerifier(k, eid, bid, attendu, fin, duree){ const t0 = Date.now(), ch = dr_cheminBDe(k) + '/deroule', vise = dr_canon(attendu === undefined ? null : dr_ardCorPropre(attendu, attendu && attendu.fait)); let fait = false;
   const finir = ok => { if (fait) return; fait = true; fin(ok); };
@@ -28747,8 +28860,23 @@ function dr_ardCorVerifier(k, eid, bid, attendu, fin, duree){ const t0 = Date.no
     if (DR_MEM.minuteur || (typeof dr_fileLibre === 'function' && !dr_fileLibre(ch))) { setTimeout(tour, 300); return; }
     dr_lire(ch + '/ecrans', (v, err) => { if (err) { setTimeout(tour, 1000); return; } const e = dr_ardListe(v).find(y => y && y.eid === eid); const b = e ? dr_ardListe(e.blocs).find(y => y && (y.id === bid || y.bid === bid)) : null;
       const lu = b && b.corrige ? dr_ardCorPropre(b.corrige, b.corrige.fait) : null; if (b && dr_canon(lu) === vise) finir(true); else setTimeout(tour, 800); }); })(); }
-/* un enregistrement resté sans réponse : la file de l'Atelier le renvoie au retour de la liaison ; on relit encore, deux minutes, pour que le cadre le dise */
-function dr_ardCorSuivre(k, eid, bid, attendu){ dr_ardCorVerifier(k, eid, bid, attendu, ok => { if (ok && DR_ARD_COR.etat[bid] === 'ko') { DR_ARD_COR.etat[bid] = null; dr_ardRedessiner(); } }, 120000); }
+/* dette 214 : la forme sous laquelle le corrigé d'un bloc se compare au hub (le corrigé propre, ou rien) — celle de dr_ardCorVerifier */
+const dr_ardCorVise = F => dr_canon(F && typeof F === 'object' ? dr_ardCorPropre(F, F.fait) : null);
+/* dette 214 : suivre au hub le corrigé que le bloc de la trame doit avoir (attendu : le corrigé, ou undefined s'il est retiré) ; « ● modification en cours » jusqu'à la relecture,
+   « Corrigé enregistré » seulement relu (geste 7). Un suivi plus récent remplace l'ancien : « Retirer » puis « ↶ Annuler » aussitôt, seul le corrigé remis compte (l'ancien
+   ne dit plus « Pas écrit au hub »). Resté sans réponse 15 s : « Pas écrit au hub : refais le geste. », puis on relit encore deux minutes (la file de l'Atelier renvoie
+   au retour de la liaison) pour que le cadre le dise. fin(ok) : pour le suivi courant seulement, sauf « toujours » (la saisie d'Enregistrer doit se rouvrir dans tous les cas). */
+function dr_ardCorSuivreHub(k, eid, bid, attendu, fin, toujours){ const v = dr_ardCorVise(attendu), j = ++DR_ARD_COR.jeton; DR_ARD_COR.suivi[bid] = { j, v }; DR_ARD_COR.etat[bid] = 'attente';
+  const courant = () => { const s = DR_ARD_COR.suivi[bid]; return !!s && s.j === j; };
+  const relu = () => { DR_ARD_COR.hub[bid] = v; delete DR_ARD_COR.suivi[bid]; DR_ARD_COR.etat[bid] = null; };
+  dr_ardCorVerifier(k, eid, bid, attendu, ok => { const c = courant(); if (c) { if (ok) relu(); else DR_ARD_COR.etat[bid] = 'ko'; } if (fin && (c || toujours)) fin(ok); dr_ardRedessiner();
+    if (!ok && c) dr_ardCorVerifier(k, eid, bid, attendu, ok2 => { if (ok2 && courant()) { relu(); dr_ardRedessiner(); } }, 120000); }); }
+/* dette 214 : au dessin du cadre, le bloc de la trame porte-t-il autre chose que ce que le hub a (ou que ce qu'on attend de lui) ? « ↶ Annuler » / Ctrl + Z, la relecture
+   d'un autre appareil : alors on le suit au hub comme un enregistrement. La première fois qu'un bloc se dessine, son corrigé est celui de la trame lue (rien n'est relu ni écrit : geste 11). */
+function dr_ardCorSuivreRendu(b, e){ try { const bid = b && (b.id || b.bid); if (!bid || !e || !e.eid) return; const F = b.corrige && typeof b.corrige === 'object' ? b.corrige : undefined, v = dr_ardCorVise(F), s = DR_ARD_COR.suivi[bid];
+  if (!s && !(bid in DR_ARD_COR.hub)) { DR_ARD_COR.hub[bid] = v; return; }
+  if ((s ? s.v : DR_ARD_COR.hub[bid]) === v) return;
+  const k = dr_ctx().snum; dr_ardCorSuivreHub(k, e.eid, bid, F, ok => { if (!ok && !F) dr_dire('Pas écrit au hub : refais le geste.'); }); } catch (x) { console.warn('[CORRIGÉ] le suivi du corrigé au hub', x); } }
 
 </script><!-- C21 ARDOISE-MJPC : l’appel des ardoises, le tableau, le récit -->
 <script>
@@ -29049,10 +29177,15 @@ function dr_recitPartsH(h){ const C = dr_recitChemin(); return (S.parts || []).f
    QUI ONT PARTICIPÉ À L'HEURE h : une prise de parole (S.parts de l'heure, et les prises ajoutées après l'heure, PART-4) OU une réponse écrite validée (son entrée « reponse »
    du journal ; pendant l'heure, sa ligne validée ; une réponse supprimée ou vidée porte `supprimee`, SUPPR-1/2) ; jamais le prof (PROF-1). Un élève une fois, quel que soit le nombre de
    ses gestes. Le compteur du pilotage, QUI A PARLÉ de la télécommande et le bilan du récit (la Relecture, le papier, École Directe) la lisent ; S.parts ne change pas. */
-function dr_participants(h){ const s = new Set(); dr_recitPartsH(h).forEach(p => { if (p && p.nom) s.add(p.nom); });
+/* C22 CAHIER-215 (dette 215, décision de Paul du 24/12 : « la vignette compte les élèves qui ont participé à l'heure relue ») : le même parcours, une seule fois, rend aussi le détail —
+   `n` : le nombre de gestes de chaque élève (prises et réponses écrites comptées ici), `oral` : les prises de parole, `ecrit` : les réponses écrites ; le prof n'y est jamais (PROF-1).
+   dr_participants(h) en est la liste des noms, inchangée ; la vignette du cahier de textes de la Relecture (dr_cahierMini) lit le détail. */
+function dr_participants(h){ return dr_participationH(h).noms; }
+function dr_participationH(h){ const s = new Set(); const n = {}; let oral = 0, ecrit = 0; const geste = (nom, ecr) => { s.add(nom); if (dr_estProf(nom)) return; n[nom] = (n[nom] || 0) + 1; if (ecr) ecrit++; else oral++; };
+  dr_recitPartsH(h).forEach(p => { if (p && p.nom) geste(p.nom, false); });
   const vive = h === S.heure && S.lancee && !S.close;   /* l'heure qui se joue : l'entrée « reponse » suit aussi la frappe (pousser) ; la réponse ne compte qu'une fois validée (Entrée, ou en quittant la diapo) */
   const validee = x => { if (!vive) return true; const st = parDiapo[S.si + '|' + x.eid]; const r = st && x.eid != null ? ((st.reps || {})[x.bi] || [])[x.ri] : null; return !r || r.eleve !== x.eleve || !!r.validee; };
-  J.forEach(x => { if (x && x.type === 'reponse' && x.eleve && !x.supprimee && dr_dansLH(x, h) && validee(x)) s.add(x.eleve); }); s.forEach(n => { if (dr_estProf(n)) s.delete(n); }); return s; }
+  J.forEach(x => { if (x && x.type === 'reponse' && x.eleve && !x.supprimee && dr_dansLH(x, h) && validee(x)) geste(x.eleve, true); }); s.forEach(e => { if (dr_estProf(e)) s.delete(e); }); return { noms: s, n, oral, ecrit }; }
 function dr_recitApresPossible(h){ return !dr_recitEnCours() && !S.repetition && !!(S.closes && S.closes[h]) && !!dr_recitCle(h) && !!dr_recitChemin() && typeof dr_lire === 'function' && typeof dr_ecrire === 'function'; }
 function dr_recitPartSrc(h){ const L = dr_recitEleves().slice(); const r = dr_iniListe(L); return { eleves: L.filter(n => !absentA(n, undefined, h)), ini: r.ini, pre: r.pre }; }   /* la liste de candidats du pilotage (dr_candidats), sur la classe relue et ses présents de l'heure h */
 function dr_recitApresEcrire(h, faire, fini){ /* lire la participation de l'heure au hub, la changer, la réécrire (même forme : une liste) ; une écriture après l'autre ; la page ne la montre qu'après la réponse du hub (geste 7) */
@@ -29631,7 +29764,7 @@ function dr_recitLienED(){ try { const c = typeof dr_classe === 'function' ? dr_
 function dr_recitSeanceTitre(){ try { const se = seance(); return (se && (se.titre || se.title)) || ''; } catch (e) { return ''; } }
 /* C22 nuit 108 (dette 183, Paul 19/12 : le numéro de la séance « doit être partout où le titre de séance est mentionné ») : la séance nommée avec son numéro, dans la forme de la page des absents
    (« Séance 2 : Un roman autobiographique ») ; le numéro est le rang affiché (dr_rangAffiche), celui du haut du pilotage. dr_recitSeanceTitre reste le titre seul (la page des absents y ajoute elle-même son numéro). */
-function dr_recitSeanceNumTitre(){ const t = dr_recitSeanceTitre(); let n = ''; try { n = typeof dr_rangAffiche === 'function' ? dr_rangAffiche(S.si) : (+dr_recitSnum() || 0) + 1; } catch (e) { console.warn('[183] le numéro de la séance', e); } return 'Séance ' + n + (t ? ' : ' + t : ''); }
+function dr_recitSeanceNumTitre(){ const t = dr_recitSeanceTitre(); let n = ''; try { n = typeof dr_rangAffiche === 'function' ? dr_rangAffiche(S.si) : (+dr_recitSnum() || 0) + 1; } catch (e) { console.warn('[183] le numéro de la séance', e); } return seNumTitre(n, t); }   /* dette 216 : par la fonction unique */
 /* le cadre du document dans l'écran (au pilote et au tableau, le même) : le titre, sa provenance (« vient de Structure · Séance N »),
    l'aperçu Drive / la page, ou la raison en clair quand il n'est pas encore lié */
 /* C16 (mandat AQ, Paul 08/11) — une feuille du site projetée par « ⋯ » → « Documents de la séance… » suit la règle de la fiche de la diapo : une longue feuille
@@ -30649,7 +30782,7 @@ let slides = ''; slideDefs.forEach((sd, k) => { const { eid, d, j, np } = sd; co
   const htmlR = (premier ? lienC(s.head) : '') + lienC(corps) + ardT + plus + (dernier ? lienC(s.tail) : '');
   slides += `<section class="slide"${ecr ? ' data-ecr="1"' : ''} data-num="${label}"><div class="dia">${figure(d)}</div><div class="recit">${nettoie(band, d.id)}<p class="num">${label}</p>${k === 0 ? intro : ''}${nettoie(htmlR, d.id)}</div></section>`; });
 const stats = { diapos: ordre.length, passages: nPassages, relies: nLies, zones: Object.keys(ZONES).length, horsCadre: horsCadre.slice(), croisees: CROISE.slice(), surlignagesFiche: nFicheSur, sansDiapo: SANS };
-const lib = D.seancesLib || (D.seanceN + ' : ' + meta.seance);   /* ABS-104 (dette 193) : une heure en deux séances nomme les deux */
+const lib = D.seancesLib || seNumTitre(D.seanceN, meta.seance, '');   /* dette 216 : par la fonction unique */   /* ABS-104 (dette 193) : une heure en deux séances nomme les deux */
 const titre = `${meta.classe} · ${meta.chap} · Séance ${lib} · ${meta.jour} · ${D.creneau}`; const corps = `<div id="app">
 <div id="top"><div class="meta"><span><b>Classe</b> ${esc(meta.classe)}</span><span><b>Séance</b> ${esc(lib)}</span><span><b>Date</b> ${esc(meta.jour)}</span><button class="btn" id="home">Accueil</button></div></div>
 <div id="accueil"><p class="msg">La séance du ${esc(meta.jour.replace(/ \d{4}$/, ''))}, pour rattraper ton cours.</p><div class="etq"><div><b>Classe</b> ${esc(meta.classe)}</div><div><b>Séance</b> ${esc(lib)}</div><div><b>Date</b> ${esc(meta.jour)}</div></div><div class="tuiles"><button class="t or ac-b" data-m="dia"><svg class="ic" viewBox="0 0 48 36" fill="none" stroke="#1b1712" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="42" height="30" rx="3"/><path d="M10 12h18M10 19h28M10 26h14"/></svg><span>Le cours en diapos, et ce qui s'est dit en classe</span><span class="ar" aria-hidden="true">→</span></button><button class="t or ac-b" data-m="cah"><svg class="ic" viewBox="0 0 48 36" fill="none" stroke="#1b1712" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M24 7C18 3 10 3 3 5v26c7-2 15-2 21 2 6-4 14-4 21-2V5c-7-2-15-2-21 2zM24 7v26"/></svg><span>Le cahier de la séance : tout ce que tu dois avoir recopié, relié aux diapos</span><span class="ar" aria-hidden="true">→</span></button></div><div class="mode"><h2>Mode d'emploi</h2><ol><li>Avance avec ◀ ▶ ou les flèches du clavier.</li><li>Chaque diapo : le tableau, puis ce qui s'est dit.</li><li>✎ : recopie dans ton cahier ou apprends la fiche.</li><li>Une loupe dorée montre l'endroit sur la diapo.</li><li>Dans le cahier : tourne les pages, touche les loupes.</li></ol></div></div>
@@ -30698,7 +30831,7 @@ async function dr_absPageHeure(h, P){
       parts.push({ D, hx, x, n: (+dr_recitSnum() || 0) + 1, titre: dr_recitSeanceTitre(), ecrans: seance().ecrans.slice(), t: dr_recitHeure(hx), mot: dr_absMot(hx), meta: D.meta }); } }
   finally { if (dr_creneauSeance(dr_recitChemin()) !== dr_creneauSeance(dep.chemin)) { try { await dr_absOuvrir(dep, h); } catch (e) { console.warn('[ABS-104] retour à la séance d’où l’on est parti', e); } } }
   const D = dr_absFusion(parts); const p0 = parts[0], pz = parts[parts.length - 1];
-  D.creneau = String(p0.t.debut || '').replace(':', ' h '); D.seanceN = p0.n; D.mot = pz.mot || p0.mot; D.seancesLib = parts.map((p, i) => (i ? 'séance ' : '') + p.n + ' : ' + p.titre).join(', puis ');
+  D.creneau = String(p0.t.debut || '').replace(':', ' h '); D.seanceN = p0.n; D.mot = pz.mot || p0.mot; D.seancesLib = parts.map((p, i) => seNumTitre(p.n, p.titre, i ? 'séance ' : '')).join(', puis ');
   DR_ABS.manques = manques; const r = dr_absAssembler(D);
   return { html: r.html, titre: r.parts.titre, parts: r.parts, stats: r.stats, polNote: [D.polNote, 'heure jouée en ' + parts.length + ' séances : ' + parts.map(p => p.n).join(' puis '), r.stats.sansDiapo && r.stats.sansDiapo.length ? r.stats.sansDiapo.length + ' paragraphe(s) du récit sans diapo dans la page : dits sans flèche' : ''].filter(Boolean).join(' · '), manques: manques.slice(), meta: D.meta, texteSite: r.texteSite, imgs: D.imgs.length, bmc: D.bmc || null, seances: parts.map(p => ({ n: p.n, titre: p.titre })) }; }
 async function dr_absPage(h){ h = +(h || S.faceH || S.heure); let P = null; try { P = typeof dr_creneauParts === 'function' ? dr_creneauParts(h) : null; } catch (e) { P = null; } if (P && P.L.length > 1) return dr_absPageHeure(h, P); return dr_absPageUne(h); }
