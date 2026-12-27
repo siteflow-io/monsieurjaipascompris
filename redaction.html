@@ -29,7 +29,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Rédaction et étude de texte</title>
-<script src="etude-de-texte.js?v=1.4.55-RU"></script>
+<script src="etude-de-texte.js?v=1.4.59-RU"></script>
 <style>/* [C20-étude, audit des captures] « ＋ Nouvelle rédaction / étude de texte » : les boutons restent entiers et visibles, ce qui est au-dessus défile */ #modalNouveau .modal-actions{position:sticky;bottom:-24px;margin:4px -24px -24px;padding:10px 24px 24px;background:#fff;z-index:1}</style>
 <style>
   :root {
@@ -2455,7 +2455,7 @@ if(typeof window!=="undefined"&&window.addEventListener){
 /* ═══ fin M-SÉCU-2 ═══ */
 
 // ── DÉCLARATION DE L'APP (redaction) ──
-var APP_VERSION = "1.4.55-RU";
+var APP_VERSION = "1.4.59-RU";
 var MJPC_APP = { id: "redaction", nom: "Rédaction universelle", contenant: "aucun" };
 var MJPC_MANIFESTE = { notions: [], noeuds: ["redactions", "redactions_communes"] };
 var MJPC_PURGE = { preserver: ["redactions", "redactions_communes"], purger: [] };
@@ -2512,7 +2512,7 @@ function ruTemoin(etat, libelle) {
   if (etat === MJPC_ISSUE.ACCEPTEE) { RU.panne = 0; t.className = "ru-temoin ok"; t.textContent = "✓ Enregistré au site à " + hm; t.title = "Ta dernière correction est enregistrée au site : tu la retrouves en rouvrant ce sujet, sur n'importe quel ordinateur."; return; }
   RU.panne++;
   t.className = "ru-temoin ko"; t.textContent = etat === MJPC_ISSUE.REFUSEE ? "⚠ Le site a refusé l'enregistrement" : "⚠ Pas enregistré au site (réseau) — nouvel essai";
-  t.title = "La correction reste dans cette page et dans la sauvegarde de secours (JSON). " + (etat === MJPC_ISSUE.REFUSEE ? "Le site refuse cette écriture : préviens la conscience." : "L'app réessaie toute seule au prochain geste.");
+  t.title = "La correction reste dans cette page et dans la sauvegarde de secours (JSON). " + (etat === MJPC_ISSUE.REFUSEE ? "Le site refuse cette écriture." : "L'app réessaie toute seule au prochain geste.");
   if (etat !== MJPC_ISSUE.REFUSEE) planifierSync();
 }
 // ── la classe du site (R5) : la clé telle quelle, le nom exact, puis la forme simplifiée — la règle d'edtCleClasse (13 · 51) ──
@@ -3032,7 +3032,7 @@ function ruDate(iso) { if (!iso) return ""; try { return new Date(iso).toLocaleD
 function ruGenreOnglet() { return ruParam("onglet") === "etude" ? "etude" : "redaction"; }
 function ruEstEtude(cfg) { return !!(cfg && cfg.genre === "etude"); }
 /* versions différentes = onglet fermé, raison dite en clair (cadrage, 101) */
-function ruEtudeFermee() { if (typeof ET !== "object" || !ET) return "L’onglet « Étude de texte » est fermé : son fichier (etude-de-texte.js) ne s’est pas chargé. Recharge la page ; s’il manque encore, préviens-moi."; if (ET.version !== APP_VERSION) return "L’onglet « Étude de texte » est fermé : son fichier n’est pas à la même version que l’appli (" + ET.version + " et " + APP_VERSION + "). Recharge la page."; return ""; }
+function ruEtudeFermee() { if (typeof ET !== "object" || !ET) return "L’onglet « Étude de texte » est fermé : son fichier (etude-de-texte.js) ne s’est pas chargé. Recharge la page avec Ctrl + Maj + R."; if (ET.version !== APP_VERSION) return "L’onglet « Étude de texte » est fermé : son fichier n’est pas à la même version que l’appli (" + ET.version + " et " + APP_VERSION + "). Recharge la page avec Ctrl + Maj + R."; return ""; }
 function ruGenreAller(o) { if (o === ruGenreOnglet()) return; history.replaceState(null, "", ruAdresse(o === "etude" ? { onglet: "etude" } : {})); ruListeSujets(); }
 function ruGenresRendre() {
   const et = ruGenreOnglet() === "etude", ferme = ruEtudeFermee(), bR = document.getElementById("ruOngletRedaction"), bE = document.getElementById("ruOngletEtude"); if (!bR || !bE) return;
@@ -4446,6 +4446,7 @@ function renderDashboard() {
     }
   }
   const grid = document.getElementById("gridEleves");
+  if (typeof scTableauCache === "function" && scTableauCache()) { grid.innerHTML = ""; const zo = document.getElementById("ruOrphelines"); if (zo) zo.innerHTML = ""; return; }   // [C20-étude F3, 1.4.58]
   if (state.classe.length === 0) {
     grid.innerHTML = `<div style="grid-column:1/-1;padding:20px;background:white;border-radius:6px;text-align:center;color:#888;">
       <p>Aucun élève. Clique sur <strong>« Gérer la classe »</strong> pour ajouter la liste.</p>
@@ -6655,12 +6656,12 @@ function toast(msg) {
 // INIT
 setupGardeFousJSON();
 setupGuillemetsFrancais();
-ruDemarrer();
+if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", ruDemarrer); else ruDemarrer();   // [C20-étude F3, 1.4.58] quand toute la page est lue (avant : tout de suite, le script suivant pas encore lu)
 </script>
 
 <!-- RU-SCAN : corriger sur la copie scannée -->
 <div id="scanEcran" class="sc-ecran hidden">
-  <div class="sc-haut"><b>Corriger sur les scans</b><button class="sc-btn" id="btnRecopier" onclick="rcOuvrir()" title="Recopier à côté de la photo, ligne par ligne, avec une reprise enregistrée.">✍ Recopier</button><button class="sc-btn" id="btnBande" onclick="rcBandeGlobale()" title="La bande, copie après copie : elle s’ouvre sur la première copie revenue de l’IA qui a encore quelque chose à revoir ; au bout d’une copie, Entrée passe à la suivante, sans repasser par les scans ni par la recopie.">▶ La bande</button><span class="sc-esp"></span><span id="scCharge"></span>
+  <div class="sc-haut"><b>Corriger sur les scans</b><button class="sc-btn" id="btnRecopier" onclick="rcOuvrir()" title="Recopier à côté de la photo, ligne par ligne, avec une reprise enregistrée.">✍ Recopier</button><button class="sc-btn" id="btnBande" onclick="rcBandeGlobale()" title="La bande, copie après copie : elle s’ouvre sur la première copie revenue de l’IA qui a encore quelque chose à revoir ; au bout d’une copie, Entrée passe à la suivante, sans repasser par les scans ni par la recopie.">▶ La bande</button><span id="scCouperBloc" class="sc-couper"><button class="sc-btn" id="scCouper" onclick="scCoupeBasculer()">✂ Couper le haut des copies</button><span id="scCouperRaison" class="sc-couper-raison" hidden></span></span><span class="sc-esp"></span><span id="scCharge"></span>
     <button class="sc-btn" id="scZoom" onclick="scZoomLargeur()" title="Le zoom de la copie : Ctrl + molette pour grossir ou réduire, sous la souris. Clique ici pour revenir à la largeur de l'écran. Maj tenue : la loupe. Alt tenue : la copie sans les marques.">↔ Largeur</button>
     <label class="sc-btn" title="Charger depuis ta clé ton paquet scanné, ou la copie d'un seul élève (un PDF, ou des photos), à tout moment : les pages neuves passent par « Les initiales ». Elles restent dans ce navigateur, jamais au site. Une page déjà connue retrouve ses marques. Pour un élève précis : clic sur sa carte, « 📄 Charger sa copie ».">📄 Charger des copies<input type="file" accept="application/pdf,.pdf,image/*" multiple onchange="scCharger(event)" hidden></label>
     <button class="sc-btn" onclick="scDossier()" title="Le dossier des copies de cette classe, sur ta clé : choisis-le une fois sur chaque ordinateur ; ensuite un clic relit le dossier et ne recharge que les pages de cette rédaction. Les photos ne quittent jamais ta clé et ce navigateur.">📂 Mon dossier</button>
@@ -6681,6 +6682,10 @@ body.sc-ouvert{overflow:hidden}
 .sc-ecran.hidden{display:none}
 .sc-haut{display:flex;align-items:center;gap:8px;padding:7px 58px 7px 12px;background:linear-gradient(#c08a4a,#a67a44);color:#fff;flex-wrap:wrap}
 .sc-haut>b{font:600 19px Georgia,serif;margin-right:6px}.sc-esp{flex:1}
+/* [C20-étude F3, 1.4.58] « ✂ Couper le haut des copies » : sur la première rangée après « ▶ La bande » ; quand il n'y tient pas (scCoupeBouton), sur une rangée à lui, sous les boutons */
+.sc-couper{display:inline-flex;align-items:center;gap:10px;min-width:0}.sc-couper.seul{order:9;flex-basis:100%}
+.sc-couper-raison{font-size:13px;color:#fff}.sc-couper-raison[hidden]{display:none}
+#scCouper:disabled{opacity:.45;cursor:not-allowed}
 /* [C14 1.4.13] sous 1450 points de large, le haut laisse sa place au témoin « Enregistré au site » de l'app, à droite */
 @media (max-width:1450px){.sc-haut{padding-right:200px}}
 .sc-passes{display:flex;gap:6px;flex-wrap:wrap}
@@ -7083,7 +7088,7 @@ function scOuvrir() {
     SC.passes = [{ id: "langue", nom: L ? L.nom : "La langue", pts: L ? L.points : [], crit: "langue" }]
       .concat(g.criteres.filter(c => c.id !== "langue").map(c => ({ id: c.id, nom: c.nom, pts: c.points, crit: c.id })))
       .concat([{ id: "retours", nom: "Les retours des élèves", pts: [], crit: "retours" }]);
-    Object.values(SC.imgs).forEach(u => { try { URL.revokeObjectURL(u.url); } catch (e) {} }); SC.imgs = {};
+    Object.values(SC.imgs).forEach(u => { try { URL.revokeObjectURL(u.url); } catch (e) {} }); SC.imgs = {}; Object.keys(SC.vues || {}).forEach(scVueOublier);   // [1.4.58] et leurs photos coupées
     (loc || []).forEach(o => { if (o && o.blob) SC.imgs[o.id] = scImg(o.blob, o.w, o.h); if (o && o.orig) SC.origs[o.id] = { blob: o.orig, w: o.ow, h: o.oh }; });
     scCopiesOrdre(); SC.ouvert = true; SC.actif = Date.now();
     scReunirPages().then(n => { if (n && SC.ouvert) { SC.attrib = scPagesSans().length > 0; scRendre(); } });   // [C14 1.4.32] les feuilles relues sur un autre ordinateur, retrouvées
@@ -7092,6 +7097,7 @@ function scOuvrir() {
     document.getElementById("scanEcran").classList.remove("hidden"); document.body.classList.add("sc-ouvert");
     SC.attrib = scPagesSans().length > 0; SC.ia = scPremiereSans();
     scRendre(); scReprendreTransferts(); scAbonner();   // [C20 P1 bis] un changement d'élève pas fini reprend ; les pages abonnées au site
+    if (scCoupe() && typeof renderDashboard === "function") renderDashboard();   // [C20-étude F3, 1.4.58] le haut des copies coupé : le tableau des élèves, sous cet écran, n'est plus dessiné
     if (state.scanRecopie && state.scanRecopie.ouverte && typeof rcOuvrir === "function") rcOuvrir(true);
   });
 }
@@ -7197,7 +7203,7 @@ function scReunirPages() {
       delete SC.pages[nv.id]; scEcrirePage(nv.id, null, "une page en double retirée"); scDbOter(nv.id).catch(() => {});
       const s = scCopie(f.k), rp = s.recopie && s.recopie.pages; if (rp && rp[nv.id]) { delete rp[nv.id]; saveState(); }
     }).catch(e => { console.error(e); f.rate = true; }); }), Promise.resolve()).then(() => { const n = faits.filter(f => !f.rate).length;
-    if (n) { scCopiesOrdre(); toast(n + " feuille" + (n > 1 ? "s" : "") + " retrouvée" + (n > 1 ? "s" : "") + " : " + faits.filter(f => !f.rate).map(f => (nomEleveDe(f.k) || f.k)).join(", ") + ". La photo revient sur la page où sont ta recopie et tes marques ; la page en double est retirée."); }
+    if (n) { scCopiesOrdre(); toast(n + " feuille" + (n > 1 ? "s" : "") + " retrouvée" + (n > 1 ? "s" : "") + " : " + faits.filter(f => !f.rate).map(f => scQui(f.k, "titre")).join(", ") + ". La photo revient sur la page où sont ta recopie et tes marques ; la page en double est retirée."); }
     return n; });
 }
 function scEmpreinteImage(cvLu) {   // l'empreinte de l'image (16 × 16 points) : l'identité donnée à une feuille à son premier chargement
@@ -7300,7 +7306,7 @@ function scPagesTexte(P) { return (P.length > 1 ? "pages " : "page ") + scEt(P.m
 function scFeuillesPartagees() { const vu = {}, R = []; Object.values(scFeuilles()).forEach(f => { if (vu[f.id]) return; vu[f.id] = true; const E = []; f.pages.forEach(p => { if (p.eleve && !p.blanche && E.indexOf(p.eleve) < 0) E.push(p.eleve); }); if (E.length > 1) R.push({ f, E }); }); return R.sort((a, b) => (a.f.pages[0].ordre || 0) - (b.f.pages[0].ordre || 0)); }
 function scQuiSurFeuille(P) {   // « page 37 chez … ; pages 38, 39 et 40 chez … » : ces pages, par élève
   const G = []; P.forEach(q => { const g = G.find(x => x.k === (q.eleve || null)); if (g) g.P.push(q); else G.push({ k: q.eleve || null, P: [q] }); });
-  return G.map(g => scPagesTexte(g.P) + (g.k ? " chez <b>" + escapeHtml(nomEleveDe(g.k) || g.k) + "</b>" : " sans élève")).join(" ; ");
+  return G.map(g => scPagesTexte(g.P) + (g.k ? (scCoupe() ? " à <b>" + escapeHtml(scQui(g.k)) + "</b>" : " chez <b>" + escapeHtml(nomEleveDe(g.k) || g.k) + "</b>") : " sans élève")).join(" ; ");
 }
 /* ═══ [C20 P1 bis] (Paul 13/12 17:24 : « il faut régler les dettes avant promotion ») : le seul chemin qui change l'élève d'une page — les initiales, « Toute la feuille chez … »,
    « 📄 Charger sa copie », « La donner à … ». La feuille suit la page ; une page déjà chez un autre élève, ou une note qui bougerait, arrêtent l'appli. Ce que Paul a fait
@@ -7363,25 +7369,131 @@ function scDonnerPages(P0, k, opts) {   // le seul chemin : P0, les pages donné
     return Promise.all(E).then(I => { const ok = I.every(i => i && i.etat === MJPC_ISSUE.ACCEPTEE); if (ok && opts.fait) opts.fait(vers.length); return ok; });   // « fait » après la réponse du site
   }
   vers.forEach(q => { if (T.pages.indexOf(q.id) < 0) T.pages.push(q.id); });
-  return scTransferer(T).then(ok => { if (ok) { if (opts.fait) opts.fait(T.pages.length); toast(scPagesTexte(T.pages.map(id => SC.pages[id]).filter(Boolean)) + " chez " + (nomEleveDe(k) || k) + " : enregistré au site, avec ce que tu y avais fait."); if (opts.suite && SC.attrib) scAttribSuivante(); else scRendre(); } return ok; });
+  return scTransferer(T).then(ok => { if (ok) { if (opts.fait) opts.fait(T.pages.length); toast(scPagesTexte(T.pages.map(id => SC.pages[id]).filter(Boolean)) + " " + scQui(k, "chez") + " : enregistré au site, avec ce que tu y avais fait."); if (opts.suite && SC.attrib) scAttribSuivante(); else scRendre(); } return ok; });
 }
 function scArretFeuille(P0, P, k, opts, notes) {   // [C20 P1] l'appli s'arrête : quelle feuille, quelles pages, chez qui ; [C20 P1 bis] la note avant / après de chaque copie touchée ; deux choix
-  const nom = escapeHtml(nomEleveDe(k) || k), p = P0[0], seul = P.length < 2, N = x => stNb(Math.round(x.n * 100) / 100) + " / " + stNb(x.tot), F = scFeuilles(), une = P.every(q => F[q.id] && F[p.id] && F[q.id].id === F[p.id].id);   // une feuille, ou plusieurs (un fichier chargé pour un élève)
+  const nom = escapeHtml(scQui(k)), p = P0[0], seul = P.length < 2, N = x => stNb(Math.round(x.n * 100) / 100) + " / " + stNb(x.tot), F = scFeuilles(), une = P.every(q => F[q.id] && F[p.id] && F[q.id].id === F[p.id].id);   // une feuille, ou plusieurs (un fichier chargé pour un élève)
   SC.arret = { P0: P0.map(q => q.id), k, opts };
   scModale(`<h3>⚠ ${seul ? "Cette page est déjà chez un autre élève" : P.some(q => q.eleve && q.eleve !== k) ? "Cette feuille est déjà chez un autre élève" : "Cette page change d'élève"}</h3>`
     + (seul ? "" : une ? `<p>La page ${scNumPage(p)} du paquet est sur le même papier que ${P.length > 2 ? "les " : "la "}${scPagesTexte(P.filter(q => q !== p))}. Une feuille va à un seul élève.</p>` : `<p>Ces pages vont ensemble, chaque feuille à un seul élève.</p>`)
     + `<p>${seul ? "" : une ? "Sur cette feuille : " : "Sur ces feuilles : "}${scQuiSurFeuille(P)}.</p><p>${opts.tape ? "Tu as tapé" : "Tu la donnes à"} : <b>${nom}</b>.</p>`
-    + (notes.length ? `<p>Ce que tu as fait sur ces pages (recopie, marques, décisions de la bande) les suit ; ce qui quitte une copie part d'abord dans la corbeille MJPC. Les notes :</p><ul class="sc-notes">${notes.map(x => `<li><b>${escapeHtml(nomEleveDe(x.k) || x.k)}</b> : ${N(x.av)} → ${N(x.ap)}</li>`).join("")}</ul>` : "")
-    + `<div style="text-align:right;margin-top:10px"><button class="sc-btn" id="scFeuilleOui" onclick="scArretOui()" title="${escapeAttr("Les " + scPagesTexte(P) + " du paquet vont à " + (nomEleveDe(k) || k) + (notes.length ? ", avec ce que tu y as fait ; les notes changent comme dit ici" : "") + (opts.suite ? ", puis la page suivante." : "."))}">${seul ? "La donner à " + nom : "Toute la feuille chez " + nom}</button> <button class="sc-btn" id="scFeuilleNon" onclick="scArretAnnuler()" title="Rien ne change : chaque page garde son élève.${opts.tape ? " Tu restes sur cette page." : ""}">Annuler</button></div>`, true);
+    + (notes.length ? `<p>Ce que tu as fait sur ces pages (recopie, marques, décisions de la bande) les suit ; ce qui quitte une copie part d'abord dans la corbeille MJPC. Les notes :</p><ul class="sc-notes">${notes.map(x => `<li><b>${escapeHtml(scQui(x.k, "titre"))}</b> : ${N(x.av)} → ${N(x.ap)}</li>`).join("")}</ul>` : "")
+    + `<div style="text-align:right;margin-top:10px"><button class="sc-btn" id="scFeuilleOui" onclick="scArretOui()" title="${escapeAttr("Les " + scPagesTexte(P) + " du paquet vont " + scQui(k, "a") + (notes.length ? ", avec ce que tu y as fait ; les notes changent comme dit ici" : "") + (opts.suite ? ", puis la page suivante." : "."))}">${seul ? "La donner à " + nom : scCoupe() ? "Toute la feuille à " + nom : "Toute la feuille chez " + nom}</button> <button class="sc-btn" id="scFeuilleNon" onclick="scArretAnnuler()" title="Rien ne change : chaque page garde son élève.${opts.tape ? " Tu restes sur cette page." : ""}">Annuler</button></div>`, true);
   setTimeout(() => { const b = document.getElementById("scFeuilleNon"); if (b) b.focus(); }, 0);
 }
 function scArretOui() { const A = SC.arret; SC.arret = null; scModaleFermer(); if (!A) return; scDonnerPages(A.P0.map(id => SC.pages[id]).filter(Boolean), A.k, Object.assign({}, A.opts, { confirme: true })); }
 function scArretAnnuler() { const A = SC.arret; SC.arret = null; scModaleFermer(); if (A && A.opts.tape) scPanneau(); }
 function scFeuilleChez(fid, k) {   // [C20 P1] « Toute la feuille chez … », depuis le signalement : le seul chemin, avec son arrêt si une note bougerait
-  const f = Object.values(scFeuilles()).find(x => x.id === fid); if (!f || !k) { scRendre(); return; }
-  scDonnerPages(f.pages.filter(q => !q.blanche), k, { feuilleOk: true, fait: () => toast("La feuille (" + scPagesTexte(f.pages.filter(q => !q.blanche)) + " du paquet) est chez " + (nomEleveDe(k) || k) + ".") });
+  k = scCleLire(k); const f = Object.values(scFeuilles()).find(x => x.id === fid); if (!f || !k) { scRendre(); return; }
+  scDonnerPages(f.pages.filter(q => !q.blanche), k, { feuilleOk: true, fait: () => toast("La feuille (" + scPagesTexte(f.pages.filter(q => !q.blanche)) + " du paquet) est " + scQui(k, "chez") + ".") });
 }
-function scEcrirePage(id, v, libelle) { (SC.ecrits = SC.ecrits || {})[id] = Date.now(); return ruEcrire(scChemin(["pages", id]), v, libelle); }   // [C20 P1 bis] toute écriture d'une page passe ici (l'abonnement ne la défait pas)
+/* ═══ [C20-étude F3, 1.4.58-RU] « ✂ Couper le haut des copies » (MANDAT-NOMS-DOUTES-F3-24-12.md, point 1 ; la dette « LES NOMS DES ÉLÈVES VUS PAR L'IA QUI RECOPIE »).
+   Paul, 09/12 19:27 : « Vu que de toute façon c'est moi qui classe le paquet par initiales, ce nom et prénom est déjà attribué aux bonnes pages. Il faudrait donc qu'après ma
+   classification, j'ai une fonction "couper le haut de la copie" et on ne garderait que le numéro d'ordre dans la classe et les numéros de page. » Les captures du 09/12 (points 321, 322).
+   LA DONNÉE (le paquet d'une classe, jamais la trame) : page.coupe (1) sur chaque page qui a son élève, au site, page par page (scan/<classe>/pages/<page>/coupe). Le paquet est
+   « coupé » dès qu'une de ses pages l'est (scCoupe). Qui la crée : scCoupeBasculer (le bouton, un seul envoi pour tout le paquet, montré seulement quand le site a répondu) ; une page qui
+   reçoit son élève dans un paquet coupé la prend avec son écriture (scCoupeSuivre, dans scEcrirePage). Qui la retire : scCoupeBasculer (« Remettre les noms »). Qui la lit : scVue (la photo
+   montrée), scQui et scCle (le nom et la clé montrés), rcPrenom, le tableau des élèves sous l'écran (scTableauCache) ; rien d'autre.
+   C'est un affichage : la photo gardée (SC.imgs, la mémoire du navigateur) n'est jamais touchée. La lecture de l'encre, les places des mots, le fichier de l'élève, « 📨 Fichiers École
+   Directe », l'export pour l'IA (déjà sans nom) lisent toujours la photo entière et le nom. « 🔤 Les initiales », où tu classes, garde les noms. ═══ */
+/* les zones recouvertes de blanc, en mm sur la feuille de l'appli (calculées le 09/12 depuis le gabarit v7 par zones.py, 0,6 mm de débord autour des cases) : PRÉNOM ; NOM, sous PRÉNOM ;
+   NOM, sous PAGE ; CLASSE. La troisième commence à 10,9 mm (et non 11,38) : elle couvre aussi le trait du haut des cases du nom (point 322), imprimé à 11,05–11,35 mm ; sur les vraies
+   pages (19 mesurées) ce trait se lit de 11,0 à 11,2 mm et le bas des ronds tracés autour de PAGE s'arrête à 11,0 mm au plus : un rond qui touche le trait perd ce qui est sous 10,9 mm */
+const SC_COUPE_ZONES = [[12.4, 2, 125.6, 11.2], [29.9, 11.2, 125.6, 16.8], [125.6, 10.9, 175.6, 16.8], [29.9, 272.9, 174.6, 279.6]];
+const SC_COUPE_BULLE = { couper: "Couper le haut des copies, pour faire recopier par une IA sans lui montrer de nom : sur tous tes écrans (le paquet, « ✍ Recopier », la bande), les cases PRÉNOM et NOM de la page 1 de chaque copie et sa ligne CLASSE sont recouvertes de blanc ; restent le numéro d’ordre dans la classe et les numéros de page. Chaque copie est désignée par son numéro dans la liste de la classe (« Copie n° 7 »). « 📨 Fichiers École Directe » et le fichier de chaque élève gardent son nom. La coupe est gardée au site, page par page ; les photos ne changent pas. Le même bouton devient alors « Remettre les noms », pour revenir en arrière.",
+  gris: "Grisé tant qu’une page écrite n’a pas son élève : d’abord « 🔤 Les initiales ».", vide: "Grisé : le paquet n’a pas encore de copie. D’abord « 📄 Charger des copies », puis « 🔤 Les initiales ».",
+  remettre: "Remettre les noms : la page 1 de chaque copie redevient entière et chaque copie reprend le nom de son élève, sur tous tes écrans.", envoi: "Le site enregistre : un instant." };
+const SC_BLANC = "data:image/gif;base64,R0lGODlhAQABAIAAAP///wAAACH5BAEAAAAALAAAAAABAAEAAAICRAEAOw==";
+function scCoupe() { const P = SC.pages || {}; for (const id in P) { const p = P[id]; if (p && p.coupe && p.eleve && !p.blanche) return true; } return false; }
+/* une page écrite au site : dans un paquet coupé, elle prend la coupe quand elle a son élève ; sans élève ou blanche, elle ne la porte pas */
+function scCoupeSuivre(v) { if (!v || typeof v !== "object") return; if (v.coupe && (!v.eleve || v.blanche)) delete v.coupe; else if (!v.coupe && v.eleve && !v.blanche && scCoupe()) v.coupe = 1; }
+/* le numéro d'une copie : le rang de son élève dans la liste de la classe (pas le numéro qu'il a entouré : 11 élèves sur 23 se sont trompés, point 304) */
+function scNumero(k) { return (state.classe || []).findIndex(n => eleveId(n) === k) + 1; }
+/* comment une copie se nomme à l'écran : le nom de son élève ; le haut des copies coupé, son numéro. La forme suit la phrase :
+   rien : « NOM Prénom » / « la copie n° 7 » ; titre : / « Copie n° 7 » ; court (après le mot « Copie ») : / « n° 7 » ; maj : / « La copie n° 7 » ;
+   copie : « la copie de NOM Prénom » / « la copie n° 7 » ; chez : « chez NOM Prénom » / « à la copie n° 7 » ; a : « à NOM Prénom » / « à la copie n° 7 » */
+function scQui(k, forme) {
+  const nom = nomEleveDe(k) || k;
+  if (!scCoupe()) return forme === "copie" ? "la copie de " + nom : forme === "chez" ? "chez " + nom : forme === "a" ? "à " + nom : nom;
+  const n = scNumero(k), c = n ? "n° " + n : "sans numéro";
+  return forme === "court" ? c : forme === "titre" ? "Copie " + c : forme === "maj" ? "La copie " + c : forme === "chez" || forme === "a" ? "à la copie " + c : "la copie " + c;
+}
+/* la clé d'un élève (« nom_prenom ») écrite dans la page (un attribut, la valeur d'un menu) : le haut des copies coupé, « copie-7 » ; scCleLire la retrouve */
+function scCle(k) { const n = scCoupe() ? scNumero(k) : 0; return n ? "copie-" + n : k; }
+function scCleLire(v) { const m = /^copie-(\d+)$/.exec(String(v == null ? "" : v)), nm = m && (state.classe || [])[+m[1] - 1]; return nm ? eleveId(nm) : v; }
+/* le tableau des élèves, sous l'écran des scans : le haut des copies coupé, il n'est pas dessiné tant que l'écran des scans est ouvert (une IA qui lit la page n'y trouve aucun nom) */
+function scTableauCache() { return !!SC.ouvert && scCoupe(); }
+/* la page porte-t-elle les cases imprimées du nom ? Sur la photo redressée d'une feuille de l'appli, un trait imprimé sur toute la largeur : le bas des cases NOM (16,2 mm), le haut
+   des cases CLASSE (273,5 mm) ou le haut des cases PRÉNOM (5,5 mm). Mesuré sur 19 vraies pages : la part sombre de la rangée la plus sombre vaut 0,82 à 1 sur les 8 pages 1, 0,02
+   au plus sur les 11 autres. Un seul des trois suffit (dans le doute, on coupe). */
+function scCasesNom(im) {
+  const W = im.el.naturalWidth, k = W / SC_F.W, cv = document.createElement("canvas"), x = cv.getContext("2d", { willReadFrequently: true });
+  const trait = (y0, y1, x0, x1) => { const a = Math.round(x0 * k), n = Math.max(1, Math.round((x1 - x0) * k)), h = Math.max(1, Math.round((y1 - y0) * k)); cv.width = n; cv.height = h; x.drawImage(im.el, a, Math.round(y0 * k), n, h, 0, 0, n, h);
+    const d = x.getImageData(0, 0, n, h).data; let best = 0; for (let j = 0; j < h; j++) { let s = 0; for (let i = 0; i < n; i++) { const o = (j * n + i) * 4; if ((d[o] + d[o + 1] + d[o + 2]) / 3 < 170) s++; } if (s > best) best = s; } return best / n; };
+  return trait(15.2, 17.2, 32, 124) >= 0.5 || trait(272.5, 274.5, 32, 172) >= 0.5 || trait(4.5, 6.5, 14, 124) >= 0.5;
+}
+/* la photo d'une page telle qu'elle se montre : la photo gardée ; pour une page coupée qui porte les cases du nom, la même photo où les zones sont blanches (fabriquée une fois,
+   gardée tant que la photo ne change pas). Le temps de la fabriquer : une page blanche, jamais la photo entière. */
+function scVue(pid) {
+  const im = SC.imgs[pid], p = SC.pages[pid]; if (!im || !p || !p.coupe) return im;
+  const c = (SC.vues = SC.vues || {})[pid]; if (c && c.de === im && c.vue) return c.vue;
+  if (!c || c.de !== im) scVueFaire(pid, im);
+  const cle = im.w + "x" + im.h, B = SC.vuesBlanc = SC.vuesBlanc || {};
+  if (!B[cle]) { const b = document.createElement("canvas"); b.width = im.w; b.height = im.h; const g = b.getContext("2d"); g.fillStyle = "#fff"; g.fillRect(0, 0, im.w, im.h); b.complete = true; b.naturalWidth = im.w; b.naturalHeight = im.h; B[cle] = { url: SC_BLANC, w: im.w, h: im.h, el: b, attente: true }; }
+  return B[cle];
+}
+function scVueOublier(pid) { const c = SC.vues && SC.vues[pid]; if (c && c.vue && c.vue.coupee) { try { URL.revokeObjectURL(c.vue.url); } catch (e) { console.warn("[coupe] une photo coupée à oublier", e); } } if (SC.vues) delete SC.vues[pid]; }
+function scVueFaire(pid, im) {
+  scVueOublier(pid); const c = SC.vues[pid] = { de: im }; let fini; c.pr = new Promise(r => { fini = r; });
+  const fin = vue => { if (SC.vues[pid] !== c || SC.imgs[pid] !== im) { if (vue && vue.coupee) { try { URL.revokeObjectURL(vue.url); } catch (e) { console.warn("[coupe] une photo coupée en trop", e); } } fini(); return; } c.vue = vue; fini(); scVueArrivee(); };
+  const faire = () => { const p = SC.pages[pid]; let cases = false;
+    try { cases = !!(p && p.lignes && p.lignes.reperes) && scCasesNom(im); } catch (e) { console.warn("[coupe] les cases du nom n'ont pas pu être cherchées : la page est coupée", e); cases = !!(p && p.lignes && p.lignes.reperes); }
+    if (!cases) { c.sansCases = true; fin(im); return; }
+    const W = im.el.naturalWidth, H = im.el.naturalHeight, cv = document.createElement("canvas"); cv.width = W; cv.height = H; const x = cv.getContext("2d"); x.drawImage(im.el, 0, 0); x.fillStyle = "#fff";
+    const kx = W / SC_F.W, ky = H / SC_F.H; SC_COUPE_ZONES.forEach(([a, b, d, e]) => x.fillRect(Math.floor(a * kx), Math.floor(b * ky), Math.ceil((d - a) * kx), Math.ceil((e - b) * ky)));
+    cv.toBlob(blob => { if (!blob) { console.error("[coupe] la photo coupée n'a pas pu être fabriquée", pid); c.rate = true; fini(); toast("⚠ Une page coupée n’a pas pu être fabriquée : elle reste blanche. Recharge la page."); return; }
+      const url = URL.createObjectURL(blob), el = new Image(); el.onload = () => fin({ url, w: im.w, h: im.h, el, coupee: true }); el.onerror = () => { console.error("[coupe] la photo coupée ne se lit pas", pid); c.rate = true; fini(); }; el.src = url; }, "image/jpeg", 0.92); };
+  if (im.el.complete && im.el.naturalWidth) faire(); else { im.el.addEventListener("load", faire, { once: true }); im.el.addEventListener("error", () => { c.rate = true; fini(); }, { once: true }); }
+}
+/* une photo coupée est prête : les écrans qui la montrent la reprennent (une seule fois pour toutes celles qui arrivent ensemble) */
+function scVueArrivee() { if (SC.vueT) return; SC.vueT = setTimeout(() => { SC.vueT = null; if (!SC.ouvert) return; scRendre(); if (typeof RC === "object" && RC.ouvert) { if (typeof rcAgrandir === "function") rcAgrandir(); if (RC.bd && typeof rcBandeRendre === "function") rcBandeRendre(); } }, 30); }
+/* le bouton : sa raison quand il est grisé, écrite à l'écran */
+function scCouperRaison() { if (scCoupe()) return ""; const n = scPagesSans().length; if (n) return "grisé tant qu’une page écrite n’a pas son élève : " + n + " page" + (n > 1 ? "s" : "") + " sans élève (« 🔤 Les initiales »)."; return scPagesOrdre().some(p => p.eleve && !p.blanche) ? "" : "grisé : le paquet n’a pas encore de copie."; }
+function scCoupeBouton() {
+  const bloc = document.getElementById("scCouperBloc"), b = document.getElementById("scCouper"), r = document.getElementById("scCouperRaison"); if (!bloc || !b || !r) return;
+  const coupe = scCoupe(), raison = scCouperRaison(), sig = [coupe, raison, !!SC.coupeEnvoi].join("|");
+  if (bloc.dataset.sig !== sig) { bloc.dataset.sig = sig; b.textContent = coupe ? "Remettre les noms" : "✂ Couper le haut des copies"; b.disabled = !!raison || !!SC.coupeEnvoi;
+    b.title = SC.coupeEnvoi ? SC_COUPE_BULLE.envoi : raison ? (/^grisé : le paquet/.test(raison) ? SC_COUPE_BULLE.vide : SC_COUPE_BULLE.gris) : coupe ? SC_COUPE_BULLE.remettre : SC_COUPE_BULLE.couper; r.textContent = raison; r.hidden = !raison; }
+  /* sa place : sur la première rangée, après « ▶ La bande », quand il y tient ; sinon sur une rangée à lui, sous les boutons : aucun bouton d'aujourd'hui n'est poussé à la ligne */
+  const h = bloc.parentElement, K = Array.from(h.children).filter(x => x !== bloc && /^(BUTTON|LABEL|B)$/.test(x.tagName) && x.offsetParent !== null), ou = () => K.map(x => { const q = x.getBoundingClientRect(); return Math.round(q.left) + "," + Math.round(q.top); }).join(";");
+  bloc.classList.remove("seul"); bloc.style.position = "absolute"; const sans = ou(), h0 = h.offsetHeight; bloc.style.position = ""; if (ou() !== sans || h.offsetHeight > h0 + 2) bloc.classList.add("seul");   // mesuré sans lui (sorti du fil un instant, sans le cacher : il garde le curseur) : il tient si aucun bouton ne bouge et si la barre ne grandit pas
+}
+addEventListener("resize", () => { if (SC.ouvert) scCoupeBouton(); });
+function scCoupeBasculer() {
+  if (SC.coupeEnvoi) return; const coupe = scCoupe(); if (!coupe && scCouperRaison()) return;
+  const P = scPagesOrdre().filter(p => coupe ? !!p.coupe : (p.eleve && !p.blanche && !p.coupe)); if (!P.length) return;
+  const le = new Date().toISOString(), patch = {}; P.forEach(p => { patch[p.id + "/coupe"] = coupe ? null : 1; patch[p.id + "/modifieLe"] = le; });
+  SC.coupeEnvoi = true; scCoupeBouton();
+  ruEcrirePatch(scChemin(["pages"]), patch, coupe ? "les noms remis" : "la coupe du haut des copies").then(i => { SC.coupeEnvoi = false;
+    if (!i || i.etat !== MJPC_ISSUE.ACCEPTEE) { scRendre(); toast("⚠ Le site ne répond pas : " + (coupe ? "les noms ne sont pas remis" : "rien n’est coupé") + ". Réessaie dans un instant."); return; }
+    const t = Date.now(); P.forEach(q => { const p = SC.pages[q.id]; if (!p) return; (SC.ecrits = SC.ecrits || {})[p.id] = t; if (coupe) delete p.coupe; else p.coupe = 1; p.modifieLe = le; });
+    scCoupeRedessiner();
+    if (coupe) { toast("Les noms sont remis : chaque copie reprend le nom de son élève, et sa page 1 est entière."); return; }
+    toast("Le haut des copies est coupé : plus aucun nom dans le paquet, « ✍ Recopier » et la bande. « Remettre les noms » revient en arrière.");
+    /* ce que la coupe ne peut pas cacher : une copie dont aucune page ne porte les cases du nom (pas la feuille de l'appli) garde sa photo entière ; on le dit */
+    P.forEach(q => scVue(q.id)); Promise.all(P.map(q => (SC.vues && SC.vues[q.id] && SC.vues[q.id].pr) || null)).then(() => { if (!scCoupe()) return;
+      const sans = SC.copies.filter(k => { const Q = scPagesDe(k).filter(q => q.coupe && SC.imgs[q.id]); return Q.length && Q.every(q => SC.vues[q.id] && SC.vues[q.id].sansCases); });
+      if (sans.length) toast("⚠ Le haut des copies est coupé, sauf sur " + sans.length + " copie" + (sans.length > 1 ? "s" : "") + " (" + sans.map(k => "n° " + scNumero(k)).join(", ") + ") : je n’y trouve pas les cases du nom (ce n’est pas la feuille de l’appli ?). Regarde leur photo avant de lancer l’IA."); }); });
+}
+/* la coupe a changé (ici, ou dans une autre fenêtre) : tous les écrans qui montrent un nom ou une page 1 */
+function scCoupeRedessiner() {
+  { const m = document.getElementById("scModale"), c = m && !m.classList.contains("show") && m.querySelector(".sc-modale-c"); if (c) c.innerHTML = ""; }   // une fenêtre déjà fermée ne garde rien dans la page
+  if (typeof rcCoupeNettoyer === "function") rcCoupeNettoyer();
+  scRendre(); if (typeof renderDashboard === "function") renderDashboard();
+  if (typeof RC === "object" && RC.ouvert && RC.ui) { if (typeof rcAgrandir === "function") rcAgrandir(); if (RC.bd && typeof rcBandeRendre === "function") rcBandeRendre(); if (RC.fluxOuvert && typeof rcFluxRendre === "function") rcFluxRendre(); }
+  if (typeof RC === "object" && RC.ui && typeof rcEtatIA === "function") rcEtatIA();   // la raison de l'export (elle peut nommer des copies), même « ✍ Recopier » fermé
+}
+function scEcrirePage(id, v, libelle) { scCoupeSuivre(v);   /* [C20-étude F3, 1.4.58] dans un paquet coupé, la page qui reçoit son élève est coupée aussi */ (SC.ecrits = SC.ecrits || {})[id] = Date.now(); return ruEcrire(scChemin(["pages", id]), v, libelle); }   // [C20 P1 bis] toute écriture d'une page passe ici (l'abonnement ne la défait pas)
 /* [C20 P1 bis] (règle de Paul, 04/10 : « une page ne dépend jamais d'un rechargement pour être à jour ») : les pages du paquet sont abonnées au site, comme les copies (ruAbonner).
    Une page changée ailleurs (son élève, sa feuille) se redessine ici aussitôt ; la case des initiales en cours de frappe n'est pas touchée. Une page écrite d'ici depuis moins
    de 5 s, ou prise dans un changement d'élève pas fini, garde ce que cette page sait. */
@@ -7390,14 +7502,15 @@ function scAbonner() {
   scDesabonner(); SC.miroirPages = null; const es = new EventSource(ruUrl(ruSeg(scChemin(["pages"])))); SC.flux = es;
   const appliquer = (ev, patch) => { let m; try { m = JSON.parse(ev.data); } catch (e) { return; } if (!m || typeof m.path !== "string" || !SC.ouvert) return;
     const seg = ruSeg(m.path); if (patch) Object.keys(m.data || {}).forEach(k => { SC.miroirPages = ruPoser(SC.miroirPages, seg.concat(ruSeg(k)), m.data[k]); }); else SC.miroirPages = ruPoser(SC.miroirPages, seg, m.data);
-    const M = SC.miroirPages || {}, pris = [SC.transfert].concat(SC.enAttente || []).filter(Boolean).reduce((a, t) => a.concat(t.pages || []), []), now = Date.now(); let change = false;
+    const M = SC.miroirPages || {}, pris = [SC.transfert].concat(SC.enAttente || []).filter(Boolean).reduce((a, t) => a.concat(t.pages || []), []), now = Date.now(), coupe0 = scCoupe(); let change = false;
     (seg.length ? [seg[0]] : Object.keys(M)).forEach(id => {
       if (pris.indexOf(id) >= 0 || now - ((SC.ecrits || {})[id] || 0) < 5000) return; const v = M[id], p = SC.pages[id];
       if (v == null) return;   // une page absente du site n'est jamais retirée d'ici (une écriture ratée hors ligne la renverra)
       if (JSON.stringify(scFb(v)) === JSON.stringify(scFb(p || null))) return;
       if (p) { Object.keys(p).forEach(c => { if (!(c in v)) delete p[c]; }); Object.assign(p, JSON.parse(JSON.stringify(v))); } else SC.pages[id] = JSON.parse(JSON.stringify(v)); change = true; });
     if (!change) return; scCopiesOrdre();
-    const a = document.activeElement; if (SC.attrib && a && a.id === "scInit" && a.value) { SC.panneauAttend = true; scPaquet(); } else scRendre(); };
+    const a = document.activeElement; if (SC.attrib && a && a.id === "scInit" && a.value) { SC.panneauAttend = true; scPaquet(); } else scRendre();
+    if (scCoupe() !== coupe0) scCoupeRedessiner(); };   // [C20-étude F3, 1.4.58] le haut des copies coupé (ou les noms remis) dans une autre fenêtre
   es.addEventListener("put", ev => appliquer(ev, false)); es.addEventListener("patch", ev => appliquer(ev, true));
 }
 function scDesabonner() { try { if (SC.flux) SC.flux.close(); } catch (e) {} SC.flux = null; }
@@ -7434,9 +7547,9 @@ function scSignalFeuilles() {   // [C20 P1] dans « 🔤 Les initiales » et dan
   const O = scPagesOrdre();
   return `<div class="sc-feuilles"><b>⚠ ${R.length} feuille${R.length > 1 ? "s" : ""} partagée${R.length > 1 ? "s" : ""} entre deux élèves</b><span class="sc-m">Une feuille va à un seul élève : regarde ses pages, puis choisis chez qui elle va.</span>`
     + R.map(({ f, E }) => { const P = f.pages.filter(q => !q.blanche);
-      return `<div class="sc-feuille"><p>Sur le même papier : ${scQuiSurFeuille(P)}.</p><div class="sc-pq-vigs">${P.map(q => { const i = O.indexOf(q), im = SC.imgs[q.id];
-        return `<button class="sc-pq-vig" onclick="SC.attrib=true;SC.ia=${i};scRendre()" title="${escapeAttr("Page " + (i + 1) + " du paquet" + (q.eleve ? ", chez " + (nomEleveDe(q.eleve) || q.eleve) : "") + " : clic pour la voir en grand, dans « 🔤 Les initiales ».")}">${im ? `<img src="${im.url}" alt="" draggable="false">` : `<span class="sc-pq-manque">photo à remettre</span>`}<i>page ${i + 1}${q.eleve ? " · " + escapeHtml(initialesEleve(nomEleveDe(q.eleve) || "?")) : ""}</i></button>`; }).join("")}</div>`
-        + `<div>${E.map(e => `<button class="sc-btn" data-f="${escapeAttr(f.id)}" data-k="${escapeAttr(e)}" onclick="scFeuilleChez(this.dataset.f, this.dataset.k)" title="${escapeAttr("Les " + scPagesTexte(P) + " du paquet vont à " + (nomEleveDe(e) || e) + ". Rien ne change avant ce clic.")}">Toute la feuille chez ${escapeHtml(nomEleveDe(e) || e)}</button>`).join(" ")}</div></div>`; }).join("") + `</div>`;
+      return `<div class="sc-feuille"><p>Sur le même papier : ${scQuiSurFeuille(P)}.</p><div class="sc-pq-vigs">${P.map(q => { const i = O.indexOf(q), im = scVue(q.id);
+        return `<button class="sc-pq-vig" onclick="SC.attrib=true;SC.ia=${i};scRendre()" title="${escapeAttr("Page " + (i + 1) + " du paquet" + (q.eleve ? ", " + scQui(q.eleve, "chez") : "") + " : clic pour la voir en grand, dans « 🔤 Les initiales ».")}">${im ? `<img src="${im.url}" alt="" draggable="false">` : `<span class="sc-pq-manque">photo à remettre</span>`}<i>page ${i + 1}${q.eleve ? " · " + escapeHtml(scCoupe() ? scQui(q.eleve, "court") : initialesEleve(nomEleveDe(q.eleve) || "?")) : ""}</i></button>`; }).join("")}</div>`
+        + `<div>${E.map(e => `<button class="sc-btn" data-f="${escapeAttr(f.id)}" data-k="${escapeAttr(scCle(e))}" onclick="scFeuilleChez(this.dataset.f, this.dataset.k)" title="${escapeAttr("Les " + scPagesTexte(P) + " du paquet vont " + scQui(e, "a") + ". Rien ne change avant ce clic.")}">Toute la feuille ${escapeHtml(scQui(e, "chez"))}</button>`).join(" ")}</div></div>`; }).join("") + `</div>`;
 }
 function scAttribSuivante() { const L = scPagesOrdre(); let i = SC.ia + 1; while (i < L.length && L[i].blanche) i++; SC.ia = i; if (i >= L.length) { SC.attrib = scPagesSans().length > 0; SC.ia = 0; if (!SC.attrib) toast("Toutes les pages ont leur élève."); } scRendre(); }
 function scPrecedentEleve() { const L = scPagesOrdre(); for (let i = SC.ia - 1; i >= 0; i--) if (L[i].eleve && !L[i].blanche) return L[i].eleve; return null; }
@@ -7515,7 +7628,8 @@ function scRendre() {
      [C14 401] l'ancien flux (les passes, les questions, le pinceau, le récapitulatif) est retiré : restent le paquet et « 🔤 Les initiales » */
   E.classList.toggle("sc-vue-paquet", !SC.attrib);
   const man = scManquantes(); document.getElementById("scManque").innerHTML = ((SC.enAttente || []).length ? `⚠ ${SC.enAttente.length > 1 ? SC.enAttente.length + " changements d'élève ne sont" : "Un changement d'élève n'est"} pas fini${SC.enAttente.length > 1 ? "s" : ""} : le site ne répond pas. Rien n'est perdu : il reprend tout seul. ` : "") + (man.length ? `⚠ ${man.length} page${man.length > 1 ? "s" : ""} de ce paquet ${man.length > 1 ? "ne sont" : "n’est"} pas dans ce navigateur : remets ton paquet (clé USB) avec « 📄 Charger des copies ». Ta recopie et tes marques reviendront d'elles-mêmes.` : "");
-  if (SC.attrib) { scDessinerPages(); scPanneau(); scPaquet(); scZoomAffiche(); scTitreCopie(); } else scVuePaquet();
+  if (SC.attrib) { scDessinerPages(); scPanneau(); scPaquet(); scZoomAffiche(); scTitreCopie(); } else { scVuePaquet(); ["scPanneau", "scPaquet"].forEach(id => { const z = document.getElementById(id); if (z && z.innerHTML) z.innerHTML = ""; }); }   /* [C20-étude F3, 1.4.58] le panneau et la bande des initiales, cachés hors des initiales, ne gardent pas leurs noms dans la page */
+  scCoupeBouton();
   if (typeof rcActualiser === "function") rcActualiser();
 }
 function scPagesAffichees() { const p = scPagesOrdre()[SC.ia]; return SC.attrib && p ? [p] : []; }
@@ -7524,9 +7638,9 @@ function scDessinerPages() {   // [C14 401] la page à donner à son élève, pe
   if (!ps.length) { Z.dataset.sig = ""; Z.innerHTML = `<div class="sc-vide">Aucune page à afficher.</div>`; return; }
   const lw = Math.max(240, Z.clientWidth - 30) * (SC.zoom || 1); SC.upx = 1000 / lw;   // la page à la largeur de la zone, fois ton zoom
   let html = "";
-  ps.forEach(p => { const im = SC.imgs[p.id]; const Hs = Math.round(1000 * p.h / p.w);
+  ps.forEach(p => { const im = scVue(p.id); const Hs = Math.round(1000 * p.h / p.w);
     html += `<div class="sc-page${p.blanche ? " blanche" : ""}" data-p="${p.id}" style="width:${Math.round(lw)}px;height:${Math.round(lw * p.h / p.w)}px;cursor:default">${im ? `<img src="${im.url}" alt="" draggable="false">` : `<div class="sc-absente">Page absente de ce navigateur</div>`}<svg viewBox="0 0 1000 ${Hs}" preserveAspectRatio="none"></svg></div>`; });
-  const sig = ps.map(p => p.id + ":" + p.w + "x" + p.h).join("|");
+  const sig = ps.map(p => p.id + ":" + p.w + "x" + p.h + ":" + ((scVue(p.id) || {}).url || "")).join("|");   // [1.4.58] et la photo montrée (entière, coupée)
   if (Z.dataset.sig === sig && Z.querySelectorAll(".sc-page").length === ps.length) { Z.querySelectorAll(".sc-page").forEach((e, i) => { const p = ps[i]; if (p) { e.style.width = Math.round(lw) + "px"; e.style.height = Math.round(lw * p.h / p.w) + "px"; } }); return; }
   Z.innerHTML = html; Z.dataset.sig = sig;
 }
@@ -7551,7 +7665,7 @@ function scPanneauAttrib(Z) {
 }
 function scPaquet() {   // [C14 401] la bande du bas, pendant « 🔤 Les initiales » : les pages du paquet, dans l'ordre
   const Z = document.getElementById("scPaquet");
-  Z.innerHTML = '<span class="sc-m">Le paquet :</span>' + scPagesOrdre().map((p, i) => `<span class="sc-vig${i === SC.ia ? " cour" : ""}${p.blanche ? " blanche" : ""}" onclick="SC.ia=${i};scRendre()" title="Page ${i + 1}${p.eleve ? " · " + escapeAttr(nomEleveDe(p.eleve)) : ""}">${SC.imgs[p.id] ? `<img src="${SC.imgs[p.id].url}" alt="" draggable="false">` : ""}<em>${p.eleve ? escapeHtml(initialesEleve(nomEleveDe(p.eleve) || "?")) : i + 1}</em></span>`).join("");
+  Z.innerHTML = '<span class="sc-m">Le paquet :</span>' + scPagesOrdre().map((p, i) => `<span class="sc-vig${i === SC.ia ? " cour" : ""}${p.blanche ? " blanche" : ""}" onclick="SC.ia=${i};scRendre()" title="Page ${i + 1}${p.eleve ? " · " + escapeAttr(nomEleveDe(p.eleve)) : ""}">${SC.imgs[p.id] ? `<img src="${scVue(p.id).url}" alt="" draggable="false">` : ""}<em>${p.eleve ? escapeHtml(initialesEleve(nomEleveDe(p.eleve) || "?")) : i + 1}</em></span>`).join("");
 }
 // ── l'aide, la fenêtre ──
 RU_AIDES.scan = { ou: "Corriger sur les scans", l: [   /* [C14 407] le paquet en vignettes : seulement ce qui reste */
@@ -7566,7 +7680,7 @@ RU_AIDES.scan = { ou: "Corriger sur les scans", l: [   /* [C14 407] le paquet en
   ["sur un autre ordinateur", "recharge le même paquet : chaque page retrouve son élève, ta recopie, tes marques et tes retouches ; tout le reste est déjà au site"]] };
 document.addEventListener("focusout", () => setTimeout(() => { if (SC.panneauAttend && SC.ouvert) { const a = document.activeElement; if (!(a && document.getElementById("scPanneau").contains(a))) { SC.panneauAttend = false; scPanneau(); } } }, 0));
 function scModale(h, seul) { const m = document.getElementById("scModale"); m.querySelector(".sc-modale-c").innerHTML = h + (seul ? "" : `<div style="text-align:right;margin-top:10px"><button class="sc-btn" onclick="scModaleFermer()" title="Fermer cette fenêtre (Échap fait pareil) ; rien n'est perdu.">Fermer</button></div>`); m.classList.add("show"); }   // [C20 P1] seul : la fenêtre porte ses propres choix (l'arrêt d'une feuille)
-function scModaleFermer() { document.getElementById("scModale").classList.remove("show"); }
+function scModaleFermer() { const m = document.getElementById("scModale"); m.classList.remove("show"); if (scCoupe()) { const c = m.querySelector(".sc-modale-c"); if (c) c.innerHTML = ""; } }   // [C20-étude F3, 1.4.58] le haut des copies coupé : une fenêtre fermée (« Fichiers École Directe », qui garde les noms) ne les laisse pas dans la page
 addEventListener("resize", () => { if (SC.ouvert) scDessinerPages(); });
 /* [C20 P1] (Paul 10/12 09:14 : « on doit placer la souris d'une certaine façon sinon ça ne la détecte pas ») : la photo d'une miniature ne se fait plus glisser par le navigateur ;
    un clic avec un petit mouvement de la souris reste un clic (mesuré : une photo déplaçable perd le clic dès 4 points de mouvement) */
@@ -7906,7 +8020,7 @@ function scZoomLargeur() { SC.zoom = 1; try { localStorage.setItem("mjpc_scan_zo
     SC.zoom = Math.max(0.5, Math.min(4, SC.zoom * (e.deltaY < 0 ? 1.12 : 1 / 1.12))); try { localStorage.setItem("mjpc_scan_zoom", String(SC.zoom)); } catch (x) {}
     scDessinerPages(); Z.scrollTop = fy * Z.scrollHeight - (e.clientY - r.top); Z.scrollLeft = fx * Z.scrollWidth - (e.clientX - r.left); scZoomAffiche(); }, { passive: false });
   const L = document.getElementById("scLoupe");
-  Z.addEventListener("mousemove", e => { const pg = e.target.closest && e.target.closest(".sc-page"); const im = pg && SC.imgs[pg.dataset.p];
+  Z.addEventListener("mousemove", e => { const pg = e.target.closest && e.target.closest(".sc-page"); const im = pg && scVue(pg.dataset.p);
     if (!e.shiftKey || !pg || !im || !L) { if (L) L.hidden = true; return; } const r = pg.getBoundingClientRect(), k = 3, D = 240;
     L.hidden = false; L.style.left = (e.clientX - D / 2) + "px"; L.style.top = (e.clientY - D / 2) + "px"; L.style.backgroundImage = "url(" + im.url + ")";
     L.style.backgroundSize = (r.width * k) + "px " + (r.height * k) + "px"; L.style.backgroundPosition = (-(e.clientX - r.left) * k + D / 2) + "px " + (-(e.clientY - r.top) * k + D / 2) + "px"; });
@@ -8007,7 +8121,7 @@ function scRemplacerAvec(pid, f) {
 /* « Retirer les photos » de la copie affichée : seulement de ce navigateur ; la copie redevient à charger, sa recopie et sa correction restent au site */
 function scRetirerPhotos() {
   const k = scK(); if (!k) return; const P = scPagesDe(k).filter(p => SC.imgs[p.id]); if (!P.length) { toast("Cette copie n'a pas de photo dans ce navigateur."); return; }
-  scModale(`<h3>Retirer les photos de ${escapeHtml(nomEleveDe(k) || k)} ?</h3><p>${P.length} page${P.length > 1 ? "s" : ""} : leur photo quitte ce navigateur. La copie redevient à charger : recharge-la depuis ta clé, ou remplace chaque page par une meilleure photo (« 📷 »). Ta recopie, ta correction et tes marques restent au site.</p>
+  scModale(`<h3>Retirer les photos de ${escapeHtml(scQui(k))} ?</h3><p>${P.length} page${P.length > 1 ? "s" : ""} : leur photo quitte ce navigateur. La copie redevient à charger : recharge-la depuis ta clé, ou remplace chaque page par une meilleure photo (« 📷 »). Ta recopie, ta correction et tes marques restent au site.</p>
     <button class="sc-btn" id="scRetirerOui" onclick="scModaleFermer();scRetirerPhotosOui()" title="Retirer les photos de cette copie de ce navigateur.">Retirer</button> <button class="sc-btn" onclick="scModaleFermer()" title="Ne rien changer.">Annuler</button>`);
 }
 function scRetirerPhotosOui() {
@@ -8019,13 +8133,13 @@ function scRetirerPhotosOui() {
 function scVuePaquet() {
   const Z = document.getElementById("scCopie"); if (!Z) return; Z.dataset.sig = "";
   if (!Object.keys(SC.pages).length) { Z.dataset.pq = ""; Z.innerHTML = `<label class="sc-vide sc-vide-btn" title="Choisir ton paquet scanné, sur ta clé : un PDF, ou des photos (plusieurs à la fois). Il reste dans ce navigateur, jamais au site.">📄 Charger le paquet<small>un PDF ou des photos · il reste dans ce navigateur, jamais au site</small><input type="file" accept="application/pdf,.pdf,image/*" multiple onchange="scCharger(event)" hidden></label>`; return; }
-  const O = scPagesOrdre(), vig = (p, titre, clic, n) => { const im = SC.imgs[p.id]; return `<button class="sc-pq-vig" onclick="${clic}" title="${escapeAttr(titre)}">${im ? `<img src="${im.url}" alt="" loading="lazy" draggable="false">` : `<span class="sc-pq-manque">photo à remettre</span>`}<i>${n}</i></button>`; };
+  const O = scPagesOrdre(), vig = (p, titre, clic, n) => { const im = scVue(p.id); return `<button class="sc-pq-vig" onclick="${clic}" title="${escapeAttr(titre)}">${im ? `<img src="${im.url}" alt="" loading="lazy" draggable="false">` : `<span class="sc-pq-manque">photo à remettre</span>`}<i>${n}</i></button>`; };
   const sans = O.map((p, i) => ({ p, i })).filter(x => !x.p.eleve && !x.p.blanche), blanches = O.filter(p => p.blanche).length;
   let h = '<div class="sc-pq">' + scSignalFeuilles();   // [C20 P1] une feuille partagée entre deux élèves, signalée en tête
   if (sans.length) h += `<section class="sc-pq-el sc-pq-sans"><div class="sc-pq-nom"><b>⚠ ${sans.length} page${sans.length > 1 ? "s" : ""} sans élève</b><span class="sc-m">donne chacune à son élève</span><button class="sc-btn" onclick="SC.attrib=true;SC.ia=${sans[0].i};scRendre()" title="Revoir, page par page, l'élève de chaque page (ses initiales), en commençant par la première page sans élève.">🔤 Les initiales</button></div><div class="sc-pq-vigs">${sans.map(x => vig(x.p, "Page " + (x.i + 1) + " du paquet, sans élève : clic pour lui donner son élève (ses initiales).", "SC.attrib=true;SC.ia=" + x.i + ";scRendre()", "page " + (x.i + 1))).join("")}</div></section>`;
-  SC.copies.forEach(k => { const P = scPagesDe(k), nom = nomEleveDe(k) || k, abs = typeof avAbsent === "function" && avAbsent(k);
-    h += `<section class="sc-pq-el${abs ? " abs" : ""}${k === scK() ? " cour" : ""}" data-k="${escapeAttr(k)}"><div class="sc-pq-nom"><b>${escapeHtml(nom)}</b>${abs ? '<b class="av-abs" title="Marqué absent : pas de fichier École Directe, il ne compte pas dans le Bilan.">ABS</b>' : ""}${typeof avCarteFlux === "function" ? avCarteFlux(k) : ""}</div>`
-      + `<div class="sc-pq-vigs">${P.map((p, j) => vig(p, "Ouvrir la recopie de " + nom + " à sa page " + (j + 1) + (P.length > 1 ? " sur " + P.length : "") + ".", "scPqOuvrir('" + escapeAttr(k) + "','" + p.id + "')", "page " + (j + 1))).join("")}${abs ? "" : `<button class="sc-pq-vig sc-pq-plus" onclick="avChargerSaCopie('${escapeAttr(k)}')" title="${escapeAttr("Ajouter une page à la copie de " + nom + " : choisis sur ta clé la photo ou le PDF ; la page lui est donnée d'office, à la suite de ses pages. Si cette page est déjà à un autre élève, l'app te demande si tu la lui donnes.")}">+<i>ajouter une page</i></button>`}</div></section>`; });
+  SC.copies.forEach(k => { const P = scPagesDe(k), abs = typeof avAbsent === "function" && avAbsent(k), kv = scCle(k);   // [C20-étude F3, 1.4.58] le haut des copies coupé : « Copie n° 7 », et « copie-7 » pour la clé
+    h += `<section class="sc-pq-el${abs ? " abs" : ""}${k === scK() ? " cour" : ""}" data-k="${escapeAttr(kv)}"><div class="sc-pq-nom"><b>${escapeHtml(scQui(k, "titre"))}</b>${abs ? '<b class="av-abs" title="Marqué absent : pas de fichier École Directe, il ne compte pas dans le Bilan.">ABS</b>' : ""}${typeof avCarteFlux === "function" ? avCarteFlux(k) : ""}</div>`
+      + `<div class="sc-pq-vigs">${P.map((p, j) => vig(p, "Ouvrir la recopie de " + scQui(k) + " à sa page " + (j + 1) + (P.length > 1 ? " sur " + P.length : "") + ".", "scPqOuvrir('" + escapeAttr(kv) + "','" + p.id + "')", "page " + (j + 1))).join("")}${abs ? "" : `<button class="sc-pq-vig sc-pq-plus" onclick="avChargerSaCopie('${escapeAttr(kv)}')" title="${escapeAttr("Ajouter une page à " + scQui(k, "copie") + " : choisis sur ta clé la photo ou le PDF ; la page lui est donnée d'office, à la suite de ses pages. Si cette page est déjà à un autre élève, l'app te demande si tu la lui donnes.")}">+<i>ajouter une page</i></button>`}</div></section>`; });
   if (blanches) h += `<p class="sc-m">${blanches} page${blanches > 1 ? "s" : ""} blanche${blanches > 1 ? "s" : ""} dans le paquet : sans élève, elle${blanches > 1 ? "s" : ""} ne compte${blanches > 1 ? "nt" : ""} pas.</p>`;
   h += "</div>"; if (Z.dataset.pq === h) return;   // rien de neuf : rien ne se redessine
   /* un redessin ne touche jamais au focus : la vignette qui l'avait le garde */
@@ -8034,7 +8148,7 @@ function scVuePaquet() {
   if (ou) { const e2 = Array.from(Z.querySelectorAll(".sc-pq-el")).find(x => (x.dataset.k || "") === ou.k), b = e2 && e2.querySelectorAll(".sc-pq-vig, button")[ou.i]; if (b) b.focus({ preventScroll: true }); }
 }
 function scPqOuvrir(k, pid) {
-  const i = SC.copies.indexOf(k); if (i < 0) return; SC.ic = i; state.scanRecopie = { ouverte: false, copie: k, page: pid, ligne: null }; state.scanCurseur = Object.assign({}, state.scanCurseur || {}, { copie: k });   // là où tu travailles : l'écran des scans y revient
+  k = scCleLire(k); const i = SC.copies.indexOf(k); if (i < 0) return; SC.ic = i; state.scanRecopie = { ouverte: false, copie: k, page: pid, ligne: null }; state.scanCurseur = Object.assign({}, state.scanCurseur || {}, { copie: k });   // là où tu travailles : l'écran des scans y revient
   rcOuvrir(); if (!RC.ouvert) return; if (RC.page !== pid) rcActiverPage(pid);
   const b = rcBloc(pid); if (b) b.scrollIntoView({ block: "start" });
 }
@@ -8077,7 +8191,7 @@ function scEleveDonnees(k, test) {
   const place = m => ({ page: ordre.indexOf(m.page), y: m.y0 });
   const M = Object.values(s.marques).filter(m => ordre.indexOf(m.page) >= 0);
   const fautes = M.filter(m => m.forme === "faute" && !(typeof rcFauteDeLigature === "function" && rcFauteDeLigature(m))).sort((a, b) => (ordre.indexOf(a.page) - ordre.indexOf(b.page)) || (a.y0 - b.y0) || (a.x0 - b.x0))
-    .map(m => { const p = SC.pages[m.page]; const l = m.l0 != null && m.l0 >= 0 ? m.l0 + 1 : null; return { id: m.id, page: ordre.indexOf(m.page), x0: m.x0, y0: m.y0, x1: m.x1, y1: m.y1, num: m.num, rang: m.rang || 0, ligne: l, bonne: m.bonne || null, t: (typeof rcCodeMarque === "function" ? rcCodeMarque(m) : m.bande && m.bande.code) || null }; })
+    .map(m => { const p = SC.pages[m.page]; const l = m.l0 != null && m.l0 >= 0 ? m.l0 + 1 : null; const ys = typeof rcSouligneY === "function" ? rcSouligneY(k, m) : null; return { id: m.id, page: ordre.indexOf(m.page), x0: m.x0, y0: m.y0, x1: m.x1, y1: m.y1, ys: ys != null ? ys : m.y1, num: m.num, rang: m.rang || 0, ligne: l, bonne: m.bonne || null, t: (typeof rcCodeMarque === "function" ? rcCodeMarque(m) : m.bande && m.bande.code) || null }; })
     .map(f => { const m = (s.marques || {})[f.id], pq = m && m.bande && m.bande.pourquoi; if (pq && pq.e && typeof RC_TYPES_POURQUOI === "object" && RC_TYPES_POURQUOI.includes(f.t)) f.pq = String(pq.e); return f; })   // [C20 M1-39, 43] la phrase du pourquoi, pour l'élève (jamais le bon mot)
     .map(f => { const rq = typeof stRqFauteEleve === "function" ? stRqFauteEleve(k, f.id) : null; if (rq) f.rq = rq; return f; });   // [C20 M1, complément 10, dette 1] une faute venue d'une remarque : le titre du sticker et « Ta phrase », comme sur la carte de la remarque
   const pts = []; SC.grille.criteres.forEach(c => c.points.forEach(pt => { const r = scCase(pt, k); if (!r || !r.complet) return;   // seuls les points que tu as passés partent chez l'élève
@@ -8147,7 +8261,7 @@ function scEleveFichier(k, test) {
   return Promise.all(ps.map(p => SC.imgs[p.id] ? scBlobUrl(SC.imgs[p.id].blob) : Promise.resolve(""))).then(srcs => {
     const pc = (v) => (v * 100).toFixed(3) + "%";
     const statique = ps.map((p, i) => { let mk = "";
-      (D.traits || D.fautes.map((f, j) => j)).map(j => D.fautes[j]).filter(f => f.page === i).forEach(f => { const T = D.types[f.t] || D.types._; /* [C20 M1, complément 2] le plus large d'abord */ mk += `<div class="mk f" style="left:${pc(f.x0)};top:${pc(f.y1)};width:${pc(f.x1 - f.x0)};border-top-color:${T.couleur}"></div>`; });
+      (D.traits || D.fautes.map((f, j) => j)).map(j => D.fautes[j]).filter(f => f.page === i).forEach(f => { const T = D.types[f.t] || D.types._; /* [C20 M1, complément 2] le plus large d'abord */ mk += `<div class="mk f" style="left:${pc(f.x0)};top:${pc(f.ys != null ? f.ys : f.y1)};width:${pc(f.x1 - f.x0)};border-top-color:${T.couleur}"></div>`; });   /* [C20-étude F, 1.4.56] le souligné sous le bas des lettres de sa ligne (ys) */
       D.etoile.filter(e => e.page === i).forEach(e => e.seg.forEach(r => { mk += `<div class="mk s" style="left:${pc(r[0])};top:${pc(r[1])};width:${pc(r[2] - r[0])};height:${pc(r[3] - r[1])};background:${SC_CRIT.etoile}40"></div>`; }));
       { const vus = new Set(), Z = scCadresStickers((D.stickers || []).map((t, j) => Object.assign({ i: j }, t)).filter(t => t.page === i).filter(t => { const c = (t.taille || "") + "|" + JSON.stringify((t.segs && t.segs.length ? t.segs : [[t.x0, t.y0, t.x1, t.y1]]).map(s => s.map(v => Math.round(v * 250)))); if (vus.has(c)) return false; vus.add(c); return true; }), 0.014), kc = c => SC_CRIT[D.stickers[c.i].crit] || "#6b1a2a";   // [C14 1.4.17] (Paul 18:08) aucun cadre n'en chevauche un autre
         Z.cadres.forEach(c => { const s = c.r; mk += `<div class="mk e" style="left:${pc(s[0])};top:${pc(s[1])};width:${pc(s[2] - s[0])};height:${pc(s[3] - s[1])};border-color:${kc(c)}"></div>`; });
@@ -8221,7 +8335,7 @@ button{font:inherit;border:0;border-radius:8px;background:#6b1a2a;color:#fff;pad
     const pgs = col.querySelectorAll(".pg"); ranger(pgs);
     D.etoile.forEach(e => e.seg.forEach(r => pgs[e.page] && pgs[e.page].insertAdjacentHTML("beforeend", `<div class="mk${vue && vue.t === "e" ? " on" : ""}" data-v="e" style="left:${pc(r[0])};top:${pc(r[1])};width:${pc(r[2] - r[0])};height:${pc(r[3] - r[1])};background:${D.coul.etoile}40"></div>`)));
     (D.traits || D.fautes.map((f, j) => j)).forEach(i => { const f = D.fautes[i], P = pgs[f.page]; if (!P) return;   // [C20 M1, complément 2] le plus large d'abord : une faute d'un mot par-dessus une Construction
-      P.insertAdjacentHTML("beforeend", `<div class="mk f${on("f", i) || tyOn(f) ? " on" : ""}" data-v="f:${i}" style="left:${pc(f.x0)};top:${pc(f.y1)};width:${pc(f.x1 - f.x0)};--c:${Ty(f).couleur}"></div>`); });
+      P.insertAdjacentHTML("beforeend", `<div class="mk f${on("f", i) || tyOn(f) ? " on" : ""}" data-v="f:${i}" style="left:${pc(f.x0)};top:${pc(f.ys != null ? f.ys : f.y1)};width:${pc(f.x1 - f.x0)};--c:${Ty(f).couleur}"></div>`); });
     // [C14 1.4.16] un sticker réussi : encadré dans la couleur de son critère ; un clic, son texte. [C14 1.4.17] une phrase : un cadre par ligne ;
     // un paragraphe (proposé, C14 492) : une accolade à droite de ses lignes, qui s'éclairent au clic. (Paul 18:08 : « aucun stickers ne doit se chevaucher
     // jamais ») les cadres et les accolades sont posés par scCadresStickers, sans se croiser ; les étoiles, par decoller(), sans se toucher
@@ -8724,7 +8838,7 @@ function rcInterface() {
     '<button id="rcPhotoOuvrir" class="sc-btn" title="Les outils de la photo de cette page, des gestes rares : la remplacer, la tourner, la retoucher, changer l’ordre des pages, retirer les photos de ce navigateur.">📷 La photo</button>',
     '<button id="rcCharger" class="sc-btn" hidden title="Remettre le paquet dans ce navigateur ; les lignes et le texte déjà gardés restent en place.">Charger le paquet</button></div></div>',
     '<div class="rc-apercu"><div><b id="rcLigneTitre"></b><span>Recale les poignées vertes, puis recopie sans corriger.<br>Entrée : ligne suivante · ↑ ↓ : changer de ligne.</span></div>',
-    '<div class="rc-zoom-bande-c"><span class="rc-zoom-boutons"><button id="rcZoomMoins" class="sc-btn" title="Revenir d\'un cran : à ×1, la ligne en grand va de la marge rouge au bord de la copie.">−</button><b id="rcZoomCran">×1</b><button id="rcZoomPlus" class="sc-btn" title="Grossir la ligne en grand d\'un cran : elle prend toute la largeur, la photo et tes lignes ne bougent pas.">+</button></span><canvas id="rcAgrandie" aria-label="La ligne manuscrite en grand"></canvas></div></div>',
+    '<div class="rc-zoom-bande-c"><span class="rc-zoom-boutons"><button id="rcZoomMoins" class="sc-btn" title="Revenir d\'un cran : à ×1, la ligne en grand va de la marge au bord de la copie ; si l\'élève a écrit dans la marge, elle commence juste avant son écriture.">−</button><b id="rcZoomCran">×1</b><button id="rcZoomPlus" class="sc-btn" title="Grossir la ligne en grand d\'un cran : elle prend toute la largeur, la photo et tes lignes ne bougent pas.">+</button></span><canvas id="rcAgrandie" aria-label="La ligne manuscrite en grand"></canvas></div></div>',
     '<div id="rcDefile" class="rc-defile"><div id="rcPages" class="rc-pages"></div></div>',
     '<p id="rcMessage" class="rc-message"></p>',
     '<section id="rcBande" class="rc-bande" aria-label="La bande des fautes"><div class="rc-bande-g"><div class="rc-bande-haut"><button id="rcBandeRetour" class="sc-btn" title="Revenir à ta recopie (Échap). Tes réponses sont gardées.">← Revenir à la recopie</button><b id="rcBandeTitre"></b><span id="rcBdOu" class="rc-bd-ou" title="Ta place dans les copies revenues de l’IA, et combien ont encore quelque chose à revoir dans leur bande."></span><button id="rcBdAvant" class="sc-btn" title="La bande de la copie d’avant, parmi celles revenues de l’IA. Tes décisions sont gardées.">← Copie</button><button id="rcBdSuite" class="sc-btn" title="La bande de la copie suivante, parmi celles revenues de l’IA. Tes décisions sont gardées.">Copie →</button><button id="rcStPlus" class="sc-btn" title="Poser un sticker que l’IA n’a pas vu : sur le mot où tu es (mot par mot), ou sur le passage de l’arrêt en cours. Seuls les stickers validés se posent.">＋ Un sticker</button></div><div id="rcBandeAvis" class="rc-bande-avis" hidden></div><canvas id="rcBandePhoto" aria-label="La ligne de la photo" title="Glisse le cadre pour le déplacer. Double clic sur le cadre : deux poignées, une de chaque côté, pour régler sa longueur ; encore un double clic les retire. Clic droit sur le cadre : une faute de ta recopie."></canvas><div id="rcBandeContexte" class="rc-bande-contexte"></div><div id="rcBandeCarte" class="rc-bande-carte"></div><div id="rcBandeTypes" class="rc-bande-types" hidden></div><div id="rcBandeTouches" class="rc-bande-touches"></div><div id="rcCg" class="rc-cg" hidden></div><div id="rcRqListe" class="st-rq-liste" hidden></div></div><aside class="rc-bande-d"><h4>Les arrêts de cette copie</h4><ol id="rcBandeListe"></ol></aside></section>',
@@ -8743,7 +8857,7 @@ function rcInterface() {
   ].join("");
   document.body.appendChild(e); RC.ui = e;
   e.querySelector("#rcFermer").onclick = () => rcFermer();
-  e.querySelector("#rcCopie").onchange = ev => rcChoisirCopie(ev.target.value);
+  e.querySelector("#rcCopie").onchange = ev => rcChoisirCopie(scCleLire(ev.target.value));   // [C20-étude F3, 1.4.58] le haut des copies coupé : la valeur du menu est « copie-7 »
   e.querySelector("#rcPage").onchange = ev => rcChoisirPage(ev.target.value);
   e.querySelector("#rcCopieAvant").onclick = () => rcCopieVoisine(-1);
   e.querySelector("#rcCopieSuite").onclick = () => rcCopieVoisine(1);
@@ -8751,7 +8865,7 @@ function rcInterface() {
   e.querySelector("#rcRetirer").onclick = rcRetirer;
   e.querySelector("#rcPar").onclick = rcParBasculer;   // [C14 632]
   e.querySelector("#rcAnnuler").onclick = rcAnnuler;
-  rcZoomBandeBrancher(e);
+  rcZoomBandeBrancher(e); rcFilBrancher(e.querySelector("#rcAgrandie"));   // [C20-étude F, 1.4.56] les poignées du filigrane
   e.querySelector("#rcMoins").onclick = () => rcZoom(RC.zoom / 1.15);
   e.querySelector("#rcPlus").onclick = () => rcZoom(RC.zoom * 1.15);
   e.querySelector("#rcLargeur").onclick = () => rcZoom(1);
@@ -8799,8 +8913,8 @@ function rcPourPage(pid, fn) { const avant = RC.page; if (pid === avant) return 
 function rcToutesPages(fn) { scPagesDe(RC.copie).forEach(p => { if (p.id !== RC.page && rcBloc(p.id)) rcPourPage(p.id, fn); }); if (rcBloc(RC.page)) { rcIds(RC.page); fn(); } }
 function rcBlocs() {
   const box = RC.ui.querySelector("#rcPages"), pages = scPagesDe(RC.copie);
-  if (box.dataset.copie !== RC.copie || box.dataset.pages !== pages.map(p => p.id).join(",")) {
-    box.innerHTML = ""; box.dataset.copie = RC.copie; box.dataset.pages = pages.map(p => p.id).join(",");
+  if (box.rcCopie !== RC.copie || box.dataset.pages !== pages.map(p => p.id).join(",")) {   // [C20-étude F3, 1.4.58] la copie montrée : une propriété, plus un attribut (la clé de l'élève n'est pas écrite dans la page ; couper le haut des copies ne redessine pas les lignes)
+    box.innerHTML = ""; box.rcCopie = RC.copie; box.dataset.pages = pages.map(p => p.id).join(",");
     pages.forEach((p, i) => {
       const b = rcNoeud("div", { class: "rc-papiers", "data-page": p.id });
       b.innerHTML = '<div class="rc-page-titre">Page ' + (i + 1) + ' / ' + pages.length + '</div><div class="rc-photo"><img class="rc-image" alt="La page manuscrite" draggable="false"><svg class="rc-svg" aria-label="Les lignes et leurs poignées"></svg><p class="rc-absente" hidden>La photo manque dans ce navigateur. Remets ton paquet.</p></div><div class="rc-feuille" aria-label="La feuille de recopie alignée sur la photo"></div>';
@@ -8813,7 +8927,7 @@ function rcBlocs() {
       box.appendChild(b);
     });
   }
-  pages.forEach(p => { const b = rcBloc(p.id), image = b.querySelector(".rc-image"), im = SC.imgs[p.id], src = im && im.url || "";
+  pages.forEach(p => { const b = rcBloc(p.id), image = b.querySelector(".rc-image"), im = scVue(p.id), src = im && im.url || "";   // [C20-étude F3, 1.4.58] la photo montrée : le haut coupé, s'il l'est
     if (image.getAttribute("src") !== src) { if (src) image.src = src; else image.removeAttribute("src"); }
     b.querySelector(".rc-absente").hidden = !!im; });
 }
@@ -8826,9 +8940,21 @@ function rcPageVue() {
 }
 function rcActiverPage(pid) {
   if (!pid || pid === RC.page || !rcBloc(pid)) return;
+  if (RC.page && RC.copie && typeof dtQuitter === "function") dtQuitter(RC.page);   // [C20-étude F3, 1.4.58] la page quittée : ses doutes levés en corrigeant s'achèvent (au geste, jamais à l'ouverture)
   const remise = RC.page && RC.copie ? rcQuitterPage(RC.copie, RC.page) : null;   // [C20-étude D2] la page qu'on quitte : ses textes remis sur leur ligne, si le test est sûr
   RC.prev = RC.page; RC.page = pid; rcIds(pid); RC.annule = remise ? [remise] : []; if (RC.selP) RC.selP.clear();
   const sel = RC.ui.querySelector("#rcPage"); if (sel) sel.value = pid;
+}
+/* [C20-étude F3, 1.4.58] le haut des copies coupé, ou les noms remis (scCoupeRedessiner) : ce que « ✍ Recopier » garde dans la page sans le montrer (fermé : son menu « Copie », ses pages ;
+   la bande fermée : son titre ; le flux et « 📷 La photo » fermés) est vidé ; il se redessine à l'ouverture, avec le numéro ou le nom du moment */
+function rcCoupeNettoyer() {
+  if (!RC.ui) return; const q = s => RC.ui.querySelector(s);
+  if (!RC.ouvert) { const sel = q("#rcCopie"); if (sel) { sel.replaceChildren(); sel.dataset.options = ""; } const box = q("#rcPages"); if (box) { box.innerHTML = ""; box.rcCopie = null; box.dataset.pages = ""; } }
+  if (!RC.bd || !RC.ouvert) { const t = q("#rcBandeTitre"); if (t) t.textContent = ""; ["#rcBdAvant", "#rcBdSuite"].forEach(s => { const b = q(s); if (b) b.removeAttribute("title"); }); ["#rcBandeCarte", "#rcBandeTypes", "#rcCg", "#rcRqListe", "#rcBandeListe"].forEach(s => { const z = q(s); if (z) { z.innerHTML = ""; if (z.dataset.h) z.dataset.h = ""; } }); }
+  if (!RC.fluxOuvert || !RC.ouvert) { const t = q("#rcFluxTable"); if (t) t.innerHTML = ""; }
+  const ph = q("#rcPhotoQui"); if (ph && (!RC.ouvert || (q("#rcPhoto") || {}).hidden !== false)) ph.textContent = "";
+  const T = q("#rcPhraseTexte"); if (T && !RC.phrase) { T.innerHTML = ""; T.dataset.k = ""; T.dataset.n = ""; }
+  const mi = q("#rcIAMessage"); if (mi && !RC.iaOuvert) mi.textContent = "";   // le message du dernier chargement (il peut nommer une copie)
 }
 function rcBookmark() {
   const v = { ouverte: RC.ouvert, copie: RC.copie, page: RC.page, ligne: RC.ligne }; if (RC.ouvert && RC.bd) v.bande = true;   // [C14 1.4.7] la bande ouverte se rouvre au rechargement
@@ -8838,7 +8964,7 @@ function rcOuvrir(reprendre) {
   if (!SC.ouvert || SC.attrib || !scK()) { toast("Donne d'abord chaque page à son élève."); return; }
   if (reprendre) SC.actif = Date.now(); else scChrono();   // [C14 dette ⓑ] la reprise à l'ouverture n'est pas un geste : elle ne compte pas de temps, la copie n'est pas réécrite
   const tr0 = state.scanRecopie;   // [C14 1.4.12.1] jamais la recopie d'un autre élève : la copie demandée n'a pas de page, la recopie ne s'ouvre pas
-  if (reprendre && tr0 && tr0.ouverte && tr0.copie && !SC.copies.includes(tr0.copie)) { state.scanRecopie = Object.assign({}, tr0, { ouverte: false }); toast((nomEleveDe(tr0.copie) || "Cet élève") + " n'a pas de page dans le paquet : la recopie ne s'ouvre pas sur une autre copie."); return; }
+  if (reprendre && tr0 && tr0.ouverte && tr0.copie && !SC.copies.includes(tr0.copie)) { state.scanRecopie = Object.assign({}, tr0, { ouverte: false }); toast((scCoupe() ? scQui(tr0.copie, "maj") : nomEleveDe(tr0.copie) || "Cet élève") + " n'a pas de page dans le paquet : la recopie ne s'ouvre pas sur une autre copie."); return; }
   RC.ouvert = true; RC.documents = {}; RC.annule = []; RC.zoom = 1; state.scanDernier = "recopie";   // [C14 1.4.12] là où tu travailles : la carte d'un élève y rouvre sa copie
   const trace = state.scanRecopie;
   const dernier = trace && (reprendre ? trace.ouverte : trace.copie === scK()) ? trace : null;
@@ -8854,7 +8980,7 @@ function rcOuvrir(reprendre) {
   if (reprendre && dernier && dernier.bande && dernier.copie === RC.copie) rcBandeOuvrir(true);   // [C14 1.4.7] rechargée en mode bande : la bande, au même arrêt
 }
 function rcFermer(sansRendre) {
-  if (!RC.ouvert) return; if (RC.bd) rcBandeFermer(true); if (RC.page && RC.copie) rcQuitterPage(RC.copie, RC.page);   // [C20-étude D2] la page qu'on quitte
+  if (!RC.ouvert) return; if (RC.bd) rcBandeFermer(true); if (RC.copie && typeof dtQuitter === "function") dtQuitter();   /* [C20-étude F3, 1.4.58] la fermeture : les doutes levés en corrigeant s'achèvent */ if (RC.page && RC.copie) rcQuitterPage(RC.copie, RC.page);   // [C20-étude D2] la page qu'on quitte
   RC.ouvert = false; RC.drag = null;
   if (RC.ui) RC.ui.hidden = true;
   document.body.classList.remove("rc-ouvert"); SC.actif = Date.now(); rcBookmark(); aidePoser(SC.ouvert ? "scan" : (SC.aideAvant || "correction"));
@@ -8862,8 +8988,9 @@ function rcFermer(sansRendre) {
 }
 function rcChoisirCopie(k, depuisBande) {
   if (!SC.copies.includes(k)) return;
-  if (!RC.bd && !depuisBande && k !== RC.copie && rcPhraseManque(RC.copie)) { rcPhraseOuvrir(); if (RC.phrase) { RC.phraseApres = k; toast("D’abord la phrase qui t’a marqué (ou « Pas de phrase ») : c’est la fin de la recopie de cette copie."); } const sel = RC.ui.querySelector("#rcCopie"); if (sel) sel.value = RC.copie; return; }
+  if (!RC.bd && !depuisBande && k !== RC.copie && rcPhraseManque(RC.copie)) { rcPhraseOuvrir(); if (RC.phrase) { RC.phraseApres = k; toast("D’abord la phrase qui t’a marqué (ou « Pas de phrase ») : c’est la fin de la recopie de cette copie."); } const sel = RC.ui.querySelector("#rcCopie"); if (sel) sel.value = scCle(RC.copie); return; }
   if (RC.bd) rcBandeFermer(true);
+  if (RC.copie && RC.copie !== k && typeof dtQuitter === "function") dtQuitter();   // [C20-étude F3, 1.4.58] la copie quittée : ses doutes levés en corrigeant s'achèvent
   const remise = RC.page && RC.copie && RC.copie !== k ? rcQuitterPage(RC.copie, RC.page) : null;   // [C20-étude D2] la page qu'on quitte
   RC.copie = k; RC.documents = {}; RC.annule = remise ? [remise] : [];
   SC.ic = SC.copies.indexOf(k); const pages = scPagesDe(k), r = rcCopieSource().reprise || {};
@@ -8887,7 +9014,7 @@ function rcActualiser(changer) {
   if (btn) { btn.disabled = SC.attrib || !scK(); btn.title = btn.disabled ? "Attribue d'abord les pages à leurs élèves." : "Recopier à côté de la photo, ligne par ligne, avec une reprise enregistrée."; }
   if (!RC.ouvert || !RC.ui) return;
   const e = RC.ui, p = SC.pages[RC.page];
-  rcOptions(e.querySelector("#rcCopie"), SC.copies.map(k => [k, nomEleveDe(k)]), RC.copie);
+  rcOptions(e.querySelector("#rcCopie"), SC.copies.map(k => [scCle(k), scQui(k, "court")]), scCle(RC.copie));   // [C20-étude F3, 1.4.58] le haut des copies coupé : « n° 7 »
   rcOptions(e.querySelector("#rcPage"), scPagesDe(RC.copie).map((p, i) => [p.id, String(i + 1)]), RC.page);
   const i = SC.copies.indexOf(RC.copie);
   e.querySelector("#rcCopieAvant").disabled = i <= 0; e.querySelector("#rcCopieSuite").disabled = i >= SC.copies.length - 1;
@@ -8920,7 +9047,7 @@ function rcRapprocherLignes() {
       input.onfocus = () => { if (pageRow !== RC.page) rcActiverPage(pageRow); if (RC.ligne !== id) rcSelectionner(id, false, false); };
       input.onclick = () => { if (pageRow !== RC.page) rcActiverPage(pageRow); const coller = RC.clicLigne === id; RC.clicLigne = null; rcSelectionner(id, false, coller); rcGarder(); };   // … la colle sous la ligne en grand, au relâcher
       input.oninput = () => { if (pageRow !== RC.page) rcActiverPage(pageRow); if (typeof dtSaisie === "function") dtSaisie(input, pageRow, id);   /* [C20-étude DT] les doutes {{mot}} et [?] d’une étude */
-        const ligne = rcDocument(pageRow).lignes[id]; const vide = !(ligne.texte || "").trim(); ligne.texte = input.value; rcAjusterTaille(input); if (vide !== !(input.value || "").trim()) { rcMarques(); rcEtatLigne(); rcRapprocherLignes(); } rcGarder(); };
+        const ligne = rcDocument(pageRow).lignes[id]; const vide = !(ligne.texte || "").trim(); ligne.texte = input.value; rcAjusterTaille(input); if (vide !== !(input.value || "").trim()) { rcMarques(); rcEtatLigne(); rcRapprocherLignes(); } rcGarder(); if (RC.ligne === id && RC.page === pageRow) rcAgrandir(); };   // [1.4.56] le filigrane suit la frappe
       input.onchange = () => { if (rcRetroactif(RC.copie, pageRow, id)) { rcGarder(); rcEtatIA(); }   // [C14 1.4.12] une modif change partout (Paul 23:09)
         else { const l = rcDocument(pageRow).lignes[id]; if (l && rcMotsBase(l) == null && rcPhraseTexteSuivre(RC.copie, id)) { rcGarder(); rcEtatIA(); rcMarques(); } } };   // [C20 M1, complément 7, point 58] avant le premier retour de l'IA, la phrase se retrouve par son texte
       row.appendChild(input); feuille.appendChild(row);
@@ -9036,7 +9163,7 @@ function rcZoomBandeBrancher(e) {
 }
 function rcAgrandir() {
   if (!RC.ouvert || !RC.ui) return;
-  const p = SC.pages[RC.page], l = rcCourante(), im = p && SC.imgs[p.id], cv = RC.ui.querySelector("#rcAgrandie");
+  const p = SC.pages[RC.page], l = rcCourante(), im = p && scVue(p.id), cv = RC.ui.querySelector("#rcAgrandie");   // [C20-étude F3, 1.4.58] la photo montrée (la lecture de l'encre, elle, lit la photo gardée)
   /* [C14 1.4.6] la ligne en grand suit la largeur de la feuille : plus la feuille est large, plus la bande est haute */
   const z = RC.zoomBande || 1; RC.ui.classList.toggle("rc-zoom-bande", z > 1);
   const w = Math.max(200, Math.round(cv.clientWidth || 500)), h = RC.hBande || 76;
@@ -9056,7 +9183,12 @@ function rcAgrandir() {
      à ×1 comme à ×2 et ×3, l'écriture a exactement la taille d'avant ; seul le cadre grandit en hauteur (R1-b). Ce que l'élève écrit à gauche de la marge imprimée se voit
      sur la photo, que le trait rouge ne recouvre plus (Paul, 01/11 09:22 : « je le verrai de toute façon sur la photo tout à gauche »). */
   const v7 = !!(d.marge && !d.marge.absente && d.marge.v7);
-  const yM = (l.y0 + l.y1) / 2, m = v7 ? SC_F.marge / SC_F.W : d.marge && !d.marge.absente ? rcBorne(rcMargeX(d, yM), 0, 0.6) : Math.max(0, l.x0 - 0.01);
+  const yM = (l.y0 + l.y1) / 2, m0 = v7 ? SC_F.marge / SC_F.W : d.marge && !d.marge.absente ? rcBorne(rcMargeX(d, yM), 0, 0.6) : Math.max(0, l.x0 - 0.01);
+  /* [C20-étude F2, 1.4.57] (COMPLEMENT-FILIGRANE-F2-24-12.md, point 1 ; Paul, 24/12 08:35, à « la ligne en grand commencera au début de l'écriture, marge comprise » : « 708 ok mais attention à
+     replacer la marge rouge correctement dans ce cas ») : une ligne dont l'encre commence à gauche de ce départ (un numéro, un mot écrit dans la marge) commence 1 mm avant sa première encre,
+     jamais plus à gauche que sa poignée verte de gauche : ses mots de la marge ont leur filigrane et leurs poignées. Une ligne qui n'a rien à gauche garde exactement son départ et son
+     échelle (R1-d). La première encre est celle de rcEncre (la lecture de la photo ; la tête d'une ligne n'est jamais coupée, 1.4.54) : elle ne dépend pas du texte tapé. */
+  const e0 = rcEncre(RC.page, l, d), m = e0 && e0[0] < m0 ? Math.min(m0, Math.max(0, l.x0, e0[0] - 1 / SC_F.W)) : m0;
   const r = Math.min(1, Math.max.apply(null, d.ordre.filter(id => d.lignes[id]).map(id => d.lignes[id].x1).concat([l.x1])) + 0.01), large = Math.max(1, (r - m) * im.w);
   const b = Math.min(r, l.x1 + 0.01), utile = Math.max(1, (b - m) * im.w);   // au-dessus de ×1 aussi, la ligne commence à la marge rouge
   const kb = (Math.min(w, fr.width) - 8) / large, kPlein = (w - 16) / utile, k = z > 1 ? Math.min(kb * z, kPlein) : kb;
@@ -9074,7 +9206,64 @@ function rcAgrandir() {
   const zmo = RC.ui.querySelector("#rcZoomMoins"); if (zmo) zmo.disabled = z <= 1;
   const yl = u => (l.y0 + (l.y1 - l.y0) * (u - l.x0) / ((l.x1 - l.x0) || 1)) * im.h;
   for (let i = 0; i < N; i++) { const u = (i + 0.5) / N, sx = i * im.w / N, sw = im.w / N + 1; x.drawImage(im.el, sx, yl(u) - haut, sw, haut + bas, gauche + sx * k, dy, sw * k, dh); }
-  RC.bande = { gauche, largeur: im.w * k, hauteur: dh, pas: pas * im.h * k, debut: m, fin: z > 1 ? b : r };
+  /* [C20-étude F2, 1.4.57] (point 2 ; Paul : « replacer la marge rouge correctement ») : quand la ligne commence avant son départ d'avant, le trait rouge de l'appli est dessiné dans la
+     ligne en grand, à sa vraie place, celle du trait de la photo de la page à la hauteur de la ligne (rcMargeX : la marge trouvée sur la photo, ou le trait calé d'une page v7), avec sa
+     couleur et son pointillé (.rc-marge-trait). Dessiné avant le filigrane : les mots et leurs poignées orange passent dessus. Une ligne qui commence à son départ d'avant : rien. */
+  let xm = null;
+  if (m < m0 && d.marge && !d.marge.absente) { const X = gauche + rcMargeX(d, yM) * im.w * k; if (X >= 0 && X <= w) { xm = X; x.save(); x.strokeStyle = "#c8323c"; x.lineWidth = 2.5; x.setLineDash([7, 5]); x.beginPath(); x.moveTo(X, 0); x.lineTo(X, h); x.stroke(); x.restore(); } }
+  RC.bande = { gauche, largeur: im.w * k, hauteur: dh, pas: pas * im.h * k, debut: m, fin: z > 1 ? b : r, debut0: m0, marge: xm };   // [1.4.57] debut0 : le départ d'avant ; marge : où le trait rouge est dessiné (null : il ne l'est pas)
+  rcFilDessiner(x, l, d, im, { gauche, k, dy, haut, h });   // [C20-étude F, 1.4.56] les mots tapés en filigrane, et leurs poignées
+}
+/* ═══ [C20-étude F, 1.4.56] le filigrane dans la ligne en grand : chaque mot tapé, en rouge transparent, posé sur l'écriture à la hauteur du corps des lettres de la page (rcCorpsDe :
+   de son haut à 0,30 pas plus bas), étiré du début à la fin de sa place, sans s'occuper des lettres à l'intérieur ; deux poignées orange par mot, au début et à la fin. Une poignée
+   glissée change le bord de son mot ; elle ne passe jamais son autre bord ; arrivée sur le voisin, elle pousse son bord. Le geste s'enregistre aussitôt (la ligne, et les cadres de la
+   bande posés sur elle) et revient avec « ↶ Annuler ». La souris s'écoute sur la ligne en grand elle-même (#rcAgrandie) ; le champ de la ligne garde la main. ═══ */
+function rcFilDessiner(x, l, d, im, G) {
+  RC.filVu = null; if (!rcEcrite(l) || !RC.page) return; const ob = rcCorpsDe(RC.page, d); if (ob === null) return;
+  const F = RC.filDrag && RC.filDrag.id === l.id ? RC.filDrag.places : rcFil(RC.page, l, d); if (!F || !F.length) return;
+  const pd = rcPasDoc(d), hc = RC_CORPS.haut * pd * im.h * G.k, base = G.dy + (ob * pd * im.h + G.haut) * G.k + hc, X = v => G.gauche + v * im.w * G.k, P = [];
+  x.save(); x.font = "100px Georgia, serif"; const xr = (x.measureText("x").actualBoundingBoxAscent || 46) / 100; x.font = Math.max(6, hc / xr).toFixed(1) + "px Georgia, serif"; x.textBaseline = "alphabetic"; x.fillStyle = "rgba(215, 40, 10, 0.47)";
+  F.forEach((f, j) => { const a = X(f.x0), b = X(f.x1), tw = x.measureText(f.w).width || 1; x.save(); x.translate(a, base); x.scale(Math.max(0.05, b - a) / tw, 1); x.fillText(f.w, 0, 0); x.restore(); P.push({ j, cote: "debut", X: a }, { j, cote: "fin", X: b }); });
+  const vise = RC.filDrag || RC.filSurvol;
+  P.forEach(q => { const on = vise && vise.j === q.j && vise.cote === q.cote; x.fillStyle = x.strokeStyle = "#c26f00"; x.lineWidth = on ? 2.5 : 1.25; x.beginPath(); x.moveTo(q.X, 2); x.lineTo(q.X, G.h - 2); x.stroke();
+    const dx = q.cote === "debut" ? 1 : -1; [3, G.h - 3].forEach(y => { x.beginPath(); x.moveTo(q.X, y - 5); x.lineTo(q.X + dx * RC_FIL.prise, y); x.lineTo(q.X, y + 5); x.closePath(); x.fill(); }); });   // le repère, vers l'intérieur du mot : c'est lui qu'on prend
+  x.restore(); RC.filVu = { id: l.id, P, F, gauche: G.gauche, largeur: im.w * G.k };
+}
+function rcFilPoint(cv, ev) { const r = cv.getBoundingClientRect(); return (ev.clientX - r.left - cv.clientLeft) * cv.width / (cv.clientWidth || 1); }
+function rcFilPrise(cv, ev) { const V = RC.filVu; if (!V || !RC.ouvert || RC.bd) return null; const X = rcFilPoint(cv, ev); let best = null;   // la poignée la plus proche ; son repère pointe vers l'intérieur de son mot : deux bords qui se touchent se prennent chacun de son côté
+  V.P.forEach(q => { const g = q.X + (q.cote === "debut" ? 1 : -1) * RC_FIL.prise / 2, e = Math.abs(g - X); if (e <= RC_FIL.prise && (!best || e < best.e)) best = { j: q.j, cote: q.cote, e, ecart: X - q.X }; }); return best; }
+function rcFilTitre(V, q) { const w = V.F[q.j].w; return q.cote === "debut" ? "Glisse le début de « " + w + " » sur le début du mot écrit : ses fautes et ses cadres le suivent. ↶ Annuler le remet." : "Glisse la fin de « " + w + " » sur la fin du mot écrit : ses fautes et ses cadres la suivent. ↶ Annuler la remet."; }
+/* une poignée glissée à v : le bord du mot suit, sans passer son autre bord ; un voisin touché voit son bord poussé (et le suivant, s'il le faut) ; rien ne sort de la page */
+function rcFilPousser(A, j, cote, v) {
+  const m = RC_FIL.min, n = A.length;
+  if (cote === "debut") { v = rcBorne(v, j * m, A[j].x1 - m); A[j].x0 = v; for (let i = j - 1; i >= 0; i--) { if (A[i].x1 <= A[i + 1].x0) break; A[i].x1 = A[i + 1].x0; if (A[i].x0 > A[i].x1 - m) A[i].x0 = A[i].x1 - m; } }
+  else { v = rcBorne(v, A[j].x0 + m, 1 - (n - 1 - j) * m); A[j].x1 = v; for (let i = j + 1; i < n; i++) { if (A[i].x0 >= A[i - 1].x1) break; A[i].x0 = A[i - 1].x1; if (A[i].x1 < A[i].x0 + m) A[i].x1 = A[i].x0 + m; } }
+  return A;
+}
+function rcFilMarque(m) { return { x0: m.x0, x1: m.x1, y0: m.y0, y1: m.y1, modifieLe: m.modifieLe, segs: m.segs === undefined ? undefined : JSON.parse(JSON.stringify(m.segs)) }; }
+/* le geste fini : les places de la ligne gardées (tous ses mots, la proposition pour ceux qu'on n'a pas touchés), les cadres de la bande posés sur elle replacés, l'annulation prête */
+function rcFilGarder(id, A) {
+  const d = rcDocument(RC.page), L = d.lignes[id]; if (!L || !RC.copie) return;
+  const avant = { fil: L.fil === undefined ? undefined : JSON.parse(JSON.stringify(L.fil)), filDe: L.filDe }, s = scCopie(RC.copie);
+  const C = rcCadres(RC.copie).filter(c => c.id === id || (c.ids && c.ids().includes(id))), mk = C.map(c => ({ id: c.m.id, avant: rcFilMarque(c.m) })).filter(x => x.id && s.marques[x.id]);
+  L.fil = A.map(p => ({ x0: +p.x0.toFixed(5), x1: +p.x1.toFixed(5) })); L.filDe = L.texte || "";
+  RC.annule.push({ type: "fil", id, avant, marques: mk });
+  if (rcPhotoPrete(RC.page)) rcReplacerBande(RC.copie, false, id);
+  rcGarder(); rcEtatLigne();
+}
+function rcFilBrancher(cv) {
+  cv.addEventListener("pointermove", ev => {
+    const a = RC.filDrag; if (a && a.pointer === ev.pointerId) { ev.preventDefault(); const V = RC.filVu; if (!V) return; const v = (rcFilPoint(cv, ev) - V.gauche) / (V.largeur || 1);
+      rcFilPousser(a.places, a.j, a.cote, v - a.ecart / (V.largeur || 1)); a.bouge = true; rcAgrandir(); return; }
+    const q = rcFilPrise(cv, ev), avant = RC.filSurvol; RC.filSurvol = q;
+    if (q) { cv.style.cursor = "ew-resize"; cv.title = rcFilTitre(RC.filVu, q); } else { cv.style.cursor = ""; cv.removeAttribute("title"); }
+    if ((avant && (!q || avant.j !== q.j || avant.cote !== q.cote)) || (!avant && q)) rcAgrandir(); });
+  cv.addEventListener("mousedown", ev => { if (rcFilPrise(cv, ev)) ev.preventDefault(); });   // le champ de la ligne garde la main : on retape aussitôt après
+  cv.addEventListener("pointerdown", ev => { const q = rcFilPrise(cv, ev), V = RC.filVu; if (!q || !V) return; ev.preventDefault();
+    RC.filDrag = { id: V.id, j: q.j, cote: q.cote, ecart: q.ecart, pointer: ev.pointerId, bouge: false, places: V.F.map(f => ({ w: f.w, a: f.a, b: f.b, x0: f.x0, x1: f.x1 })) }; cv.setPointerCapture(ev.pointerId); rcAgrandir(); });
+  const fin = garder => ev => { const a = RC.filDrag; if (!a || a.pointer !== ev.pointerId) return; RC.filDrag = null; try { cv.releasePointerCapture(ev.pointerId); } catch (e) {} if (garder && a.bouge) rcFilGarder(a.id, a.places); rcAgrandir(); };
+  cv.addEventListener("pointerup", fin(true)); cv.addEventListener("pointercancel", fin(false));
+  cv.addEventListener("pointerleave", () => { if (RC.filSurvol && !RC.filDrag) { RC.filSurvol = null; cv.style.cursor = ""; cv.removeAttribute("title"); rcAgrandir(); } });
 }
 function rcGarder() {
   if (!RC.copie || !RC.page || !state.classe.some(n => eleveId(n) === RC.copie)) return;
@@ -9110,6 +9299,10 @@ function rcAnnuler() {
   if (a.type === "recalage") { Object.assign(d.lignes[a.id], a.avant); RC.ligne = a.id; }
   if (a.type === "marge") { d.marge = a.marge; a.liste.forEach(({ id, avant }) => { if (d.lignes[id]) Object.assign(d.lignes[id], avant); }); }
   if (a.type === "groupe") { a.liste.forEach(({ id, avant }) => { if (d.lignes[id]) Object.assign(d.lignes[id], avant); }); RC.ligne = a.liste[0].id; }
+  if (a.type === "fil") { const L = d.lignes[a.id], s = scCopie(RC.copie);   // [C20-étude F, 1.4.56] une poignée du filigrane : les places de la ligne et les cadres posés sur elle, comme avant
+    if (L) { if (a.avant.fil === undefined) delete L.fil; else L.fil = a.avant.fil; if (a.avant.filDe === undefined) delete L.filDe; else L.filDe = a.avant.filDe; }
+    a.marques.forEach(x => { const m = s.marques[x.id]; if (!m) return; ["x0", "x1", "y0", "y1", "modifieLe"].forEach(f => { if (x.avant[f] === undefined) delete m[f]; else m[f] = x.avant[f]; }); if (x.avant.segs === undefined) delete m.segs; else m.segs = x.avant.segs; });
+    if (a.marques.length) scNumeroter(RC.copie); RC.ligne = a.id; }
   rcRapprocherLignes(); rcMettreEnPage(); rcSelectionner(RC.ligne, true, true); rcGarder();
 }
 /* C14 (31/10, Paul 07:47) : Ctrl (ou Cmd) + clic choisit plusieurs poignées ; on les déplace ensemble */
@@ -9173,6 +9366,8 @@ function rcTransformerPage(pid, transformer) {
     const d = c.scan && c.scan.recopie && c.scan.recopie.pages && c.scan.recopie.pages[pid];
     if (!d) return;
     Object.values(d.lignes || {}).forEach(l => {
+      const G = rcFilLire(l), yv = u => l.y0 + (l.y1 - l.y0) * (u - l.x0) / ((l.x1 - l.x0) || 1);   // [1.4.56] les places des mots suivent la page, sur leur ligne
+      if (G) l.fil = G.map(g => ({ x0: +transformer(g.x0, yv(g.x0))[0].toFixed(5), x1: +transformer(g.x1, yv(g.x1))[0].toFixed(5) })); else { delete l.fil; delete l.filDe; }
       const a = transformer(l.x0, l.y0), b = transformer(l.x1, l.y1);
       l.x0 = a[0]; l.y0 = a[1]; l.x1 = b[0]; l.y1 = b[1];
     });
@@ -9219,7 +9414,7 @@ function rcTokenize(text){if(!text)return[];var t=[],re=/(\s+)|(['\u2019"\u00ab\
 const RC_PAQUET_IA = 8;   // [C14 1.4.10] (Paul 17:03 : « charger plus que 4 copies ») : le retour compact est deux fois plus court (mesuré : 4 779 → 2 341 signes par copie)
 /* [C14 1.4.10] (Paul 14:16 « l'IA fait le triage et c'est injecté au json » ; 17:18 « tout devait se faire en une fois, c'était ça le contrat ») :
    un seul envoi, qui rend la correction et le type de chaque faute, la lettre entre accolades juste après le mot corrigé (C14 283, acquis) */
-const RC_CONSIGNE_IA = "Tu reçois des rédactions d'élèves de 3e, recopiées ligne par ligne par leur professeur, fautes comprises. Pour chaque ligne, rends la même ligne corrigée : orthographe, accords, conjugaison, ponctuation, majuscules. Corrige mot pour mot : ne reformule pas, ne change pas l'ordre des mots, n'ajoute ni ne retire aucun mot, sauf si la grammaire l'exige (un mot manquant, un mot en trop), sauf pour refaire un passage mal bâti (une construction) ou une répétition. Ne touche pas au style ni au vocabulaire quand ils ne sont pas fautifs. Garde exactement les mêmes copies, pages et lignes, dans le même ordre ; une ligne vide reste vide ; un mot coupé en fin de ligne reste coupé au même endroit. Un mot entre crochets [comme ceci] a été barré par l'élève : laisse-le tel quel. Les guillemets restent « français ». Dans chaque ligne corrigée, écris juste après chaque mot ou signe que tu as corrigé ou ajouté une lettre entre accolades, le type de la faute ; les types sont rangés sous les critères de la maîtrise de la langue de l'annexe « Attendus et observables rédactionnels » (BO n° 43 du 12/11/2026). ORTHOGRAPHE (toujours un seul mot) : {G} grammaire (accord, conjugaison, homophone grammatical), {L} lexique (l'orthographe du mot lui-même), {C} accent, majuscule ou trait d'union, {E} élision (apostrophe). SYNTAXE : {P} ponctuation, {M} mot manquant que tu ajoutes ; là où tu retires un mot en trop, écris {X} à sa place ; {B} construction : la phrase est mal bâtie, il faut la refaire ; tu refais seulement le passage mal bâti, et tu écris {B} après chaque mot que tu y as changé ou ajouté. LEXIQUE : {U} mot impropre : un mot bien écrit mais employé à mauvais escient, que tu remplaces par le mot juste ; {R} répétition : le même mot revient trop près ; tu remplaces la reprise, et tu écris {R} après chaque mot que tu y as changé ou ajouté. La mise en forme et l'organisation du texte ne sont jamais des fautes : elles relèvent de la grille et des stickers. Exemple : « Il sont allé a Paris » devient « Ils{G} sont allés{G} à{G} Paris ». Rends uniquement, sans aucun commentaire et sans recopier cette consigne, un JSON compact sur une seule ligne : {\"format\":\"mjpc-recopie-ia-3\",\"lignes\":{\"identifiant de la ligne\":\"la ligne corrigée, avec ses lettres\"}}, avec toutes les lignes reçues, dans le même ordre, même celles qui n'ont pas de faute.";
+const RC_CONSIGNE_IA = "Tu reçois des rédactions d'élèves de 3e, recopiées ligne par ligne par leur professeur, fautes comprises. Pour chaque ligne, rends la même ligne corrigée : orthographe, accords, conjugaison, ponctuation, majuscules. Corrige mot pour mot : ne reformule pas, ne change pas l'ordre des mots, n'ajoute ni ne retire aucun mot, sauf si la grammaire l'exige (un mot manquant, un mot en trop), sauf pour refaire un passage mal bâti (une construction) ou une répétition. Ne touche pas au style ni au vocabulaire quand ils ne sont pas fautifs. Garde exactement les mêmes copies, pages et lignes, dans le même ordre ; une ligne vide reste vide ; un mot coupé en fin de ligne reste coupé au même endroit. Un mot entre crochets [comme ceci] a été barré par l'élève : laisse-le tel quel. Ne corrige jamais la forme d'un guillemet ou d'une apostrophe que l'élève a écrit (droit, français, courbe) : elle vient de la recopie, pas de l'élève. Un guillemet qui manque autour d'une citation reste une faute. Dans chaque ligne corrigée, écris juste après chaque mot ou signe que tu as corrigé ou ajouté une lettre entre accolades, le type de la faute ; les types sont rangés sous les critères de la maîtrise de la langue de l'annexe « Attendus et observables rédactionnels » (BO n° 43 du 12/11/2026). ORTHOGRAPHE (toujours un seul mot) : {G} grammaire (accord, conjugaison, homophone grammatical), {L} lexique (l'orthographe du mot lui-même), {C} accent, majuscule ou trait d'union, {E} élision (apostrophe). SYNTAXE : {P} ponctuation, {M} mot manquant que tu ajoutes ; là où tu retires un mot en trop, écris {X} à sa place ; {B} construction : la phrase est mal bâtie, il faut la refaire ; tu refais seulement le passage mal bâti, et tu écris {B} après chaque mot que tu y as changé ou ajouté. LEXIQUE : {U} mot impropre : un mot bien écrit mais employé à mauvais escient, que tu remplaces par le mot juste ; {R} répétition : le même mot revient trop près ; tu remplaces la reprise, et tu écris {R} après chaque mot que tu y as changé ou ajouté. Un mot ne porte jamais qu'une seule faute, la plus grosse, dans cet ordre : G, puis L, puis C, puis E. Un mot ou un signe en trop s'écrit {X}. Un mot familier (« marrant ») est une faute {U}. Un mot juste mais moins précis n'est pas une faute : tu ne juges pas le style. La mise en forme et l'organisation du texte ne sont jamais des fautes : elles relèvent de la grille et des stickers. Exemple : « Il sont allé a Paris » devient « Ils{G} sont allés{G} à{G} Paris ». Rends uniquement, sans aucun commentaire et sans recopier cette consigne, un JSON compact sur une seule ligne : {\"format\":\"mjpc-recopie-ia-3\",\"lignes\":{\"identifiant de la ligne\":\"la ligne corrigée, avec ses lettres\"}}, avec toutes les lignes reçues, dans le même ordre, même celles qui n'ont pas de faute.";
 /* [C20 M1-7] (Paul 05/12, validée par lui, « écrite telle quelle dans la consigne ») : la définition d'une erreur, envoyée avec chaque paquet, juste après la consigne de correction */
 const RC_CONSIGNE_ERREUR = " Une erreur est un écart à la norme écrite que l'élève peut corriger seul une fois qu'on lui a dit où elle est et de quel type. ① Toujours un seul mot ou un seul signe. ② Deux cas seulement sur plusieurs mots : Construction (la phrase est mal bâtie, il faut la refaire) et Répétition (le même mot revient trop près). Ne sont pas des erreurs : un mot que l'IA trouve meilleur, un choix de style, une phrase lourde mais correcte : ils vont dans une remarque ou un sticker non réussi, jamais dans les fautes. « oe » pour « œ » n'est jamais une erreur.";
 /* [C20 M1-39, 43] (Paul 06/12 : « pour chaque faute de Construction, de Mot impropre et de Répétition, l'IA écrit une phrase courte, simple et concrète qui dit pourquoi c'est une
@@ -9502,7 +9697,7 @@ function rcReprendreLigne(k, pid, id, ancTexte, ancCorr, ancL) {
   if (L0) rcMotsSuivre(k, pid, id, { base: rcMotsBase(L0, ancTexte), sansSauver: true, remarques: false, stickers: false });   // [complément 5, dette I] les stickers aussi : ceux revenus de l'IA y sont posés, les autres ont suivi la ligne retapée ; [complément 4, dette F] les remarques ont déjà les mots de cette ligne : celles revenues de l'IA y sont posées, les autres ont suivi la ligne retapée   // [C20 M1, complément 4, dette E] tes fautes F suivent leurs mots, comptés dans le texte où tu les as posées (avant : dans l'ancien texte)
   if (!L0 || !(L0.decisions || L0.marquesBande || L0.places)) return;
   const nouveau = L0.texte || "", corr = L0.corrige || "";
-  const anc = rcEcarts(ancTexte, ancCorr, ancL).segs, nouv = rcEcarts(nouveau, corr, L0).segs, mm = rcAligner(rcMots(ancTexte), rcMots(nouveau)), map = rcSuivreFautes(anc, nouv, mm, rcAligner(rcMots(ancCorr), rcMots(corr)));   // [C20 M1-6]
+  const anc = rcEcartsTout(ancTexte, ancCorr, ancL).segs, nouv = rcEcartsTout(nouveau, corr, L0).segs,   /* [I1] le suivi lit TOUS les écarts (rcEcartsTout) : une forme de guillemet que tu as gardée suit ses mots comme les autres fautes ; filtrée ici (sa clé change quand un mot s'ajoute avant elle), elle perdait sa décision et sa marque */ mm = rcAligner(rcMots(ancTexte), rcMots(nouveau)), map = rcSuivreFautes(anc, nouv, mm, rcAligner(rcMots(ancCorr), rcMots(corr)));   // [C20 M1-6]
   const re = o => { const r = {}; Object.keys(o || {}).forEach(x => { if (map[x]) r[map[x]] = o[x]; else if (/^mot-\d+$/.test(x) || rcCleSuitSesMots(x)) r[x] = o[x]; }); return r; };   // [complément 4, dette E] une faute F a déjà suivi son mot (rcMotsSuivre) ; [complément 5] un sticker, une remarque, la faute venue d'une remarque aussi
   const s = scCopie(k), mb = re(L0.marquesBande), gardees = new Set(Object.values(mb));
   Object.values(L0.marquesBande || {}).forEach(mid => { if (!gardees.has(mid) && s.marques[mid]) delete s.marques[mid]; });   // la marque de cette copie-là (pas forcément celle à l'écran)
@@ -9631,8 +9826,14 @@ function rcIALire(txt) {
 }
 /* [C14 1.4.10] la ligne corrigée, avec ses lettres : le texte sans les lettres, et la lettre de chaque arrêt (celle qui suit son mot corrigé ;
    {X} à la place d'un mot retiré) ; un arrêt sans lettre garde le type du moteur */
+/* [C20-étude IA I1, 1.4.59-RU] (Paul 21/12 13:11, sur 618 : « on garde juste l'erreur la plus grosse. On ne compte jamais deux fautes sur le même mot » ; 636, « Pour le reste, ok », 22/12) :
+   quand l'IA écrit deux lettres sur un même mot (« accusations{L}{G} »), l'appli n'en garde qu'une : la première dans l'ordre fixe G, puis L, puis C, puis E, et non la première écrite.
+   Avant : la première écrite. Si aucune des lettres n'est G, L, C ou E (« {U}{P} »), la première écrite reste, comme avant. {X} n'est pas une lettre de mot : il se lit à la place
+   de ce qui est retiré. F : les lettres posées sur UN mot, dans l'ordre où l'IA les a écrites. */
+const RC_ORDRE_UNE_LETTRE = ["G", "L", "C", "E"];
+function rcLettreDuMot(F) { if (!F.length) return null; return RC_ORDRE_UNE_LETTRE.find(t => F.some(x => x.t === t)) || F[0].t; }
 function rcLettres(brut, eleve, unMot) {   // [C20 M1-9] unMot : la garde du retour (les lettres se lisent sur les fautes d'un mot)
-  const s = String(brut == null ? "" : brut), L = [], re = /\{([A-Za-z])\}/g; let net = "", dernier = 0, m, inconnues = 0;
+  const s = String(brut == null ? "" : brut), L = [], re = /\{([A-Za-z])\}/g; let net = "", dernier = 0, m, inconnues = 0, doubles = 0;
   while ((m = re.exec(s))) { net += s.slice(dernier, m.index); dernier = m.index + m[0].length; const t = m[1].toUpperCase();
     if (!/^[GLCPEMXIABUR]$/.test(t)) { inconnues++; continue; }   /* [C20 M1-12] la garde du retour : une lettre qui n'est pas un type est retirée du texte (elle ne devient jamais un mot corrigé), et comptée */
     if (t === "X" && (!net.length || /[ \u00a0]$/.test(net)) && /^[ \u00a0]/.test(s.slice(dernier))) dernier++;   // « très {X} grand » : un seul blanc reste
@@ -9649,10 +9850,10 @@ function rcLettres(brut, eleve, unMot) {   // [C20 M1-9] unMot : la garde du ret
   const plus = {}; if (unMot) rcPassagesLettres(rcEcartsBruts(eleve, net).segs, g => { const B = L.filter(x => x.t !== "X" && (() => { const j = avant(x.pos); return j >= g.de2 && j < g.a2; })()).map(x => x.t); return B.find(t => RC_TYPES_PLUSIEURS_MOTS.includes(t)) || B[0] || null; }).forEach(p => { plus[rcCle(p)] = p.t; });
   Object.assign(types, plus);
   rcEcarts(eleve, net, unMot ? { unMot: true, types: plus, typesDe: net } : null).segs.forEach(g => { let t = null; if (plus[rcCle(g)]) return;   // [C20 M1-9] un passage garde son type
-    if (g.a2 > g.de2) { const f = L.find(x => x.t !== "X" && (() => { const j = avant(x.pos); return j >= g.de2 && j < g.a2; })()); if (f) t = f.t; }
+    if (g.a2 > g.de2) { const F = L.map(x => ({ t: x.t, j: x.t === "X" ? -1 : avant(x.pos) })).filter(x => x.j >= g.de2 && x.j < g.a2), F1 = F.filter(x => x.j === F[0].j); t = rcLettreDuMot(F1); if (new Set(F1.map(x => x.t)).size > 1) doubles++; }   // [I1, 618 et 636] une seule lettre par mot : parmi les lettres du MÊME mot (le premier mot lettré de la faute, comme avant) ; les lettres de deux mots d'une même faute (« se{M} ressemblent{G} ») ne sont pas deux lettres sur un mot
     else if (L.some(x => x.t === "X" && trou(x.pos) === g.de2)) t = "X";
     if (t && RC_TYPES[t]) types[rcCle(g)] = rcCodeValide(t, g); });   // [C14 1.4.30] un type qui ne dit pas vrai de ses mots se relit dans les mots
-  return { texte: net, types: Object.keys(types).length ? types : null, inconnues };
+  return { texte: net, types: Object.keys(types).length ? types : null, inconnues, doubles };
 }
 /* [C14 1.4.12] la ressemblance en lettres entre la ligne envoyée et la ligne rendue : 2 × la plus longue suite commune / la somme des longueurs.
    Mesurée sur les 869 vraies lignes de la classe de 3e (31/10, sas NUIT-31-10/SEUIL-A2.md) : la plus basse vaut 0,64 ; des lignes échangées passent sous 0,6 (sauf 1 sur 1 000). */
@@ -9701,16 +9902,17 @@ function rcIAChargerSuite(txt) {
   const dCx = (typeof stContexteGarder === "function" ? stContexteGarder(o) : "") + rcCgCharger(o, ok.concat(aJour));   // [C14 669, 704]
   /* [C14 1.4.28] ce que l'IA a vu de chaque copie à qui elle a répondu : ses paragraphes envoyés, les stickers jugés */
   ok.concat(aJour).forEach(k => { const id = (state.copies[k] || {}).id; if (ok.includes(k) || (id && ((o.reussites || {})[id] || (o.aReprendre || {})[id] || (o.commentaires || {})[id]))) rcVuGarder(k); });
-  const dMel = melangees.length ? " " + melangees.length + " copie" + (melangees.length > 1 ? "s" : "") + " refusée" + (melangees.length > 1 ? "s" : "") + " (" + melangees.map(k => nomEleveDe(k) || k).join(", ") + ") : une ligne rendue par l’IA ne ressemble plus à la ligne envoyée, l’IA a pu mélanger des lignes ; rien n’y est écrit, elle repart au prochain export." : "";   // [C14 1.4.17] dite avant d'être lue (elle était lue plus haut avant d'exister)
+  const dMel = melangees.length ? " " + melangees.length + " copie" + (melangees.length > 1 ? "s" : "") + " refusée" + (melangees.length > 1 ? "s" : "") + " (" + melangees.map(k => scQui(k, "titre")).join(", ") + ") : une ligne rendue par l’IA ne ressemble plus à la ligne envoyée, l’IA a pu mélanger des lignes ; rien n’y est écrit, elle repart au prochain export." : "";   // [C14 1.4.17] dite avant d'être lue (elle était lue plus haut avant d'exister)
   if (!ok.length && stR && stR.copies) { saveState(); rcEtatIA(); if (RC.bd) rcBandeRendre(); msg.textContent = "Chargé." + dSt + dRq + dCx + dMel; return true; }
   if (!ok.length) { msg.textContent = "Rien n’a changé : " + (melangees.length && !changees.length && !coupees.length ? dMel.trim() : changees.length ? "une ligne de chaque copie du retour a changé depuis l’envoi à l’IA : exporte à nouveau." : o.coupe ? "le retour de l’IA est coupé avant la fin de la première copie : demande-lui de tout rendre, ou exporte à nouveau." : "il manque des lignes à chaque copie du retour (écrites après l’export ? refais l’export).") ; return false; }
   const quand = new Date().toISOString(); let fautes = 0, lignes = 0, typees = 0, sansLettre = 0, sujetsDits = 0;
   { const V = rcVariantes().map(v => v.id); if (V.length > 1) ok.forEach(k => { const c = state.copies[k] || {}, dit = c.id && o.sujets[c.id]; if (dit && V.includes(dit) && !c.sujet) { c.sujet = dit; c.sujetDe = "ia"; sujetsDits++; } }); }   // [C14 1.4.12] le sujet traité, dit par l'IA
-  let reprises = 0; const PQ = { faites: 0, tot: 0, sans: 0, donne: 0, perdues: 0, sansComp: 0, inconnues: 0 };   // [C20 M1-39] les phrases du pourquoi ; [C20 M1-12] les lettres inconnues
+  let reprises = 0, guill = 0, doubles = 0; const PQ = { faites: 0, tot: 0, sans: 0, donne: 0, perdues: 0, sansComp: 0, inconnues: 0 };   // [C20 M1-39] les phrases du pourquoi ; [C20 M1-12] les lettres inconnues
   ok.forEach(k => { const s = scCopie(k), Rl = rcPorteeLignes(k); rcLignesEcrites(k).forEach(x => { if (Rl && !Rl.has(x.id)) return;   // [C14 1.4.28] (C14 67) une ligne que tu n'as pas touchée garde son corrigé et tes décisions
-    const id = x.id, r = rcLettres(recu[id], x.l.texte, true), A = rcEcarts(x.l.texte, r.texte, { unMot: true, types: r.types, typesDe: r.texte }).segs, ancTexte = typeof x.l.corrigeDe === "string" ? x.l.corrigeDe : null, ancCorr = typeof x.l.corrige === "string" ? x.l.corrige : null;
-    const ancL = { unMot: !!x.l.unMot, types: x.l.types || null, typesDe: x.l.typesDe, vuIA: typeof x.l.vuIA === "string" ? x.l.vuIA : undefined };   // [C20 M1-6] la ligne telle qu'elle était, pour suivre ses décisions ; [complément 7, point 59] avec les mots que l'IA n'avait pas vus
-    const pq = rcPourquoiLire(o.pourquoi[id], x.l.texte, A, r.types); Object.keys(PQ).forEach(c => { PQ[c] += pq[c] || 0; }); PQ.inconnues += r.inconnues || 0;
+    const id = x.id; { const gd = rcGuillGardees(x.l), rv = rcGuillRendre(x.l.texte, recu[id], gd); if (rv.n) { recu[id] = rv.brut; guill += rv.n; } }   // [C20-étude IA, 1.4.59] la forme des guillemets et des apostrophes reste celle de l'élève (le brut, avant ses lettres)
+    const r = rcLettres(recu[id], x.l.texte, true), A = rcEcarts(x.l.texte, r.texte, { unMot: true, types: r.types, typesDe: r.texte }).segs, ancTexte = typeof x.l.corrigeDe === "string" ? x.l.corrigeDe : null, ancCorr = typeof x.l.corrige === "string" ? x.l.corrige : null;
+    const ancL = { unMot: !!x.l.unMot, types: x.l.types || null, typesDe: x.l.typesDe, decisions: x.l.decisions || null, vuIA: typeof x.l.vuIA === "string" ? x.l.vuIA : undefined };   // [C20 M1-6] la ligne telle qu'elle était, pour suivre ses décisions ; [complément 7, point 59] avec les mots que l'IA n'avait pas vus
+    const pq = rcPourquoiLire(o.pourquoi[id], x.l.texte, A, r.types); Object.keys(PQ).forEach(c => { PQ[c] += pq[c] || 0; }); PQ.inconnues += r.inconnues || 0; doubles += r.doubles || 0;
     rcLigneMaj(k, x.pid, id, l => { l.corrige = r.texte; l.corrigeDe = l.texte; l.vuIA = l.texte; l.corrigeLe = quand; l.unMot = true;   /* [complément 7, point 59] le texte que l'IA a corrigé */ if (r.texte !== recu[id]) l.corrigeMarque = recu[id]; else delete l.corrigeMarque;   /* [C20 M1-9] la garde du retour */
       if (r.types) { l.types = r.types; l.typesDe = r.texte; } else { delete l.types; delete l.typesDe; }
       if (Object.keys(pq.o).length) { l.pourquoi = pq.o; l.pourquoiDe = r.texte; } else { delete l.pourquoi; delete l.pourquoiDe; } });
@@ -9727,6 +9929,8 @@ function rcIAChargerSuite(txt) {
     + (changees.length ? " " + pl(changees.length, "copie") + " dont une ligne a changé depuis l’envoi : au prochain export." : "") + dMel
     + (reprises ? " Dont " + reprises + " ligne" + (reprises > 1 ? "s" : "") + " reprise" + (reprises > 1 ? "s" : "") + " après ton changement : les autres lignes de ces copies et tes décisions n’ont pas bougé." : "")
     + rcPourquoiBilan(PQ)
+    + (guill ? " " + guill + " guillemet" + (guill > 1 ? "s ou apostrophes" : " ou apostrophe") + " : la forme est celle de l’élève, aucune faute proposée." : "")   // [C20-étude IA, 1.4.59] ce que l’app a laissé comme l’élève l’a écrit
+    + (doubles ? " " + doubles + " mot" + (doubles > 1 ? "s" : "") + " avec deux lettres : une seule faute gardée, la plus grosse (G, puis L, puis C, puis E)." : "")   // [I1, 618 et 636]
     + (o.coupe && !coupees.length ? " Le retour de l’IA était coupé : les copies qui manquent repartent au prochain export." : "") + (sujetsDits ? " Le sujet traité, dit par l’IA : " + sujetsDits + " copie" + (sujetsDits > 1 ? "s" : "") + "." : "") + dSt + dRq + dCx + dEt + dEtIgn;
   return true;
 }
@@ -9876,7 +10080,7 @@ function rcAjoutsVus(l, t) {   // les jetons de t (ta recopie) que l'IA n'a pas 
 function rcEcartsAjouts(a, b, l, AJ) {
   const A = rcTokenize(a), garde = A.map((t, i) => i).filter(i => !AJ.has(i)), vir = i => { let n = 0; AJ.forEach(j => { if (j < i) n++; }); return i - n; };
   const types = l.types && l.typesDe === b ? (() => { const o = {}; Object.keys(l.types).forEach(c => { const p = rcCleLire(c); if (!p) { o[c] = l.types[c]; return; } o[rcCle({ de: vir(p.de), a: vir(p.a), de2: p.de2, a2: p.a2 })] = l.types[c]; }); return o; })() : l.types;
-  const R = rcEcarts(garde.map(i => A[i]).join(" "), b, Object.assign({}, l, { vuIA: null, types })), reel = i => i < garde.length ? garde[i] : A.length;
+  const R = rcEcartsTout(garde.map(i => A[i]).join(" "), b, Object.assign({}, l, { vuIA: null, types })), reel = i => i < garde.length ? garde[i] : A.length;
   const segs = R.segs.map(g => Object.assign({}, g, g.a > g.de ? { de: reel(g.de), a: garde[g.a - 1] + 1 } : { de: reel(g.de), a: reel(g.de) }));
   const B = rcTokenize(b), m = rcAligner(garde.map(i => A[i]), B), U = []; let i = 0;
   while (i < A.length) { if (!AJ.has(i)) { i++; continue; } let j = i; while (j < A.length && AJ.has(j)) j++; rcUnites(A, i, j).forEach(u => U.push(u)); i = j; }
@@ -9895,8 +10099,52 @@ function rcPlusieursSuivre(o, types, m, n) {
     if (a > de) r[rcCle({ de, a, de2: p.de2, a2: p.a2 })] = o[c]; });
   return r;
 }
+/* [C20-étude IA, 1.4.59-RU] (Paul 17/12 06:53 : « il passe presque plus de temps à dire non qu'à dire oui » ; mandat IA-ETUDE-18-12, point 1) : la forme d'un guillemet ou d'une
+   apostrophe n'est jamais une faute proposée : elle vient de la recopie de l'extension (des guillemets droits), pas de l'élève. UNE seule définition, ici, pour tous ceux qui lisent
+   les écarts d'une ligne (la bande, ses arrêts, les comptes, le flux, les fautes comptées, la copie corrigée du diagnostic) : rcEcarts ne rend plus un écart qui ne change que cela.
+   Un écart n'en change que la forme quand, une fois retirés de chaque côté les guillemets (« » “ ” „ ‘ ") et les apostrophes et guillemets simples qui ne sont pas DANS un mot
+   (l'apostrophe d'« l'homme » reste), il dit la même chose ET que l'élève a un guillemet ou une apostrophe à cette place, et le corrigé un autre. Un guillemet AJOUTÉ là où l'élève n'en a pas
+   (une citation sans guillemets), ou RETIRÉ, est une vraie faute (correction de la conscience, 19/12) ; une apostrophe qui manque dans un mot (« jai » → « j’ai ») aussi.
+   Une proposition que Paul a déjà gardée (décision « o », dans l.decisions) reste. rcEcartsTout : les écarts sans ce filtre (le chargement, qui a besoin de les voir pour les remettre). */
+const RC_GUILL_CAR = /['’«»“”„‘"]/, RC_GUILL_DBL = /[«»“”„‘"]/g;
+function rcApostropheEnMot(T, P, i) { return /^['’]$/.test(T[i]) && i > 0 && i < T.length - 1 && P[i - 1][1] === P[i][0] && P[i][1] === P[i + 1][0] && /[\p{L}\d]$/u.test(T[i - 1]) && /^[\p{L}\d]/u.test(T[i + 1]); }
+function rcGuillCanon(T, P, de, a) { let r = ""; for (let i = de; i < a; i++) r += /^['’]$/.test(T[i]) ? (rcApostropheEnMot(T, P, i) ? "'" : "") : T[i].replace(RC_GUILL_DBL, ""); return rcSansLigature(r); }
+function rcAGuill(T, de, a) { for (let i = de; i < a; i++) if (RC_GUILL_CAR.test(T[i])) return true; return false; }
+function rcGuillSegs(a, b, segs) {   // ceux des écarts qui ne changent que la forme d'un guillemet ou d'une apostrophe
+  if (!segs.some(g => !g.ajout && RC_GUILL_CAR.test((g.eleve || "") + (g.corrige || "")))) return [];
+  const A = rcTokenize(a || ""), B = rcTokenize(b || ""), PA = rcPosMots(a || ""), PB = rcPosMots(b || "");
+  return segs.filter(g => !g.ajout && RC_GUILL_CAR.test((g.eleve || "") + (g.corrige || "")) && g.eleve !== g.corrige && rcAGuill(A, g.de, g.a) && rcAGuill(B, g.de2, g.a2) && rcGuillCanon(A, PA, g.de, g.a) === rcGuillCanon(B, PB, g.de2, g.a2));
+}
 /* l : la ligne (ou ce qui en tient lieu au chargement) ; sa garde du retour (l.unMot) coupe les fautes de plusieurs mots, sauf celles d'un type de plusieurs mots */
 function rcEcarts(a, b, l) {
+  const R = rcEcartsTout(a, b, l); if (l && l.guillTout) return R;
+  const G = new Set(rcGuillSegs(a, b, R.segs).filter(g => !(l && l.decisions && l.decisions[rcCle(g)] === "o")));
+  if (!G.size) return R;
+  const segs = R.segs.filter(g => !G.has(g)); return { segs, fautes: segs.reduce((s, x) => s + Math.max(x.a - x.de, x.a2 - x.de2), 0) };
+}
+/* [C20-étude IA] au chargement d'un retour : la ligne rendue par l'IA reprend la forme que l'élève a écrite pour chaque écart qui ne change que cela (le brut, lettres comprises :
+   corrige, corrigeMarque, types et typesDe se lisent ensuite dessus). garde : « élève→corrigé » des propositions de ce genre que Paul a déjà gardées (un retour rechargé les laisse). */
+function rcGuillGardees(l) {   // les propositions de ce genre que Paul a déjà gardées sur cette ligne (un retour rechargé les laisse)
+  const G = new Set(); if (!l || typeof l.corrige !== "string" || l.texte !== l.corrigeDe || !l.decisions) return G;
+  const R = rcEcartsTout(l.texte, l.corrige, Object.assign({}, l, { guillTout: true }));
+  rcGuillSegs(l.texte, l.corrige, R.segs).forEach(g => { if (l.decisions[rcCle(g)] === "o") G.add(g.eleve + "→" + g.corrige); }); return G;
+}
+function rcGuillRendre(a, brut, garde) {
+  const s = String(brut == null ? "" : brut), t = String(a || ""); if (!RC_GUILL_CAR.test(s) && !RC_GUILL_CAR.test(t)) return { brut: s, n: 0 };
+  let net = "", dernier = 0, m; const bp = [], re = /\{([A-Za-z])\}/g, poser = (i0, i1) => { for (let i = i0; i < i1; i++) bp.push(i); net += s.slice(i0, i1); };   // net : la ligne sans ses lettres, comme rcLettres ; bp : la place de chaque signe dans le brut
+  while ((m = re.exec(s))) { poser(dernier, m.index); dernier = m.index + m[0].length; const u = m[1].toUpperCase(); if (!/^[GLCPEMXIABUR]$/.test(u)) continue;
+    if (u === "X" && (!net.length || /[ \u00a0]$/.test(net)) && /^[ \u00a0]/.test(s.slice(dernier))) dernier++; }
+  poser(dernier, s.length); bp.push(s.length);
+  const R = rcEcartsTout(t, net, { unMot: true, guillTout: true }), G = rcGuillSegs(t, net, R.segs).filter(g => !(garde && garde.has(g.eleve + "→" + g.corrige)));
+  if (!G.length) return { brut: s, n: 0 };
+  const B = rcTokenize(net), PA = rcPosMots(t), PB = rcPosMots(net), E = [];
+  G.forEach(g => { let d = PB[g.de2][0], f = PB[g.a2 - 1][1]; if (B[g.a2 - 1] === "«") while (/[ \u00a0\u202f]/.test(net[f] || "")) f++; if (B[g.de2] === "»") while (d > 0 && /[ \u00a0\u202f]/.test(net[d - 1])) d--;   // les espaces collées à « et » font partie de la forme
+    E.push({ d, f, r: t.slice(PA[g.de][0], PA[g.a - 1][1]) }); });
+  E.sort((x, y) => x.d - y.d || x.f - y.f); let r = s, n = 0, borne = Infinity;
+  for (let i = E.length - 1; i >= 0; i--) { const e = E[i]; if (e.f > borne) continue; r = r.slice(0, bp[e.d]) + e.r + r.slice(bp[e.f]); borne = e.d; n++; }
+  return { brut: r, n };
+}
+function rcEcartsTout(a, b, l) {
   { const AJ = rcAjoutsVus(l, a); if (AJ) { const D = new Set(); rcEcartsBruts(a, b).segs.forEach(g => { for (let i = g.de; i < g.a; i++) D.add(i); }); const AJd = new Set([...AJ].filter(i => D.has(i))); if (AJd.size) return rcEcartsAjouts(a, b, l, AJd); } }   // [complément 7, point 59] des mots que l'IA n'a pas vus, et que son corrigé n'a pas à cet endroit (un mot du corrigé que tu remets, au clic droit ou dans la case, n'est pas un écart : trouvé par le banc complet, 1.4.3)
   const r = rcEcartsBruts(a, b), E = rcPassagesEntiers(l, b, r.segs), dans = g => E.some(p => g.de >= p.de && g.a <= p.a && g.de2 >= p.de2 && g.a2 <= p.a2);   // [C20 M1-9] Construction, Répétition : un seul arrêt
   let segs = [].concat(...r.segs.filter(g => !dans(g)).map(g => rcCouper(r.A, r.B, g)));
@@ -9939,7 +10187,7 @@ function rcHeure(iso) { if (!iso) return ""; const d = new Date(iso), j = new Da
 function rcFluxCopie(k) {
   const s = scCopie(k), rec = s.recopie || {}, L = rcLignesEcrites(k); let modif = ""; Object.values(rec.pages || {}).forEach(p => { if (p && p.modifieLe && p.modifieLe > modif) modif = p.modifieLe; });
   const A = rcArrets(k), dec = A.filter(a => a.l.decisions && a.l.decisions[a.cle]).length, corr = L.length && !rcCopieACorriger(k);
-  const o = { k, nom: nomEleveDe(k) || k, lignes: L.length, modif, envoi: rec.envoi || null, envoiAJour: !!(rec.envoi && L.length && L.every(x => x.l.envoiIA && x.l.envoiIA.texte === x.l.texte)), charge: corr ? (rec.charge || { le: (L.map(x => x.l.corrigeLe || "").sort().pop() || ""), fautes: A.length, types: null }) : null, arrets: A.length, decides: dec, fini: A.length > 0 && dec === A.length, refus: rec.refusIA || null, finie: !!rec.phrase, temps: rec.temps || null, gestes: rec.gestes || null };
+  const o = { k, nom: scQui(k, "titre"), lignes: L.length, modif, envoi: rec.envoi || null, envoiAJour: !!(rec.envoi && L.length && L.every(x => x.l.envoiIA && x.l.envoiIA.texte === x.l.texte)), charge: corr ? (rec.charge || { le: (L.map(x => x.l.corrigeLe || "").sort().pop() || ""), fautes: A.length, types: null }) : null, arrets: A.length, decides: dec, fini: A.length > 0 && dec === A.length, refus: rec.refusIA || null, finie: !!rec.phrase, temps: rec.temps || null, gestes: rec.gestes || null };
   if (typeof etFluxEtude === "function") etFluxEtude(k, o, rec);   // [C20-étude N4] une étude : « questions n/14 » ; la bande finie avec ses questions ; la phrase plus exigée
   return o;
 }
@@ -9952,7 +10200,7 @@ function rcPhraseOuvrir() {
   RC.phrase = { k, W, a: i(ph.debut), b: i(ph.fin) }; if (RC.phrase.a < 0 || RC.phrase.b < 0) RC.phrase.a = RC.phrase.b = -1;
   RC.ui.querySelector("#rcPhraseAucune").checked = !!ph.aucune; RC.ui.querySelector("#rcPhrase").hidden = false; rcPhraseRendre();
 }
-function rcPhraseFermer() { RC.phrase = null; RC.phraseApres = null; RC.ui.querySelector("#rcPhrase").hidden = true; const T = RC.ui.querySelector("#rcPhraseTexte"); if (T) { T.dataset.k = ""; T.dataset.n = ""; } const sel = RC.ui.querySelector("#rcCopie"); if (sel && RC.copie) sel.value = RC.copie; }
+function rcPhraseFermer() { RC.phrase = null; RC.phraseApres = null; RC.ui.querySelector("#rcPhrase").hidden = true; const T = RC.ui.querySelector("#rcPhraseTexte"); if (T) { T.dataset.k = ""; T.dataset.n = ""; } const sel = RC.ui.querySelector("#rcCopie"); if (sel && RC.copie) sel.value = scCle(RC.copie); }
 /* [C14 1.4.15] (Paul 01/11 13:12 : « à la fin d'une recopie, la phrase qui m'a marqué doit s'ouvrir toute seule et est bloquante pour passer à la copie suivante ») :
    la recopie d'une copie est au bout quand sa dernière page a une ligne recopiée ; sans phrase (ni « Pas de phrase »), on ne quitte pas la copie pour une autre */
 function rcPhraseManque(k) { if (!k || (typeof etActif === "function" && etActif())) return false;   /* [C20-étude N4, décidé 425] une étude : la phrase est possible, plus exigée */ const s = scCopie(k), rec = s.recopie || {}; if (rec.phrase) return false; const P = scPagesDe(k), der = P.length && P[P.length - 1].id; return !!der && rcLignesEcrites(k).some(x => x.pid === der); }
@@ -9961,9 +10209,9 @@ function rcPhraseManque(k) { if (!k || (typeof etActif === "function" && etActif
    avant, le premier clic peignait tout depuis le début du texte (le bas de l'intervalle valait -1). Le texte n'est dessiné qu'une fois ; un clic ne change que des couleurs. */
 function rcPhraseRendre() {
   const P = RC.phrase, T = RC.ui.querySelector("#rcPhraseTexte");
-  if (T.dataset.k !== P.k || T.dataset.n !== String(P.W.length)) { let h = "", ligne = null, fin = 0, Pm = [];   // [C14 1.4.17] (C14 466) les blancs et la ponctuation de ta recopie, tels quels
+  if (T.dataset.k !== scCle(P.k) || T.dataset.n !== String(P.W.length)) { let h = "", ligne = null, fin = 0, Pm = [];   // [C14 1.4.17] (C14 466) les blancs et la ponctuation de ta recopie, tels quels
     P.W.forEach((w, j) => { if (w.id !== ligne) { h += (ligne ? "</p>" : "") + '<p><small>' + w.n + "</small> "; ligne = w.id; fin = 0; Pm = rcPosMots(w.l.texte); } const p = Pm[w.m] || [fin, fin]; h += escapeHtml(w.l.texte.slice(fin, p[0])) + '<span class="rc-mot" data-j="' + j + '">' + escapeHtml(w.g.eleve) + "</span>"; fin = p[1]; });
-    T.innerHTML = h + "</p>"; T.dataset.k = P.k; T.dataset.n = String(P.W.length);
+    T.innerHTML = h + "</p>"; T.dataset.k = scCle(P.k); T.dataset.n = String(P.W.length);
     T.onclick = ev => { const s = ev.target.closest && ev.target.closest("[data-j]"); if (!s) return; const j = +s.dataset.j; if (P.a < 0 || P.b >= 0) { P.a = j; P.b = -1; } else P.b = j; rcPhraseRendre(); }; }
   const lo = P.b >= 0 ? Math.min(P.a, P.b) : P.a, hi = P.b >= 0 ? Math.max(P.a, P.b) : P.a;
   T.querySelectorAll("[data-j]").forEach(s => { const j = +s.dataset.j; s.classList.toggle("or", P.a >= 0 && j >= lo && j <= hi); s.classList.toggle("debut", P.a >= 0 && P.b < 0 && j === P.a); });
@@ -10017,7 +10265,7 @@ function rcDuree(ms) { const s = Math.round((ms || 0) / 1000); return s < 60 ? s
 /* [C14 402] un seul bouton « 📷 La photo » : une petite fenêtre avec les gestes rares de la photo ; un bouton grisé dit pourquoi, en dessous */
 function rcPhotoOuvrir() {
   if (!RC.page) return; rcGarder(); RC.photoOuvert = true; const e = RC.ui, P = scPagesDe(RC.copie), i = P.findIndex(p => p.id === RC.page), p = SC.pages[RC.page] || {}, a = !!SC.imgs[RC.page], app = !!(p.lignes && p.lignes.reperes) || !!p.vueTournee, pq = [];
-  e.querySelector("#rcPhotoQui").textContent = "Page " + (i + 1) + " / " + P.length + " de la copie de " + (nomEleveDe(RC.copie) || RC.copie) + ". Ta recopie, tes marques et les cadres suivent toujours la page.";
+  e.querySelector("#rcPhotoQui").textContent = "Page " + (i + 1) + " / " + P.length + " de " + scQui(RC.copie, "copie") + ". Ta recopie, tes marques et les cadres suivent toujours la page.";
   const gris = (sel, non, pourquoi) => { const b = e.querySelector(sel); b.disabled = !!non; b.setAttribute("aria-disabled", non ? "true" : "false"); if (non) pq.push(b.textContent + " : " + pourquoi); };
   gris("#rcPhTourner", !a, "la photo de cette page n’est pas dans ce navigateur (remets ton paquet, ou « 📷 Remplacer »).");
   gris("#rcPhRetoucher", !a || app, !a ? "la photo de cette page n’est pas dans ce navigateur." : "une copie de l’appli se remet droite et se recadre d’elle-même.");
@@ -10037,7 +10285,7 @@ function rcFluxTotal(F) {
 }
 function rcFluxRendre() {
   const t = RC.ui.querySelector("#rcFluxTable"), F = SC.copies.map(rcFluxCopie), ok = '<span class="rc-flux-ok">✓</span> ', non = '<span class="rc-flux-non">—</span>';
-  t.innerHTML = '<table><thead><tr><th>Copie</th><th>Recopiée</th><th>Envoyée à l’IA</th><th>Corrigé chargé</th><th>Bande</th><th title="Comptés seuls : une minute sans geste ne compte pas ; la frappe de ta recopie compte du temps, pas des gestes.">Temps et gestes</th></tr></thead><tbody>' + F.map(f => '<tr data-k="' + escapeAttr(f.k) + '"' + (f.k === RC.copie ? ' class="on"' : "") + '><td>' + escapeHtml(f.nom) + "</td>"
+  t.innerHTML = '<table><thead><tr><th>Copie</th><th>Recopiée</th><th>Envoyée à l’IA</th><th>Corrigé chargé</th><th>Bande</th><th title="Comptés seuls : une minute sans geste ne compte pas ; la frappe de ta recopie compte du temps, pas des gestes.">Temps et gestes</th></tr></thead><tbody>' + F.map(f => '<tr data-k="' + escapeAttr(scCle(f.k)) + '"' + (f.k === RC.copie ? ' class="on"' : "") + '><td>' + escapeHtml(f.nom) + "</td>"
     + "<td>" + (f.lignes ? (f.finie ? ok : "") + f.lignes + " ligne" + (f.lignes > 1 ? "s" : "") + (f.modif ? " · " + rcHeure(f.modif) : "") + (f.finie ? "" : f.questions ? " · sa dernière page : pas encore recopiée" : " · la phrase qui m’a marqué : pas encore") : non) + "</td>"
     + "<td>" + (f.envoi ? (f.envoiAJour || f.charge ? ok : "⚠ ") + "envoi " + f.envoi.n + " · " + rcHeure(f.envoi.le) + (!f.envoiAJour && !f.charge ? " · retapée depuis" : "") : f.charge ? ok + "avant le flux" : non) + "</td>"
     + "<td>" + (f.charge ? ok + rcHeure(f.charge.le) + " · " + f.charge.fautes + " faute" + (f.charge.fautes > 1 ? "s" : "") + (f.charge.types != null ? ", " + f.charge.types + " avec leur type" : "") : f.envoi ? "en attente" : non) + (f.refus ? ' <span class="rc-flux-non">⚠ copie refusée ' + rcHeure(f.refus.le) + " : lignes mélangées par l’IA, au prochain export</span>" : "") + (typeof etFluxIgnorees === "function" ? etFluxIgnorees(f) : "") + "</td>"
@@ -10282,22 +10530,28 @@ function rcPlaceSeg(a) {
      dessous). Une ponctuation fausse ou en trop garde son petit cadre (1.4.3, Paul 11:25 : « une ponctuation fausse, un petit cadre ») ; un mot manquant, son ∧. */
   let autre = null;   // [1.4.52] la même place lue avec un autre poids du blanc (rcSur : deux lectures qui ne s'accordent pas, la place n'est pas sûre)
   if ((a.st || a.rq || /^(stk|rq|rqf):/.test(a.cle || "") || !type.ponct) && !type.manque && e.traits) { const cm = rcCalerMots(e, L.texte, x0, x1, c0, c1, u); autre = [rcCalerMots(e, L.texte, x0, x1, c0, c1, u, RC_SUR.blanc2), rcCalerMots(rcSansFins(e), L.texte, x0, x1, c0, c1, u)]; x0 = cm[0]; x1 = cm[1]; }
-  const ici = L.places && L.places[a.cle]; if (ici) { x0 = ici.x0; x1 = ici.x1; }
+  const F = rcFil(a.pid, L, d), parMots = !!(F && F.length); if (parMots) { const q = rcFilCadre(F, L.texte, type, c0, c1); x0 = q[0]; x1 = q[1]; }   // [C20-étude F, 1.4.56] les places des mots commandent (le calcul de la 1.4.55, juste au-dessus, ne sert plus qu'à « sur »)
+  /* [C20-étude F2, 1.4.57] (COMPLEMENT-FILIGRANE-F2-24-12.md, point 3 ; Paul, 24/12 08:35 : « 709 b », « les places glissées avant la 1.4.56 cèdent aux places des mots, et celles que tu
+     glisseras ensuite l'emportent ») : une place glissée dans « La bande » depuis la 1.4.57 porte une marque (apres : 1) et l'emporte ; une place sans cette marque, glissée avant, ne commande
+     plus le cadre quand la ligne a les places de ses mots. Elle reste dans la ligne et au site, sans être effacée. Sans places des mots (pas d'encre lue), elle commande comme avant. */
+  const ici = rcPlaceDePaul(L, a.cle, parMots); if (ici) { x0 = ici.x0; x1 = ici.x1; }
   const sr = rcSur(e, type, x0, x1, c0, c1, u, ici ? null : autre);   // [1.4.52] (point 601) chaque cadre dit s'il est sûr ; une place que Paul a glissée reste la sienne (sur vrai), la mesure est gardée à part
   const hh = e.haut && e.haut(x0 - (type.manque ? 0.015 : 0), x1 + (type.manque ? 0.015 : 0)), bb = e.bas && e.bas(x0 - (type.manque ? 0.015 : 0), x1 + (type.manque ? 0.015 : 0));
-  return { x0, x1, y0: hh != null ? hh - 0.003 : e.corps ? e.corps[0] : yv(x0) - 0.012, y1: bb != null ? bb + 0.003 : e.corps ? e.corps[1] : yv(x1) + 0.004, encre: e, type, sur: ici ? true : sr.sur, surRaison: ici ? "place de Paul" : sr.raison, surMesure: sr };
+  return { x0, x1, y0: hh != null ? hh - 0.003 : e.corps ? e.corps[0] : yv(x0) - 0.012, y1: bb != null ? bb + 0.003 : e.corps ? e.corps[1] : yv(x1) + 0.004, encre: e, type, sur: ici ? true : sr.sur, surRaison: ici ? "place de Paul" : sr.raison, surMesure: sr, parMots };
 }
-/* [C14 1.4.17] (Paul 01/11 15:09, C14 464 : les cadres coupaient des mots, « froi|d », « jambe|s ») : le cadre d'un sticker ou d'une remarque prend ses mots
-   entiers ; chaque bord se cale sur le blanc entre deux mots le plus proche, mesuré sur la photo (les traits d'encre de la ligne) ; au bout de la ligne, sur l'encre */
-function rcCalerMots(e, texte, x0, x1, c0, c1, u, pb) {   // [1.4.52] pb : le poids du blanc, 0,6 comme avant ; rcSur le rejoue avec un autre poids pour savoir si la lecture tient
-  const tr = e && e.traits; if (!tr || !tr.length) return [x0, x1];
+/* [C20-étude F, 1.4.56] le découpage de la ligne en mots d'encre de rcCalerMots, sorti tel quel (le même calcul, au caractère près) pour proposer la place de chaque mot (rcFilPropose) :
+   W, les mots de ta recopie comme l'élève les écrit (la ponctuation collée au mot d'avant) ; bl, les blancs de l'encre ; tri, leurs largeurs de la plus grande à la plus petite ;
+   S, le début et la fin de chaque mot de W sur l'encre, ou null quand la ligne ne se découpe pas (moins de blancs que de mots, ou pas de place attendue) */
+function rcPlaceDePaul(L, cle, parMots) { const p = L && L.places && L.places[cle]; return p && (p.apres || !parMots) ? p : null; }   // [1.4.57] la place glissée qui commande le cadre (rcPlaceSeg), ou null
+function rcMotsEncre(e, texte, u, pb) {
+  const tr = e.traits;
   /* les mots de la ligne comme l'élève les écrit : les morceaux entre deux blancs de ta recopie, la ponctuation collée au mot d'avant (« Louise, », « j'écris ») */
   const T = String(texte || ""), W = [], re = /\S+/g; let m; while ((m = re.exec(T))) { if (W.length && /^[.,;:!?…»)\]]+$/.test(m[0])) W[W.length - 1].b = m.index + m[0].length; else W.push({ a: m.index, b: m.index + m[0].length }); }
   const bl = []; for (let i = 0; i + 1 < tr.length; i++) bl.push({ g: tr[i][1], d: tr[i + 1][0], l: tr[i + 1][0] - tr[i][1] });
-  const tri = bl.map(b => b.l).sort((p, q) => q - p), n = W.length, i0 = W.findIndex(w => c0 < w.b), i1 = W.findIndex(w => Math.max(c0, c1 - 1) < w.b);
+  const tri = bl.map(b => b.l).sort((p, q) => q - p), n = W.length; let S = null;
   /* 1. les mots d'encre : entre deux mots de ta recopie, le blanc de la photo qui est à la fois large et près de la place attendue (le meilleur choix, dans l'ordre,
      pour toute la ligne ; un grand blanc laissé par du blanc correcteur ne décale plus les mots qui suivent) ; le passage prend ses mots d'encre entiers */
-  if (n >= 1 && i0 >= 0 && i1 >= i0 && bl.length >= n - 1) { let S = null;
+  if (n >= 1 && bl.length >= n - 1) {
     if (n === 1) S = [[e[0], e[1]]];
     else if (typeof u === "function") {
       /* [C14, la nuit du 02/11] (C14 479, 535 : sur le blanc correcteur, des cadres décalés d'un mot) : les mots d'encre se choisissent pour que chaque mot ait
@@ -10312,6 +10566,15 @@ function rcCalerMots(e, texte, x0, x1, c0, c1, u, pb) {   // [1.4.52] pb : le po
       for (let k = 1; k < K; k++) for (let j = k; j < G; j++) { let best = Infinity, bj = -1; for (let q = k - 1; q < j; q++) { if (!isFinite(f[k - 1][q])) continue; const v = f[k - 1][q] + mot(k, bl[q].d, bl[j].g); if (v < best) { best = v; bj = q; } } if (bj >= 0) { f[k][j] = best + blanc(j) + place(k, j); de[k][j] = bj; } }
       let jb = -1, vb = Infinity; for (let j = K - 1; j < G; j++) { if (!isFinite(f[K - 1][j])) continue; const v = f[K - 1][j] + mot(K, bl[j].d, tr[tr.length - 1][1]); if (v < vb) { vb = v; jb = j; } }
       if (jb >= 0 && isFinite(vb)) { const pick = new Array(K); for (let k = K - 1; k >= 0; k--) { pick[k] = jb; jb = de[k][jb]; } if (pick.every(x => x >= 0)) { S = []; let st = e[0]; pick.forEach(x => { S.push([st, bl[x].g]); st = bl[x].d; }); S.push([st, e[1]]); } } }
+  }
+  return { W, bl, tri, S };
+}
+/* [C14 1.4.17] (Paul 01/11 15:09, C14 464 : les cadres coupaient des mots, « froi|d », « jambe|s ») : le cadre d'un sticker ou d'une remarque prend ses mots
+   entiers ; chaque bord se cale sur le blanc entre deux mots le plus proche, mesuré sur la photo (les traits d'encre de la ligne) ; au bout de la ligne, sur l'encre */
+function rcCalerMots(e, texte, x0, x1, c0, c1, u, pb) {   // [1.4.52] pb : le poids du blanc, 0,6 comme avant ; rcSur le rejoue avec un autre poids pour savoir si la lecture tient
+  const tr = e && e.traits; if (!tr || !tr.length) return [x0, x1];
+  const { W, bl, tri, S } = rcMotsEncre(e, texte, u, pb), n = W.length, i0 = W.findIndex(w => c0 < w.b), i1 = W.findIndex(w => Math.max(c0, c1 - 1) < w.b);   // [1.4.56] le découpage, dans rcMotsEncre
+  if (n >= 1 && i0 >= 0 && i1 >= i0 && bl.length >= n - 1) {
     if (S && S[i0] && S[i1] && S[i1][1] > S[i0][0] + 0.005) return [S[i0][0] - 0.003, S[i1][1] + 0.003]; }
   /* 2. sinon, chaque bord sur le blanc entre deux mots le plus proche ; au bout de la ligne, sur l'encre */
   const nMots = Math.max(1, n), seuil = tri.length ? 0.6 * tri[Math.min(tri.length - 1, Math.max(0, nMots - 2))] : 0, B = bl.filter(b => b.l >= seuil), mi = b => (b.g + b.d) / 2;
@@ -10320,6 +10583,86 @@ function rcCalerMots(e, texte, x0, x1, c0, c1, u, pb) {   // [1.4.52] pb : le po
   if (premier) a = e[0]; else { const b = proche(x0); if (b && Math.abs(mi(b) - x0) < 0.05) a = b.d; }
   if (dernier) z = e[1]; else { const b = proche(x1); if (b && Math.abs(mi(b) - x1) < 0.05) z = b.g; }
   return z > a + 0.01 ? [a - 0.003, z + 0.003] : [x0, x1];
+}
+/* ═══ [C20-étude F, 1.4.56] LES MOTS TAPÉS EN FILIGRANE SUR L'ÉCRITURE (MANDAT-FILIGRANE-23-12.md ; Paul, 23/12 07:02 : « Et un filigrane ? Qui viendrait se mettre sur les mots
+   écrits par l'élève ? La tâche de l'extension serait de mettre le mot en ne respectant pas forcément la place des lettres internes au mot, mais simplement son début et sa fin » ;
+   10:12, devant les captures 700 : « Ok c'est bon »). Chaque ligne garde, avec son texte, le début et la fin de chaque mot sur la photo : un mot, c'est ce qui est entre deux
+   espaces de ta recopie. Au site : fil, un objet par mot ({ x0, x1 }, en part de la largeur de la page, dans l'ordre des mots), et filDe, le texte auquel ces places
+   appartiennent ; jamais de trou. Une ligne sans places (une copie d'avant, ou personne n'a encore touché) reçoit la proposition de l'appli, le découpage de la 1.4.55
+   (rcMotsEncre), calculée à chaque lecture et jamais écrite. Un mot qui n'a pas changé garde sa place quand le texte change (le même alignement que les fautes, rcAligner) ; un mot
+   nouveau reçoit la proposition. Ces places commandent les cadres de la bande (rcFilCadre, dans rcPlaceSeg) ; une place que tu as glissée dans la bande (places) l'emporte. ═══ */
+const RC_FIL = { min: 0.004, prise: 6, bout: 0.0095, manque: 0.004 };   // min : la plus petite largeur d'un mot qu'on glisse ; prise : la distance (en points de la ligne en grand) où une poignée se prend ; bout : la largeur d'un ∧ au bout de la ligne, juste après le dernier mot (ou juste avant le premier) : la capture 700 le montre large de 0,0117 ; 0,0095 le garde dans l'écriture au sens de « sur » (0,01 au plus au-delà, RC_SUR.marge) ; manque : la moitié de la largeur d'un ∧ (1.4.3)
+function rcFilMots(t) { const T = String(t || ""), R = [], re = /\S+/g; let m; while ((m = re.exec(T))) R.push({ a: m.index, b: m.index + m[0].length, w: m[0] }); return R; }
+/* les places gardées de la ligne, lues dans la forme du site (un tableau, ou un objet de rangs 0, 1, 2…) ; null si elles manquent ou ne tiennent pas (un trou, un mot sans nombre, un compte de mots qui n'est pas celui de filDe) */
+function rcFilLire(L) {
+  if (!L || typeof L.filDe !== "string" || !L.fil || typeof L.fil !== "object") return null;
+  const K = Object.keys(L.fil); if (!Array.isArray(L.fil) && K.some((c, i) => c !== String(i))) return null;
+  const v = rcListe(L.fil), S = rcFilMots(L.filDe); if (v.length !== S.length || !v.every(p => p && isFinite(p.x0) && isFinite(p.x1) && +p.x1 > +p.x0)) return null;
+  return v.map((p, i) => ({ w: S[i].w, x0: +p.x0, x1: +p.x1 }));
+}
+/* la proposition de l'appli : le découpage de la 1.4.55 sur l'encre de la ligne ; un mot de ta recopie que ce découpage colle au mot d'avant (« froncé » ») se partage avec lui à proportion du
+   poids des lettres ; une ligne qui ne se découpe pas : au prorata des lettres, comme la 1.4.55. null sans encre lue. Ne fait que lire. */
+function rcFilPropose(pid, L, d) {
+  const S = rcFilMots(L && L.texte); if (!S.length) return []; const e = rcEncre(pid, L, d); if (!e || !e.traits || !e.traits.length) return null;
+  RC.encre = RC.encre || {}; const cle = pid + "|fil|" + [L.x0, L.x1, L.y0, L.y1].map(v => (+v).toFixed(4)).join(",") + "|" + e[0] + "," + e[1] + "," + e.traits.length + "|" + L.texte; if (RC.encre[cle]) return RC.encre[cle].map(q => Object.assign({}, q));   // gardée avec le cache de l'encre, remise à zéro avec lui
+  const T = L.texte, cum = [0]; for (const ch of T) cum.push(cum[cum.length - 1] + rcPoidsLettre(ch)); const Tt = cum[cum.length - 1] || 1, u = c => e[0] + (e[1] - e[0]) * cum[Math.min(c, cum.length - 1)] / Tt;
+  const M = rcMotsEncre(e, T, u), R = S.map(s => [u(s.a), u(s.b)]);
+  if (M.S && M.S.length === M.W.length) M.W.forEach((w, i) => { const s0 = M.S[i][0], s1 = M.S[i][1], dans = []; S.forEach((s, j) => { if (s.a >= w.a && s.b <= w.b) dans.push(j); }); if (dans.length === 1) { R[dans[0]] = [s0, s1]; return; }
+    const c = [0]; for (const ch of T.slice(w.a, w.b)) c.push(c[c.length - 1] + rcPoidsLettre(ch)); const t = c[c.length - 1] || 1, x = k => s0 + (s1 - s0) * c[Math.max(0, Math.min(c.length - 1, k - w.a))] / t;
+    dans.forEach(j => { R[j] = [x(S[j].a), x(S[j].b)]; }); });
+  RC.encre[cle] = R.map(r => ({ x0: r[0], x1: r[1] })); return RC.encre[cle].map(q => Object.assign({}, q));
+}
+/* les places des mots de la ligne, pour son texte d'aujourd'hui : [{ w, a, b, x0, x1, pose }] (pose : la place est gardée, posée par un geste) ; null si un mot n'a pas de place */
+function rcFil(pid, L, d) {
+  if (!L) return null; const S = rcFilMots(L.texte); if (!S.length) return [];
+  const G = rcFilLire(L), R = new Array(S.length).fill(null);
+  if (G) { const mm = rcAligner(G.map(g => g.w), S.map(s => s.w)); G.forEach((g, i) => { if (mm[i] >= 0) R[mm[i]] = { x0: g.x0, x1: g.x1, pose: true }; }); }
+  if (R.some(r => !r)) { const P = rcFilPropose(pid, L, d); if (!P) return null; P.forEach((q, j) => { if (!R[j]) R[j] = { x0: q.x0, x1: q.x1, pose: false }; }); }
+  return R.map((r, j) => Object.assign({ w: S[j].w, a: S[j].a, b: S[j].b }, r));
+}
+/* le cadre d'un passage (les caractères c0 à c1 de la ligne) dans les places de ses mots (MANDAT-FILIGRANE, point 3) : un mot entier prend le début et la fin de son mot ; une partie
+   de mot (une ponctuation collée, ce qui suit une apostrophe) se place dans son mot à proportion du poids des lettres (rcPoidsLettre) ; un ∧ (mot ou signe manquant) se pose dans
+   le blanc entre les deux mots (capture 700 : il en prend la largeur), dans le mot quand il tombe à l'intérieur (« émue∧) »), et au bout de la ligne juste après le dernier mot
+   (ou juste avant le premier) ; une ponctuation garde son petit cadre, un mot sa largeur d'au moins 0,012 (1.4.3) */
+function rcFilCadre(F, T, type, c0, c1) {
+  const dans = (j, c) => { const f = F[j], k = [0]; for (const ch of T.slice(f.a, f.b)) k.push(k[k.length - 1] + rcPoidsLettre(ch)); const t = k[k.length - 1] || 1; return f.x0 + (f.x1 - f.x0) * k[Math.max(0, Math.min(k.length - 1, c - f.a))] / t; };
+  if (type.manque) {
+    const j = F.findIndex(f => f.a < c0 && c0 < f.b); if (j >= 0) { const x = dans(j, c0); return [x - RC_FIL.manque, x + RC_FIL.manque]; }
+    let p = -1; F.forEach((f, i) => { if (f.b <= c0) p = i; }); const nx = F.findIndex(f => f.a >= c0);
+    if (p >= 0 && nx >= 0) { const g = F[p].x1, dd = F[nx].x0; if (dd - g >= 2 * RC_FIL.manque) return [g, dd]; const x = (g + dd) / 2; return [x - RC_FIL.manque, x + RC_FIL.manque]; }
+    if (p >= 0) return [F[p].x1, F[p].x1 + RC_FIL.bout];
+    return [F[nx].x0 - RC_FIL.bout, F[nx].x0];
+  }
+  let i0 = F.findIndex(f => f.b > c0), i1 = -1; F.forEach((f, i) => { if (f.a < c1) i1 = i; }); if (i0 < 0) i0 = F.length - 1; if (i1 < i0) i1 = i0;
+  const x0 = c0 <= F[i0].a ? F[i0].x0 : dans(i0, c0), x1 = c1 >= F[i1].b ? F[i1].x1 : dans(i1, c1);
+  return [x0, Math.max(x1, x0 + (type.ponct ? 0.006 : 0.012))];
+}
+/* [C20-étude F, 1.4.56] (Paul, 23/12 09:46 : « Les soulignés sont trop collés au mot au dessus » ; 10:12, devant les captures 700 : « Ok c'est bon ») : dans le fichier de l'élève, le souligné
+   d'une faute se pose sous le bas du corps des lettres de sa ligne, mesuré sur l'encre, avec un espace d'un tiers de la hauteur des lettres : il ne monte jamais dans les lettres. Le bas des
+   lettres : la dernière rangée où l'encre dépasse 30 % du maximum de la ligne, lue de 0,25 pas au-dessus à 0,5 pas au-dessous du haut du corps de la page (rcCorpsDe), sur l'encre de la ligne ;
+   la hauteur des lettres : de la première rangée qui dépasse ce seuil à cette dernière, bornée entre 12 et 22 points de la photo. Les cadres de la bande gardent leur hauteur. null sans photo ou
+   sans encre : le souligné reste au bas du cadre, comme avant. Ne fait que lire (la photo). Origine des bornes de lecture : LIVRAISON-C20-PLACEMENT.md, partie 1.4.56. */
+const RC_SOUL = { de: -0.25, a: 0.5, seuil: 0.3, min: 12, max: 22, espace: 1 / 3 };
+function rcBasLettres(pid, L, d) {
+  const im = SC.imgs[pid]; if (!im || !im.el.complete || !im.el.naturalWidth || !rcEcrite(L) || !d) return null;
+  const e = rcEncre(pid, L, d), ob = rcCorpsDe(pid, d); if (!e || ob === null) return null;
+  RC.encre = RC.encre || {}; const cle = pid + "|soul|" + [L.x0, L.x1, L.y0, L.y1, e[0], e[1]].map(v => (+v).toFixed(4)).join(","); if (RC.encre[cle] !== undefined) return RC.encre[cle];
+  const pas = rcPasDoc(d), yA = Math.min(L.y0, L.y1), yB = Math.max(L.y0, L.y1), x0 = Math.max(0, Math.floor(e[0] * im.w)), w = Math.min(im.w, Math.ceil(e[1] * im.w)) - x0;
+  const ra = Math.max(0, Math.floor((yA + (ob + RC_SOUL.de) * pas) * im.h)), rb = Math.min(im.h, Math.ceil((yB + (ob + RC_SOUL.a) * pas) * im.h)); if (w < 10 || rb - ra < 4) return (RC.encre[cle] = null);
+  const pg = rcEncreRepere(pid), ancien = !!pg && ((pg.dc > 12 && pg.l < pg.papier * 0.8) || pg.l < pg.papier * 0.35), rep = pg && !ancien ? pg : null;   // le repère de l'encre, comme rcCorpsDe
+  const cv = RC.cvCorps || (RC.cvCorps = document.createElement("canvas")); cv.width = w; cv.height = rb - ra; const c = cv.getContext("2d"); c.drawImage(im.el, x0, ra, w, rb - ra, 0, 0, w, rb - ra);
+  const px = c.getImageData(0, 0, w, rb - ra).data, lum = []; for (let i = 0; i < w * (rb - ra); i += 7) { const j = i * 4; lum.push(px[j] + px[j + 1] + px[j + 2]); } lum.sort((p, q) => p - q); const papier = lum[Math.floor(lum.length * 0.75)] || 600;
+  const P = rcLireBande(im, x0, w, ra, rb, papier, rep, true); if (!P) return (RC.encre[cle] = null);
+  const mx = Math.max.apply(null, P); if (!(mx > 0)) return (RC.encre[cle] = null);
+  let t = -1, b = -1; P.forEach((v, r) => { if (v > RC_SOUL.seuil * mx) { if (t < 0) t = r; b = r; } });
+  const xh = Math.max(RC_SOUL.min, Math.min(RC_SOUL.max, b - t));
+  return (RC.encre[cle] = { bas: (ra + b) / im.h, lettres: xh / im.h, y: (ra + b + RC_SOUL.espace * xh) / im.h });
+}
+/* la hauteur du souligné d'une marque de faute dans le fichier de l'élève (sa ligne : bande.ligne) ; null : garder le bas du cadre */
+function rcSouligneY(k, m) {
+  const id = m && m.bande && m.bande.ligne, pid = m && m.page; if (!id || !pid) return null;
+  const d = (RC.copie === k && RC.documents && RC.documents[pid]) || (((scCopie(k).recopie || {}).pages || {})[pid]), L = d && d.lignes && d.lignes[id]; if (!L || L.retiree) return null;
+  const v = rcBasLettres(pid, L, d); return v ? v.y : null;
 }
 /* [C20 M1] (trouvé par le banc complet, contrôle 1.4.13, une fois que les morceaux n'héritent plus d'un cadre glissé) : sur une photo refaite décalée en hauteur, les cadres
    des fautes gardées restaient à l'ancienne hauteur, parce qu'une marque n'était replacée que si sa largeur changeait. La photo remplacée (rcRecalerPage) replace aussi la
@@ -10330,20 +10673,20 @@ function rcCalerMots(e, texte, x0, x1, c0, c1, u, pb) {   // [1.4.52] pb : le po
    phrase, un paragraphe) ; la phrase qui m'a marqué (une marque par page). Ta place (glissée ou visée) l'emporte : rcPlaceSeg la lit. */
 function rcCadres(k) {
   const s = scCopie(k), M = s.marques || {}, R = [], mot = (x, w, c) => { const P = rcPosMots(x.l.texte), t = P[w] ? x.l.texte.slice(P[w][0], P[w][1]) : ""; return { k, pid: x.pid, id: x.id, l: x.l, g: { de: w, a: w + 1, de2: w, a2: w + 1, eleve: t, corrige: t }, cle: c }; };
-  rcArrets(k).forEach(a => { const m = M[(a.l.marquesBande || {})[a.cle]]; if (m) R.push({ m, pid: a.pid, place: () => rcPlaceSeg(a) }); });
-  rcLignesEcrites(k).filter(x => rcMotsAJour(x.l)).forEach(x => Object.keys(x.l.marquesBande || {}).filter(c => /^mot-\d+$/.test(c)).forEach(c => { const m = M[x.l.marquesBande[c]], w = +c.slice(4); if (m && rcPosMots(x.l.texte)[w]) R.push({ m, pid: x.pid, place: () => rcPlaceSeg(mot(x, w, c)) }); }));   // [complément 4, dette E] seulement quand « mot-n » compte les mots d'aujourd'hui
-  if (typeof stRqArrets === "function") stRqArrets(k).forEach(a => { const f = a.pf && a.e.faute, m = f && f.marque && M[f.marque]; if (m) R.push({ m, pid: a.pid, place: () => rcPlaceSeg(a) }); });
+  rcArrets(k).forEach(a => { const m = M[(a.l.marquesBande || {})[a.cle]]; if (m) R.push({ m, pid: a.pid, id: a.id, place: () => rcPlaceSeg(a) }); });   // [1.4.56] id : la ligne du cadre (rcReplacerBande d'une seule ligne)
+  rcLignesEcrites(k).filter(x => rcMotsAJour(x.l)).forEach(x => Object.keys(x.l.marquesBande || {}).filter(c => /^mot-\d+$/.test(c)).forEach(c => { const m = M[x.l.marquesBande[c]], w = +c.slice(4); if (m && rcPosMots(x.l.texte)[w]) R.push({ m, pid: x.pid, id: x.id, place: () => rcPlaceSeg(mot(x, w, c)) }); }));   // [complément 4, dette E] seulement quand « mot-n » compte les mots d'aujourd'hui
+  if (typeof stRqArrets === "function") stRqArrets(k).forEach(a => { const f = a.pf && a.e.faute, m = f && f.marque && M[f.marque]; if (m) R.push({ m, pid: a.pid, id: a.id, place: () => rcPlaceSeg(a) }); });
   if (typeof stArrets === "function") stArrets(k).forEach(a => { const d = (s.stickers || {})[a.stId], m = d && d.marque && M[d.marque]; if (!m || a.lettre || !a.g || m.page !== a.pid) return; const tl = a.sticker.taille || "mots";
-    R.push({ m, pid: a.pid, place: () => { if (tl === "mots") return rcPlaceSeg(a); const sg = stSegments(k, a, tl); return sg ? { x0: Math.min(...sg.map(r => r[0])), y0: Math.min(...sg.map(r => r[1])), x1: Math.max(...sg.map(r => r[2])), y1: Math.max(...sg.map(r => r[3])), segs: sg } : null; } }); });
+    R.push({ m, pid: a.pid, id: tl === "mots" ? a.id : null, ids: tl === "mots" ? null : () => (stEtendue(k, { id: a.id, de: a.g.de, a: a.g.a, l2: a.l2 }, tl) || []).map(r => r.x.id), place: () => { if (tl === "mots") return rcPlaceSeg(a); const sg = stSegments(k, a, tl); return sg ? { x0: Math.min(...sg.map(r => r[0])), y0: Math.min(...sg.map(r => r[1])), x1: Math.max(...sg.map(r => r[2])), y1: Math.max(...sg.map(r => r[3])), segs: sg } : null; } }); });
   const ph = (s.recopie || {}).phrase; if (ph && ph.debut && ph.fin) { const W = rcMotsCopie(k, []), i = q => W.findIndex(w => w.id === q.id && w.m === q.m), a = i(ph.debut), b = i(ph.fin);
-    if (a >= 0 && b >= 0) Object.values(M).filter(m => m.forme === "etoile" && m.recopie).forEach(m => R.push({ m, pid: m.page, place: () => { const sg = rcPhraseSegs(k, Math.min(a, b), Math.max(a, b), W)[m.page]; return sg ? { x0: Math.min(...sg.map(r => r[0])), y0: Math.min(...sg.map(r => r[1])), x1: Math.max(...sg.map(r => r[2])), y1: Math.max(...sg.map(r => r[3])), segs: sg } : null; } })); }
+    if (a >= 0 && b >= 0) Object.values(M).filter(m => m.forme === "etoile" && m.recopie).forEach(m => R.push({ m, pid: m.page, ids: () => W.slice(Math.min(a, b), Math.max(a, b) + 1).filter(w => w.pid === m.page).map(w => w.id), place: () => { const sg = rcPhraseSegs(k, Math.min(a, b), Math.max(a, b), W)[m.page]; return sg ? { x0: Math.min(...sg.map(r => r[0])), y0: Math.min(...sg.map(r => r[1])), x1: Math.max(...sg.map(r => r[2])), y1: Math.max(...sg.map(r => r[3])), segs: sg } : null; } })); }
   return R;
 }
 /* un cadre recalé ; la hauteur seulement pour une photo remplacée (l'ouverture de la bande ne réécrit rien de plus) ; rien ne s'écrit sans la photo de sa page (dette A) ; une fois
    recalé, le même calcul rend la même place : une nouvelle ouverture n'écrit plus rien */
-function rcReplacerBande(k, hauteur) {   // [C20 M1, complément 2, dette A] une ligne dont la photo n'est pas là garde ses cadres (rcPhotoPrete)
-  const loin = (u, v) => Math.abs((+u || 0) - (+v || 0)) > 0.002; let n = 0;
-  rcCadres(k).forEach(c => { if (!rcPhotoPrete(c.pid)) return; const q = c.place(), m = c.m; if (!q) return; const S = q.segs ? rcListe(m.segs) : null;
+function rcReplacerBande(k, hauteur, seule) {   // [C20 M1, complément 2, dette A] une ligne dont la photo n'est pas là garde ses cadres (rcPhotoPrete) ; [1.4.56] seule : les seuls cadres posés sur cette ligne (une poignée du filigrane)
+  const loin = (u, v) => Math.abs((+u || 0) - (+v || 0)) > (seule ? 1e-6 : 0.002); let n = 0;   // [1.4.56] après un geste sur la ligne, ses cadres suivent au plus près
+  rcCadres(k).filter(c => !seule || c.id === seule || (c.ids && c.ids().includes(seule))).forEach(c => { if (!rcPhotoPrete(c.pid)) return; const q = c.place(), m = c.m; if (!q) return; const S = q.segs ? rcListe(m.segs) : null;
     const bouge = loin(m.x0, q.x0) || loin(m.x1, q.x1) || (hauteur && (loin(m.y0, q.y0) || loin(m.y1, q.y1))) || (!!S && (S.length !== q.segs.length || q.segs.some((r, i) => { const v = rcListe(S[i]); return loin(v[0], r[0]) || loin(v[2], r[2]) || (hauteur && (loin(v[1], r[1]) || loin(v[3], r[3]))); })));
     if (bouge) { Object.assign(m, { x0: q.x0, x1: q.x1, y0: q.y0, y1: q.y1, modifieLe: new Date().toISOString() }); if (q.segs) m.segs = q.segs; n++; } });
   if (n) { scNumeroter(k); saveState(); }
@@ -10403,6 +10746,9 @@ function rcMotsDe(s) { return rcTokenize(s || "").filter(w => /[\p{L}\d]/u.test(
 function rcSansSignes(s) { return String(s || "").toLowerCase().replace(/[^\p{L}\d]/gu, ""); }
 function rcTypeTient(t, g) { const ne = rcMotsDe(g.eleve).length, nc = rcMotsDe(g.corrige).length, autres = rcSansSignes(g.eleve) !== rcSansSignes(g.corrige);
   if (t === "M") return nc > ne && autres; if (t === "X") return ne > nc && autres; if (t === "P") return !ne && !nc; return true; }
+/* [C20-étude IA I1, 1.4.59-RU] (618 : « Un mot ou un signe en trop s'écrit {X} », dans la consigne) : un signe en trop que l'IA marque {X} reste lu « Ponctuation », comme depuis la
+   1.4.30 (C14 94, Paul 03/11 : « mot en trop » : l'élève a plus de MOTS ; « ponctuation » : aucun mot, ni d'un côté ni de l'autre ; le banc des types le contrôle, dans la bande et dans le
+   fichier de l'élève). Le mandat I1 demandait d'en faire une faute « en trop » : cela renverse cette règle et ce contrôle ; non fait, dit à la conscience. La faute ne se perd pas. */
 function rcCodeValide(t, g) { if (!RC_TYPES[t]) return rcCodeFaute(g); if (rcTypeTient(t, g)) return t;
   const ne = rcMotsDe(g.eleve).length, nc = rcMotsDe(g.corrige).length, autres = rcSansSignes(g.eleve) !== rcSansSignes(g.corrige);
   return nc > ne && autres ? "M" : ne > nc && autres ? "X" : rcCodeFaute(g); }
@@ -10486,7 +10832,7 @@ function rcRetroactif(k, pid, id) {
   /* [C20 M1, complément 7, points 59 et 60] ce que l'IA a vu (une ligne d'avant : ta recopie avant ce changement) : un mot que tu ajoutes s'arrête à part ; une Construction ou une
      Répétition garde son type sur ses mots (rcPlusieursSuivre) et sa décision s'ils n'ont pas changé */
   const vu = typeof L0.vuIA === "string" ? L0.vuIA : ancien, Lv = Object.assign({}, L0, { vuIA: vu }), mm = rcAligner(rcMots(ancien), rcMots(nouveau)), nN = rcMots(nouveau).length, typesAJour = L0.types && L0.typesDe === corr, tB = typesAJour ? rcPlusieursSuivre(L0.types, L0.types, mm, nN) : {};
-  const anc = rcEcarts(ancien, corr, Lv).segs, nouv = rcEcarts(nouveau, corr, typesAJour ? Object.assign({}, Lv, { types: tB }) : Lv).segs, map = rcSuivreFautes(anc, nouv, mm, rcMemesMots(corr));   // [C20 M1-6]
+  const anc = rcEcartsTout(ancien, corr, Lv).segs, nouv = rcEcartsTout(nouveau, corr, typesAJour ? Object.assign({}, Lv, { types: tB }) : Lv).segs,   /* [I1] le suivi lit TOUS les écarts (rcEcartsTout) : une forme de guillemet que tu as gardée suit ses mots comme les autres fautes ; filtrée ici (sa clé change quand un mot s'ajoute avant elle), elle perdait sa décision et sa marque */ map = rcSuivreFautes(anc, nouv, mm, rcMemesMots(corr));   // [C20 M1-6]
   const re = o => { const r = {}; Object.keys(o || {}).forEach(x => { if (map[x]) r[map[x]] = o[x]; else if (/^mot-\d+$/.test(x) || rcCleSuitSesMots(x)) r[x] = o[x]; }); return r; };   // [C14 1.4.16] un sticker de la ligne reste ; [complément 4, dette E] une faute F a déjà suivi son mot (rcMotsSuivre) ; [complément 5] une remarque, la faute venue d'une remarque aussi
   const s = scCopie(k), mb = re(L0.marquesBande), gardees = new Set(Object.values(mb)), types = typesAJour ? Object.assign(re(L0.types), tB) : null;
   Object.values(L0.marquesBande || {}).forEach(mid => { if (!gardees.has(mid) && s.marques[mid]) { if (k === scK()) scEffacer(mid); else delete s.marques[mid]; } });   // [C14 1.4.28] la marque de cette copie-là, même si une autre est à l'écran
@@ -10506,7 +10852,7 @@ function rcRecalerPage(k, pid) {
   const cv = document.createElement("canvas"); cv.width = im.w; cv.height = im.h; cv.getContext("2d").drawImage(im.el, 0, 0);
   const tr = scLignes(cv, { recopie: true }), p = SC.pages[pid], L = ((tr.fiable !== false ? tr.l : (p.lignes && p.lignes.l)) || []).filter(l => l.ecrite !== false), marge = rcMargeRouge(cv), bord = rcBordDroit(cv);
   doc.marge = marge ? { xh: rcBorne(marge(0), 0.01, 0.6), xb: rcBorne(marge(1), 0.01, 0.6) } : { xh: 0.15, xb: 0.15, absente: true };
-  const pose = (l, n) => { const yl = rcBorne(n.y, 0, 1); Object.assign(l, { x0: marge ? rcBorne(marge(yl) - 0.008, 0, 0.97) : rcBorne(n.x0, 0, 0.97), x1: bord || rcBorne(n.x1, 0.03, 1), y0: yl, y1: yl }); delete l.recale; delete l.places; delete l.placesApp; };
+  const pose = (l, n) => { const yl = rcBorne(n.y, 0, 1); Object.assign(l, { x0: marge ? rcBorne(marge(yl) - 0.008, 0, 0.97) : rcBorne(n.x0, 0, 0.97), x1: bord || rcBorne(n.x1, 0.03, 1), y0: yl, y1: yl }); delete l.recale; delete l.places; delete l.placesApp; delete l.fil; delete l.filDe; };   // [1.4.56] les places des mots de l'ancienne photo aussi
   const ids = rcListe(doc.ordre).filter(id => doc.lignes[id] && !doc.lignes[id].retiree).sort((a, b) => (doc.lignes[a].y0 + doc.lignes[a].y1) - (doc.lignes[b].y0 + doc.lignes[b].y1));
   ids.forEach((id, i) => { if (L[i]) pose(doc.lignes[id], L[i]); });
   for (let i = ids.length; i < L.length; i++) { const id = scId("ligne"); doc.lignes[id] = { id, texte: "" }; pose(doc.lignes[id], L[i]); doc.ordre = rcListe(doc.ordre).concat(id); }
@@ -10521,7 +10867,7 @@ function rcBandeOuvrir(reprise, deCopieEnCopie) {
   if (RC.page && !reprise) rcGarder(); const k = RC.copie; rcSeparerAnciens(k); rcLignesEcrites(k).forEach(x => rcRetroactif(k, x.pid, x.id)); const A = rcArretsBande(k);
   if (!A.length && !(typeof stRqARelire === "function" && stRqARelire(k)) && !(rcRevenue(k) && (rcCgARelire(k) || deCopieEnCopie))) { toast(rcRevenue(k) ? "Rien à revoir dans la bande de cette copie : ni faute ni sticker proposés, et son commentaire général est gardé." : "Pas de faute ni de sticker proposés sur cette copie : charge d’abord le corrigé de l’IA."); return; }   // [C14] (trouvé par le banc de la sauvegarde) une copie sans arrêt mais avec des remarques de l'IA : la bande s'ouvre sur leur relecture, sinon l'élève ne les lirait jamais
   RC.bd = { k, i: 0, A }; RC.bdReste = {}; aidePoser("bande"); if (typeof etN4Ui === "function") etN4Ui();   /* [C20-étude N4] */ rcBandeSouris(); RC.ui.classList.add("rc-mode-bande"); RC.ui.querySelector("#rcBandeOuvrir").textContent = "■ Fermer la bande";
-  RC.ui.querySelector("#rcBandeTitre").textContent = "La bande de " + nomEleveDe(k); if (document.activeElement && document.activeElement.blur) document.activeElement.blur();
+  RC.ui.querySelector("#rcBandeTitre").textContent = "La bande de " + scQui(k); if (document.activeElement && document.activeElement.blur) document.activeElement.blur();
   rcReplacerBande(k);
   const s = scCopie(k), anc = Object.values(s.marques).filter(m => m.forme === "faute" && !m.bande).length, av = RC.ui.querySelector("#rcBandeAvis");
   if (anc && !s.bandeDebut) {
@@ -10548,8 +10894,8 @@ function rcBandeOu() {
   const B = RC.bd, e = RC.ui, z = e && e.querySelector("#rcBdOu"); if (!B || !z) return; const C = rcBandeCopies(), i = C.indexOf(B.k), R = RC.bdReste = RC.bdReste || {}; R[B.k] = rcBandeReste(B.k);
   const n = C.filter(k => (R[k] != null ? R[k] : (R[k] = rcBandeReste(k)))).length; z.textContent = "Copie " + (i + 1) + " sur " + C.length + " · " + (n ? n + " à revoir" : "rien à revoir");
   const av = e.querySelector("#rcBdAvant"), su = e.querySelector("#rcBdSuite"); av.disabled = i <= 0; su.disabled = i < 0 || i >= C.length - 1;
-  av.title = av.disabled ? "Grisé : c’est la première copie revenue de l’IA." : "La bande de " + nomEleveDe(C[i - 1]) + ", la copie d’avant revenue de l’IA. Tes décisions sont gardées.";
-  su.title = su.disabled ? "Grisé : c’est la dernière copie revenue de l’IA." : "La bande de " + nomEleveDe(C[i + 1]) + ", la copie suivante revenue de l’IA. Tes décisions sont gardées.";
+  av.title = av.disabled ? "Grisé : c’est la première copie revenue de l’IA." : "La bande de " + scQui(C[i - 1]) + ", la copie d’avant revenue de l’IA. Tes décisions sont gardées.";
+  su.title = su.disabled ? "Grisé : c’est la dernière copie revenue de l’IA." : "La bande de " + scQui(C[i + 1]) + ", la copie suivante revenue de l’IA. Tes décisions sont gardées.";
 }
 function rcBandeAller(k) { if (!k || !SC.copies.includes(k)) return; if (RC.bd) rcBandeFermer(true); if (RC.copie !== k) rcChoisirCopie(k, true); if (RC.copie === k) rcBandeOuvrir(false, true); }   // de copie en copie : la bande s'ouvre même sur une copie déjà corrigée (sa fin le dit)
 function rcBandeVoisine(sens) { const C = rcBandeCopies(), i = C.indexOf(RC.copie) + sens; if (i >= 0 && i < C.length) rcBandeAller(C[i]); }
@@ -10589,7 +10935,7 @@ function rcCgCharger(o, copiesOk) {
 }
 function rcCgRendre(B, montrer) {
   const z = RC.ui.querySelector("#rcCg"); if (!z) return; if (!montrer) { if (!z.contains(document.activeElement)) { z.hidden = true; z.innerHTML = ""; z.dataset.h = ""; } return; }
-  const c = rcCg(B.k), nv = rcCgNouveau(B.k), v = c ? c.texte : rcCgPropose(B.k), h = B.k + "|" + (c ? c.le : "") + "|" + v + "|" + (nv ? rcCgPropose(B.k) : "");
+  const c = rcCg(B.k), nv = rcCgNouveau(B.k), v = c ? c.texte : rcCgPropose(B.k), h = scCle(B.k) + "|" + (c ? c.le : "") + "|" + v + "|" + (nv ? rcCgPropose(B.k) : "");
   if (z.dataset.h === h && !z.hidden) return; if (z.contains(document.activeElement)) return;   // un redessin ne touche jamais ta saisie
   z.dataset.h = h; z.hidden = false;
   z.innerHTML = '<div class="rc-cg-tete"><b>💬 Commentaire général</b> <span>' + (c && nv ? "L’IA en propose un nouveau, après ton changement : le tien est dans le champ, le sien dessous. <kbd>Entrée</kbd> garde celui du champ." : c ? "✓ gardé à " + escapeHtml(rcHeure(c.le)) + " : l’élève le lit à la toute fin de son fichier." : (v ? "Proposé par l’IA : relis-le, corrige-le, puis <kbd>Entrée</kbd>." : "Écris-lui ce qu’il doit faire de sa copie quand il la reçoit, puis <kbd>Entrée</kbd>.")) + "</span></div>"
@@ -10606,12 +10952,12 @@ function rcCgGarder() {
   if (z && document.activeElement === z) z.blur();
   const s = scCopie(B.k); s.commentaire = { texte: v.slice(0, 1500), le: new Date().toISOString(), de: v === rcCgPropose(B.k) ? "ia" : "prof" }; saveState();
   const ok = typeof svCopieCorrigee === "function" && svCopieCorrigee(B.k); RC.ui.querySelector("#rcCg").dataset.h = ""; rcBandeRendre(); if (typeof rcEtatIA === "function") rcEtatIA(); if (typeof svVerifier === "function") svVerifier();
-  toast(ok ? "Commentaire gardé. Copie corrigée : " + nomEleveDe(B.k) + ", 100 %." : "Commentaire gardé : l’élève le lira à la fin de son fichier.");
+  toast(ok ? "Commentaire gardé. Copie corrigée : " + scQui(B.k) + ", 100 %." : "Commentaire gardé : l’élève le lira à la fin de son fichier.");
 }
 /* [C14 638] garder les remarques, et le dire : la carte de la bande, et un message */
 function rcBandeGarderRq() { const B = RC.bd; if (!B) return; stRqGarder(B.k); B.note = "";
   const ok = typeof svCopieCorrigee === "function" && svCopieCorrigee(B.k); rcBandeRendre(); if (typeof rcEtatIA === "function") rcEtatIA();
-  toast(ok ? "Remarques gardées. Copie corrigée : " + nomEleveDe(B.k) + ", 100 %." : "Remarques gardées : l’élève les lira."); }
+  toast(ok ? "Remarques gardées. Copie corrigée : " + scQui(B.k) + ", 100 %." : "Remarques gardées : l’élève les lira."); }
 /* ce qui manque encore à une copie dont la bande est finie, dit en clair */
 function rcBandeManque(k) { const f = rcFluxCopie(k); if (!f.finie) return (typeof etManqueRecopie === "function" && etManqueRecopie()) || "« ★ La phrase qui m’a marqué » (ou « Pas de phrase »)"; if (!f.charge) return "le corrigé de l’IA";
   if (!(typeof etActif === "function" && etActif()) && typeof stFinie === "function" && typeof stActifs === "function" && stActifs().some(s => s.etat === "valide") && !stFinie(k)) return "la fin de la liste des stickers de l’IA (elle est revenue coupée : elle repartira au prochain export)"; return "une étape"; }
@@ -10765,7 +11111,7 @@ function rcDeciderArret(k, a, v) {   // [C14 1.4.12] la décision d'un arrêt de
 /* ═══ [C20 M1] la bande sur le modèle de la dictée (mandat des dettes de la rédaction, additif du 06/12, points 33 à 44 ; « Oui, code M1 », 06/12) ═══ */
 const RC_LETTRES_TYPE = ["G", "L", "C", "M", "I", "A", "B", "U", "R"];
 /* [C20 M1-36] le prénom de l'élève : les mots de son nom qui ne sont pas en capitales (« CHAUVIN Emma » → « Emma ») */
-function rcPrenom(k) { const n = String((typeof nomEleveDe === "function" && nomEleveDe(k)) || "").trim(); return n.split(/\s+/).filter(w => /\p{Ll}/u.test(w)).join(" "); }
+function rcPrenom(k) { if (typeof scCoupe === "function" && scCoupe()) return "";   /* [C20-étude F3, 1.4.58] le haut des copies coupé : « Pour l'élève : », jamais son prénom à l'écran (ce que l'élève lit dans son fichier ne change pas) */ const n = String((typeof nomEleveDe === "function" && nomEleveDe(k)) || "").trim(); return n.split(/\s+/).filter(w => /\p{Ll}/u.test(w)).join(" "); }
 /* la décision d'un arrêt, quel qu'il soit, lue à un seul endroit : une faute de l'IA, un sticker, une remarque, une faute venue d'une remarque */
 function rcArretDecision(k, a) { if (!a) return null; if (a.q) return etDecisionQ(k, a.qid);   /* [C20-nuit N2] la question d’une étude, gardée */ if (a.pf) return (a.e && a.e.faute && a.e.faute.v) || null; if (a.rq) return typeof stRqDecisionE === "function" ? stRqDecisionE(a.e, stRq(k)) : null;
   if (a.st) return stDecision(k, a.stId); return (a.l && a.l.decisions && a.l.decisions[a.cle]) || null; }
@@ -10778,7 +11124,7 @@ function rcLibelleM(g) { const t = rcLettreM(g); return t === "P" ? "· Ponct. (
 function rcBandeTypesRendre(B, a, code) {
   const z = RC.ui && RC.ui.querySelector("#rcBandeTypes"); if (!z) return;
   if (!a) { if (!z.contains(document.activeElement)) { z.hidden = true; z.innerHTML = ""; z.dataset.h = ""; } return; }
-  const faute = rcEstFaute(a), mL = faute && !a.pf ? rcLibelleM(a.g) : "∅ Manquant", h = [B.k, a.id, a.cle, code, faute, mL, a.g ? a.g.eleve : ""].join("|");
+  const faute = rcEstFaute(a), mL = faute && !a.pf ? rcLibelleM(a.g) : "∅ Manquant", h = [scCle(B.k), a.id, a.cle, code, faute, mL, a.g ? a.g.eleve : ""].join("|");
   if (z.contains(document.activeElement)) return; if (z.dataset.h === h && !z.hidden) return; z.dataset.h = h; z.hidden = false;
   const btn = (t, txt, style, title, pre) => '<button type="button" class="rc-ty-btn' + (pre ? " rc-ty-pre" : "") + '" data-t="' + t + '" title="' + escapeAttr(title) + '" style="' + style + '">' + txt + "</button>";
   const ty = (t, txt) => { const S = RC_TYPES[t], lettre = t === "M" ? "M (ou /)" : t;
@@ -10897,7 +11243,7 @@ function rcBandeChampsGarder(B, a) { if (!RC.ui || !a) return;
 function rcBandeNoteVoir() { const g = RC.ui && RC.ui.querySelector("#rcBande .rc-bande-g"), n = g && g.querySelector("#rcBandeTouches .rc-bande-note"); if (!n) return; const gb = g.getBoundingClientRect(), nb = n.getBoundingClientRect(); if (nb.bottom > gb.bottom) g.scrollTop += Math.ceil(nb.bottom - gb.bottom) + 2; }
 function rcBandeRendre() {
   const B = RC.bd, e = RC.ui; if (!B) return; const a = B.A[B.i], s = scCopie(B.k); rcBandeMemoriser(); if (B.note) requestAnimationFrame(rcBandeNoteVoir);
-  e.querySelector("#rcBandeTitre").textContent = "La bande de " + nomEleveDe(B.k) + (B.mot ? " · mot par mot" : ""); rcBandeOu();
+  e.querySelector("#rcBandeTitre").textContent = "La bande de " + scQui(B.k) + (B.mot ? " · mot par mot" : ""); rcBandeOu();
   const liste = e.querySelector("#rcBandeListe"), wc = B.mot ? B.W[B.j] : null, estOn = (x, i) => B.mot ? !!(wc && wc.ia === x) : i === B.i;
   if (B.choix && (!a || a.i !== B.choix.i || !(a.rq || a.pf))) B.choix = null;   // [C20 M1-42] le choix d'un mot ne survit pas à l'arrêt
   if (B.fp && (!a || !a.fp || a.cle !== B.fp.cle)) B.fp = null;   // [complément 4, dette E] le mot choisi ne survit pas à l'arrêt
@@ -10930,7 +11276,7 @@ function rcBandeRendre() {
     rcCgRendre(B, !nd.length && !rq);   // [C14 704] le commentaire, une fois les remarques gardées
     const titre = nd.length ? "Il reste " + nd.length + " arrêt" + (nd.length > 1 ? "s" : "") + " : " + nd.slice(0, 6).map(i => rcBandeNom(B.A[i])).join(", ") + (nd.length > 6 ? "…" : "") : rq ? "Il reste les remarques à relire" : cg ? "Il reste le commentaire général" : ok ? "✓ Copie corrigée" : "Bande finie";
     const rien = !nd.length && !rq && !cg, nx = rien ? rcBandeSuivanteAReVoir(B.k) : null;   /* [C14 1.4.28] (C14 73) au bout, Entrée : la copie suivante qui a quelque chose à revoir */
-    const suite = rien ? '<div class="rc-bande-pied rc-bande-suite">' + (nx ? "<kbd>Entrée</kbd> : la bande de " + escapeHtml(nomEleveDe(nx)) + ", la copie suivante qui a quelque chose à revoir." : "Toutes les copies revenues de l’IA sont corrigées.") + "</div>" : "";
+    const suite = rien ? '<div class="rc-bande-pied rc-bande-suite">' + (nx ? "<kbd>Entrée</kbd> : la bande de " + escapeHtml(scQui(nx)) + ", la copie suivante qui a quelque chose à revoir." : "Toutes les copies revenues de l’IA sont corrigées.") + "</div>" : "";
     carte.classList.toggle("rc-bande-ok", !!ok);
     carte.innerHTML = '<div class="rc-bande-mot">' + escapeHtml(titre) + '</div>' + (nd.length ? '<div class="rc-bande-pied rc-bande-reste"><kbd>Entrée</kbd> : y aller. Tant qu’un arrêt n’est pas décidé, la copie n’est pas corrigée.</div>' : rq ? '<div class="rc-bande-pied rc-bande-reste">Relis-les ci-dessous, puis <kbd>Entrée</kbd> (ou « ✓ Je les garde ») : l’élève les lira. Tant qu’elles ne sont pas gardées, la copie n’est pas corrigée.</div>' : cg ? '<div class="rc-bande-pied rc-bande-reste">Ci-dessous : ce que l’élève doit faire de sa copie quand il la reçoit. Relis-le ou écris-le, puis <kbd>Entrée</kbd>. Tant qu’il n’est pas gardé, la copie n’est pas corrigée.</div>' : ok ? '<div class="rc-bande-pied rc-bande-reste">' + escapeHtml((typeof etTexteCopieCorrigee === "function" && etTexteCopieCorrigee()) || "Sa carte est à 100 % ; son fichier pour École Directe est prêt, avec ses remarques et ton commentaire général.") + '</div>' : manque ? '<div class="rc-bande-pied rc-bande-reste">La copie n’est pas encore corrigée : il manque ' + escapeHtml(manque) + ".</div>" : "") + '<div class="rc-bande-pied">' + faites + " faute" + (faites > 1 ? "s" : "") + " gardée" + (faites > 1 ? "s" : "") + " sur " + F.length + " arrêts" + (typeof etFinBande === "function" ? escapeHtml(etFinBande(B)) : "") + (Sx.length ? " · " + gard + " sticker" + (gard > 1 ? "s" : "") + " gardé" + (gard > 1 ? "s" : "") + " sur " + Sx.length + " · note : " + stNb(nt.n) + " / " + stNb(nt.tot) : "") + (Sx.length ? "" : " · note avant : " + escapeHtml((s.bandeDebut && s.bandeDebut.noteAvant) || "—") + " · note maintenant : " + escapeHtml(rcNoteTexte(B.k)) + (typeof etNoteDnbTexte === "function" ? escapeHtml(etNoteDnbTexte(B.k)) : "")) + "</div>" + suite;   /* [C20-étude N4] une étude : la vraie note, le DNB simulé à côté */   // [C14 1.4.17] (C14 467) avec les stickers, l'ancienne grille ne parle plus
     ctx.innerHTML = ""; touches.innerHTML = '<b class="rc-bande-mode">Les arrêts</b><span><kbd>Retour</kbd> l’arrêt d’avant</span><span><kbd>⇧</kbd> + <kbd>R</kbd> mot par mot</span><span><kbd>Ctrl</kbd> + <kbd>Z</kbd> : remettre une faute</span><span><kbd>Échap</kbd> revenir à la recopie</span>' + (B.note ? '<em class="rc-bande-note">' + escapeHtml(B.note) + "</em>" : ""); rcBandePhoto(null); return;
@@ -10997,7 +11343,7 @@ function rcRubanTexte(ctx, k, a, hCourante, T) {
 }
 function rcRubanPhoto(k) {
   const marge = 0.022, out = []; let X = 0;
-  rcLignesEcrites(k).forEach((x, i) => { const L = x.l, im = SC.imgs[x.pid], ok = im && im.el.complete && im.el.naturalWidth;
+  rcLignesEcrites(k).forEach((x, i) => { const L = x.l, im = scVue(x.pid), ok = im && im.el.complete && im.el.naturalWidth;
     const iw = ok ? im.w : 1000, ih = ok ? im.h : 1414, sx = Math.max(0, L.x0 - 0.01) * iw, sy = Math.max(0, Math.min(L.y0, L.y1) - marge) * ih, sw = Math.min(iw - sx, (L.x1 - L.x0 + 0.02) * iw), sh = Math.min(ih - sy, (Math.abs(L.y1 - L.y0) + marge * 1.5) * ih);
     out.push({ x, i, im: ok ? im : null, sx, sy, sw, sh, X }); X += 0; });
   return out;
@@ -11005,7 +11351,7 @@ function rcRubanPhoto(k) {
 /* [C14 1.4.17] (Paul 16:28 : « La bande et le paragraphe sont deux choses qui se télescopent géographiquement ») : le ruban met les lignes bout à bout ; un sticker
    de phrase ou de paragraphe ne s'y voit pas. Pour lui, la bande montre sa zone de la page, comme l'élève la verra : un cadre par ligne, ou l'accolade */
 function rcBandeZone(cv, w, a) {
-  const B = RC.bd, sg = typeof stSegments === "function" ? stSegments(B.k, a, a.sticker.taille) : null, im = SC.imgs[a.pid]; if (!sg || !im || !im.el.complete || !im.el.naturalWidth) return false;
+  const B = RC.bd, sg = typeof stSegments === "function" ? stSegments(B.k, a, a.sticker.taille) : null, im = scVue(a.pid); if (!sg || !im || !im.el.complete || !im.el.naturalWidth) return false;
   const par = a.sticker.taille === "paragraphe", xa = Math.max(0, Math.min(...sg.map(s => s[0])) - 0.02), xb = Math.min(1, Math.max(...sg.map(s => s[2])) + (par ? 0.045 : 0.02)), ya = Math.max(0, Math.min(...sg.map(s => s[1])) - 0.012), yb = Math.min(1, Math.max(...sg.map(s => s[3])) + 0.012);
   const sx = xa * im.w, sy = ya * im.h, sw = (xb - xa) * im.w, sh = (yb - ya) * im.h, k = Math.min(w / sw, 330 / sh), h = Math.max(60, Math.round(sh * k)), ox = Math.round((w - sw * k) / 2);   // au plus 330 points de haut : la carte reste visible sous la zone
   cv.width = w; cv.height = h; cv.style.height = Math.round(h * (cv.clientWidth || w) / w) + "px"; const x = cv.getContext("2d"); x.fillStyle = "#fffdf8"; x.fillRect(0, 0, w, h); x.drawImage(im.el, sx, sy, sw, sh, ox, 0, sw * k, h);
@@ -11078,7 +11424,7 @@ function rcBandeGlisser(du, cote) {
   let x0 = cote === "d" ? q.x0 : rcBorne(q.x0 + du, 0, 0.99), x1 = cote === "g" ? q.x1 : rcBorne(q.x1 + du, 0.01, 1); if (x1 - x0 < 0.008) { if (cote === "g") x0 = x1 - 0.008; else if (cote === "d") x1 = x0 + 0.008; }
   /* [C14 1.4.12] (C14 322, acquis) : la première fois que tu glisses un cadre, l'app garde aussi où elle l'avait posé ; la mesure de sa justesse se fait sur ton travail */
   const app = !(a.l.places && a.l.places[a.cle]) && !(a.l.placesApp && a.l.placesApp[a.cle]) ? (({ x0, x1, y0, y1 }) => ({ x0, x1, y0, y1 }))(rcPlaceSeg(a)) : null;
-  rcLigneMaj(B.k, a.pid, a.id, l => { l.places = Object.assign({}, l.places, { [a.cle]: { x0, x1 } }); if (app) l.placesApp = Object.assign({}, l.placesApp, { [a.cle]: app }); });
+  rcLigneMaj(B.k, a.pid, a.id, l => { l.places = Object.assign({}, l.places, { [a.cle]: { x0, x1, apres: 1 } }); if (app) l.placesApp = Object.assign({}, l.placesApp, { [a.cle]: app }); });   // [1.4.57] apres : glissée depuis que les places des mots commandent ; elle l'emporte (rcPlaceDePaul)
   const mk = a.pf ? a.e && a.e.faute && a.e.faute.marque : a.l.marquesBande && a.l.marquesBande[a.cle], m = mk && scCopie(B.k).marques[mk]; if (m) { const r = rcPlaceSeg(a); Object.assign(m, { x0: r.x0, x1: r.x1, y0: r.y0, y1: r.y1, modifieLe: new Date().toISOString() }); }   // [C20 M1, complément 4, dette G] la marque d'une faute venue d'une remarque est dans sa faute (e.faute.marque), pas dans marquesBande
   rcBandePhoto(a, false);
 }
@@ -11107,7 +11453,7 @@ function rcBandeRecopie(remplace) {   // [C20 M1-41] remplace : ce que tu as éc
      ajouté, comme avant : la faute de l'arrêt repasse par ta décision (la case la garde, M1-41). */
   const vu = typeof L.vuIA === "string" ? L.vuIA : t, Lv = Object.assign({}, L, { vuIA: vu }), mmE = rcAligner(rcMots(t), rcMots(n)), nN = rcMots(n).length, typesAJour = L.types && L.typesDe === L.corrige, tB = typesAJour ? rcPlusieursSuivre(L.types, L.types, mmE, nN) : {};
   const TT = rcTokenize(t), TV = rcTokenize(sub), UE = rcUnites(TT, g.de, g.a), UV = rcUnites(TV, 0, TV.length), pr = rcPairesUnites(UE, TT, UV, TV), propres = UV.filter((u, j) => pr.includes(j));   // les mots de la faute retrouvés dans ce que tu as écrit
-  const anc = rcEcarts(t, L.corrige, Lv).segs, nouv = rcEcarts(n, L.corrige, typesAJour ? Object.assign({}, Lv, { types: tB }) : Lv).segs;
+  const anc = rcEcartsTout(t, L.corrige, Lv).segs, nouv = rcEcartsTout(n, L.corrige, typesAJour ? Object.assign({}, Lv, { types: tB }) : Lv).segs;   /* [I1] le suivi lit TOUS les écarts (rcEcartsTout) : une forme de guillemet que tu as gardée suit ses mots comme les autres fautes ; filtrée ici (sa clé change quand un mot s'ajoute avant elle), elle perdait sa décision et sa marque */
   const ajouts = nouv.some(x => x.ajout && x.de >= g.de && x.de < g.de + Math.max(TV.length, 1)) && UV.some((u, j) => !pr.includes(j)), map = rcSuivreFautes(anc, nouv, mmE, rcMemesMots(L.corrige), ajouts ? null : a.cle);   // [C20 M1-6]
   const base = rcMotsBase(L), cp = v => v ? JSON.parse(JSON.stringify(v)) : null;   // [C20 M1, complément 4, dette E] le texte que comptent tes fautes F, avant le changement
   const avant = { texte: t, corrigeDe: L.corrigeDe, decisions: JSON.parse(JSON.stringify(L.decisions || {})), marquesBande: JSON.parse(JSON.stringify(L.marquesBande || {})), places: JSON.parse(JSON.stringify(L.places || {})), types: L.types ? JSON.parse(JSON.stringify(L.types)) : null, pourquoi: L.pourquoi ? JSON.parse(JSON.stringify(L.pourquoi)) : null,
@@ -11797,7 +12143,7 @@ function rcDecalageTrouver(k, pid, refs) {
 function rcDecalages(k) { if (!k || typeof scPagesDe !== "function") return []; const P = scPagesDe(k); if (!P.length) return []; const refs = rcDecRefs(k), out = []; let L = null;
   P.forEach((p, j) => { const r = rcDecalageTrouver(k, p.id, refs); if (!r) return; L = L || rcLignesEcrites(k); const n = L.findIndex(x => x.id === r.id); if (n < 0) return; out.push(Object.assign(r, { num: n + 1, page: j + 1 })); });
   return out; }
-const RC_DEC_PLACES = ["places", "placesApp"];
+const RC_DEC_PLACES = ["places", "placesApp", "fil", "filDe"];   // [1.4.56] les places des mots (le filigrane) étaient sur l'écriture de l'ancienne case : oubliées comme les places glissées, remises par « ↶ Annuler »
 /* le déplacement, sur les données : la ligne id et toutes les suivantes de la page changent de case (sens : +1 vers le bas, -1 vers le haut) ; null si rien ne peut bouger */
 function rcDecaler(k, pid, id, sens, trace) {
   const s = scCopie(k), d = rcDecDoc(k, pid); if (!d || !d.lignes) return null;
@@ -11844,11 +12190,12 @@ function rcRemiseAnnuler(a) {
   d.modifieLe = new Date().toISOString(); s.recopie.pages[a.pid] = JSON.parse(JSON.stringify(d));
   if (rcPhotoPrete(a.pid)) rcReplacerBande(a.k, true); scNumeroter(a.k); saveState();
   if (RC.ui && RC.copie === a.k && rcBloc(a.pid)) rcPourPage(a.pid, () => { rcRapprocherLignes(); rcMettreEnPage(); });
-  else { const p = scPagesDe(a.k).findIndex(x => x.id === a.pid) + 1; toast("Les textes de la page " + p + " de " + (nomEleveDe(a.k) || a.k) + " sont remis comme avant."); }
+  else { const p = scPagesDe(a.k).findIndex(x => x.id === a.pid) + 1; toast("Les textes de la page " + p + " de " + scQui(a.k) + " sont remis comme avant."); }
 }
 /* [C14 407] l'aide « ? » de la recopie et de la bande : seulement ce qui reste */
 RU_AIDES.recopie = { ou: "Recopier", l: [
   ["les poignées vertes", "recale la ligne sur la photo (ses deux bouts), puis tape ce que l'élève a écrit, sans corriger"],
+  ["le filigrane et ses poignées orange", "dans la ligne en grand, chaque mot tapé se pose en rouge sur le mot écrit, de son début à sa fin ; glisse la poignée orange du début ou de la fin d'un mot sur le début ou la fin du mot écrit : un mot ne passe jamais sur son voisin, il pousse son bord ; les cadres de ses fautes et les soulignés du fichier de l'élève suivent ; ↶ Annuler le remet"],   /* [C20-étude F, 1.4.56] */
   ["Entrée · ↑ ↓", "la ligne suivante · changer de ligne ; à la dernière ligne, Entrée ouvre « ★ La phrase qui m'a marqué »"],
   ["⌫ au début d'une ligne", "remonter à la fin de la ligne d'avant"],
   ["« (guillemet droit)", "s'écrit en guillemets français, « » selon la place : il ouvre en début de ligne, après une espace ou après ( [ — ' ; après une lettre ou un signe, il ferme, même si la citation a commencé sur une ligne d'avant"],   /* [C20 R1-a] */
@@ -11985,15 +12332,16 @@ function avSansCopie(k) {
 }
 /* [C14 1.4.13] (Paul 01/11 09:17 : « Comment charger une copie d'élève seule, après avoir chargé un paquet? ») : la copie d'un seul élève, depuis sa carte */
 function avChargerSaCopie(k) {
+  if (typeof scCleLire === "function") k = scCleLire(k);   // [C20-étude F3, 1.4.58] depuis le paquet coupé, la clé est « copie-7 »
   const inp = document.createElement("input"); inp.type = "file"; inp.multiple = true; inp.accept = "application/pdf,.pdf,image/*";
   inp.onchange = () => { const fs = Array.from(inp.files || []); if (!fs.length) return; scModaleFermer(); const nom = nomEleveDe(k) || k;
     const charger = () => scChargerFichiers(fs, { pour: k }).then(() => { const C = SC.chargement || { donnees: 0, autres: [] };
-      const autres = C.autres.length ? " · " + C.autres.length + " page" + (C.autres.length > 1 ? "s" : "") + " déjà à " + Array.from(new Set(C.autres)).map(e => nomEleveDe(e) || e).join(", ") + " : elle" + (C.autres.length > 1 ? "s" : "") + " lui reste" + (C.autres.length > 1 ? "nt" : "") : "";
-      if (!scPagesDe(k).length) { scModale(`<h3>Aucune page n'a été donnée à ${escapeHtml(nom)}</h3><p>${C.autres.length ? "Les pages de ce fichier sont déjà à un autre élève : elles lui restent." : "Ce fichier n'a pas de page lisible, ou ses pages sont blanches."}</p>`); scRendre(); return; }
+      const autres = C.autres.length ? " · " + C.autres.length + " page" + (C.autres.length > 1 ? "s" : "") + " déjà " + Array.from(new Set(C.autres)).map(e => scQui(e, "a")).join(", ") + " : elle" + (C.autres.length > 1 ? "s" : "") + " lui reste" + (C.autres.length > 1 ? "nt" : "") : "";
+      if (!scPagesDe(k).length) { scModale(`<h3>Aucune page n'a été donnée ${escapeHtml(scQui(k, "a"))}</h3><p>${C.autres.length ? "Les pages de ce fichier sont déjà à un autre élève : elles lui restent." : "Ce fichier n'a pas de page lisible, ou ses pages sont blanches."}</p>`); scRendre(); return; }
       SC.attrib = false; SC.ic = SC.copies.indexOf(k); state.scanCurseur = Object.assign({}, state.scanCurseur || {}, { copie: k }); saveState();
       if (state.scanDernier === "recopie" && typeof rcOuvrir === "function") rcOuvrir(); else scRendre();
       avDonnerPages(k, (C.ids || []).concat(C.autresIds || []));   // [C20 P1 bis] la feuille de ses pages la suit ; une page déjà à un autre élève : l'arrêt
-      toast("Copie de " + nom + " chargée : " + C.donnees + " page" + (C.donnees > 1 ? "s" : "") + ", à " + nom + " d'office" + autres + "."); });
+      toast((scCoupe() ? scQui(k, "maj") : "Copie de " + nom) + " chargée : " + C.donnees + " page" + (C.donnees > 1 ? "s" : "") + (scCoupe() ? ", à elle d'office" : ", à " + nom + " d'office") + autres + "."); });
     if (SC.ouvert) { if (typeof RC !== "undefined" && RC.ouvert) rcFermer(true); charger(); return; }
     state.scanRecopie = Object.assign({}, state.scanRecopie || {}, { ouverte: false }); scOuvrir(); const t0 = Date.now();
     (function attendre() { if (SC.ouvert) charger(); else if (Date.now() - t0 < 10000) setTimeout(attendre, 120); else toast("L’écran des scans ne s’ouvre pas : ouvre-le avec « 📄 Corriger sur les scans », puis « 📄 Charger des copies »."); })();
@@ -12004,7 +12352,7 @@ function avChargerSaCopie(k) {
 function avDonnerPages(k, ids) {   // [C20 P1 bis] par le seul chemin qui change l'élève d'une page (scDonnerPages) : la feuille suit, ce qui est fait sur la page la suit, avec l'arrêt
   const nom = nomEleveDe(k) || k, P = (ids || []).map(id => SC.pages[id]).filter(Boolean);
   if (!P.length) return;
-  scDonnerPages(P, k, { fait: n => toast(n + " page" + (n > 1 ? "s" : "") + " donnée" + (n > 1 ? "s" : "") + " à " + nom + ".") });
+  scDonnerPages(P, k, { fait: n => toast(n + " page" + (n > 1 ? "s" : "") + " donnée" + (n > 1 ? "s" : "") + " " + scQui(k, "a") + ".") });
 }
 function avOuvrirCopie(k) {   // la copie s'ouvre là où tu travaillais quand tu as quitté l'écran des scans
   const rec = state.scanDernier === "recopie", r = ((((state.copies[k] || {}).scan || {}).recopie) || {}).reprise || {};
@@ -12142,7 +12490,7 @@ function svProposer(e) {
       + '<p id="svHub" class="sc-m" role="status">Je la range au site…</p><button class="sc-btn" id="svTelechargerBtn" title="Télécharger ce fichier de sauvegarde sur cet ordinateur (« ' + escapeAttr(s.nom) + ' »). « 📤 Restaurer » le relit.">💾 Télécharger la sauvegarde</button> <button class="sc-btn" onclick="scModaleFermer()" title="Fermer : la sauvegarde reste rangée au site ; « 💾 Télécharger la sauvegarde » du flux en refait une à tout moment.">Plus tard</button>');
     const b = document.getElementById("svTelechargerBtn"); if (b) b.onclick = () => { ruTelecharger(s.o, s.nom); b.textContent = "✓ Téléchargée"; };
     return ruEcrire(["sauvegardes", "redactions", RU.id, s.cle], s.o, "la sauvegarde du paquet corrigé").then(i => { const ok = i && i.etat === MJPC_ISSUE.ACCEPTEE, h = document.getElementById("svHub");
-      if (h) h.textContent = ok ? "✓ Rangée au site, dans les sauvegardes de cette rédaction (« " + s.cle + " »)." : "⚠ Le site ne l’a pas prise : télécharge-la ici, et dis-le à la conscience."; SC.svHub = ok ? s.cle : null; return ok; }); },
+      if (h) h.textContent = ok ? "✓ Rangée au site, dans les sauvegardes de cette rédaction (« " + s.cle + " »)." : "⚠ Le site ne l’a pas prise : télécharge-la ici."; SC.svHub = ok ? s.cle : null; return ok; }); },
     x => toast("⚠ Le paquet est corrigé, mais la sauvegarde n’a pas pu se faire : " + (x && x.message || x)));
 }
 /* [C14 407] l'aide « ? » du Bilan, des Fiches élèves et des Réglages : seulement ce qui reste */
