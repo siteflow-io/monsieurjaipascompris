@@ -3232,7 +3232,7 @@ function mjpcEcrireRest(url,options,cb){
    (les 3 gestes, le geste conservatoire par app, ce qui ne peut pas arriver).
    RESTAURER LA VERSION PRÉCÉDENTE : docs/MJPC6-restauration.md (convention BUG).
    ═══════════════════════════════════════════════════════════════════════════ */
-var APP_VERSION="9.14.0-106";
+var APP_VERSION="9.14.0-107";
 var APP_VERSION_DATE="2026-10-01";
 // ── 11. Coffre : dérivation, chiffrement, empreinte (v1.3.0) ──
 // (Le canon porte deux sections « 8 » — dette de numérotation connue, non corrigée
@@ -21769,7 +21769,10 @@ const iniDe = n => INI[n] || '';
 
 const MOTIFS_PART = [{ c: 'participe', l: 'a participé' }, { c: 'piste', l: 'a proposé une piste' }, { c: 'revenir', l: 'on y reviendra avec lui' }];
  /* moteur L1071 */
-const prenomUnique = e => { const p = dr_prenom(e); const doublon = ELEVES.filter(x => x !== e && dr_prenom(x) === p).length; return doublon ? p + ' ' + e[0] + '.' : p; };
+/* C22 RELEVE-219 (dette 220) : les homonymes se cherchent dans la classe dont la page parle — dans la Relecture, la classe relue (dr_recitEleves, dr-recit.js : la liste que le récit lit déjà) ;
+   hors de l'écran de la Relecture (le pilotage, une heure, même quand une classe relue reste en mémoire), la classe du pilotage (ELEVES), comme avant. Avant : toujours ELEVES — mesuré : la Relecture de 3 FRANKLIN ouverte quand la prochaine case est celle
+   d'une autre classe écrivait le même prénom seul pour deux élèves différents (4 élèves de la classe relue ; deux prénoms, 10 mentions dans le récit de l'heure 2). */
+const prenomUnique = e => { const p = dr_prenom(e); const L = (document.body.classList.contains('vue-relecture') && typeof dr_recitEleves === 'function') ? dr_recitEleves() : ELEVES; const doublon = L.filter(x => x !== e && dr_prenom(x) === p).length; return doublon ? p + ' ' + e[0] + '.' : p; };
 /* C21 ARDOISE-MJPC (Paul, 07/12 20:2x : « Les noms prénoms des élèves doivent apparaître exactement comme dans la participation ») — LE NOM D'UN ÉLÈVE TEL QUE LA PARTICIPATION L'ÉCRIT,
    en deux parts : les initiales à taper (sans leur numéro de doublon) et le prénom (prenomUnique : « Léa M. » si deux Léa). La tuile de la participation (dr-classe.js, participation())
    les dessine ; dr_nomPart les donne en un seul texte (« BB Bérénice ») aux cartes des groupes, au récit des groupes, à l'appel des ardoises. Une seule forme du nom. */
@@ -26064,7 +26067,7 @@ function dr_lireJoue(cb, chemin){
   dr_lire(C + '/ecrans', (ecr, e1) => dr_lire(C + '/etat', (et, e2) => dr_lire(C + '/journal', (jr, e3) => { const err = e1 || e2 || e3;   /* C20 104-7 : une des trois lectures a raté — le second argument du rappel ; le premier ne change pas */
     if (!et && !jr) { if (err) cb(null, err); else cb(null); return; }
     if (Array.isArray(ecr)) dr_copieDuHub(ecr);   /* C16 (retour sûr) : le canon des diapos d'ouverture, ce que la classe a écrit (dr-socle.js) */
-    cb({ ecrans: Array.isArray(ecr) ? ecr : null, S: dr_copieEtatDuHub(dr_etatRempli(dr_duHub((et || {}).S || {})), Array.isArray(ecr) ? ecr : []), parDiapo: dr_parDiapoRempli(dr_duHub((et || {}).parDiapo || {})), vuMax: dr_duHub((et || {}).vuMax || {}), J: (Array.isArray(jr) ? jr : []).map(dr_duHub), maj: (et || {}).maj || null, heures: dr_duHub((et || {}).heures || {}), reactivations: dr_duHub((et || {}).reactivations || {}), heuresParDurees: (et || {}).heuresParDurees || 0 }, ...(err ? [err] : []));
+    cb({ ecrans: Array.isArray(ecr) ? ecr : null, S: dr_copieEtatDuHub(dr_etatRempli(dr_duHub((et || {}).S || {})), Array.isArray(ecr) ? ecr : []), parDiapo: dr_parDiapoRempli(dr_duHub((et || {}).parDiapo || {})), vuMax: dr_duHub((et || {}).vuMax || {}), J: dr_grpListe(jr).map(dr_duHub) /* C22 RELEVE-219 (dette 221, geste 8) : le journal relu du hub passe par la fonction du site qui rend une liste sûre (edtListe, par dr_grpListe : tableau ou objet, places vides ignorées) — avant : une seule place vide (`null`) faisait dire à la Relecture « Aucune heure n'a encore été lancée avec cette classe » (heuresJouees et recitHtml0 lisaient x.type, x.h d'une place vide), et un journal revenu en objet était lu vide */, maj: (et || {}).maj || null, heures: dr_duHub((et || {}).heures || {}), reactivations: dr_duHub((et || {}).reactivations || {}), heuresParDurees: (et || {}).heuresParDurees || 0 }, ...(err ? [err] : []));
   })));
 }
 
