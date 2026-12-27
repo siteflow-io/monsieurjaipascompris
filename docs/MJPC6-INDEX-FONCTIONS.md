@@ -3304,3 +3304,10 @@ QCM 8.2.7 (`evaluation-qcm.html`, sources au sas `code-qcm-827`) : `motsCoursNF`
 | `rcCorpsDe(pid, d)`, `RC_CORPS` | où est le corps de l'écriture de la page : la fenêtre de 0,30 pas la plus chargée, cherchée de 0,55 pas au-dessus à 0,6 pas au-dessous de la ligne posée ; gardé avec le cache de l'encre |
 | `rcLireBande`, `rcEncrePx` | lit les colonnes d'encre de la bande du corps et les ajoute à celles de la bande d'aujourd'hui ; `rcEncrePx` est le critère d'encre de la 1.4.49 en une seule fonction |
 
+## Ajout du 27/12/2026 — 1.4.59-RU (les places des mots, la coupe des noms, les doutes, la consigne de l'IA, C20-étude)
+
+- Places des mots et filigrane (1.4.56, 1.4.57) : `fil` / `filDe` sur chaque ligne, `rcFilCadre`, `rcSouligneY` ; règle 8 des prompts de l'extension (`DT_PROMPTS[1]`) ; sonde au sas `MANDATS/ETUDE-TEXTE/placement-sonde.js` (`filigraneCopie`, `filigraneJouer`).
+- Coupe des noms (1.4.58) : bouton « ✂ Couper le haut des copies » / « Remettre les noms », marque `coupe: 1` sur les pages (photos du site inchangées, photo coupée gardée dans le navigateur) ; doutes : `dtFinaliser` au geste seulement, doute du début de réponse dans `etCoupes` ; démarrage au chargement complet de la page.
+- Consigne de l'IA (1.4.59) : `etude-ia.js` (source sas), `RC_CONSIGNE_IA`, `ET_CONSIGNE_DIRE`, `ET_AVANT_JSON`, `cours` et `enClasse` dans l'export, commentaire en cinq parties, `envoi.com`, `grammaire` par question, `sujet.images` et le téléchargement de l'image à côté de l'export ; une seule lettre par mot (ordre G, L, C, E).
+- Phrases de l'écran : `ruEtudeFermee`, l'infobulle de `ruTemoin`, `svProposer` (aucun renvoi vers la conscience) ; contrôle `banc/principe.mjs` (PR-1 à PR-5).
+
