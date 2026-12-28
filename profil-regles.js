@@ -1,4 +1,4 @@
-/* ══ PROFIL-REGLES v1.0.0 — les règles du bilan de dictée, une seule source (contrat de données § 7).
+/* ══ PROFIL-REGLES v1.0.1 — les règles du bilan de dictée, une seule source (contrat de données § 7).
    Injecté tel quel, entre deux marques, dans index.html (lot 2) et dans correction_dictee.html (lot 4).
    Ne se modifie qu'ICI, puis se réinjecte : le bloc injecté doit rester identique à ce fichier.
    Fonctions pures : ni hub, ni écran, ni horloge. Aucun texte montré à l'écran n'est fabriqué ici.
@@ -6,7 +6,7 @@
    `profils`  = {<clé>: profil} pour les élèves d'une classe.
    `familles` = {<id de notion>: <id de famille>}, tiré de /taxonomie (prTaxonomie).
    Une erreur ne compte pour une notion que si son `notions_etat` vaut "exacte" (contrat § 3). ══ */
-var PR_VERSION = '1.0.0';
+var PR_VERSION = '1.0.1';
 var PR_SEUIL_ERREURS = 3;   /* « à travailler » : au moins 3 erreurs dans les deux dernières dictées faites (Paul, 23/12, Q3) */
 var PR_MAX_DIFFICULTES = 2; /* deux difficultés au plus (Q3) */
 var PR_SEUIL_ELEVES = 3;    /* mot piège : au moins 3 élèves s'y sont trompés de cette façon (Q4) */
@@ -213,6 +213,7 @@ function prTaxonomie(taxonomie) {
       prListe(fam.notions).forEach(function (n) { if (!n || !n.id) return; familles[n.id] = fam.id; libelles[n.id] = { prof: n.libelleProf || '', eleve: n.libelleEleve || '' }; });
     });
   });
+  prListe(taxonomie && taxonomie.typesErreur).forEach(function (t) { if (t && t.id && !libelles[t.id]) libelles[t.id] = { prof: t.libelleProf || '', eleve: t.libelleEleve || '' }; });   /* mot oublié, illisible, remplacé : des types d'erreur, pas des notions (28/12) */
   return { familles: familles, libelles: libelles };
 }
 

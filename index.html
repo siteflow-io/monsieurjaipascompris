@@ -3232,7 +3232,7 @@ function mjpcEcrireRest(url,options,cb){
    (les 3 gestes, le geste conservatoire par app, ce qui ne peut pas arriver).
    RESTAURER LA VERSION PRÉCÉDENTE : docs/MJPC6-restauration.md (convention BUG).
    ═══════════════════════════════════════════════════════════════════════════ */
-var APP_VERSION="9.14.0-107";
+var APP_VERSION="9.14.0-108";
 var APP_VERSION_DATE="2026-10-01";
 // ── 11. Coffre : dérivation, chiffrement, empreinte (v1.3.0) ──
 // (Le canon porte deux sections « 8 » — dette de numérotation connue, non corrigée
@@ -6185,7 +6185,7 @@ function eliAttenteHtml(){
 }
 /* ══ fin [ELEVE-1 ②] ══ */
 /* <<PROFIL-REGLES:DEBUT>> bloc injecté depuis profil-regles.js : ne rien modifier ici, modifier la source puis réinjecter */
-/* ══ PROFIL-REGLES v1.0.0 — les règles du bilan de dictée, une seule source (contrat de données § 7).
+/* ══ PROFIL-REGLES v1.0.1 — les règles du bilan de dictée, une seule source (contrat de données § 7).
    Injecté tel quel, entre deux marques, dans index.html (lot 2) et dans correction_dictee.html (lot 4).
    Ne se modifie qu'ICI, puis se réinjecte : le bloc injecté doit rester identique à ce fichier.
    Fonctions pures : ni hub, ni écran, ni horloge. Aucun texte montré à l'écran n'est fabriqué ici.
@@ -6193,7 +6193,7 @@ function eliAttenteHtml(){
    `profils`  = {<clé>: profil} pour les élèves d'une classe.
    `familles` = {<id de notion>: <id de famille>}, tiré de /taxonomie (prTaxonomie).
    Une erreur ne compte pour une notion que si son `notions_etat` vaut "exacte" (contrat § 3). ══ */
-var PR_VERSION = '1.0.0';
+var PR_VERSION = '1.0.1';
 var PR_SEUIL_ERREURS = 3;   /* « à travailler » : au moins 3 erreurs dans les deux dernières dictées faites (Paul, 23/12, Q3) */
 var PR_MAX_DIFFICULTES = 2; /* deux difficultés au plus (Q3) */
 var PR_SEUIL_ELEVES = 3;    /* mot piège : au moins 3 élèves s'y sont trompés de cette façon (Q4) */
@@ -6400,6 +6400,7 @@ function prTaxonomie(taxonomie) {
       prListe(fam.notions).forEach(function (n) { if (!n || !n.id) return; familles[n.id] = fam.id; libelles[n.id] = { prof: n.libelleProf || '', eleve: n.libelleEleve || '' }; });
     });
   });
+  prListe(taxonomie && taxonomie.typesErreur).forEach(function (t) { if (t && t.id && !libelles[t.id]) libelles[t.id] = { prof: t.libelleProf || '', eleve: t.libelleEleve || '' }; });   /* mot oublié, illisible, remplacé : des types d'erreur, pas des notions (28/12) */
   return { familles: familles, libelles: libelles };
 }
 
@@ -6417,7 +6418,7 @@ if (typeof module !== 'undefined' && module.exports) module.exports = { PR_VERSI
 /* ══ fin PROFIL-REGLES ══ */
 /* <<PROFIL-REGLES:FIN>> */
 /* ══ [PROFIL lot 2] LE BILAN DE DICTÉE, SOUS LA FICHE DE L'ÉLÈVE (mandat « vue du profil », contrat de données § 4, 5, 7, 8, 9).
-   MJPC LIT /profil/<clé>, /taxonomie/domaines, /bilan et correction_dictee/<id>/analyse/mots ; il n'y écrit JAMAIS.
+   MJPC LIT /profil/<clé>, /taxonomie/domaines, /taxonomie/typesErreur, /bilan et correction_dictee/<id>/analyse/mots ; il n'y écrit JAMAIS.
    Une seule mémoire : PFB.classe ne garde que la classe ouverte (une autre classe la remplace) ; ses profils sont lus une fois,
    puis relus seulement par « Relire les dictées » ou « Réessayer ». La fiche d'identité s'affiche sans attendre : seule la zone
    #pfb-zone se remplit à l'arrivée de la lecture, sans redessiner la fiche (le brouillon et le curseur ne bougent pas).
@@ -6496,7 +6497,8 @@ function pfbChargerClasse(slug,relire){
     for(var k=0;k<Math.min(PFB_ENSEMBLE,taches.length);k++)un();
   };
   var t1=pfbCles(slug).map(function(k){ return ['/profil/'+encodeURIComponent(k),function(v){ C.profils[k]=pfbProfilDeClasse(v,slug); }]; });
-  t1.push(['/taxonomie/domaines',function(v){ C.taxo=prTaxonomie({domaines:v}); }]);
+  var tx={}; t1.push(['/taxonomie/domaines',function(v){ tx.domaines=v; C.taxo=prTaxonomie(tx); }]);
+  t1.push(['/taxonomie/typesErreur',function(v){ tx.typesErreur=v; C.taxo=prTaxonomie(tx); }]);   /* « Mot oublié », « Illisible », « Un autre mot à la place » : ces noms-là ne sont pas dans les domaines */
   t1.push(['/bilan',function(v){ v=(v&&typeof v==='object')?v:{}; C.conseils=(v.conseils&&typeof v.conseils==='object')?v.conseils:{}; C.cahiers=(v.cahiers&&typeof v.cahiers==='object')?v.cahiers:{}; }]);
   file(t1,function(){
     var ids={}; prPaires(C.profils).forEach(function(p){ prDictees(p[1]).faites.forEach(function(d){ ids[d.id]=1; }); });
@@ -6519,7 +6521,8 @@ function pfbMin(t){ t=String(t||''); return t.charAt(0).toLowerCase()+t.slice(1)
 function pfbNb(n,un,plusieurs){ return n+' '+(n>1?plusieurs:un); }
 function pfbJour(ms){ if(ms===null||ms===undefined)return '—'; var d=new Date(ms); return _elfP2(d.getDate())+'/'+_elfP2(d.getMonth()+1)+'/'+d.getFullYear(); }
 function pfbEt(l){ return l.length<2?l.join(''):l.slice(0,-1).join(', ')+' et '+l[l.length-1]; }
-function pfbLibelle(id){ var C=PFB.classe,l=C&&C.taxo.libelles[id]; return (l&&(l.eleve||l.prof))||id; }
+function pfbSansNom(id){ var C=PFB.classe,l=C&&C.taxo.libelles[id]; return !(l&&(l.eleve||l.prof)); }
+function pfbLibelle(id){ if(pfbSansNom(id))return 'Autre erreur'; var l=PFB.classe.taxo.libelles[id]; return String(l.eleve||l.prof).replace(/« /g,'«\u00a0').replace(/ »/g,'\u00a0»'); }   /* jamais un identifiant dans un bilan ; un guillemet ne reste pas seul en bout de ligne */
 /* Comment nommer chaque dictée : par son mois s'il ne désigne qu'elle, sinon par son titre. */
 function pfbNoms(faites){
   var mois={},compte={},out={};
@@ -6528,6 +6531,10 @@ function pfbNoms(faites){
     out[d.id]=(m&&compte[m]===1)?{en:'en '+m,que:'qu’en '+m,la:'la dictée '+pfbDe(m)}:{en:'dans '+t,que:'que dans '+t,la:'la dictée '+t}; });
   return out;
 }
+/* Un signe qui manque a un nom : l'élève doit savoir lequel chercher. */
+function pfbSigne(t){ t=String(t||'').trim(); if(!t||/[0-9A-Za-zÀ-ÿŒœ]/.test(t))return '';
+  if(/^[\-‐‑–—]$/.test(t))return 'trait d’union oublié'; if(/^['’‘]$/.test(t))return 'apostrophe oubliée'; if(t===',')return 'virgule oubliée'; if(t==='.')return 'point oublié'; if(t===';')return 'point-virgule oublié';
+  if(t===':')return 'deux-points oubliés'; if(t==='?')return 'point d’interrogation oublié'; if(t==='!')return 'point d’exclamation oublié'; if(t==='…'||t==='...')return 'points de suspension oubliés'; if(/^[«»“”"]$/.test(t))return 'guillemets oubliés'; return 'signe de ponctuation oublié'; }
 /* Un mot faux n'est jamais montré seul (contrat § 8) : dans son groupe s'il est décrit, sinon « forme écrite → mot juste ». */
 function pfbMotHtml(ev){
   var esc=escapeHtml,det=ev.detail||{},faux=String(det.mot_fautif||''),juste=String(det.mot_correct||''),idx=prIdx(ev);
@@ -6538,8 +6545,12 @@ function pfbMotHtml(ev){
   var tt=raison?' title="'+esc(raison)+'"':'';
   if(faux&&g)return esc(g[0])+'<b class="pfb-faux"'+tt+'>'+esc(faux)+'</b>'+esc(g.slice(1).join('_'))+' → '+esc(juste);
   if(faux)return '<b class="pfb-faux"'+tt+'>'+esc(faux)+'</b> → '+esc(juste);
-  if(g)return esc(g[0])+'<b class="pfb-juste">'+esc(juste)+'</b>'+esc(g.slice(1).join('_'));
-  return 'mot attendu : <b class="pfb-juste">'+esc(juste)+'</b>';
+  /* Rien d'écrit par l'élève : on dit ce qui manque, dans son groupe. Jamais « mot attendu : - » (28/12). */
+  var signe=pfbSigne(juste),quoi=signe||(prNotionsDe(ev).indexOf('err-omission')>=0?'mot oublié':prNotionsDe(ev).indexOf('err-illisible')>=0?'mot illisible':'mot à revoir'),gras='<b class="pfb-juste">'+esc(juste)+'</b>';
+  if(signe){ var n=Number(idx),mot=function(i){ var x=A&&idx!==null?A[i]:null; return x&&typeof x==='object'&&typeof x.mot==='string'?x.mot:''; },av=mot(n-1),ap=mot(n+1),colle=/^(trait|apostrophe)/.test(signe);
+    if(!av&&!ap)return signe;
+    return esc(av)+gras+(ap?(colle?'':' ')+esc(ap):'')+' → '+signe; }
+  return (g?esc(g[0])+gras+esc(g.slice(1).join('_')):gras)+' → '+quoi;
 }
 function pfbMotsHtml(evs,max){
   var vu={},l=[]; evs.forEach(function(ev){ var h=pfbMotHtml(ev); if(!vu[h]){vu[h]=1;l.push(h);} });
@@ -6608,7 +6619,7 @@ function pfbBilanHtml(M){
       h+='<div class="pfb-mots">'+pfbMotsHtml(evs,PFB_MAX_MOTS)+'</div>';
       h+='<div class="pfb-petit">'+esc(pfbCompteHtml(M,df))+(absent?' ; point absent de '+esc(M.noms[derniere].la):'')+'</div>';
       h+='</div></div>';
-      if(lib===df.id)h+=paul('La taxonomie n’a pas de libellé pour « '+df.id+' » : son identifiant est affiché à la place.');
+      [df.id].concat(df.notions||[]).filter(function(x,i,l){return l.indexOf(x)===i&&pfbSansNom(x);}).forEach(function(x){ h+=paul('À vérifier avant de distribuer : la taxonomie n’a pas de nom pour « '+x+' ». Le bilan écrit « Autre erreur ».'); });
     });
     h+='</div>';
   }
@@ -6715,11 +6726,12 @@ function pfbBilansClasse(slug){
   if(C.etat==='lecture'){ PFB.attenteClasse=slug; _showConsoleModal(titre,'<div class="cm-sub" id="pfb-cl-attente">Lecture des dictées de la classe…</div>',[{label:'Annuler',cls:'ghost',onclick:function(){PFB.attenteClasse=null;}}]); return; }
   if(C.etat==='echec'){ _showConsoleModal(titre,'<div class="cm-sub" id="pfb-cl-echec"><b>Les profils de la classe n’ont pas pu être lus</b> ('+esc(C.erreur)+'). Rien n’est imprimé : une lecture manquée ne doit pas passer pour « aucune erreur ».</div>',
       [{label:'Fermer',cls:'ghost'},{label:'Réessayer',cls:'primary',onclick:function(){ pfbChargerClasse(slug,true); pfbRafraichir(); pfbBilansClasse(slug); return true; }}]); return; }
-  var avec=[],sans=[],vu={};
-  extractEleves(cl,[]).forEach(function(nom){ var k=sanMJPC(nom); if(vu[k])return; vu[k]=1; var T=pfbTexte(slug,nom); if(T)avec.push(T.html); else sans.push(nom); });
+  var avec=[],sans=[],vu={},aVoir=[];
+  extractEleves(cl,[]).forEach(function(nom){ var k=sanMJPC(nom); if(vu[k])return; vu[k]=1; var T=pfbTexte(slug,nom); if(T){avec.push(T.html); if(!T.retouche&&T.M.atr.some(function(df){return [df.id].concat(df.notions||[]).some(pfbSansNom);}))aVoir.push(nom);} else sans.push(nom); });
   if(!avec.length){ _showConsoleModal(titre,'<div class="cm-sub" id="pfb-cl-rien">Aucun élève de cette classe n’a de dictée corrigée : rien à imprimer.</div>',[{label:'Fermer',cls:'primary'}]); return; }
   var corps='<div class="cm-sub" id="pfb-cl-pret"><b>'+pfbNb(avec.length,'bilan','bilans')+'</b> à imprimer, une page par élève, sans note ni points.'
-    +(sans.length?'<br><br>Sans dictée corrigée, pas de bilan pour : <span id="pfb-cl-sans">'+esc(sans.join(', '))+'</span>.':'<br><br>Tous les élèves de la classe ont un bilan.')+'</div>';
+    +(sans.length?'<br><br>Sans dictée corrigée, pas de bilan pour : <span id="pfb-cl-sans">'+esc(sans.join(', '))+'</span>.':'<br><br>Tous les élèves de la classe ont un bilan.')
+    +(aVoir.length?'<br><br><b>À vérifier avant de distribuer</b>, une difficulté sans nom : <span id="pfb-cl-voir">'+esc(aVoir.join(', '))+'</span>.':'')+'</div>';
   _showConsoleModal(titre,corps,[{label:'Annuler',cls:'ghost'},{label:'Imprimer '+pfbNb(avec.length,'bilan','bilans'),cls:'primary',onclick:function(){ if(!pfbImprimer(avec,'Bilans de dictée — '+(cl.nom||slug)))alert('La fenêtre d’impression a été bloquée par le navigateur.'); }}]);
 }
 /* ══ fin [PROFIL lot 2] ══ */

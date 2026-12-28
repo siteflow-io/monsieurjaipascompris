@@ -1424,7 +1424,7 @@ if(typeof window!=="undefined"&&window.addEventListener){
    2. Le profil : ce que /profil/<clé> doit contenir pour une dictée et un élève, d'après la copie telle qu'elle est au hub. */
 var CONCORDANCE=(function(){
   "use strict";
-  var V=1;   /* version de la règle : elle monte quand une règle change, pour recalculer le passé (contrat § 4, notions_v) */
+  var V=2;   /* version de la règle : elle monte quand une règle change, pour recalculer le passé (contrat § 4, notions_v) */
 
   /* ── Les vingt notions du 23/12 et le type « mot remplacé » (contrat § 1) ── */
   var N={pluriel:"ortho-gram-044",nomverbe:"ortho-gram-045",quand:"ortho-gram-046",qu:"ortho-gram-047",separer:"ortho-lex-030",lettres:"ortho-lex-031",
@@ -1476,6 +1476,22 @@ var CONCORDANCE=(function(){
 
   /* ── Les noms qui finissent par s, x ou z au singulier : leur dernière lettre n'est pas une marque du pluriel ── */
   var FIN_SX=/(^|[^a-zà-ÿ])(pas|repas|voix|prix|bras|fois|temps|corps|dos|bois|mois|pays|fils|cours|secours|discours|puits|souris|croix|noix|choix|toux|nez|gaz|riz|tas|cas|avis|tapis|héros|propos|repos|dessus|dessous|poids|pois|mets|printemps|univers|vers|travers|envers|sens|os|bus|jus|refus|abus|obus|talus|palais|marais|relais|progrès|succès|accès|procès|excès|époux|houx|taux|faux|flux|lynx|index)$/;
+
+  /* ── Les adjectifs dont le s ou le x final est au singulier aussi : l'oublier est une lettre muette, pas un accord (doux, heureux, gros, mauvais) ── */
+  var ADJ_SX=/((^|[^a-zà-ÿ])(doux|roux|faux|bas|gras|las|ras|gros|gris|épais|mauvais|frais|divers|pervers|confus|diffus|obtus|inclus|exclus|précis|concis|indécis|compris|surpris|assis|permis|exquis)|[a-zà-ÿ]{2}(eux|oux|ais|ois))$/;
+  var ADJ_VARIE=/(^|[^a-zà-ÿ])(vrais|gais|bleus|seuls|lais)$/;   /* ceux-là prennent bien un s au pluriel */
+
+  /* ── Un AUTRE mot que celui attendu. Deux preuves demandées ensemble : les lettres ET le son sont loin (odeur / puanteur, semble / sans).
+     Sans cette règle, l'écart passait pour une faute sur un son : le bilan annonçait une difficulté que l'élève n'a pas (28/12). ── */
+  function auSon(s){return sansAccent(s).replace(/ph/g,"f").replace(/(ain|ein|aim|yn|ym|in|im|un)(?![aeiouynm])/g,"I").replace(/(an|am|en|em)(?![aeiouynm])/g,"A").replace(/(on|om)(?![aeiouynm])/g,"O")
+    .replace(/eau|au/g,"o").replace(/oeu|eu/g,"e").replace(/qu|k|c(?![eiyh])/g,"k").replace(/ge(?=[ao])|j/g,"j").replace(/g(?=[eiy])/g,"j").replace(/ss|c(?=[eiy])|z/g,"s").replace(/ai|ei/g,"e").replace(/y/g,"i").replace(/h/g,"").replace(/(.)\1+/g,"$1").replace(/(es|e|s|t|d|p|x)$/,"");}
+  var VOISINS=[[/^emm?[eè]n/,/^am?m[eè]n/],[/^infect/,/^affect/],[/^emport/,/^apport/]];   /* deux mots proches par les lettres, différents par le sens */
+  function autreMot(f,w,nat){
+    if(VOISINS.some(function(v){return (v[0].test(f)&&v[1].test(w))||(v[1].test(f)&&v[0].test(w));}))return true;
+    if(nat==="adjectif"&&/[ea]nces?$/.test(f)&&/[ea]nte?s?$/.test(w)&&f.replace(/ces?$/,"")===w.replace(/te?s?$/,""))return true;   /* le nom à la place de l'adjectif : éloquence / éloquent */
+    if(Math.max(f.length,w.length)<5||(nat==="verbe"&&(w.length<7||f.slice(0,2)===w.slice(0,2))))return false;   /* un verbe change de forme : on demande un autre début de mot */
+    var a=sansAccent(f),b=sansAccent(w),x=auSon(f),y=auSon(w);
+    return ecart(a,b)/Math.max(a.length,b.length)>=0.55&&ecart(x,y)/Math.max(x.length,y.length,1)>=0.5;}
 
   /* ── Les sons : une graphie ramenée à son son. Si deux mots se rapprochent une fois ramenés au son, l'écart est là. ── */
   var SONS=[
@@ -1549,6 +1565,7 @@ var CONCORDANCE=(function(){
       else if(autreNombre(s,f,w))o.push(accordSujet(d));   /* singulier pour pluriel, ou l'inverse : l'accord avec le sujet */
       else o.push(n);}
     else if(s==="inf2"&&/ire$/.test(f))o.push(N.ir);
+    else if(/^(pr|fut)2p$/.test(s)&&/iez$/.test(f)&&!/iez$/.test(w)&&f.replace(/iez$/,"")===w.replace(/ez$/,""))o.push(n);
     var rf=f.slice(0,f.length-ef.length),rw=w.slice(0,w.length-ew.length);if(!ef&&rw&&f.indexOf(rw)===0)rf=rw;
     if(rf!==rw)lettres(rf+ew,w,{rf:rf,rw:rw}).forEach(function(x){o.push(x);});   /* le radical de l'élève, avec la bonne terminaison : seul l'écart du radical est jugé */
     o=uniques(o);return o.length?o:lettres(f,w);}
@@ -1569,13 +1586,17 @@ var CONCORDANCE=(function(){
     if(!w)return rend([],"sans_description");
     if(f===w)return rend(String(forme).trim()!==w0.trim()?["ortho-lex-029"]:[]);
     if(/^\d+$/.test(f))return rend([N.nombre]);
+    if(/^(c|d|j|l|m|n|s|t|qu|jusqu|lorsqu|puisqu|quoiqu)$/.test(w)&&(f===w+"e"||f===w+"a"))return rend(["ortho-lex-025"]);   /* « que on » pour « qu'on » : l'apostrophe */
     var paire=[f,w].sort().join("/");if(HOMOPHONES[paire])return rend([HOMOPHONES[paire]]);
     var nat=nature(d);
     if(nat==="verbe"&&bas(d.sorte).split(/\s+/)[0]==="subj"&&d.notion)return rend([d.notion]);
     if(/[\s'\-]/.test(f)&&!/[\s'\-]/.test(w))return rend([N.separer]);
     if(OUTILS[f]&&ecart(sansAccent(f),sansAccent(w))*2>=Math.max(f.length,w.length))return rend([N.remplace]);
+    if(autreMot(f,w,nat))return rend([N.remplace]);
     if(!nat)return rend([],"sans_description");
     if(nat==="verbe")ids=verbe(d,f,w);
+    else if(nat==="adjectif"&&ADJ_SX.test(w)&&!ADJ_VARIE.test(w)&&!/[sx]$/.test(f)&&!/(s|ss|c)e$/.test(f)&&sansAccent(f).replace(/e$/,"")===sansAccent(w).slice(0,-1))ids=["ortho-lex-010"];
+    else if(nat==="adjectif"&&/[eo]ux$/.test(w)&&/(ses?|sses?|ces?)$/.test(f)&&sansAccent(f).replace(/(ses?|sses?|ces?)$/,"")===sansAccent(w).slice(0,-1))ids=["ortho-gram-002"];   /* heureuse / heureux : l'accord */
     else if(nat==="adjectif"){var g=function(s){return sansAccent(sansNombre(s)).replace(/(ll|nn|tt|ss)e$/,function(m){return m.charAt(0);}).replace(/e$/,"");};
       if(g(f)===g(w)&&sansAccent(f)!==sansAccent(w))ids=["ortho-gram-002"];
       else{var la=lettres(sansNombre(f),/x$/.test(w)&&!/x$/.test(f)?w:sansNombre(w));ids=(/[sx]$/.test(f)!==/[sx]$/.test(w)&&!/x$/.test(w)?["ortho-gram-002"]:[]).concat(la);if(g(f)===g(w))ids=la;}}
@@ -1584,6 +1605,7 @@ var CONCORDANCE=(function(){
     else{var sing=FIN_SX.test(w);
       if(/i?ers?$/.test(w)&&/(i?[éè]e?s?|ill[éè]e?s?)$/.test(f)&&!/i?ers?$/.test(f))ids=[N.ier];
       else if(d.notion===N.nomverbe&&/(e|es|ent)$/.test(f)&&sansNombre(f)!==sansNombre(w)&&f.replace(/(ent|es|e)$/,"").slice(0,3)===w.slice(0,3)&&!/(ent|es)$/.test(w))ids=[N.nomverbe];
+      else if(/[tdpg]$/.test(w)&&f===w.slice(0,-1)+"s")ids=["ortho-lex-010"];   /* « substitus » : le t muet est devenu un s, le nom n'est pas mis au pluriel */
       else if(!sing&&sansNombre(f)===sansNombre(w))ids=[N.pluriel];
       else{var ln=lettres(sing?f:sansNombre(f),sing?w:sansNombre(w));
         if(d.notion&&d.notion!==N.nomverbe&&ln.length===1&&(ln[0]===N.lettres||ln[0]==="ortho-lex-010"||ln[0]==="ortho-lex-012"))ln=[d.notion];
@@ -1685,7 +1707,7 @@ var CONCORDANCE=(function(){
       if(dateC){v.dateCorrection=dateC;if(approchee)v.dateCorrection_etat="approchee";}
       if(e.sansCout)v.sansCout=true;   /* forme acceptée par Paul, ou hors des trous d'une copie aménagée : gardée, mais ni comptée ni montrée comme une erreur */
       v.autocorrection=auto[i];
-      if(ancien&&memeValeur(sauf(ancien,["modifieLe"]),sauf(v,["modifieLe"]))){n.inchanges++;return;}
+      if(ancien&&memeValeur(sauf(ancien,["modifieLe","notions_v"]),sauf(v,["modifieLe","notions_v"]))){n.inchanges++;return;}
       v.modifieLe=now;maj[base+"events/"+key]=commeLeHub(v);n.ecrits++;});
     Object.keys(miens).forEach(function(k){if(pris[k]||miens[k].retire)return;maj[base+"events/"+k+"/retire"]=true;maj[base+"events/"+k+"/modifieLe"]=now;n.retires++;});
     /* la ligne de la dictée */
@@ -1808,7 +1830,7 @@ function LigneNotionsP1(p){var s=useState(0),setT=s[1];
 /* ═══ fin [P1] ═══ */
 // ── DÉCLARATION DE L'APP (correction_dictee) ──
 /* Pastille de version — en dur (M6). Promotion au socle prévue M15. */
-var APP_VERSION="6.8.0-P1";   /* P1 : la notion exacte de chaque erreur, et le profil qui suit la copie ; L20 (lot 1) : les bancs, l’étape 1 au hub, les textes de l’élève, le type des trous, le bouton de la note, la tablette partagée ; L19 (B3) : la case « Regagner des points » ; L19-2 (B2) : les réglages au lancement, le verrou pendant l’heure ; L19-1 (B1) : le tableau de la note lit computeNote ; la phrase compte comme l'écran ; le Bilan suit TYPE_ORDRE — nom à confirmer par Paul */
+var APP_VERSION="6.8.1-P1";   /* P1 : la notion exacte de chaque erreur, et le profil qui suit la copie ; L20 (lot 1) : les bancs, l’étape 1 au hub, les textes de l’élève, le type des trous, le bouton de la note, la tablette partagée ; L19 (B3) : la case « Regagner des points » ; L19-2 (B2) : les réglages au lancement, le verrou pendant l’heure ; L19-1 (B1) : le tableau de la note lit computeNote ; la phrase compte comme l'écran ; le Bilan suit TYPE_ORDRE — nom à confirmer par Paul */
 /* L18 (13 · 61) : les écrans du professeur sur toute la largeur — sur la production 6.7.0-L17-1q3 (L17-1 fusionné sur 6.7.0-L15.1b-1q, par la conscience) */
 var APP_VERSION_DATE="2026-08-01";
 var MJPC_APP = {
