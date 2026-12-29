@@ -1,4 +1,4 @@
-/* ══ BILAN-RENDU v1.1.0 — le dessin du bilan de dictée, une seule source pour la page du professeur (index.html) et « Mon bilan progressif » (correction_dictee.html).
+/* ══ BILAN-RENDU v1.2.0 — le dessin du bilan de dictée, une seule source pour la page du professeur (index.html) et « Mon bilan progressif » (correction_dictee.html).
    Demande : PROFIL-REGLES (pr…), sanMJPC, et chez l'hôte PFB.classe = {profils, analyses, taxo, conseils, cahiers, eleve} et pfbHote = {classes(), niveau(classe), annee()}.
    PFB.classe.eleve (la clé de l'élève) : posé sur l'écran de l'élève seulement ; les mots pas encore retrouvés y restent cachés. ══ */
 var PFB_MOIS=['janvier','février','mars','avril','mai','juin','juillet','août','septembre','octobre','novembre','décembre'];
@@ -106,26 +106,25 @@ function pfbModele(slug,nom){
   var deux=f.slice(-2),total=0; deux.forEach(function(d){ total+=prErreurs(profil,d.id).length; });
   return {slug:slug,nom:nom,prenom:pfbPrenom(nom),classe:cl.nom||slug,niveau:pfbHote.niveau(cl),annee:cl.annee||pfbHote.annee(),profil:profil,faites:f,absences:D.absences,deux:deux,total:total,noms:pfbNoms(f),progres:progres,atr:atr};
 }
-/* Au professeur : « Camille fait… ». À l'élève, sur son écran : « Camille, tu fais… » (Paul, 29/12). */
-function pfbPhraseTete(M){ var t=pfbTete(M); return PFB.classe.eleve?M.prenom+', '+pfbMin(t):t; }
+/* Le bilan parle à l'élève, partout : écran, copie, PDF (Paul, 29/12) : « Camille, tu fais… ». */
+function pfbPhraseTete(M){ return M.prenom+', '+pfbMin(pfbTete(M)); }
 function pfbTete(M){
-  var tu=!!PFB.classe.eleve,fait=tu?'Tu fais':M.prenom+' fait',La=tu?'Ta':'La',des=tu?'tes':'les';
   var f=M.faites,n=f.length,d1=M.atr.length?pfbMin(pfbLibelle(M.atr[0].id)):'',ph=[];
-  if(n===1)return 'D’après une seule dictée, '+(d1?(tu?'ta':'la')+' difficulté principale : '+d1+'.':'aucune difficulté ne revient trois fois.');
+  if(n===1)return 'D’après une seule dictée, '+(d1?'ta difficulté principale : '+d1+'.':'aucune difficulté ne revient trois fois.');
   var A=f[n-2],B=f[n-1],a=prFauxPour100(M.profil,A.id),b=prFauxPour100(M.profil,B.id);
-  if(A.amenagee||B.amenagee)ph.push('Une de'+(tu?' tes':'s')+' deux dernières dictées était aménagée : elles ne se comparent pas.');
+  if(A.amenagee||B.amenagee)ph.push('Une de tes deux dernières dictées était aménagée : elles ne se comparent pas.');
   else if(a!==null&&b!==null){ var x=Math.round(a),y=Math.round(b),mf=function(v){ return v+(v>1?' mots faux':' mot faux')+' pour 100 mots'; };
-    if(y===x)ph.push(fait+' autant d’erreurs '+M.noms[A.id].que+' : '+mf(x)+' dans les deux dictées.');
-    else if(Math.abs(y-x)<3)ph.push(fait+' à peu près autant d’erreurs '+M.noms[A.id].que+' : '+mf(x)+', puis '+y+'.');   /* moins de 3 mots faux d'écart pour 100 mots : ni progrès ni recul */
-    else ph.push(fait+' '+(y<x?'moins':'plus')+' d’erreurs '+M.noms[A.id].que+' : '+mf(x)+', puis '+y+'.'); }
-  ph.push(d1?La+' difficulté principale : '+d1+'.':'Aucune difficulté ne revient trois fois dans '+des+' deux dernières dictées.');
+    if(y===x)ph.push('Tu fais autant d’erreurs '+M.noms[A.id].que+' : '+mf(x)+' dans les deux dictées.');
+    else if(Math.abs(y-x)<3)ph.push('Tu fais à peu près autant d’erreurs '+M.noms[A.id].que+' : '+mf(x)+', puis '+y+'.');   /* moins de 3 mots faux d'écart pour 100 mots : ni progrès ni recul */
+    else ph.push('Tu fais '+(y<x?'moins':'plus')+' d’erreurs '+M.noms[A.id].que+' : '+mf(x)+', puis '+y+'.'); }
+  ph.push(d1?'Ta difficulté principale : '+d1+'.':'Aucune difficulté ne revient trois fois dans tes deux dernières dictées.');
   return ph.join(' ');
 }
 function pfbCompteHtml(M,df){
   var n=df.erreurs.length,d=M.deux;
   if(d.length<2)return pfbNb(n,'erreur','erreurs')+' sur '+M.total+' '+M.noms[d[0].id].en;
   var part=function(dc){ var k=df.parDictee[dc.id]||0; return (k?String(k):'aucune')+' '+M.noms[dc.id].en; };
-  return pfbNb(n,'erreur','erreurs')+' sur '+M.total+' dans '+(PFB.classe.eleve?'tes':'les')+' deux dernières dictées : '+part(d[0])+', '+part(d[1]);
+  return pfbNb(n,'erreur','erreurs')+' sur '+M.total+' dans tes deux dernières dictées : '+part(d[0])+', '+part(d[1]);
 }
 function pfbAutoHtml(evs){
   var c=prAutocorrection(evs),faites=c.premier+c.plusieurs+c.pasCorrigee,l=[];
@@ -153,7 +152,7 @@ function pfbHautHtml(M){
       var evs=df.erreurs.slice().sort(function(a,b){ return (a.instance_id===derniere?0:1)-(b.instance_id===derniere?0:1); });
       h+='<div class="pfb-d"><div class="pfb-dt">'+esc(lib)+'</div><div class="pfb-dc">';
       if(df.genre==='famille')h+='<div>Plus précisément : '+esc(df.notions.map(function(x){return pfbMin(pfbLibelle(x));}).join(', '))+'.</div>';
-      if(absent)h+='<div>Des dictées ultérieures travailleront ce point, '+(C.eleve?'tu peux t’entraîner':esc(M.prenom)+' peut s’entraîner')+' dès maintenant sur ce point de langue.</div>';
+      if(absent)h+='<div>Des dictées ultérieures travailleront ce point, tu peux t’entraîner dès maintenant sur ce point de langue.</div>';
       if(auto)h+='<div>'+esc(auto)+'</div>';
       h+='<div class="pfb-mots">'+pfbMotsHtml(evs,PFB_MAX_MOTS)+'</div>';
       h+='<div class="pfb-petit">'+esc(pfbCompteHtml(M,df))+(absent?' ; point absent de '+esc(M.noms[derniere].la):'')+'</div>';
