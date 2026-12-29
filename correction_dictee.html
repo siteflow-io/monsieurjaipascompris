@@ -1991,7 +1991,7 @@ if (typeof module !== 'undefined' && module.exports) module.exports = { PR_VERSI
 /* ══ fin PROFIL-REGLES ══ */
 /* <<PROFIL-REGLES:FIN>> */
 /* <<BILAN-RENDU:DEBUT>> bloc injecté depuis bilan-rendu.js : ne rien modifier ici, modifier la source puis réinjecter */
-/* ══ BILAN-RENDU v1.0.0 — le dessin du bilan de dictée, une seule source pour la page du professeur (index.html) et « Mon bilan progressif » (correction_dictee.html).
+/* ══ BILAN-RENDU v1.1.0 — le dessin du bilan de dictée, une seule source pour la page du professeur (index.html) et « Mon bilan progressif » (correction_dictee.html).
    Demande : PROFIL-REGLES (pr…), sanMJPC, et chez l'hôte PFB.classe = {profils, analyses, taxo, conseils, cahiers, eleve} et pfbHote = {classes(), niveau(classe), annee()}.
    PFB.classe.eleve (la clé de l'élève) : posé sur l'écran de l'élève seulement ; les mots pas encore retrouvés y restent cachés. ══ */
 var PFB_MOIS=['janvier','février','mars','avril','mai','juin','juillet','août','septembre','octobre','novembre','décembre'];
@@ -2099,23 +2099,26 @@ function pfbModele(slug,nom){
   var deux=f.slice(-2),total=0; deux.forEach(function(d){ total+=prErreurs(profil,d.id).length; });
   return {slug:slug,nom:nom,prenom:pfbPrenom(nom),classe:cl.nom||slug,niveau:pfbHote.niveau(cl),annee:cl.annee||pfbHote.annee(),profil:profil,faites:f,absences:D.absences,deux:deux,total:total,noms:pfbNoms(f),progres:progres,atr:atr};
 }
-function pfbPhraseTete(M){
+/* Au professeur : « Camille fait… ». À l'élève, sur son écran : « Camille, tu fais… » (Paul, 29/12). */
+function pfbPhraseTete(M){ var t=pfbTete(M); return PFB.classe.eleve?M.prenom+', '+pfbMin(t):t; }
+function pfbTete(M){
+  var tu=!!PFB.classe.eleve,fait=tu?'Tu fais':M.prenom+' fait',La=tu?'Ta':'La',des=tu?'tes':'les';
   var f=M.faites,n=f.length,d1=M.atr.length?pfbMin(pfbLibelle(M.atr[0].id)):'',ph=[];
-  if(n===1)return 'D’après une seule dictée, '+(d1?'la difficulté principale : '+d1+'.':'aucune difficulté ne revient trois fois.');
+  if(n===1)return 'D’après une seule dictée, '+(d1?(tu?'ta':'la')+' difficulté principale : '+d1+'.':'aucune difficulté ne revient trois fois.');
   var A=f[n-2],B=f[n-1],a=prFauxPour100(M.profil,A.id),b=prFauxPour100(M.profil,B.id);
-  if(A.amenagee||B.amenagee)ph.push('Une des deux dernières dictées était aménagée : elles ne se comparent pas.');
+  if(A.amenagee||B.amenagee)ph.push('Une de'+(tu?' tes':'s')+' deux dernières dictées était aménagée : elles ne se comparent pas.');
   else if(a!==null&&b!==null){ var x=Math.round(a),y=Math.round(b),mf=function(v){ return v+(v>1?' mots faux':' mot faux')+' pour 100 mots'; };
-    if(y===x)ph.push(M.prenom+' fait autant d’erreurs '+M.noms[A.id].que+' : '+mf(x)+' dans les deux dictées.');
-    else if(Math.abs(y-x)<3)ph.push(M.prenom+' fait à peu près autant d’erreurs '+M.noms[A.id].que+' : '+mf(x)+', puis '+y+'.');   /* moins de 3 mots faux d'écart pour 100 mots : ni progrès ni recul */
-    else ph.push(M.prenom+' fait '+(y<x?'moins':'plus')+' d’erreurs '+M.noms[A.id].que+' : '+mf(x)+', puis '+y+'.'); }
-  ph.push(d1?'La difficulté principale : '+d1+'.':'Aucune difficulté ne revient trois fois dans les deux dernières dictées.');
+    if(y===x)ph.push(fait+' autant d’erreurs '+M.noms[A.id].que+' : '+mf(x)+' dans les deux dictées.');
+    else if(Math.abs(y-x)<3)ph.push(fait+' à peu près autant d’erreurs '+M.noms[A.id].que+' : '+mf(x)+', puis '+y+'.');   /* moins de 3 mots faux d'écart pour 100 mots : ni progrès ni recul */
+    else ph.push(fait+' '+(y<x?'moins':'plus')+' d’erreurs '+M.noms[A.id].que+' : '+mf(x)+', puis '+y+'.'); }
+  ph.push(d1?La+' difficulté principale : '+d1+'.':'Aucune difficulté ne revient trois fois dans '+des+' deux dernières dictées.');
   return ph.join(' ');
 }
 function pfbCompteHtml(M,df){
   var n=df.erreurs.length,d=M.deux;
   if(d.length<2)return pfbNb(n,'erreur','erreurs')+' sur '+M.total+' '+M.noms[d[0].id].en;
   var part=function(dc){ var k=df.parDictee[dc.id]||0; return (k?String(k):'aucune')+' '+M.noms[dc.id].en; };
-  return pfbNb(n,'erreur','erreurs')+' sur '+M.total+' dans les deux dernières dictées : '+part(d[0])+', '+part(d[1]);
+  return pfbNb(n,'erreur','erreurs')+' sur '+M.total+' dans '+(PFB.classe.eleve?'tes':'les')+' deux dernières dictées : '+part(d[0])+', '+part(d[1]);
 }
 function pfbAutoHtml(evs){
   var c=prAutocorrection(evs),faites=c.premier+c.plusieurs+c.pasCorrigee,l=[];
@@ -2143,7 +2146,7 @@ function pfbHautHtml(M){
       var evs=df.erreurs.slice().sort(function(a,b){ return (a.instance_id===derniere?0:1)-(b.instance_id===derniere?0:1); });
       h+='<div class="pfb-d"><div class="pfb-dt">'+esc(lib)+'</div><div class="pfb-dc">';
       if(df.genre==='famille')h+='<div>Plus précisément : '+esc(df.notions.map(function(x){return pfbMin(pfbLibelle(x));}).join(', '))+'.</div>';
-      if(absent)h+='<div>Des dictées ultérieures travailleront ce point, '+esc(M.prenom)+' peut s’entraîner dès maintenant sur ce point de langue.</div>';
+      if(absent)h+='<div>Des dictées ultérieures travailleront ce point, '+(C.eleve?'tu peux t’entraîner':esc(M.prenom)+' peut s’entraîner')+' dès maintenant sur ce point de langue.</div>';
       if(auto)h+='<div>'+esc(auto)+'</div>';
       h+='<div class="pfb-mots">'+pfbMotsHtml(evs,PFB_MAX_MOTS)+'</div>';
       h+='<div class="pfb-petit">'+esc(pfbCompteHtml(M,df))+(absent?' ; point absent de '+esc(M.noms[derniere].la):'')+'</div>';
@@ -9575,7 +9578,7 @@ function ModeTest(p){
 // défaut — Paul efface pour revenir à l'original, il n'a jamais à le recopier.
 var TEXTES_DEFAUT = {
   attente_copie: "Elle sera disponible apr\u00e8s la s\u00e9ance de correction.",
-  bilan_explication: "Ton bilan rassemble les dict\u00e9es que ton professeur t\u2019a rendues. Il te montre ce que tu dois travailler, tes progr\u00e8s et comment t\u2019entra\u00eener. Il change \u00e0 chaque nouvelle dict\u00e9e.",
+  bilan_explication: "Ton bilan rassemble les dict\u00e9es que je t\u2019ai rendues. Il te montre ce que tu dois travailler, tes progr\u00e8s et comment t\u2019entra\u00eener. Il change \u00e0 chaque nouvelle dict\u00e9e. (M. Meney)",
   liste_vide: "Tu n\u2019as pas encore de dict\u00e9e. Celles de ta classe appara\u00eetront ici.",
   invitation_rattrapage: "Tu n\u2019\u00e9tais pas l\u00e0 le jour de cette dict\u00e9e. Vois avec moi comment la rattraper, si c\u2019est possible.",
   fin_parcours_emoji: "\ud83c\udf89",
@@ -9697,14 +9700,15 @@ var CSS_MON_BILAN=".bilan-choix{display:inline-flex;border:1px solid #1e3a8a;bor
   +".bilan-bulle{position:absolute;top:52px;left:0;z-index:20;box-sizing:border-box;width:300px;background:#1d1a26;color:#fff;border-radius:10px;padding:12px 14px;font-size:.95rem;line-height:1.45;text-align:left;box-shadow:0 6px 20px rgba(0,0,0,.25)}";
 /* L'infobulle : au survol avec une souris, au toucher sur la tablette. */
 function BilanInfo(){
-  var s1=useState(false),survol=s1[0],setSurvol=s1[1],s2=useState(false),fixe=s2[0],setFixe=s2[1],s3=useState(0),dx=s3[0],setDx=s3[1],ici=React.useRef(null);
+  var s1=useState(false),survol=s1[0],setSurvol=s1[1],s2=useState(false),fixe=s2[0],setFixe=s2[1],s3=useState(0),dx=s3[0],setDx=s3[1],s4=useState(false),dessus=s4[0],setDessus=s4[1],ici=React.useRef(null);
   useEffect(function(){if(!(survol||fixe)||!ici.current)return;   /* la bulle reste dans l'écran, ou dans sa moitié de tablette */
     var r=ici.current.getBoundingClientRect(),m=ici.current.closest(".moitie-defil"),z=m?m.getBoundingClientRect():{left:0,right:document.documentElement.clientWidth};
+    setDessus(r.bottom+180>document.documentElement.clientHeight&&r.top>180);   /* en bas de l'écran, elle s'ouvre au-dessus */
     setDx(Math.max(z.left+10-r.left,Math.min(0,z.right-10-300-r.left)));},[survol,fixe]);
   return h("span",{className:"bilan-info",ref:ici,onPointerEnter:function(e){if(e.pointerType==="mouse")setSurvol(true)},onPointerLeave:function(){setSurvol(false)}},
     h("style",null,CSS_MON_BILAN),
     h("button",{type:"button",id:"bilan-info","aria-label":"C\u2019est quoi, mon bilan progressif\u00a0?","aria-expanded":survol||fixe,onClick:function(){setFixe(!fixe)},onBlur:function(){setFixe(false)},onKeyDown:function(e){if(e.key==="Escape")setFixe(false)}},"i"),
-    survol||fixe?h("span",{className:"bilan-bulle",role:"tooltip",style:{left:dx}},txt("bilan_explication")):null);
+    survol||fixe?h("span",{className:"bilan-bulle",role:"tooltip",style:dessus?{left:dx,top:"auto",bottom:52}:{left:dx}},txt("bilan_explication")):null);
 }
 function bilanCharger(identite,classes,rendues){
   function lire(ch){return db.ref(ch).once("value").then(function(sn){return sn.val()})}
@@ -10328,10 +10332,7 @@ function AppEleveCoeurL15f(p){
             errMsg&&h("p",{style:{color:"var(--coral)",fontSize:".88rem",margin:"6px 0 0"}},errMsg)
           ),
           h("button",{className:"btn-sm btn-ghost",id:"se-deconnecter",onClick:deconnexion},"Se d\u00e9connecter")
-        ),
-        liste.some(aBilan)?h("div",{style:{display:"flex",alignItems:"center",gap:8,marginTop:14}},
-          h("button",{className:"btn btn-primary",id:"mon-bilan",style:{width:"auto"},onClick:function(){setErrMsg("");setScreen("bilan")}},"Mon bilan progressif"),
-          h(BilanInfo,null)):null
+        )
       ),
       h("div",{className:"card"},
         liste.length===0?
@@ -10360,6 +10361,9 @@ function AppEleveCoeurL15f(p){
             );
           })
       ),
+      liste.some(aBilan)?h("div",{className:"card",style:{display:"flex",alignItems:"center",gap:8}},   /* sous les dictées (Paul, 29/12) */
+        h("button",{className:"btn btn-primary",id:"mon-bilan",style:{width:"auto"},onClick:function(){setErrMsg("");setScreen("bilan")}},"Mon bilan progressif"),
+        h(BilanInfo,null)):null,
       errMsg&&h("p",{style:{color:"var(--coral)",fontSize:".88rem"}},errMsg)
     );
   }
