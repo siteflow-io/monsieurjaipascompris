@@ -6424,7 +6424,7 @@ if (typeof module !== 'undefined' && module.exports) module.exports = { PR_VERSI
    #pfb-zone se remplit à l'arrivée de la lecture, sans redessiner la fiche (le brouillon et le curseur ne bougent pas).
    Lecture manquée : un message et « Réessayer », jamais un bilan vide. Les règles sont dans le bloc PROFIL-REGLES (pr…), jamais ici.
    La retouche du texte vit dans PFB.retouches (mémoire de la page) : jamais au hub ; un redessin la repose. ══ */
-var PFB={classe:null,retouches:{},tour:0,attenteClasse:null,detailOuvert:false};
+var PFB={classe:null,retouches:{},tour:0,attenteClasse:null,detailOuvert:false,regle:'detaillee'};   /* regle : « simple » ou « detaillee », le même choix pour toute la page (fiche, copie, PDF, bilans de la classe) */
 var PFB_MOIS=['janvier','février','mars','avril','mai','juin','juillet','août','septembre','octobre','novembre','décembre'];
 var PFB_MAX_MOTS=8;       /* mots montrés par difficulté ; les autres sont comptés (« et N autres ») et tous dans la partie repliée */
 var PFB_DELAI=20000;      /* une lecture sans réponse au bout de 20 s est une lecture manquée */
@@ -6435,6 +6435,7 @@ var PFB_CSS='.pfb-zone{margin-top:8px}.pfb-attente{color:rgba(255,255,255,.7);fo
  +'.pfb-barre{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:6px}'
  +'.pfb-btn{background:#1e3a8a;color:#fff;border:1px solid #1e3a8a;border-radius:8px;padding:8px 14px;font-weight:700;font-size:.9rem;cursor:pointer;min-height:40px}'
  +'.pfb-btn2{background:none;color:#1d1a26;border:1px solid #b9b4a6;border-radius:8px;padding:8px 12px;font-size:.86rem;cursor:pointer;min-height:40px}'
+ +'.pfb-choix{display:inline-flex;border:1px solid #1e3a8a;border-radius:8px;overflow:hidden}.pfb-choix button{background:#fff;color:#1e3a8a;border:0;padding:8px 14px;font-weight:700;font-size:.86rem;cursor:pointer;min-height:40px}.pfb-choix button+button{border-left:1px solid #1e3a8a}.pfb-choix button[aria-pressed="true"]{background:#1e3a8a;color:#fff}'
  +'.pfb-etat{color:#14532d;font-size:.86rem;font-family:system-ui,sans-serif}.pfb-aide{color:#5b5670;font-size:.8rem;font-family:system-ui,sans-serif;margin-bottom:10px}'
  +'.pfb{font-family:Georgia,"Times New Roman",serif;font-size:15px;line-height:1.55;color:#1d1a26;background:#fdfcf8;outline:none}'
  +'.pfb-qui{color:#5b5670;font-size:.92em}.pfb-tete{font-size:1.3em;font-weight:700;line-height:1.35;margin:4px 0 12px}'
@@ -6630,19 +6631,46 @@ function pfbBilanHtml(M){
     });
     h+='</div>';
   }
-  if(M.atr.length){
-    var cah=(C.cahiers[M.niveau]&&typeof C.cahiers[M.niveau]==='object')?C.cahiers[M.niveau][M.annee]:null,pages=(cah&&typeof cah==='object'&&cah.pages&&typeof cah.pages==='object')?cah.pages:{},corps='',rang=0,manque=[];
-    M.atr.forEach(function(df){
-      var c=C.conseils[df.id],pg=(typeof pages[df.id]==='string')?pages[df.id]:'',lib=pfbLibelle(df.id),aConseil=!!(c&&typeof c==='object'&&(c.titre||c.texte));
-      if(!aConseil)manque.push(lib);
-      if(!aConseil&&!pg)return;
-      rang++;
-      corps+='<div class="pfb-ct">'+rang+'. '+esc(aConseil&&c.titre?c.titre:lib)+'</div>'+(aConseil&&c.texte?'<div>'+esc(c.texte)+'</div>':'')+(pg?'<div class="pfb-cc">'+esc((cah.titre||'Cahier')+' : '+pg)+'</div>':'');
-    });
-    if(corps)h+='<div class="pfb-prog"><div class="pfb-pt">Pour progresser</div>'+corps+'</div>';
-    manque.forEach(function(lib){ h+=paul('Aucun conseil n’est encore écrit pour « '+lib+' » : rien n’est inventé, le bilan copié ou imprimé n’en dit rien.'); });
-  }
+  return h+pfbProgresser(M,PFB.regle);
+}
+/* « Pour progresser » : les conseils, en règle simple (un exemple, puis ce que l'élève fait) ou détaillée, et les pages du cahier. */
+function pfbProgresser(M,regle){
+  if(!M.atr.length)return '';
+  var esc=escapeHtml,C=PFB.classe,h='',paul=function(t){ return '<div class="pfb-paul dr-pour-paul" contenteditable="false">'+esc(t)+'</div>'; };
+  var cah=(C.cahiers[M.niveau]&&typeof C.cahiers[M.niveau]==='object')?C.cahiers[M.niveau][M.annee]:null,pages=(cah&&typeof cah==='object'&&cah.pages&&typeof cah.pages==='object')?cah.pages:{},corps='',rang=0,manque=[],sansSimple=[];
+  M.atr.forEach(function(df){
+    var c=C.conseils[df.id],pg=(typeof pages[df.id]==='string')?pages[df.id]:'',lib=pfbLibelle(df.id),aConseil=!!(c&&typeof c==='object'&&(c.titre||c.texte));
+    if(!aConseil)manque.push(lib);
+    if(!aConseil&&!pg)return;
+    rang++;
+    var si=aConseil&&regle==='simple'&&c.simple&&typeof c.simple==='object'&&c.simple.texte?c.simple:null;
+    if(aConseil&&regle==='simple'&&!si)sansSimple.push(lib);   /* jamais un trou : la règle détaillée à la place */
+    corps+=(si?'<div class="pfb-ct">'+rang+'. '+esc(lib)+'</div>'+(si.exemple?'<div><b>'+esc(si.exemple)+'</b></div>':'')+'<div>'+esc(si.texte)+'</div>'
+      :'<div class="pfb-ct">'+rang+'. '+esc(aConseil&&c.titre?c.titre:lib)+'</div>'+(aConseil&&c.texte?'<div>'+esc(c.texte)+'</div>':''))+(pg?'<div class="pfb-cc">'+esc((cah.titre||'Cahier')+' : '+pg)+'</div>':'');
+  });
+  if(corps)h+='<div class="pfb-prog"><div class="pfb-pt">Pour progresser</div>'+corps+'</div>';
+  manque.forEach(function(lib){ h+=paul('Aucun conseil n’est encore écrit pour « '+lib+' » : rien n’est inventé, le bilan copié ou imprimé n’en dit rien.'); });
+  sansSimple.forEach(function(lib){ h+=paul('Pas encore de règle simple pour « '+lib+' » : le bilan donne la règle détaillée.'); });
   return h;
+}
+/* Le choix « Règle simple / Règle détaillée ». */
+function pfbChoixHtml(){ var b=function(v,t){ return '<button type="button" data-regle="'+v+'" aria-pressed="'+(PFB.regle===v)+'" onclick="pfbChoisirRegle(\''+v+'\')">'+t+'</button>'; };
+  return '<span class="pfb-choix" role="group" aria-label="Les règles du bilan">'+b('simple','Règle simple')+b('detaillee','Règle détaillée')+'</span>'; }
+/* Un bilan retouché garde ses retouches : seul « Pour progresser » est refait. S'il a été retouché lui-même, Paul est prévenu avant. */
+function pfbChoisirRegle(v){
+  if((v!=='simple'&&v!=='detaillee')||v===PFB.regle)return;
+  var C=PFB.classe,faits=[],perdus=[],vu={},lire=function(html){ var d=document.createElement('div'); d.innerHTML=html; return d; },brut=function(x){ return String(x?x.textContent:'').replace(/\s+/g,' ').trim(); };
+  if(C&&C.etat==='pret')extractEleves(classesData[C.slug]||{},[]).forEach(function(nom){
+    var k=pfbCleRetouche(C.slug,nom),t=PFB.retouches[k]; if(!t||vu[k])return; vu[k]=1;
+    var M=pfbModele(C.slug,nom),d=lire(t.html),bloc=d.querySelector('.pfb-prog');
+    if(brut(bloc)!==brut(lire(pfbProgresser(M,PFB.regle)).querySelector('.pfb-prog')))perdus.push(nom);
+    faits.push({k:k,M:M,d:d,bloc:bloc});
+  });
+  if(perdus.length&&!window.confirm('Tu as retouché « Pour progresser » pour : '+perdus.join(', ')+'.\n\nChanger de règle remplace cette partie. Le reste de tes retouches est gardé.'))return;
+  PFB.regle=v;
+  faits.forEach(function(x){ var neuf=lire(pfbProgresser(x.M,v)).querySelector('.pfb-prog'); if(!neuf)return; if(x.bloc)x.bloc.replaceWith(neuf); else x.d.appendChild(neuf); PFB.retouches[x.k]={html:x.d.innerHTML}; });
+  pfbRafraichir();
+  Array.prototype.forEach.call(document.querySelectorAll('.pfb-choix button'),function(b){ b.setAttribute('aria-pressed',String(b.getAttribute('data-regle')===v)); });
 }
 /* La partie repliée : les notes, les chiffres et tous les mots. Jamais copiée ni imprimée. */
 function pfbDetailHtml(M){
@@ -6685,7 +6713,7 @@ function pfbZoneInterieur(){
     +'<button class="pfb-btn" id="pfb-copier" title="Copie le bilan tel qu’il est écrit ci-dessous, mise en forme comprise, sans note ni points." onclick="pfbCopier()">Copier pour École Directe — bilan</button>'
     +'<button class="pfb-btn" id="pfb-pdf" title="Ouvre le bilan dans une fenêtre d’impression : une page, sans note ni points." onclick="pfbPdf()">🖨 Éditer en PDF</button>'
     +'<button class="pfb-btn2" id="pfb-revenir" title="Efface ta retouche et remet le texte écrit par le site."'+(T.retouche?'':' hidden')+' onclick="pfbRevenir()">Revenir au texte du site</button>'
-    +relire+'<span class="pfb-etat" id="pfb-etat"></span></div>'
+    +pfbChoixHtml()+relire+'<span class="pfb-etat" id="pfb-etat"></span></div>'
     +'<div class="pfb-aide">Le texte ci-dessous se retouche avant la copie ou le PDF. Une retouche n’est pas enregistrée : elle reste jusqu’au rechargement de la page.</div>'
     +'<div class="pfb" id="pfb-texte" contenteditable="true" spellcheck="false" oninput="pfbRetouche()" onpaste="pfbColler(event)" ondrop="return false">'+T.html+'</div>'
     +pfbDetailHtml(T.M)+'</div>';
@@ -6727,12 +6755,12 @@ function pfbBilansClasse(slug){
   if(C.etat==='echec'){ _showConsoleModal(titre,'<div class="cm-sub" id="pfb-cl-echec"><b>Les profils de la classe n’ont pas pu être lus</b> ('+esc(C.erreur)+'). Rien n’est imprimé : une lecture manquée ne doit pas passer pour « aucune erreur ».</div>',
       [{label:'Fermer',cls:'ghost'},{label:'Réessayer',cls:'primary',onclick:function(){ pfbChargerClasse(slug,true); pfbRafraichir(); pfbBilansClasse(slug); return true; }}]); return; }
   var avec=[],sans=[],vu={},aVoir=[];
-  extractEleves(cl,[]).forEach(function(nom){ var k=sanMJPC(nom); if(vu[k])return; vu[k]=1; var T=pfbTexte(slug,nom); if(T){avec.push(T.html); if(!T.retouche&&T.M.atr.some(function(df){return [df.id].concat(df.notions||[]).some(pfbSansNom);}))aVoir.push(nom);} else sans.push(nom); });
+  extractEleves(cl,[]).forEach(function(nom){ var k=sanMJPC(nom); if(vu[k])return; vu[k]=1; var T=pfbTexte(slug,nom); if(T){avec.push(nom); if(!T.retouche&&T.M.atr.some(function(df){return [df.id].concat(df.notions||[]).some(pfbSansNom);}))aVoir.push(nom);} else sans.push(nom); });
   if(!avec.length){ _showConsoleModal(titre,'<div class="cm-sub" id="pfb-cl-rien">Aucun élève de cette classe n’a de dictée corrigée : rien à imprimer.</div>',[{label:'Fermer',cls:'primary'}]); return; }
-  var corps='<div class="cm-sub" id="pfb-cl-pret"><b>'+pfbNb(avec.length,'bilan','bilans')+'</b> à imprimer, une page par élève, sans note ni points.'
+  var corps='<div class="cm-sub" id="pfb-cl-pret"><b>'+pfbNb(avec.length,'bilan','bilans')+'</b> à imprimer, une page par élève, sans note ni points.<div style="margin-top:10px">'+pfbChoixHtml()+'</div>'
     +(sans.length?'<br><br>Sans dictée corrigée, pas de bilan pour : <span id="pfb-cl-sans">'+esc(sans.join(', '))+'</span>.':'<br><br>Tous les élèves de la classe ont un bilan.')
     +(aVoir.length?'<br><br><b>À vérifier avant de distribuer</b>, une difficulté sans nom : <span id="pfb-cl-voir">'+esc(aVoir.join(', '))+'</span>.':'')+'</div>';
-  _showConsoleModal(titre,corps,[{label:'Annuler',cls:'ghost'},{label:'Imprimer '+pfbNb(avec.length,'bilan','bilans'),cls:'primary',onclick:function(){ if(!pfbImprimer(avec,'Bilans de dictée — '+(cl.nom||slug)))alert('La fenêtre d’impression a été bloquée par le navigateur.'); }}]);
+  _showConsoleModal(titre,corps,[{label:'Annuler',cls:'ghost'},{label:'Imprimer '+pfbNb(avec.length,'bilan','bilans'),cls:'primary',onclick:function(){ if(!pfbImprimer(avec.map(function(n){return pfbTexte(slug,n).html;}),'Bilans de dictée — '+(cl.nom||slug)))alert('La fenêtre d’impression a été bloquée par le navigateur.'); }}]);
 }
 /* ══ fin [PROFIL lot 2] ══ */
 /* ══ [ELEVE-1 ③] LA FICHE ÉLÈVE — la fiche d'identité, en tête du profil longitudinal (cadrage 6 · 3.1, 3.1 bis,
