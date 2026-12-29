@@ -5,7 +5,7 @@
    décembre 2026), « Vérifier » / « Créer » / le prompt étude de texte, « Préparer le sujet » question par question, le genre dans ✏️ (un sujet d'avant devient
    une étude sans rien perdre), et dans « ✍ Recopier » la rangée « Réponse à la question » avec les débuts proposés par les numéros recopiés (242, 263, 273).
    Rien ici ne part à l'IA (E3) ; rien ne compte pour une note (E3, E4). ═══ */
-var ET = { version: "1.4.59-RU" };
+var ET = { version: "1.4.60-RU" };
 const ET_FORMAT = "mjpc-etude-sujet/1";
 const ET_TIP_RANGEE = "Clique le numéro écrit en marge quand une réponse commence : elle démarre à la ligne en cours, et les lignes suivantes lui appartiennent.";   // Paul, 08/12 (images du 106)
 /* les sujets prêts (MANDATS/ETUDE-TEXTE/sujets/…/sujet-etude.json, posés ici par le générateur) */
@@ -2325,7 +2325,7 @@ function buildDiagnosticHtml(eleveName, ed) {
   let malusInfo = '';
   if (malus > 0) {
     const m = malus;   /* [C20-étude E4a] le malus du sujet (etude_dugain : 2 → 1, 3 et plus → 2) */
-    malusInfo = `<p class="malus-info">Attention : ${nbNR} réponses non rédigées → malus de −${m} point${m>1?'s':''} à appliquer.</p>`;
+    malusInfo = `<p class="malus-info">Attention : ${nbNR} réponses non rédigées → malus de −${etPts(m)} point${m>1?'s':''} à appliquer.</p>`;
   }
 
   // Bandeau langue / DNB simulé
@@ -2346,17 +2346,17 @@ function buildDiagnosticHtml(eleveName, ed) {
       <div class="bandeau-langue">
         <h3>Maîtrise de la langue</h3>
         <p>Ta copie présente trop de fautes d\u2019orthographe, de grammaire, de syntaxe ou de lisibilité (${ll.total} signalements).</p>
-        <p>Au <strong>DNB 2026</strong>, selon les nouvelles directives de l\u2019Éducation nationale, une telle copie ne pourrait plus obtenir la moyenne.</p>
+        ${sim.plafondSur20 < 10 ? `<p>Au <strong>DNB</strong>, selon la note de service du 11 septembre 2026, dans le cas des épreuves dont la dimension rédactionnelle est majeure, une copie défaillante sur la plupart des aspects relatifs à la maîtrise de la langue ne peut avoir la moyenne.</p>` : ''}
         <table class="notes-comparees">
-          <tr><td>Note conservée pour ce brevet blanc :</td><td class="note-val">${finale} / ${TOTAL}</td></tr>
-          <tr><td>Note plafonnée que tu obtiendrais au DNB officiel :</td><td class="note-val note-dnb">${sim.plafondSur40} / ${TOTAL} (soit ${sim.plafondSur20}/20)</td></tr>
+          <tr><td>Note conservée pour ce brevet blanc :</td><td class="note-val">${etPts(finale)} / ${etPts(TOTAL)}</td></tr>
+          <tr><td>Note plafonnée selon le barème de ce brevet blanc :</td><td class="note-val note-dnb">${etPts(sim.plafondSur40)} / ${etPts(TOTAL)} (soit ${etPts(sim.plafondSur20)}/20)</td></tr>
         </table>
       </div>`;
   } else if (ll.total > 0) {
     bandeauLangue = `
       <div class="bandeau-langue info">
         <h3>Maîtrise de la langue</h3>
-        <p>Quelques fautes signalées : ${ll.langue} en langue, ${ll.lisi} en lisibilité. Reste vigilant pour le DNB officiel.</p>
+        <p>Fautes signalées : ${ll.langue} en langue, ${ll.lisi} en lisibilité. Reste vigilant pour le DNB officiel.</p>
       </div>`;
   }
 
@@ -2611,11 +2611,11 @@ ${bandeauLangue}
   ${hideNotes ? `
     <h2>À toi de calculer</h2>
     <p>Reprends tes critères ✓ ci-dessus, applique la grille de barème, additionne tes points :</p>
-    <p class="note-final">Ma note totale : <span class="case-note"></span> / ${TOTAL}</p>
+    <p class="note-final">Ma note totale : <span class="case-note"></span> / ${etPts(TOTAL)}</p>
   ` : `
     <h2>Ta note</h2>
     <p>Voici le détail de ta note pour ce brevet blanc :</p>
-    <p class="note-final">Note finale : <span class="case-note remplie">${finale}</span> / ${TOTAL}</p>
+    <p class="note-final">Note finale : <span class="case-note remplie">${etPts(finale)}</span> / ${etPts(TOTAL)}</p>
   `}
 </div>
 
