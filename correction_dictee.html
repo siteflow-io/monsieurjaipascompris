@@ -1592,7 +1592,11 @@ var CONCORDANCE=(function(){
     if(nat==="verbe"&&bas(d.sorte).split(/\s+/)[0]==="subj"&&d.notion)return rend([d.notion]);
     if(/[\s'\-]/.test(f)&&!/[\s'\-]/.test(w))return rend([N.separer]);
     if(OUTILS[f]&&ecart(sansAccent(f),sansAccent(w))*2>=Math.max(f.length,w.length))return rend([N.remplace]);
-    if(autreMot(f,w,nat))return rend([N.remplace]);
+    if(autreMot(f,w,nat)){var ac=[];   /* un type d'erreur ne remplace pas une notion (taxonomie) : l'accord manqué reste compté (emmené / amenés, infections / affection) */
+      if(VOISINS.some(function(v){return (v[0].test(f)&&v[1].test(w))||(v[1].test(f)&&v[0].test(w));})){
+        if(nat==="nom"&&/[sx]$/.test(f)!==/[sx]$/.test(w))ac=[N.pluriel];
+        else if(nat==="verbe"&&/^pp/.test(bas(d.sorte))&&/ée?s?$/.test(f)&&f.match(/ée?s?$/)[0]!==(w.match(/ée?s?$/)||[""])[0]&&d.notion)ac=[d.notion];}
+      return rend(ac.concat(N.remplace));}
     if(!nat)return rend([],"sans_description");
     if(nat==="verbe")ids=verbe(d,f,w);
     else if(nat==="adjectif"&&ADJ_SX.test(w)&&!ADJ_VARIE.test(w)&&!/[sx]$/.test(f)&&!/(s|ss|c)e$/.test(f)&&sansAccent(f).replace(/e$/,"")===sansAccent(w).slice(0,-1))ids=["ortho-lex-010"];
