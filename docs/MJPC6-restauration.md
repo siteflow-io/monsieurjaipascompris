@@ -1888,3 +1888,6 @@ Les codes SITE-COURS-2a/2b/2c/2e ont servi une PREMIÈRE fois sous la conscience
 
 ### POINT DE RETOUR — `redaction.html` AVANT 1.4.55-RU (23/12/2026 12:14, C20-étude)
 - Avant : 1.4.49-RU, `922798be563f439cb639b8887f79434f` et `1d776c3a167b90e50e2b0d3b68fab7a3`, commit `a425a84` ; copies au sas `SAUVEGARDES/redaction-1.4.49-RU.html` et `SAUVEGARDES/etude-de-texte-1.4.49-RU.js`. Après : 1.4.55-RU, `bf7df21a…` et `20a6f2b8…`, commit `a8a2937`. Revenir : `git show a425a84:<fichier>` pour les deux ; la 1.4.55 n'écrit rien de neuf au site (le placement ne fait que lire l'encre).
+
+### POINT DE RETOUR — `redaction.html` AVANT 1.4.60-RU (29/12/2026 19:00, C20-étude)
+- Avant : 1.4.59-RU, `efa6fad99dc79bdb1b5838b804edc6c6`, `045b6c9f4ac7f5a2ebefd902057df865` (etude-de-texte.js) et `66cf38bfcfea2007259f2e7752883cba` (etude_dugain.html), commit `187401b`. Après : 1.4.60-RU, `f68e1da8…`, `4e38f8a0…`, `97ccf0e0…`, commit `d68c1da`. Revenir : `git show 187401b:redaction.html`, `git show 187401b:etude-de-texte.js`, `git show 187401b:etude_dugain.html`, les trois ensemble (la page ferme l'onglet « Étude de texte » si les deux versions diffèrent). Le retour se fait par l'historique de ce dépôt. Aucune donnée écrite au site par la 1.4.60 : le retour est sans effet sur le hub.

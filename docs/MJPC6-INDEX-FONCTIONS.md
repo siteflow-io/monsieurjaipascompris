@@ -3311,3 +3311,7 @@ QCM 8.2.7 (`evaluation-qcm.html`, sources au sas `code-qcm-827`) : `motsCoursNF`
 - Consigne de l'IA (1.4.59) : `etude-ia.js` (source sas), `RC_CONSIGNE_IA`, `ET_CONSIGNE_DIRE`, `ET_AVANT_JSON`, `cours` et `enClasse` dans l'export, commentaire en cinq parties, `envoi.com`, `grammaire` par question, `sujet.images` et le téléchargement de l'image à côté de l'export ; une seule lettre par mot (ordre G, L, C, E).
 - Phrases de l'écran : `ruEtudeFermee`, l'infobulle de `ruTemoin`, `svProposer` (aucun renvoi vers la conscience) ; contrôle `banc/principe.mjs` (PR-1 à PR-5).
 
+## Ajout du 29/12/2026 — 1.4.60-RU (le cadre « Maîtrise de la langue », C20-étude)
+
+- `etude-de-texte.js`, `buildDiagnosticHtml` : le cadre de langue (`sim.applique` / information / `hideNotes`) ; la phrase de la note de service seulement si `sim.plafondSur20 < 10` ; les nombres lus par l'élève passent par `etPts` (malus, note conservée, note plafonnée, plafond sur 20, totaux, note finale). `ET.version` = `APP_VERSION` (sinon l'onglet « Étude de texte » se ferme).
+- `etude_dugain.html` : le même cadre, ses nombres écrits avec `String(Math.round(x * 100) / 100).replace(".", ",")`, et `buildBaremeHtml` (la grille barème) ; ses plafonds y restent en dur (14/20 et 10/20).
