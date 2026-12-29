@@ -8,12 +8,15 @@
    2. Le profil : ce que /profil/<clé> doit contenir pour une dictée et un élève, d'après la copie telle qu'elle est au hub. */
 var CONCORDANCE=(function(){
   "use strict";
-  var V=2;   /* version de la règle : elle monte quand une règle change, pour recalculer le passé (contrat § 4, notions_v) */
+  var V=3;   /* version de la règle : elle monte quand une règle change, pour recalculer le passé (contrat § 4, notions_v) */
 
   /* ── Les vingt notions du 23/12 et le type « mot remplacé » (contrat § 1) ── */
   var N={pluriel:"ortho-gram-044",nomverbe:"ortho-gram-045",quand:"ortho-gram-046",qu:"ortho-gram-047",separer:"ortho-lex-030",lettres:"ortho-lex-031",
     ueil:"ortho-lex-032",ai:"ortho-lex-033",sens:"ortho-lex-034",accent:"ortho-lex-035",agrave:"ortho-lex-036",nombre:"ortho-lex-037",famille:"ortho-lex-038",
-    ier:"ortho-lex-039",eut:"conj-030",aiais:"conj-031",ir:"conj-032",ppfin:"conj-033",eait:"conj-034",ant:"conj-035",remplace:"err-remplace"};
+    ier:"ortho-lex-039",eut:"conj-030",aiais:"conj-031",ir:"conj-032",ppfin:"conj-033",eait:"conj-034",ant:"conj-035",remplace:"err-remplace",
+    /* les notions de l'étude de texte (29/12) qu'une dictée peut rencontrer : la même faute porte la même notion dans les deux apps */
+    casa:"ortho-gram-051",ma:"ortho-gram-050",pronom:"ortho-gram-052",plurX:"ortho-gram-048",deDes:"gram-048",negation:"gram-049",deuxPoints:"gram-047",
+    abrev:"ortho-lex-040",majAccent:"ortho-lex-041",muette:"ortho-lex-042",sonG:"ortho-lex-043",eu:"ortho-lex-044"};
   var NOTIONS_NOUVELLES=[
     {id:N.pluriel,famille:"fam-07",libelleProf:"Mettre le nom au pluriel ou au singulier",libelleEleve:"Le pluriel du nom",exemple:"« trois jours », « une heure »"},
     {id:N.nomverbe,famille:"fam-12",libelleProf:"Distinguer le nom et le verbe de même son (signal / signale)",libelleEleve:"Nom ou verbe",exemple:"« un signal » / « il signale »"},
@@ -53,7 +56,11 @@ var CONCORDANCE=(function(){
     h("ortho-gram-035","leur/leurs");h("ortho-gram-036","quel/qu'elle quelle/qu'elle quels/qu'elles quelles/qu'elles");h("ortho-gram-037","la/là l'a/la l'a/là");
     h("ortho-gram-038","ci/si çi/si s'y/si");h("ortho-gram-039","sans/sens s'en/sans sans/sent");h("ortho-gram-040","d'en/dans");h("ortho-gram-041","peu/peut peu/peux peut/peux");
     h("ortho-gram-042","près/prêt");h("ortho-gram-043","plutôt/plus tôt");h("ortho-gram-005","tout/tous toute/tout toutes/toute toutes/tout touts/tout tous/toutes");
-    h(N.quand,"quand/quant");h(N.sens,"tache/tâche");h(N.nomverbe,"aller/allée");h(N.qu,"c/qu c'/qu'");})();
+    h(N.casa,"ça/sa");h(N.ma,"m'a/ma t'a/ta m'ont/mon t'ont/ton");h(N.pronom,"il/ils elle/elles celui/ceux celle/celles");h(N.quand,"quand/quant");h(N.sens,"tache/tâche");h(N.nomverbe,"aller/allée");h(N.qu,"c/qu c'/qu'");})();
+
+  /* ── Un pronom d'un autre genre que ce qu'il reprend : l'accord du pronom, et c'est aussi un autre mot (cela s'entend) ── */
+  var PRONOMS={};"elle/il elles/ils elles/il elle/ils celle/celui celles/ceux celle/ceux celles/celui".split(" ").forEach(function(p){PRONOMS[p]=1;});
+  var ABREGES=/^(m\.|mm\.|mme|mmes|mlle|mlles|dr|etc\.?|p\.-s\.|1er|1re|km|kg)$/;   /* « Mme », « etc. », « P.-S. » */
 
   /* ── Les mots-outils : si l'élève en a écrit un AUTRE, sans parenté de lettres, c'est un mot remplacé ── */
   var OUTILS={};"a à au aux avec ce ces cet cette chez comme dans de des donc du elle elles en est et eux il ils je la le les leur leurs lui ma mais me mes moi mon ne ni nous on ou où par pas plus pour que qui sa sans se ses si son sous sur ta te tes toi ton tous tout très tu un une vers vous y".split(" ").forEach(function(m){OUTILS[m]=1;});
@@ -79,6 +86,9 @@ var CONCORDANCE=(function(){
 
   /* ── Les sons : une graphie ramenée à son son. Si deux mots se rapprochent une fois ramenés au son, l'écart est là. ── */
   var SONS=[
+    [N.muette,function(s){return s.replace(/([^cp])h/g,"$1").replace(/compt/g,"cont").replace(/comt/g,"cont").replace(/sculpt/g,"scult").replace(/bapt/g,"bat").replace(/^sept/,"set").replace(/automn/g,"auton").replace(/damn/g,"dan");}],   /* théâtre, compter, automne */
+    [N.sonG,function(s){return s.replace(/gu(?=[eiyao])/g,"g");}],   /* fatigue, guérir */
+    [N.eu,function(s){return s.replace(/oeu|oe(?=il)|eu/g,"E");}],   /* cœur, œil, peur */
     ["ortho-lex-019",function(s){return s.replace(/(an|am|en|em)(?![aeiouy])/g,"A");}],
     ["ortho-lex-018",function(s){return s.replace(/(ain|aim|ein|in|im)(?![aeiouy])/g,"I");}],
     ["ortho-lex-016",function(s){return s.replace(/qu|k|c(?![eiy])/g,"K");}],
@@ -107,7 +117,7 @@ var CONCORDANCE=(function(){
     if(/^h/.test(bw)!==/^h/.test(af))r.push("ortho-lex-011");
     if(bw.replace(/[stdpxgz]$/,"")===af||af.replace(/[stdpxgz]$/,"")===bw||(af!==bw&&/[stdpxgz]$/.test(af)&&/[stdpxgz]$/.test(bw)&&af.slice(0,-1)===bw.slice(0,-1)))return ["ortho-lex-010"];
     var d0=ecart(a,b);
-    SONS.forEach(function(s){if(s[0]===N.ai&&r.indexOf(N.ueil)>=0)return;var na=s[1](a),nb=s[1](b);if(na===a&&nb===b)return;if(ecart(na,nb)<d0&&r.indexOf(s[0])<0)r.push(s[0]);});
+    SONS.forEach(function(s){if((s[0]===N.ai||s[0]===N.eu||s[0]===N.sonG||s[0]==="ortho-lex-015")&&r.indexOf(N.ueil)>=0||s[0]==="ortho-lex-015"&&r.indexOf(N.sonG)>=0)return;var na=s[1](a),nb=s[1](b);if(na===a&&nb===b)return;if(s[0]===N.sonG&&!/gu[eiy]/.test(b)&&!/gu[ao]/.test(a))return;if(s[0]===N.eu&&na.split("E").length!==nb.split("E").length)return;if(ecart(na,nb)<d0&&r.indexOf(s[0])<0)r.push(s[0]);});
     if(!r.length)r.push(N.lettres);return r;}
 
   /* ── Le vocabulaire de la description (contrat § 2) ──
@@ -161,18 +171,25 @@ var CONCORDANCE=(function(){
     var d=description||{},w0=d.mot==null?"":String(d.mot),w=bas(w0),f=bas(forme),ids=[];
     function rend(l,etat){l=uniques(l||[]);var r={ids:l,raison:"",etat:etat||(l.length?"exacte":"inconnue")};
       if(d.raisons&&forme!=null){var k=Object.keys(d.raisons).filter(function(x){return bas(x)===f;})[0];if(k)r.raison=String(d.raisons[k]);}return r;}
-    if(type==="M")return rend(["err-omission"]);
+    if(type==="M")return rend(["err-omission"].concat(/^(ne|n')$/.test(w)?[N.negation]:[]));   /* le « ne » oublié : la négation incomplète */
     if(type==="E")return rend(["ortho-lex-025"]);
-    if(type==="P"){if(/^,+$/.test(w))return rend(["gram-039"]);if(/^[.!?\u2026]+$/.test(w))return rend(["gram-040"]);if(/^[\u00ab\u00bb\u201c\u201d"\u2013\u2014]+$/.test(w))return rend(["gram-041"]);return rend([]);}
+    if(type==="P"){if(/^,+$/.test(w))return rend(["gram-039"]);if(/^[.!?\u2026]+$/.test(w))return rend(["gram-040"]);if(/^[:;]$/.test(w))return rend([N.deuxPoints]);if(/^[\u00ab\u00bb\u201c\u201d"\u2013\u2014]+$/.test(w))return rend(["gram-041"]);return rend([]);}
     if(/^[\-\u2013\u2014]$/.test(w))return rend(["ortho-lex-023"]);
     if(type==="I"&&!f)return rend(["err-illisible"]);
     if(!f)return rend([],"sans_forme");
     if(!w)return rend([],"sans_description");
+    var f0=String(forme).trim().normalize("NFC"),w1=w0.trim().normalize("NFC");
+    if(/^[ÀÂÇÈÉÊËÎÏÔÙÛ]/.test(w1)&&f0.charAt(0)===sansAccent(w1.charAt(0))&&bas(f0.slice(1))===bas(w1.slice(1)))return rend([N.majAccent]);   /* « Ecole » pour « École », « A » pour « À » */
+    if(f===w&&/\u0153/i.test(w1)&&!/\u0153/i.test(f0)&&f0.charAt(0)===w1.charAt(0))return rend([N.eu]);   /* « coeur » : le o et le e collés */
     if(f===w)return rend(String(forme).trim()!==w0.trim()?["ortho-lex-029"]:[]);
     if(/^\d+$/.test(f))return rend([N.nombre]);
     if(/^(c|d|j|l|m|n|s|t|qu|jusqu|lorsqu|puisqu|quoiqu)$/.test(w)&&(f===w+"e"||f===w+"a"))return rend(["ortho-lex-025"]);   /* « que on » pour « qu'on » : l'apostrophe */
     var paire=[f,w].sort().join("/");if(HOMOPHONES[paire])return rend([HOMOPHONES[paire]]);
+    if(PRONOMS[paire])return rend([N.pronom,N.remplace]);
+    if(/^(de|d')$/.test(w)&&/^(des|du)$/.test(f))return rend([N.deDes]);
+    if(ABREGES.test(w))return rend([N.abrev]);
     var nat=nature(d);
+    if((nat==="nom"||nat==="adjectif")&&/(eaux|eux|[uo]yaux)$/.test(w)&&!(nat==="adjectif"&&!/eaux$/.test(w))&&!FIN_SX.test(w)&&f===w.slice(0,-1)+"s")return rend([N.plurX]);   /* « gâteaus » : le pluriel est vu, sa lettre est fausse */
     if(nat==="verbe"&&bas(d.sorte).split(/\s+/)[0]==="subj"&&d.notion)return rend([d.notion]);
     if(/[\s'\-]/.test(f)&&!/[\s'\-]/.test(w))return rend([N.separer]);
     if(OUTILS[f]&&ecart(sansAccent(f),sansAccent(w))*2>=Math.max(f.length,w.length))return rend([N.remplace]);
@@ -199,7 +216,7 @@ var CONCORDANCE=(function(){
         if(d.notion&&d.notion!==N.nomverbe&&ln.length===1&&(ln[0]===N.lettres||ln[0]==="ortho-lex-010"||ln[0]==="ortho-lex-012"))ln=[d.notion];
         ids=(!sing&&/[sx]$/.test(f)!==/[sx]$/.test(w)?[N.pluriel]:[]).concat(ln);}}
     ids=uniques(ids);
-    if(d.notion===N.famille&&nat!=="verbe"&&ids.some(function(x){return /^ortho-lex-0(1[3-9]|2[0-2]|31|33)$/.test(x);}))ids=[N.famille];
+    if(d.notion===N.famille&&nat!=="verbe"&&ids.some(function(x){return /^ortho-lex-0(1[3-9]|2[0-2]|31|33|4[234])$/.test(x);}))ids=[N.famille];
     if(ids.length>1){var accords=ids.filter(function(x){return x!==N.lettres;}).every(function(x){return x==="ortho-gram-002"||x===N.pluriel;});if(!accords)ids=ids.filter(function(x){return x!==N.lettres;});}
     return rend(ids);}
 
