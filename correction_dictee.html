@@ -430,7 +430,9 @@ function optionsCopiesL19(copyOpts,exOuverts){return {mode:copyOpts.mode,showOve
 function rendreCopiesL19(dicteeId,eleves,absents,corrections,opts){
   var sansCopie=(eleves||[]).filter(function(n){var k=san(n);return !(absents||{})[k]&&!(corrections||{})[k]});
   if(sansCopie.length&&!confirm("⚠ "+sansCopie.length+" élève"+(sansCopie.length>1?"s présents n’ont":" présent n’a")+" pas de copie corrigée : "+sansCopie.join(", ")+".\n\nS’il"+(sansCopie.length>1?"s étaient absents, cochez-les absents":" était absent, cochez-le absent")+" ; sinon, corrigez "+(sansCopie.length>1?"leurs copies":"sa copie")+" d’abord.\n\nRendre les copies quand même ?"))return null;
-  return db.ref("correction_dictee/"+dicteeId+"/copyOptions").set(opts).then(function(){return db.ref("correction_dictee/"+dicteeId+"/copyPublishedAt").set(Date.now());});}
+  var ra="correction_dictee/"+dicteeId;   /* [L23] rendre garde aussi le barème du jour, une fois : il ne suit plus le profil */
+  return Promise.all([db.ref(ra+"/config").once("value"),db.ref("site/baremes").once("value")]).then(function(sn){var cfg=sn[0].val()||{};PROFILS=sn[1].val()||PROFILS;
+    return db.ref(ra+"/copyOptions").set(opts).then(function(){return (cfg.baremeRendu&&cfg.baremeRendu.couts)?null:db.ref(ra+"/config/baremeRendu").set(photoBaremeL23(cfg.bareme));}).then(function(){return db.ref(ra+"/copyPublishedAt").set(Date.now());});});}
 /* ═══ [L19 · B3] « REGAGNER DES POINTS » : LES TEXTES QUI CHANGENT AVEC LA CASE, RÉUNIS ICI (validés par Paul, 13/12) ═══ */
 var TEXTES_REGAIN_L19={
   avec:{attestation:"• À la fin, si tu as perdu des points, tu pourras en regagner en répondant à des questions.",titreEncart:"Regagner des points",
@@ -2275,7 +2277,7 @@ function LigneNotionsP1(p){var s=useState(0),setT=s[1];
 /* ═══ fin [P1] ═══ */
 // ── DÉCLARATION DE L'APP (correction_dictee) ──
 /* Pastille de version — en dur (M6). Promotion au socle prévue M15. */
-var APP_VERSION="6.8.2-P1";   /* P1 : la notion exacte de chaque erreur, et le profil qui suit la copie ; L20 (lot 1) : les bancs, l’étape 1 au hub, les textes de l’élève, le type des trous, le bouton de la note, la tablette partagée ; L19 (B3) : la case « Regagner des points » ; L19-2 (B2) : les réglages au lancement, le verrou pendant l’heure ; L19-1 (B1) : le tableau de la note lit computeNote ; la phrase compte comme l'écran ; le Bilan suit TYPE_ORDRE — nom à confirmer par Paul */
+var APP_VERSION="6.8.3-L23";   /* L23 : une note rendue ne change plus sans l’accord de Paul ; le barème du jour reste avec la dictée rendue ; le rappel de fin de paquet ; P1 : la notion exacte de chaque erreur, et le profil qui suit la copie ; L20 (lot 1) : les bancs, l’étape 1 au hub, les textes de l’élève, le type des trous, le bouton de la note, la tablette partagée ; L19 (B3) : la case « Regagner des points » ; L19-2 (B2) : les réglages au lancement, le verrou pendant l’heure ; L19-1 (B1) : le tableau de la note lit computeNote ; la phrase compte comme l'écran ; le Bilan suit TYPE_ORDRE — nom à confirmer par Paul */
 /* L18 (13 · 61) : les écrans du professeur sur toute la largeur — sur la production 6.7.0-L17-1q3 (L17-1 fusionné sur 6.7.0-L15.1b-1q, par la conscience) */
 var APP_VERSION_DATE="2026-08-01";
 var MJPC_APP = {
@@ -2385,22 +2387,25 @@ function accepteesCharger(force){if(ACCEPT.charge&&!force)return Promise.resolve
     if(!cv.n)return;
     return db.ref().update(cv.maj).then(function(){var tot=0;return cv.tks.reduce(function(pr,tk){return pr.then(function(){return recalculerTexte(tk,null,"recalcul-forme-acceptee").then(function(rr){tot+=rr.total;});});},Promise.resolve()).then(function(){ACCEPT.conversion={regles:cv.n,copies:tot,premieres:cv.premieres};});});});}
 /* rétroactif : toutes les copies de toutes les dictées du texte (sauf la copie ouverte, que son enregistrement marque lui-même) */
-function recalculerTexte(tk,sauf,motifCorbeille){return db.ref("correction_dictee").once("value").then(function(sn){var all=sn.val()||{},maj={},compte={},tot=0,mL=Date.now(),copies={},corb={};
-  Object.keys(all).forEach(function(id){if(String(id).charAt(0)==="_")return;var d=all[id]||{},cfg=d.config||{};if(empreinteTexte(cfg.text)!==tk)return;var tok=tokenize(cfg.text||""),res=d.results||{},n=0;
+function recalculerTexte(tk,sauf,motifCorbeille,geste){return db.ref("correction_dictee").once("value").then(function(sn){var all=sn.val()||{},maj={},compte={},tot=0,mL=Date.now(),copies={},corb={},retenues=[];   /* [L23] retenues : les copies rendues dont la note changerait */
+  Object.keys(all).forEach(function(id){if(String(id).charAt(0)==="_")return;var d=all[id]||{},cfg=d.config||{};if(empreinteTexte(cfg.text)!==tk)return;var tok=tokenize(cfg.text||""),res=d.results||{},n=0,rendue=estRendueL23(d),noms=rendue?nomsParCleL23(cfg):{};
     Object.keys(res).forEach(function(k){if(sauf&&sauf.dicteeId===id&&sauf.cle===k)return;var c=res[k];if(!c||typeof c!=="object")return;
       var m=marquerSansCout(toArr(c.errors||[]).filter(function(e){return e!=null}),tk,tok);if(!m.change)return;
-      var sc=computeNote(m.errs,toArr(c.extras||[]).filter(function(e){return e!=null}),baseDeCopie(c,cfg.base||20),cfg.bareme||"preparee");
+      var sc=computeNote(m.errs,toArr(c.extras||[]).filter(function(e){return e!=null}),baseDeCopie(c,cfg.base||20),baremeDe(cfg));
+      if(rendue&&c.note!=null&&sc.note!==c.note){if(!geste)return;retenues.push({nom:noms[k]||k,de:c.note,a:sc.note,titre:(cfg.title||id)+" \u2014 "+(cfg.classe||"")});}
       if(motifCorbeille){var j0=new Date().toISOString().slice(0,10);corb["corbeille/"+j0+"/"+motifCorbeille+"_"+mL+"_"+id.slice(-12)+"_"+k]={_meta:{motif:motifCorbeille,chemin:"correction_dictee/"+id+"/results/"+k,source:"correction_dictee",dictee:id,cle:k,le:mL},data:c};}   /* [L15-0] la corbeille d'abord */
       var b="correction_dictee/"+id+"/results/"+k+"/";maj[b+"errors"]=m.errs;maj[b+"note"]=sc.note;maj[b+"deduction"]=sc.deduction;maj[b+"counts"]=sc.counts;maj[b+"modifieLe"]=mL;n++;tot++;
       (copies[id]=copies[id]||{})[k]=Object.assign({},c,{errors:m.errs,note:sc.note,deduction:sc.deduction,counts:sc.counts,modifieLe:mL});});
     compte[id]={titre:cfg.title||id,n:n};});
-  return (Object.keys(corb).length?db.ref().update(corb):Promise.resolve()).then(function(){return Object.keys(maj).length?db.ref().update(maj):null;}).then(function(){Object.keys(copies).forEach(function(id){cdProfilSuivre(id,Object.keys(copies[id]),"suivi");});   /* [P1] */return {total:tot,compte:compte,copies:copies};});});}
+  return demanderNotesRendues(retenues).then(function(oui){if(!oui)return {annule:true,total:0,compte:{},copies:{}};
+  return (Object.keys(corb).length?db.ref().update(corb):Promise.resolve()).then(function(){return Object.keys(maj).length?db.ref().update(maj):null;}).then(function(){Object.keys(copies).forEach(function(id){cdProfilSuivre(id,Object.keys(copies[id]),"suivi");});   /* [P1] */return {total:tot,compte:compte,copies:copies};});});});}
 function cheminRegle(tk,idx,forme){return "correction_dictee_textes/"+tk+"/formesAcceptees/"+String(idx)+"/"+cleFb(String(forme).trim());}
 function regleEnMemoire(tk,idx,r){var t=(ACCEPT.parTexte[tk]=ACCEPT.parTexte[tk]||{});var m=(t[String(idx)]=t[String(idx)]||{});if(r)m[cleFb(String(r.forme).trim())]=r;}
 function regleRetireeEnMemoire(tk,idx,forme){var t=ACCEPT.parTexte[tk]||{};if(t[String(idx)])delete t[String(idx)][cleFb(String(forme).trim())];}
 function poserRegle(tk,idx,mot,forme,origine,dicteeId,sauf){var r={mot:mot,forme:String(forme).trim(),tokenIdx:idx,creeLe:Date.now(),origine:origine,dicteeId:dicteeId||null};regleEnMemoire(tk,idx,r);
-  return db.ref(cheminRegle(tk,idx,r.forme)).set(r).then(function(){return recalculerTexte(tk,sauf);});}
-function retirerRegle(tk,idx,forme,sauf){regleRetireeEnMemoire(tk,idx,forme);return db.ref(cheminRegle(tk,idx,forme)).remove().then(function(){return recalculerTexte(tk,sauf);});}
+  return db.ref(cheminRegle(tk,idx,r.forme)).set(r).then(function(){return recalculerTexte(tk,sauf,null,true);}).then(function(rr){if(!rr.annule)return rr;regleRetireeEnMemoire(tk,idx,r.forme);return db.ref(cheminRegle(tk,idx,r.forme)).remove().then(function(){return rr;});});}   /* [L23] « Annuler » : la règle non plus */
+function retirerRegle(tk,idx,forme,sauf){var anc=((ACCEPT.parTexte[tk]||{})[String(idx)]||{})[cleFb(String(forme).trim())]||null;regleRetireeEnMemoire(tk,idx,forme);return db.ref(cheminRegle(tk,idx,forme)).remove().then(function(){return recalculerTexte(tk,sauf,null,true);}).then(function(rr){if(!rr.annule||!anc)return rr;regleEnMemoire(tk,idx,anc);return db.ref(cheminRegle(tk,idx,forme)).set(anc).then(function(){return rr;});});}   /* [L23] */
+var RIEN_CHANGE_L23="Rien n\u2019a chang\u00e9.";
 function phraseRecalc(r,id){var autres=Object.keys(r.compte).filter(function(x){return x!==id&&r.compte[x].n>0}).map(function(x){return "\u00ab "+r.compte[x].titre+" \u00bb"});
   return r.total+" copie"+(r.total>1?"s":"")+" recalcul\u00e9e"+(r.total>1?"s":"")+(autres.length?" (ici et dans "+autres.join(", ")+")":"");}
 /* [L12] L'AIDE « ? » QUI SUIT L'ÉCRAN — chaque écran dit où l'on est (niveau 1 l'accueil, 2 l'onglet de la dictée, 3 la copie ou le sous-écran) ;
@@ -2563,14 +2568,15 @@ function marquerAmenage(errs,extras,estAmen,lac){var set={};(lac||[]).forEach(fu
     return x;});
   return {errs:e2,extras:x2,change:ch};}
 /* les copies aménagées d'une dictée, recalculées (l'état d'avant en corbeille d'abord, comme le reclassement) */
-function recalculerAmenagees(id,corr,lac,base,bareme,titre){
-  var cles=[],nouv={};Object.keys(corr||{}).forEach(function(k){var c=corr[k];if(!c||typeof c!=="object")return;
+function recalculerAmenagees(id,corr,lac,base,bareme,titre,garde){   /* [L23] garde : {rendue,geste,noms} — à l'ouverture, une note rendue reste ; après un geste, on demande */
+  var cles=[],nouv={},retenues=[];Object.keys(corr||{}).forEach(function(k){var c=corr[k];if(!c||typeof c!=="object")return;
     var m=marquerAmenage(toArr(c.errors||[]).filter(function(e){return e!=null}),toArr(c.extras||[]).filter(function(e){return e!=null}),c.amenagee===true,lac);if(!m.change)return;
-    var sc=computeNote(m.errs,m.extras,baseDeCopie(c,base),bareme);nouv[k]={errors:m.errs,extras:m.extras,note:sc.note,deduction:sc.deduction,counts:sc.counts,modifieLe:Date.now()};cles.push(k);});
+    var sc=computeNote(m.errs,m.extras,baseDeCopie(c,base),bareme);if(garde&&garde.rendue&&c.note!=null&&sc.note!==c.note){if(!garde.geste)return;retenues.push({nom:(garde.noms||{})[k]||k,de:c.note,a:sc.note});}nouv[k]={errors:m.errs,extras:m.extras,note:sc.note,deduction:sc.deduction,counts:sc.counts,modifieLe:Date.now()};cles.push(k);});
   if(!cles.length)return Promise.resolve({n:0,copies:{}});
+  return demanderNotesRendues(retenues).then(function(oui){if(!oui)return {n:0,copies:{}};
   var now=new Date(),jour=now.toISOString().slice(0,10),hh=("0"+now.getHours()).slice(-2)+("0"+now.getMinutes()).slice(-2)+("0"+now.getSeconds()).slice(-2);
   return Promise.all(cles.map(function(k){return db.ref("corbeille/"+jour+"/recalcul-amenage_"+hh+"_"+k).set({_meta:{motif:"recalcul-amenage",chemin:"correction_dictee/"+id+"/results/"+k,source:"correction_dictee",dictee:id,titre:titre||"",cle:k,le:Date.now()},data:corr[k]});}))
-    .then(function(){var w={},cp={};cles.forEach(function(k){Object.keys(nouv[k]).forEach(function(f){w[k+"/"+f]=nouv[k][f];});cp[k]=Object.assign({},corr[k],nouv[k]);});return db.ref("correction_dictee/"+id+"/results").update(w).then(function(){cdProfilSuivre(id,cles,"suivi");   /* [P1] */return {n:cles.length,copies:cp};});});}
+    .then(function(){var w={},cp={};cles.forEach(function(k){Object.keys(nouv[k]).forEach(function(f){w[k+"/"+f]=nouv[k][f];});cp[k]=Object.assign({},corr[k],nouv[k]);});return db.ref("correction_dictee/"+id+"/results").update(w).then(function(){cdProfilSuivre(id,cles,"suivi");   /* [P1] */return {n:cles.length,copies:cp};});});});}
 /* [L15-0] une place du texte, dite en clair : « 2e mot de la phrase 7 / place 119 » */
 function placeLisible(tokens,idx){var ph=1,mot=0;for(var i=0;i<tokens.length&&i<=idx;i++){var w=String(tokens[i]);if(/^[.!?\u2026]+$/.test(w)){if(i<idx){ph++;mot=0;}continue;}if(!isPunct(w))mot++;}
   return (mot===1?"1er":mot+"e")+" mot de la phrase "+ph+" / place "+idx;}
@@ -2752,22 +2758,58 @@ function profilsListeL15g(){var l=[PROFILS_BASE.brevet,profilDe("preparee")];Obj
 var PROFILS_ECOUTE=false;function ecouterProfilsL15g(){if(PROFILS_ECOUTE||typeof db==="undefined")return;PROFILS_ECOUTE=true;
   db.ref("site/baremes").on("value",function(sn){PROFILS=sn.val()||{};try{window.dispatchEvent(new Event("profils-l15g"))}catch(e){}});}
 function familleDe(mot,profil){var w=String(mot||"").toLowerCase();var f=(profil.familles||[]).filter(function(fa){return (fa||[]).map(function(x){return String(x).toLowerCase()}).indexOf(w)>=0})[0];return f?f.map(function(x){return String(x).toLowerCase()}).sort().join("/"):w;}
+/* ═══ [L23, Paul 30/12] LES NOTES D'UNE DICTÉE RENDUE NE CHANGENT PLUS SANS SON ACCORD.
+   Rendre les copies garde le barème du jour avec la dictée (config/baremeRendu : le profil entier). Tout calcul lit baremeDe(config) : le barème gardé,
+   sinon celui du profil. Ce qui changerait une note rendue passe par UNE fenêtre (demanderNotesRendues) ; ce qui se fait seul à l'ouverture n'y touche pas. */
+function baremeDe(cfg){var g=(cfg||{}).baremeRendu;return (g&&g.couts)?g:((cfg||{}).bareme||"preparee");}
+function photoBaremeL23(id){return JSON.parse(JSON.stringify(profilDe(id||"preparee")));}
+function estRendueL23(d){return !!(d&&(d.copyPublishedAt||((d.config||{}).baremeRendu||{}).couts));}
+function prenomL23(n){var w=String(n||"").trim().split(/\s+/),q=w.filter(function(x){return x!==x.toUpperCase()});return q.length?q.join(" "):String(n||"");}
+function nomsParCleL23(cfg){var m={};extractEleves(classeDuRegistre((cfg||{}).classe||""),(cfg||{}).eleves).forEach(function(n){m[san(n)]=n});return m;}
+var FILE_L23=Promise.resolve();   /* une seule fenêtre à la fois */
+function fenetreL23(titre,phrase,corps,oui,non){var suite=FILE_L23.then(function(){return new Promise(function(fin){
+  function el(t,st,tx){var e=document.createElement(t);if(st)e.style.cssText=st;if(tx!=null)e.textContent=tx;return e;}
+  var fond=el("div","z-index:3000");fond.className="popup-overlay";fond.id="fenetre-l23";var b=el("div","max-width:560px;width:100%;padding:20px;max-height:86vh;overflow:auto;box-sizing:border-box");b.className="card";b.setAttribute("role","dialog");b.setAttribute("aria-modal","true");
+  b.appendChild(el("h3","margin:0 0 6px",titre));if(phrase)b.appendChild(el("p","margin:0 0 8px",phrase));if(corps)b.appendChild(corps);
+  var l=el("div","display:flex;gap:8px;margin-top:14px;flex-wrap:wrap"),o=el("button","width:auto",oui),n=el("button","width:auto",non);o.className="btn btn-primary";n.className="btn btn-ghost";o.id="oui-l23";n.id="non-l23";l.appendChild(o);l.appendChild(n);b.appendChild(l);fond.appendChild(b);
+  /* le clavier de l'écran du dessous se tait : une touche de correction ne marque rien et n'accepte rien */
+  function touche(e){if(e.type==="keydown"&&e.key==="Escape"){e.preventDefault();e.stopImmediatePropagation();rend(false);return;}
+    e.stopImmediatePropagation();if(e.key!=="Tab"&&!(fond.contains(document.activeElement)&&(e.key==="Enter"||e.key===" ")))e.preventDefault();}
+  function rend(v){["keydown","keypress","keyup"].forEach(function(t){window.removeEventListener(t,touche,true)});if(fond.parentNode)fond.parentNode.removeChild(fond);fin(v);}
+  o.onclick=function(){rend(true)};n.onclick=function(){rend(false)};["keydown","keypress","keyup"].forEach(function(t){window.addEventListener(t,touche,true)});
+  try{if(document.activeElement)document.activeElement.blur()}catch(x){}document.body.appendChild(fond);});});FILE_L23=suite.catch(function(){});return suite;}
+/* liste : [{nom,de,a,titre}] — rend la promesse de sa réponse (vrai : changer ; faux : annuler) */
+function demanderNotesRendues(liste){if(!liste.length)return Promise.resolve(true);
+  if(liste.length===1&&liste[0].de!=null&&liste[0].a!=null)return fenetreL23("La note de "+prenomL23(liste[0].nom)+" passe de "+noteFr(liste[0].de)+" \u00e0 "+noteFr(liste[0].a)+".","Pense \u00e0 la changer sur \u00c9cole Directe.",null,"Changer la note","Annuler");
+  var t=document.createElement("table"),titres={};t.style.cssText="width:100%;border-collapse:collapse;font-size:.92rem";liste.forEach(function(x){titres[x.titre||""]=1});var plus=Object.keys(titres).length>1,vu=null;
+  function ligne(c,tete){var tr=document.createElement("tr");c.forEach(function(x,i){var d=document.createElement(tete?"th":"td");d.textContent=x;d.style.cssText="padding:4px 8px;border-bottom:1px solid var(--border);text-align:"+(i?"right":"left")+(i===2?";font-weight:700":"")+(tete?";font-weight:600;color:var(--text-sub);font-size:.82rem":"");if(c.length===1){d.colSpan=3;d.style.fontWeight="700";d.style.paddingTop="10px";}tr.appendChild(d)});t.appendChild(tr);}
+  ligne(["\u00c9l\u00e8ve","Note actuelle","Nouvelle note"],true);
+  liste.forEach(function(x){if(plus&&x.titre!==vu){vu=x.titre;ligne([vu||""]);}ligne([x.nom,x.de==null?"\u2014":noteFr(x.de),x.a==null?"\u2014":noteFr(x.a)]);});
+  return fenetreL23(liste.length+" notes d\u00e9j\u00e0 rendues vont changer.","Pense \u00e0 les changer sur \u00c9cole Directe.",t,"Changer les notes","Annuler");}
+/* la fin d'un paquet : le rappel, dans l'ordre de ses gestes (rendre, puis saisir) */
+function paquetFiniL23(n){return fenetreL23("Paquet termin\u00e9 : "+n+" copie"+(n>1?"s":"")+" corrig\u00e9e"+(n>1?"s":"")+".","Rends les copies, puis saisis les notes sur \u00c9cole Directe.",null,"Rendre les copies","Plus tard");}
 /* les copies d'une dictée, recalculées selon son profil et ses bases (ordinaires : la base de la dictée ; aménagées : celle de la version aménagée,
    la trace mise à jour, les trous de L14) — l'état d'avant en corbeille d'abord ; rend le nombre de copies changées */
+/* [L23] le calcul seul : surcharge = {config:{…},amBase:n} (ce qui va être enregistré) ; rend les notes qui changeraient */
+function notesRenduesChangeesL23(id,surcharge){var su=surcharge||{};return db.ref("correction_dictee/"+id).once("value").then(function(sn){var d=sn.val()||{};if(!estRendueL23(d))return {rendue:false,liste:[]};
+  var cfg=Object.assign({},d.config||{},su.config||{}),am=(d.dictee||{}).amenagee||null,lac=lacunesDe(am),baseA=su.amBase||(am&&am.base)||10,noms=nomsParCleL23(cfg),l=[];
+  Object.keys(d.results||{}).forEach(function(k){var c=d.results[k];if(!c||typeof c!=="object"||c.note==null)return;var e=toArr(c.errors||[]).filter(function(x){return x!=null}),x=toArr(c.extras||[]).filter(function(y){return y!=null}),amg=c.amenagee===true;
+    if(amg){var m=marquerAmenage(e,x,true,lac);e=m.errs;x=m.extras;}var n=computeNote(e,x,amg?baseA:(cfg.base||20),baremeDe(cfg)).note;if(n!==c.note)l.push({nom:noms[k]||k,de:c.note,a:n});});
+  l.sort(function(a,b){return a.nom<b.nom?-1:1});return {rendue:true,liste:l};});}
 function recalculerDicteeL15g(id,motif){
   return Promise.all([db.ref("correction_dictee/"+id+"/config").once("value"),db.ref("correction_dictee/"+id+"/results").once("value"),db.ref("correction_dictee/"+id+"/dictee/amenagee").once("value")]).then(function(sn){
     var cfg=sn[0].val()||{},res=sn[1].val()||{},am=sn[2].val()||null,lac=lacunesDe(am),baseA=(am&&am.base)||10,maj={},corb={},n=0,now=Date.now(),jour=new Date().toISOString().slice(0,10),clesP1=[];
     Object.keys(res).forEach(function(k){var c=res[k];if(!c||typeof c!=="object")return;var errs=toArr(c.errors||[]).filter(function(e){return e!=null}),exts=toArr(c.extras||[]).filter(function(e){return e!=null});
       var amg=c.amenagee===true,base=amg?baseA:(cfg.base||20);
       if(amg){var mA=marquerAmenage(errs,exts,true,lac);errs=mA.errs;exts=mA.extras;}
-      var sc=computeNote(errs,exts,base,cfg.bareme);
+      var sc=computeNote(errs,exts,base,baremeDe(cfg));
       if(sc.note===c.note&&(!amg||c.base===base))return;
       corb["corbeille/"+jour+"/"+(motif||"recalcul-bareme")+"_"+now+"_"+k]={_meta:{motif:motif||"recalcul-bareme",chemin:"correction_dictee/"+id+"/results/"+k,source:"correction_dictee",dictee:id,cle:k,le:now},data:c};
       var b0="correction_dictee/"+id+"/results/"+k+"/";maj[b0+"note"]=sc.note;maj[b0+"deduction"]=sc.deduction;maj[b0+"counts"]=sc.counts;maj[b0+"modifieLe"]=now;
       if(amg){maj[b0+"base"]=base;maj[b0+"errors"]=errs;maj[b0+"extras"]=exts;}n++;clesP1.push(k);});
     if(!n)return 0;return db.ref().update(corb).then(function(){return db.ref().update(maj);}).then(function(){cdProfilSuivre(id,clesP1,"suivi");   /* [P1] */try{window.dispatchEvent(new CustomEvent("recalcul-l15g",{detail:{dicteeId:id,n:n,motif:motif}}))}catch(e){}return n;});});}
-function recalculerProfilL15g(pid){return db.ref("correction_dictee").once("value").then(function(sn){var v=sn.val()||{},ids=Object.keys(v).filter(function(id){var c=(v[id]||{}).config||{};return (c.bareme||"preparee")===pid;});
-  return ids.reduce(function(pr,id){return pr.then(function(t){return recalculerDicteeL15g(id,"recalcul-profil").then(function(n){return t+n;});});},Promise.resolve(0)).then(function(t){return {dictees:ids.length,copies:t};});});}
+function recalculerProfilL15g(pid){return db.ref("correction_dictee").once("value").then(function(sn){var v=sn.val()||{},ids=Object.keys(v).filter(function(id){var c=(v[id]||{}).config||{};return (c.bareme||"preparee")===pid;}),gardees=ids.filter(function(id){return estRendueL23(v[id])}).length;ids=ids.filter(function(id){return !estRendueL23(v[id])});   /* [L23] une dictée rendue garde ses notes */
+  return ids.reduce(function(pr,id){return pr.then(function(t){return recalculerDicteeL15g(id,"recalcul-profil").then(function(n){return t+n;});});},Promise.resolve(0)).then(function(t){return {dictees:ids.length,copies:t,gardees:gardees};});});}
 /* l'éditeur d'un profil (Préparée et les profils de Paul ; Brevet ne s'ouvre qu'en lecture) */
 function ProfilEditeurL15g(p){
   var pr=profilDe(p.id),sP=useState(JSON.parse(JSON.stringify(pr))),f=sP[0],setF=sP[1],sM=useState(""),msg=sM[0],setMsg=sM[1];
@@ -2776,7 +2818,9 @@ function ProfilEditeurL15g(p){
   function enregistrer(){if(lect)return;var o=JSON.parse(JSON.stringify(f));o.id=p.id;o.verrouille=false;
     db.ref("correction_dictee").once("value").then(function(sn){var v=sn.val()||{};var enHeure=Object.keys(v).some(function(id){var d=v[id]||{};return ((d.config||{}).bareme||"preparee")===p.id&&verrouHeureL19(heureDeLaDictee(d.heure))});   /* [L19 · B2] un profil utilisé par une dictée dont l'heure est lancée */
     if(enHeure){setMsg(VERROU_HEURE_L19);return;}
-    return db.ref("site/baremes/"+p.id).set(o).then(function(){PROFILS[p.id]=o;setMsg("Enregistr\u00e9. Recalcul des copies\u2026");return recalculerProfilL15g(p.id);}).then(function(r){setMsg(r.copies+" copie"+(r.copies>1?"s":"")+" recalcul\u00e9e"+(r.copies>1?"s":"")+" dans "+r.dictees+" dict\u00e9e"+(r.dictees>1?"s":"")+" qui utilise"+(r.dictees>1?"nt":"")+" ce profil ; l\u2019\u00e9tat d\u2019avant est dans la corbeille.");if(p.onFait)p.onFait();});});}
+    /* [L23] une dictée rendue avant ce changement reçoit d'abord le barème d'avant, tel qu'il est au hub */
+    return db.ref("site/baremes").once("value").then(function(sb){PROFILS=sb.val()||PROFILS;var avant=photoBaremeL23(p.id),g={};Object.keys(v).forEach(function(id){var d=v[id]||{},c=d.config||{};if((c.bareme||"preparee")===p.id&&d.copyPublishedAt&&!(c.baremeRendu&&c.baremeRendu.couts))g["correction_dictee/"+id+"/config/baremeRendu"]=avant;});return Object.keys(g).length?db.ref().update(g):null;})
+    .then(function(){return db.ref("site/baremes/"+p.id).set(o);}).then(function(){PROFILS[p.id]=o;setMsg("Enregistr\u00e9. Recalcul des copies\u2026");return recalculerProfilL15g(p.id);}).then(function(r){setMsg(r.copies+" copie"+(r.copies>1?"s":"")+" recalcul\u00e9e"+(r.copies>1?"s":"")+" dans "+r.dictees+" dict\u00e9e"+(r.dictees>1?"s":"")+" qui utilise"+(r.dictees>1?"nt":"")+" ce profil ; l\u2019\u00e9tat d\u2019avant est dans la corbeille."+(r.gardees?" Les notes d\u00e9j\u00e0 rendues n\u2019ont pas chang\u00e9.":""));if(p.onFait)p.onFait();});});}
   var num=function(ch,val,titre){return h("label",{style:{display:"flex",flexDirection:"column",fontSize:".82rem",gap:2}},titre,h("input",{type:"number",step:"0.25",min:0,value:val,disabled:lect,onChange:function(e){chg(ch,parseFloat(e.target.value)||0)},style:{width:70}}));};
   var fo=f.forfait||null;
   return h("div",{className:"popup-overlay",id:"editeur-profil-l15g",onClick:function(){if(p.onFermer)p.onFermer()}},
@@ -2790,7 +2834,7 @@ function ProfilEditeurL15g(p){
       f.repetition==="famille"?h("label",{style:{display:"block",marginBottom:8}},"Les familles (une par ligne, les mots s\u00e9par\u00e9s par /) ",h("textarea",{id:"familles-l15g",disabled:lect,value:(f.familles||[]).map(function(x){return x.join("/")}).join("\n"),onChange:function(e){chg("familles",e.target.value.split("\n").map(function(l){return l.split("/").map(function(x){return x.trim()}).filter(Boolean)}).filter(function(x){return x.length>1}))},style:{width:"100%",minHeight:60}})):null,
       h("label",{style:{display:"block",marginBottom:10}},"Base (note sur) ",h("input",{type:"number",min:1,value:f.base||20,disabled:lect,onChange:function(e){chg("base",parseInt(e.target.value)||20)},style:{width:70}})),
       msg?h("div",{id:"msg-profil-l15g",style:{fontSize:".88rem",color:"#166534",marginBottom:8}},msg):null,
-      h("div",{style:{display:"flex",gap:8}},lect?null:h("button",{className:"btn btn-primary",id:"enregistrer-profil-l15g",style:{width:"auto"},onClick:enregistrer,title:"Enregistre ce profil et recalcule aussit\u00f4t les copies de toutes les dict\u00e9es qui l\u2019utilisent (la corbeille d\u2019abord)."},"Enregistrer le profil"),
+      h("div",{style:{display:"flex",gap:8}},lect?null:h("button",{className:"btn btn-primary",id:"enregistrer-profil-l15g",style:{width:"auto"},onClick:enregistrer,title:"Enregistre ce profil et recalcule aussit\u00f4t les copies des dict\u00e9es pas encore rendues qui l\u2019utilisent (la corbeille d\u2019abord)."},"Enregistrer le profil"),
         h("button",{className:"btn btn-ghost",style:{width:"auto"},onClick:function(){if(p.onFermer)p.onFermer()}},"Fermer"))));
 }
 function noteColor(n,base){var p=n/base;return p>=.8?"var(--green)":p>=.5?"var(--orange)":"var(--coral)"}
@@ -3572,7 +3616,7 @@ function reclasserCL15h2(id){var v=RECLASSEMENT_C_L15H2.valides.filter(function(
         corb["corbeille/"+jour+"/reclassement-accents_"+hh+"_"+k]={_meta:{motif:"reclassement-accents",chemin:"correction_dictee/"+id+"/results/"+k,source:"correction_dictee",dictee:id,cle:k,le:now},data:c};
         var ext=toArr(c.extras||[]).filter(function(e){return e!=null}),amg=c.amenagee===true,base=amg?((am&&am.base)||c.base||10):(cfg.base||20),e3=errs2,x3=ext;
         if(amg){var mA=marquerAmenage(errs2,ext,true,lac);e3=mA.errs;x3=mA.extras;}
-        var sc=computeNote(e3,x3,base,cfg.bareme),b0="correction_dictee/"+id+"/results/"+k+"/";
+        var sc=computeNote(e3,x3,base,baremeDe(cfg)),b0="correction_dictee/"+id+"/results/"+k+"/";
         maj[b0+"errors"]=e3;maj[b0+"note"]=sc.note;maj[b0+"deduction"]=sc.deduction;maj[b0+"counts"]=sc.counts;maj[b0+"modifieLe"]=now;});
       maj["correction_dictee/"+id+"/migrations/reclassementC_v1"]={le:now,erreurs:nE,copies:nC,version:1};
       return db.ref().update(corb).then(function(){return db.ref().update(maj);}).then(function(){
@@ -4433,7 +4477,7 @@ function AppProf(p){CDP.prof=true;   /* [P1] le profil ne s'écrit que depuis la
     var classeName=cfg.classe||"";
     // Dynamic class reference: use /classes/{name} if available, fallback to config/eleves
     var eleves=extractEleves(classeDuRegistre(classeName), cfg.eleves);
-    setDicteeData({title:cfg.title||id,text:cfg.text||"",tokens:tokenize(cfg.text||""),classe:classeName,eleves:eleves,base:cfg.base||20,bareme:cfg.bareme||"preparee",niveau:cfg.niveau||"",regain:reglagesDicteeL19(cfg).regain,analyse:val.analyse||null});   /* [P1] analyse : la description des mots */   /* [L19 · B3] pour l'export */
+    setDicteeData({title:cfg.title||id,text:cfg.text||"",tokens:tokenize(cfg.text||""),classe:classeName,eleves:eleves,base:cfg.base||20,bareme:baremeDe(cfg),rendue:estRendueL23(val),niveau:cfg.niveau||"",regain:reglagesDicteeL19(cfg).regain,analyse:val.analyse||null});   /* [P1] analyse : la description des mots */   /* [L19 · B3] pour l'export */
     setDicteeId(id);setCorrections(val.results||{});setAbsents(val.absents||{});setScreen("correct");
   })}
   /* [L17-1 — dette 158] la garde : des élèves sont assis sur des tablettes et la séance n'est pas lancée → on ne modifie pas une correction */
@@ -4441,7 +4485,11 @@ function AppProf(p){CDP.prof=true;   /* [P1] le profil ne s'écrit que depuis la
   useEffect(function(){if(!dicteeId)return;var r=db.ref("correction_dictee/"+dicteeId+"/heure"),r2=db.ref("correction_dictee/"+dicteeId+"/places");function f(sn){gardeHeureL17.current=heureDeLaDictee(sn.val())}   /* [fusion L17-1q] le registre unique */function f2(sn){gardeTabL17.current=sn.val()||{}}r.on("value",f);r2.on("value",f2);return function(){r.off("value",f);r2.off("value",f2)}},[dicteeId]);
   function gardeAvantLancerL17(){var t=gardeTabL17.current||{},now=Date.now(),assis=Object.keys(t).some(function(k){var o=t[k]||{};return now-(o.t||0)<3*60000});
     if(assis&&!heureActive(gardeHeureL17.current)){try{alert("Lance d\u2019abord la s\u00e9ance, puis modifie ta correction si tu veux.")}catch(e){}return true;}return false;}
-  function save(ek,errors,extras,fastIdxVal,trace,posTexte){
+  var neuvesL23=React.useRef({});   /* [L23] les copies commencées après la remise, page ouverte */
+  useEffect(function(){if(!dicteeId)return;var rP=db.ref("correction_dictee/"+dicteeId+"/copyPublishedAt"),rG=db.ref("correction_dictee/"+dicteeId+"/config/baremeRendu"),v={p:null,g:null},lu={};   /* [L23] rendre, ou changer le barème gardé, se voit sans rouvrir */
+    function pose(){if(!lu.p||!lu.g)return;setDicteeData(function(d){return d?Object.assign({},d,{rendue:!!v.p||!!(v.g&&v.g.couts)},(v.g&&v.g.couts)?{bareme:v.g}:{}):d;});}
+    function fP(s){v.p=s.val();lu.p=1;pose()}function fG(s){v.g=s.val();lu.g=1;pose()}rP.on("value",fP);rG.on("value",fG);return function(){rP.off("value",fP);rG.off("value",fG)};},[dicteeId]);
+  function save(ek,errors,extras,fastIdxVal,trace,posTexte,accordL23){
     if(gardeAvantLancerL17())return;   /* [L17-1] */
     /* [ELEVE-1 ④] la note s'enregistre sur la base avec laquelle la copie est corrigée (Paul, 01/10) ; la trace dit d'où elle vient */
     var tr=(trace&&typeof trace==="object")?trace:{amenagee:false};
@@ -4458,6 +4506,10 @@ function AppProf(p){CDP.prof=true;   /* [P1] le profil ne s'écrit que depuis la
     /* [L1] la position du mode texte (le dernier mot touché) : gardée avec la copie, reprise à la réouverture */
     if(typeof posTexte==="number")c[ek].texteIdx=posTexte;
     else if(corrections[ek]&&typeof corrections[ek].texteIdx==="number")c[ek].texteIdx=corrections[ek].texteIdx;
+    /* [L23] une note déjà rendue : la fenêtre d'abord ; « Annuler » remet la copie comme avant. Une copie corrigée après la remise n'a pas encore de note : pas de fenêtre tant que la page reste ouverte. */
+    if(!corrections[ek]){if(dicteeData.rendue)neuvesL23.current[dicteeId+"|"+ek]=true;}
+    else if(dicteeData.rendue&&!accordL23&&!neuvesL23.current[dicteeId+"|"+ek]&&ancC.note!=null&&ancC.note!==sc.note){var nomE=(dicteeData.eleves||[]).filter(function(n){return san(n)===ek})[0]||ek;
+      demanderNotesRendues([{nom:nomE,de:ancC.note,a:sc.note}]).then(function(oui){if(oui)save(ek,errors,extras,fastIdxVal,trace,posTexte,true);else window.dispatchEvent(new Event("annule-l23"));});return;}
     setCorrections(c);db.ref("correction_dictee/"+dicteeId+"/results/"+ek).set(c[ek]);cdProfilSuivre(dicteeId,[ek],"geste");   /* [P1] */
     // Remap student autocorrection if errors changed
     var acPath="correction_dictee/"+dicteeId+"/autocorrection/"+ek;
@@ -5020,7 +5072,7 @@ function Reglages(pR){
       reglesR.length?h("div",null,reglesR.map(function(r,i){return h("div",{key:i,className:"ligne-fa",style:{display:"flex",alignItems:"center",gap:10,padding:"4px 0",fontSize:".9rem"}},
           h("span",{style:{flex:1}},"sur \u00ab "+(toksR[r.tokenIdx]||r.mot)+" \u00bb ("+placeLisible(toksR,r.tokenIdx)+") : ",h("i",null,r.forme)," \u2014 ",r.origine==="preparation"?"dite d\u2019avance (Pr\u00e9paration)":"accept\u00e9e en correction"),
           h("button",{className:"btn-sm btn-ghost",title:"Cette forme co\u00fbte \u00e0 nouveau, pour toutes les copies, dans toutes les dict\u00e9es de ce texte.",
-            onClick:function(){retirerRegle(tkR,r.tokenIdx,r.forme).then(function(rr){setMsgFA("\u00ab "+r.forme+" \u00bb n\u2019est plus accept\u00e9e : elle co\u00fbte \u00e0 nouveau, partout \u2014 "+phraseRecalc(rr,pR.dicteeId)+".");setFA(function(x){return x+1});});setFA(function(x){return x+1});}},"retirer"));}))
+            onClick:function(){retirerRegle(tkR,r.tokenIdx,r.forme).then(function(rr){setMsgFA(rr.annule?RIEN_CHANGE_L23:"\u00ab "+r.forme+" \u00bb n\u2019est plus accept\u00e9e : elle co\u00fbte \u00e0 nouveau, partout \u2014 "+phraseRecalc(rr,pR.dicteeId)+".");setFA(function(x){return x+1});});setFA(function(x){return x+1});}},"retirer"));}))
         :h("p",{style:{fontSize:".85rem",color:"var(--text-sub)",margin:0}},"Aucune pour l\u2019instant. On les ajoute en Pr\u00e9paration (\u00ab \u2713 Formes accept\u00e9es \u00bb) ou en correction (0 du pav\u00e9).")
     ),
     pR.dicteeId&&h("div",{className:"card",id:"carte-date-correction"},   /* [L9] */
@@ -5173,11 +5225,15 @@ function EditionDictee(p){
               if(editForm.text)updates.text=editForm.text;
               if(verrouHeureL19(heureE)){["published","showNote","peerHelp","bareme","base"].forEach(function(k){delete updates[k]});}
               if(verrouHeureL19(heureE)||regainFigeL19(cfgE))delete updates.regain;   /* [L19 · B3] « Regagner des points » : figé dès la première heure */   /* [L19 · B2] pendant l'heure, « Enregistrer » ne touche pas aux réglages verrouillés */
+              /* [L23] dictée rendue : seul un autre profil ou une autre base change des notes, et la fenêtre les montre avant d'enregistrer quoi que ce soit */
+              var cE=cfgE||{},autreB=updates.bareme!==undefined&&updates.bareme!==(cE.bareme||"preparee"),autreN=updates.base!==undefined&&Number(updates.base)!==Number(cE.base||20),su=Object.assign({},updates);if(autreB)su.baremeRendu=photoBaremeL23(updates.bareme);
+              ((autreB||autreN)?notesRenduesChangeesL23(p.dicteeId,{config:su}):db.ref("correction_dictee/"+p.dicteeId+"/copyPublishedAt").once("value").then(function(s0){return {rendue:!!s0.val()||!!cE.baremeRendu,liste:[]};})).then(function(pv){return demanderNotesRendues(pv.liste).then(function(oui){if(!oui)return;
+              if(pv.rendue&&autreB)updates.baremeRendu=su.baremeRendu;
               db.ref("correction_dictee/"+p.dicteeId+"/config").update(updates);
               /* [L15g] le profil ou la base ont pu changer : toutes les copies recalculées par la seule fonction (corbeille d'abord, compté) */
-              setTimeout(function(){recalculerDicteeL15g(p.dicteeId,"recalcul-preparation");},300);
+              if(!pv.rendue||autreB||autreN)setTimeout(function(){recalculerDicteeL15g(p.dicteeId,"recalcul-preparation");},300);
               if(typeof p.onMaj==="function")p.onMaj();
-              p.onClose();
+              p.onClose();});});
             }},"Enregistrer"),
             h("button",{className:"btn-sm btn-ghost",onClick:function(){p.onClose()}},"Annuler")
           ),
@@ -5230,9 +5286,9 @@ function FormesAccepteesPrep(pF){
   function ajouter(){var f=val.trim(),i=ouvert;if(!f||i==null)return;
     if(motJuste(f,toks[i])){setGarde("C\u2019est le mot juste : une forme accept\u00e9e est une autre graphie.");return;}
     setVal("");setGarde("");
-    poserRegle(tk,i,motDe(i),f,"preparation",pF.dicteeId).then(function(rr){setMsg("D\u2019avance : \u00ab "+f+" \u00bb accept\u00e9e pour \u00ab "+toks[i]+" \u00bb, dans toutes les dict\u00e9es de ce texte \u2014 "+phraseRecalc(rr,pF.dicteeId)+".");setRev(function(x){return x+1});});
+    poserRegle(tk,i,motDe(i),f,"preparation",pF.dicteeId).then(function(rr){setMsg(rr.annule?RIEN_CHANGE_L23:"D\u2019avance : \u00ab "+f+" \u00bb accept\u00e9e pour \u00ab "+toks[i]+" \u00bb, dans toutes les dict\u00e9es de ce texte \u2014 "+phraseRecalc(rr,pF.dicteeId)+".");setRev(function(x){return x+1});});
     setRev(function(x){return x+1});}
-  function retirer(i,f){retirerRegle(tk,i,f).then(function(rr){setMsg("\u00ab "+f+" \u00bb n\u2019est plus accept\u00e9e pour \u00ab "+toks[i]+" \u00bb : elle co\u00fbte \u00e0 nouveau, partout \u2014 "+phraseRecalc(rr,pF.dicteeId)+".");setRev(function(x){return x+1});});setRev(function(x){return x+1});}
+  function retirer(i,f){retirerRegle(tk,i,f).then(function(rr){setMsg(rr.annule?RIEN_CHANGE_L23:"\u00ab "+f+" \u00bb n\u2019est plus accept\u00e9e pour \u00ab "+toks[i]+" \u00bb : elle co\u00fbte \u00e0 nouveau, partout \u2014 "+phraseRecalc(rr,pF.dicteeId)+".");setRev(function(x){return x+1});});setRev(function(x){return x+1});}
   return h("div",{id:"formes-acceptees-prep",style:{marginTop:10}},
     h("p",{style:{fontSize:".85rem",color:"var(--text-sub)",margin:"0 0 8px"}},"Clique un mot pour dire d\u2019avance les formes que tu acceptes : visibles chez l\u2019\u00e9l\u00e8ve, sans retrait de points, pour toutes les dict\u00e9es de ce texte."),
     msg&&h("div",{id:"msg-fa-prep",style:{margin:"0 0 8px",padding:"6px 10px",borderRadius:8,background:"#f0fdf4",border:"1px solid #16a34a",color:"#14532d",fontSize:".85rem"}},msg),
@@ -5283,6 +5339,9 @@ function CorrScreen(p){
   var s2=useState(function(){var c=p.restaurer&&p.restaurer.copie;if(!c)return null;var e=(data.eleves||[]).filter(function(x){return san(x)===c})[0];return e||null;}),cur=s2[0],setCur=s2[1];   /* [L15b] la copie de l'adresse */
   useEffect(function(){var re=cur||(tab==="rapide"?eleveRapideParDefaut():null);   /* [L15b] l'adresse suit l'onglet et la copie, sans recharger */
     adresseProfL15b({dictee:p.dicteeId,onglet:ongletVersUrlL15b(tab),vue:ongletVersUrlL15b(tab)==="donnees"?tab:null,copie:(tab==="correct"||tab==="rapide")&&re?san(re):null});},[tab,cur,p.dicteeId]);
+  var sRv=useState(0),revL23=sRv[0],setRevL23=sRv[1];useEffect(function(){function f(){setRevL23(function(x){return x+1})}window.addEventListener("annule-l23",f);return function(){window.removeEventListener("annule-l23",f)}},[]);   /* [L23] « Annuler » : la copie est redessinée telle qu'enregistrée */
+  var sRd=useState(false),rendreL23=sRd[0],setRendreL23=sRd[1];
+  function finPaquetL23(){if(p.data.rendue)return;paquetFiniL23(nTotal).then(function(oui){if(oui){setRendreL23(true);setCur(null);setTab("copies");}});}   /* [L23] */
   var s3=useState(null),msg=s3[0],setMsg=s3[1];
   var sQ=useState(""),eleveQuery=sQ[0],setEleveQuery=sQ[1];
   // Aménagée : registre par classe + override par dictée
@@ -5304,7 +5363,7 @@ function CorrScreen(p){
       cdProfilSuivre(id,null,"suivi");   /* [P1] à l'ouverture : le profil déjà écrit pour cette dictée est remis à jour (autocorrection faite depuis, reprises ci-dessous) ; rien n'est écrit s'il est juste */
       var c2=Object.assign({},p.corrections);Object.keys(u).forEach(function(kp){var k=kp.split("/")[0],f=kp.split("/")[1];if(c2[k]){c2[k]=Object.assign({},c2[k]);c2[k][f]=u[kp];}if(res[k]&&typeof res[k]==="object")res[k][f]=u[kp];});
       /* [L5] le reclassement de la ponctuation, UNE fois : seules les copies qui portent encore l'un des deux cas ; l'état d'avant en corbeille d'abord */
-      var rc={};Object.keys(res).forEach(function(k){var r=reclassementPonctuation(res[k],data.tokens||tokenize(data.text||""),data.base,data.bareme);if(r)rc[k]=r;});
+      var rc={};Object.keys(res).forEach(function(k){var r=reclassementPonctuation(res[k],data.tokens||tokenize(data.text||""),data.base,data.bareme);if(r&&!(p.data.rendue&&res[k].note!=null&&r.champs.note!==undefined&&r.champs.note!==res[k].note))rc[k]=r;});   /* [L23] */
       var cles=Object.keys(rc);
       if(!cles.length){finOuvertureL10(c2,Object.keys(u).length>0);return;}
       var now=new Date(),an=(now.getMonth()<7)?((now.getFullYear()-1)+"-"+now.getFullYear()):(now.getFullYear()+"-"+(now.getFullYear()+1)),jour=now.toISOString().slice(0,10),hh=("0"+now.getHours()).slice(-2)+("0"+now.getMinutes()).slice(-2)+("0"+now.getSeconds()).slice(-2),le=Date.now();
@@ -5325,38 +5384,42 @@ function CorrScreen(p){
   var sMAO=useState(""),msgAccepteesOuv=sMAO[0],setMsgAccepteesOuv=sMAO[1];   /* [L11] */
   var sMAM=useState(""),msgAmen=sMAM[0],setMsgAmen=sMAM[1];var lacPrecRef=React.useRef(undefined);   /* [L14] */
   var sFR=useState(0),formesRetenues=sFR[0],setFormesRetenues=sFR[1],sFP=useState(0),formesPret=sFP[0],setFormesPret=sFP[1];   /* [L10] */
+  var amenVuL23=React.useRef(false),amenRefusL23=React.useRef({});   /* [L23] les notes rendues gardées malgré un aménagement changé */
   useEffect(function(){   /* [L15-0b] dette 118 : la trace d'une copie suit le marquage de l'élève (clic droit, fiche) ; recalcul, la corbeille d'abord */
     if(!formesPret||!amenLus.dictee||!amenLus.classe||!amenLus.version)return;
-    var amen=dAmenDe(data),lac=lacunesDe(data.amenagee),cles=[],nouv={};
+    var amen=dAmenDe(data),lac=lacunesDe(data.amenagee),cles=[],nouv={},premier=!amenVuL23.current,retenues=[],nomsE=nomsEcranL23();amenVuL23.current=true;   /* [L23] */
     Object.keys(p.corrections||{}).forEach(function(k){var c=p.corrections[k];if(!c||typeof c!=="object")return;
-      var veut=isEleveAmenage(k,amenagesDictee,classeAmenages)&&!!amen;if(veut===(c.amenagee===true))return;
+      var veut=isEleveAmenage(k,amenagesDictee,classeAmenages)&&!!amen;if(veut===(c.amenagee===true)){delete amenRefusL23.current[k];return;}if(amenRefusL23.current[k])return;
       var tr=veut?traceCopie(true,amen,data.base):{amenagee:false};var c2=Object.assign({},c,{amenagee:!!tr.amenagee,mode:tr.amenagee?tr.mode:null,base:tr.amenagee?tr.base:null});
       var m=marquerAmenage(toArr(c.errors||[]).filter(function(e){return e!=null}),toArr(c.extras||[]).filter(function(e){return e!=null}),veut,lac);
       var sc=computeNote(m.errs,m.extras,baseDeCopie(c2,data.base),data.bareme);
+      if(p.data.rendue&&c.note!=null&&sc.note!==c.note){if(premier){amenRefusL23.current[k]=true;return;}retenues.push({nom:nomsE[k]||k,cle:k,de:c.note,a:sc.note});}
       nouv[k]={amenagee:c2.amenagee,mode:c2.mode,base:c2.base,errors:m.errs,extras:m.extras,note:sc.note,deduction:sc.deduction,counts:sc.counts,modifieLe:Date.now()};cles.push(k);});
     if(!cles.length)return;
+    demanderNotesRendues(retenues).then(function(oui){if(!oui){retenues.forEach(function(x){amenRefusL23.current[x.cle]=true});cles=cles.filter(function(k){return !amenRefusL23.current[k]});if(!cles.length)return;}
     var now=new Date(),jour=now.toISOString().slice(0,10),hh=("0"+now.getHours()).slice(-2)+("0"+now.getMinutes()).slice(-2)+("0"+now.getSeconds()).slice(-2);
     Promise.all(cles.map(function(k){return db.ref("corbeille/"+jour+"/recalcul-amenage_"+hh+"_"+k).set({_meta:{motif:"recalcul-amenage",chemin:"correction_dictee/"+p.dicteeId+"/results/"+k,source:"correction_dictee",dictee:p.dicteeId,cle:k,le:Date.now()},data:p.corrections[k]});}))
       .then(function(){var w={},cp={};cles.forEach(function(k){Object.keys(nouv[k]).forEach(function(f){w[k+"/"+f]=nouv[k][f];});cp[k]=Object.assign({},p.corrections[k],nouv[k]);});
         return db.ref("correction_dictee/"+p.dicteeId+"/results").update(w).then(function(){cdProfilSuivre(p.dicteeId,cles,"suivi");   /* [P1] */p.onResetCorrections(Object.assign({},p.corrections,cp));
           if(cles.length===1){var n0=nouv[cles[0]],nc=toArr(n0.errors).filter(function(e){return e&&!e.sansCout}).length;
             setMsgAmen(n0.amenagee?"copie recalcul\u00e9e : "+nc+" erreur"+(nc>1?"s":"")+" compt\u00e9e"+(nc>1?"s":"")+" sur "+((lac||[]).length)+" mots \u00e0 compl\u00e9ter ; l\u2019\u00e9tat d\u2019avant est dans la corbeille.":"copie recalcul\u00e9e en version ordinaire : "+nc+" erreur"+(nc>1?"s":"")+" compt\u00e9e"+(nc>1?"s":"")+" ; l\u2019\u00e9tat d\u2019avant est dans la corbeille.");}
-          else setMsgAmen(cles.length+" copies recalcul\u00e9es (l\u2019am\u00e9nagement de leur \u00e9l\u00e8ve a chang\u00e9) ; l\u2019\u00e9tat d\u2019avant est dans la corbeille.");});});
+          else setMsgAmen(cles.length+" copies recalcul\u00e9es (l\u2019am\u00e9nagement de leur \u00e9l\u00e8ve a chang\u00e9) ; l\u2019\u00e9tat d\u2019avant est dans la corbeille.");});});});
   },[formesPret,amenLus.dictee,amenLus.classe,amenLus.version,JSON.stringify(amenagesDictee),JSON.stringify(classeAmenages),JSON.stringify(lacunesDe(data.amenagee)),data.amenagee&&data.amenagee.enabled]);
   useEffect(function(){   /* [L14] les copies aménagées : recalculées une fois à l'ouverture, puis chaque fois que les trous changent */
     if(!formesPret)return;var lac=lacunesDe(data.amenagee),cle=JSON.stringify(lac);if(lacPrecRef.current===cle)return;
     var premier=lacPrecRef.current===undefined;lacPrecRef.current=cle;AMEN_LAC[p.dicteeId]=lac;
-    recalculerAmenagees(p.dicteeId,p.corrections,lac,data.base,data.bareme,data.title).then(function(r){if(!r.n)return;
+    recalculerAmenagees(p.dicteeId,p.corrections,lac,data.base,data.bareme,data.title,{rendue:p.data.rendue,geste:!premier,noms:nomsEcranL23()}).then(function(r){if(!r.n)return;
       p.onResetCorrections(Object.assign({},p.corrections,r.copies));
       setMsgAmen(r.n+" copie"+(r.n>1?"s":"")+" am\u00e9nag\u00e9e"+(r.n>1?"s":"")+" recalcul\u00e9e"+(r.n>1?"s":"")+(premier?"":" \u2014 la version am\u00e9nag\u00e9e a chang\u00e9")+" ; l\u2019\u00e9tat d\u2019avant est dans la corbeille.");});
   },[formesPret,JSON.stringify(lacunesDe(data.amenagee))]);
+  function nomsEcranL23(){var m={};(data.eleves||[]).forEach(function(n){m[san(n)]=n});return m;}
   function finOuvertureL10(c2,changees){
     formesOuverture(p.dicteeId,c2).then(function(r){var c3=r.c||c2,ch=!!r.c||changees;if(r.n)setFormesRetenues(r.n);
       return accepteesCharger().then(function(){var tk=empreinteTexte(data.text);   /* [L11] une règle a-t-elle changé depuis ? */
         var aRecalc=Object.keys(c3).some(function(k){var c=c3[k];return c&&typeof c==="object"&&marquerSansCout(toArr(c.errors||[]).filter(function(e){return e!=null}),tk,data.tokens||tokenize(data.text||"")).change;});
         if(ACCEPT.conversion&&!ACCEPT.conversionDite){ACCEPT.conversionDite=true;var cvd=ACCEPT.conversion;setMsgAccepteesOuv(cvd.regles+" r\u00e8gle"+(cvd.regles>1?"s":"")+" mise"+(cvd.regles>1?"s":"")+" \u00e0 sa place dans le texte ; "+cvd.copies+" copie"+(cvd.copies>1?"s":"")+" recalcul\u00e9e"+(cvd.copies>1?"s":"")+" (l\u2019\u00e9tat d\u2019avant dans la corbeille)"+(cvd.premieres.length?" ; sans copie pour le dire, \u00ab "+cvd.premieres.join(" \u00bb, \u00ab ")+" \u00bb est accept\u00e9 \u00e0 sa premi\u00e8re place \u2014 v\u00e9rifie-le dans R\u00e9glages":""));}   /* [L15-0] */
         if(!aRecalc){if(ch)p.onResetCorrections(c3);setFormesPret(function(x){return x+1});return;}
-        return recalculerTexte(tk).then(function(rr){p.onResetCorrections(Object.assign({},c3,rr.copies[p.dicteeId]||{}));setMsgAccepteesOuv(phraseRecalc(rr,p.dicteeId));setFormesPret(function(x){return x+1});});});},
+        return recalculerTexte(tk).then(function(rr){p.onResetCorrections(Object.assign({},c3,rr.copies[p.dicteeId]||{}));if(rr.total)setMsgAccepteesOuv(phraseRecalc(rr,p.dicteeId));setFormesPret(function(x){return x+1});});});},
       function(){if(changees)p.onResetCorrections(c2);});
   }
   function traceAncienne(k){var a=(amenagesDictee[k]!==undefined)?!!amenagesDictee[k]:!!(ancienRegistre&&ancienRegistre[k]===true);var dA=data.amenagee||null;return a?{amenagee:true,mode:modesAmenagee(dA)||"A",base:(dA&&dA.base)||10}:{amenagee:false};}
@@ -5436,7 +5499,7 @@ function CorrScreen(p){
     var curIsAmen=isEleveAmenage(curKey,amenagesDictee,classeAmenages);
     var dAmen=data.amenagee&&data.amenagee.enabled?data.amenagee:null;
     var effectiveBase=(curIsAmen&&dAmen)?(dAmen.base||10):data.base;
-    return h(CorrEleve,{key:curKey,data:data,eleve:cur,dicteeId:p.dicteeId,aideIci:true,trousL20:isEleveAmenage(curKey,amenagesDictee,classeAmenages)?typesTrousL20(dAmenDe(data)):null,   /* [L20-3] */   /* [L11] ; [L12] l'écran de la copie porte l'aide (la grille n'est plus dessous) */
+    return h(CorrEleve,{key:curKey+(revL23?"_r"+revL23:""),data:data,eleve:cur,dicteeId:p.dicteeId,aideIci:true,trousL20:isEleveAmenage(curKey,amenagesDictee,classeAmenages)?typesTrousL20(dAmenDe(data)):null,   /* [L20-3] */   /* [L11] ; [L12] l'écran de la copie porte l'aide (la grille n'est plus dessous) */
     existing:p.corrections[curKey]||null,
     effacee:p.corrections[curKey]?null:derniereEffacee(curKey),
     onCopiesRecalc:function(cp){if(cp&&Object.keys(cp).length)p.onResetCorrections(Object.assign({},p.corrections,cp));},   /* [L11] */
@@ -5466,6 +5529,8 @@ function CorrScreen(p){
       var sCorr=p.corrections[sek];
       var tCorr=p.corrections[tek];
       if(!sCorr)return;
+      var chg=[];if(p.data.rendue){if(tCorr&&tCorr.note!==sCorr.note)chg.push({nom:targetName,de:tCorr.note,a:sCorr.note});if(!(mode==="swap"&&tCorr))chg.push({nom:cur,de:sCorr.note,a:null});else if(tCorr.note!==sCorr.note)chg.push({nom:cur,de:sCorr.note,a:tCorr.note});if(!tCorr)chg.push({nom:targetName,de:null,a:sCorr.note});}
+      demanderNotesRendues(chg).then(function(oui){if(!oui)return;   /* [L23] */
       archiverCopies(p.dicteeId,data.title,mode==="swap"?"echanger":mode==="replace"?"remplacer":"transferer",[sek,tek],function(){
       var newCorr=Object.assign({},p.corrections);
       var dRef="correction_dictee/"+p.dicteeId;
@@ -5487,14 +5552,14 @@ function CorrScreen(p){
       setCur(null);
       setMsg("\u21ad "+(mode==="swap"?"\u00c9chang\u00e9 avec ":mode==="replace"?"Remplac\u00e9 sur ":"Transf\u00e9r\u00e9 vers ")+targetName.split(" ").pop());
       setTimeout(function(){setMsg(null)},3000);
-      });
+      });});
     },
     onSave:function(err,ext){
       p.onSave(san(cur),err,ext,undefined,traceCopie(curIsAmen,dAmen,data.base));   /* [ELEVE-1 ④] */
       var keys=data.eleves.map(san),ci=data.eleves.indexOf(cur),next=null;
       for(var i=1;i<data.eleves.length;i++){var ni=(ci+i)%data.eleves.length;if(!p.corrections[keys[ni]]&&!p.absents[keys[ni]]){next=data.eleves[ni];break}}
       setMsg("\u2705 "+cur.split(" ").pop()+(next?" \u2192 "+next.split(" ").pop():" \u2014 termin\u00e9 !"));
-      setTimeout(function(){setMsg(null)},2500);setCur(next);
+      setTimeout(function(){setMsg(null)},2500);setCur(next);if(!next)finPaquetL23();
     },
     onReset:function(){
       var k=san(cur);
@@ -5630,7 +5695,7 @@ function CorrScreen(p){
       );
     })(),
     tab==="bilan"&&h(Bilan,{data:data,corrections:p.corrections,absents:p.absents,dicteeId:p.dicteeId}),
-    tab==="copies"&&h(Copies,{rendreArme:!!(p.restaurer&&p.restaurer.rendre),data:data,corrections:p.corrections,absents:p.absents,dicteeId:p.dicteeId,onLocalUpdate:function(k,newC){if(p.onResetCorrections){var nc=Object.assign({},p.corrections);nc[k]=newC;p.onResetCorrections(nc)}}}),
+    tab==="copies"&&h(Copies,{rendreArme:rendreL23||!!(p.restaurer&&p.restaurer.rendre),data:data,corrections:p.corrections,absents:p.absents,dicteeId:p.dicteeId,onLocalUpdate:function(k,newC){if(p.onResetCorrections){var nc=Object.assign({},p.corrections);nc[k]=newC;p.onResetCorrections(nc)}}}),
     tab==="exercices"&&h(ExercicesAdmin,{data:data,dicteeId:p.dicteeId,corrections:p.corrections,absents:p.absents}),
     tab==="fiches"&&h(Fiches,{data:data,corrections:p.corrections,absents:p.absents}),
     tab==="suivi"&&h(Suivi,{data:data,dicteeId:p.dicteeId,corrections:p.corrections,absents:p.absents,onCorriger:function(nom){setCur(nom);setTab("correct")}}),   /* [L19 · B2] */
@@ -5642,7 +5707,7 @@ function CorrScreen(p){
         rapideEleve=uncorr.length>0?uncorr[0]:data.eleves[0];
       }
       if(!rapideEleve)return h("div",{className:"card",style:{textAlign:"center",padding:30}},h("p",null,"\u2705 Aucun \u00e9l\u00e8ve \u00e0 corriger."));
-      return h(CorrEleve,{key:san(rapideEleve)+"_fast",data:data,eleve:rapideEleve,dicteeId:p.dicteeId,onCopiesRecalc:function(cp){if(cp&&Object.keys(cp).length)p.onResetCorrections(Object.assign({},p.corrections,cp));},   /* [L11] */effectiveBase:baseDeCopie(traceCopie(isEleveAmenage(san(rapideEleve),amenagesDictee,classeAmenages),dAmenDe(data),data.base),data.base),   /* [ELEVE-1 ④] */
+      return h(CorrEleve,{key:san(rapideEleve)+"_fast"+(revL23?"_r"+revL23:""),data:data,eleve:rapideEleve,dicteeId:p.dicteeId,onCopiesRecalc:function(cp){if(cp&&Object.keys(cp).length)p.onResetCorrections(Object.assign({},p.corrections,cp));},   /* [L11] */effectiveBase:baseDeCopie(traceCopie(isEleveAmenage(san(rapideEleve),amenagesDictee,classeAmenages),dAmenDe(data),data.base),data.base),   /* [ELEVE-1 ④] */
         existing:p.corrections[san(rapideEleve)]||null,
         startFast:true,
         onAutoSave:function(err,ext,fastIdxVal,posTexte){
@@ -5657,7 +5722,7 @@ function CorrScreen(p){
           var keys=data.eleves.map(san),ci=data.eleves.indexOf(rapideEleve),next=null;
           for(var i2=1;i2<data.eleves.length;i2++){var ni=(ci+i2)%data.eleves.length;if(!p.corrections[keys[ni]]&&!p.absents[keys[ni]]){next=data.eleves[ni];break}}
           setMsg("\u2705 "+rapideEleve.split(" ").pop()+(next?" \u2192 "+next.split(" ").pop():" \u2014 termin\u00e9 !"));
-          setTimeout(function(){setMsg(null)},2500);setCur(next);
+          setTimeout(function(){setMsg(null)},2500);setCur(next);if(!next)finPaquetL23();
         },
         onBack:function(){setTab("correct")},
         onPrev:function(){
@@ -6075,7 +6140,8 @@ function CorrEleve(p){
     if(deja)regleRetireeEnMemoire(tk,idx,f);else regleEnMemoire(tk,idx,r);
     if(mode==="I")confirmFautifI(f);else confirmFautifTexte(f);   /* l'erreur est posée ; son enregistrement la marque (ou non) sans coût */
     var autres=autresDicteesDuTexte(tk,p.dicteeId),sauf={dicteeId:p.dicteeId,cle:san(p.eleve)};
-    (deja?db.ref(cheminRegle(tk,idx,f)).remove():db.ref(cheminRegle(tk,idx,f)).set(r)).then(function(){return recalculerTexte(tk,sauf);}).then(function(rr){
+    (deja?db.ref(cheminRegle(tk,idx,f)).remove():db.ref(cheminRegle(tk,idx,f)).set(r)).then(function(){return recalculerTexte(tk,sauf,null,true);}).then(function(rr){
+      if(rr.annule){var ancR=r;if(deja){regleEnMemoire(tk,idx,ancR);}else regleRetireeEnMemoire(tk,idx,f);(deja?db.ref(cheminRegle(tk,idx,f)).set(ancR):db.ref(cheminRegle(tk,idx,f)).remove());setMsgAccept(RIEN_CHANGE_L23);return;}   /* [L23] */
       if(p.onCopiesRecalc)p.onCopiesRecalc(rr.copies[p.dicteeId]||{});
       setMsgAccept(deja?"\u00ab "+f+" \u00bb n\u2019est plus une forme accept\u00e9e pour ce texte : elle co\u00fbte \u00e0 nouveau, partout ; "+phraseRecalc(rr,p.dicteeId)+"."
         :"\u00ab "+f+" \u00bb est maintenant une forme accept\u00e9e pour ce texte : visible chez tous, sans retrait, dans cette dict\u00e9e"+(autres.length?" et dans "+autres.map(function(t){return "\u00ab "+t+" \u00bb"}).join(", ")+" (m\u00eame texte)":"")+" ; "+phraseRecalc(rr,p.dicteeId)+".");
@@ -7802,7 +7868,7 @@ function ConfigAmenagee(p){
     var n=0,lac=(amen.lacunes||[]).map(function(l){if(!l||l.mode)return l;var nl=completerPourMode(l,m);if(JSON.stringify(nl)!==JSON.stringify(l))n++;return nl;});
     var na=Object.assign({},amen,{defaultMode:m,lacunes:lac});var auto=!amen.consigne||amen.consigne===generateConsigne(amen);if(auto)na.consigne=generateConsigne(na);
     saveAmen(na);var nSuit=lac.filter(Boolean).filter(function(l){return !l.mode}).length,nPropre=lac.filter(Boolean).length-nSuit;setMsgAmenL15a("Mode par d\u00e9faut : "+({A:"A (3 propositions \u00e0 cocher)",B:"B (trou simple)",C:"C (trou + indice)"}[m]||m)+". "+nSuit+" mot"+(nSuit>1?"s":"")+" \u00e0 compl\u00e9ter le "+(nSuit>1?"suivent":"suit")+(nPropre?" ; "+nPropre+" garde"+(nPropre>1?"nt":"")+" le mode choisi dans "+(nPropre>1?"leur":"sa")+" fen\u00eatre":"")+(n?" ; "+n+" propositions refaite"+(n>1?"s":"")+" pour le nouveau mode":"")+(auto?" ; la consigne suit":"")+".");   /* [micro L15h-b — 05/10, Paul : le message dans ses mots] */}
-  function setBase(b){saveAmen(Object.assign({},amen,{base:parseInt(b)||10}));setTimeout(function(){recalculerDicteeL15g(p.dicteeId,"recalcul-base-amenagee");},400);}   /* [L15g — dette 130] les copies aménagées suivent leur base */
+  function setBase(b){var nb=parseInt(b)||10;notesRenduesChangeesL23(p.dicteeId,{amBase:nb}).then(function(pv){return demanderNotesRendues(pv.liste)}).then(function(oui){if(!oui)return;saveAmen(Object.assign({},amen,{base:nb}));setTimeout(function(){recalculerDicteeL15g(p.dicteeId,"recalcul-base-amenagee");},400);});}   /* [L23] */   /* [L15g — dette 130] les copies aménagées suivent leur base */
 
   function effectiveLacunes(){return amen&&amen.lacunes?fixLacunesIndices(amen.lacunes,tokens):[]}
   function isLacune(idx){return effectiveLacunes().some(function(l){return l.tokenIdx===idx})}
@@ -8722,8 +8788,8 @@ function Copies(p){
     var pr=rendreCopiesL19(dicteeId,data.eleves,abs,corr,optionsCopiesL19(copyOpts,exOuverts));   /* [L19 · B2] la seule fonction qui rend les copies, sa garde comprise */
     if(!pr)return;
     pr.then(function(){
-      setPubMsg("\u2705 Copies publi\u00e9es. Les \u00e9l\u00e8ves peuvent acc\u00e9der \u00e0 leur copie via le lien.");
-      setTimeout(function(){setPubMsg("")},4000);
+      setPubMsg("\u2705 Copies publi\u00e9es. Les \u00e9l\u00e8ves peuvent acc\u00e9der \u00e0 leur copie via le lien. Saisis maintenant les notes sur \u00c9cole Directe.");
+      setTimeout(function(){setPubMsg("")},15000);
     }).catch(function(e){setPubMsg("\u274c Erreur : "+e.message);setTimeout(function(){setPubMsg("")},4000)});
   }
 
@@ -9336,7 +9402,7 @@ function dupliquerDicteeEntiere(d,cb){
     if(!cfg){alert("Config introuvable.");return}
     var copie={},pris=[];
     DUP_REGLAGES.forEach(function(n){ if(v[n]!==undefined&&v[n]!==null){ copie[n]=JSON.parse(JSON.stringify(v[n])); pris.push(n); } });
-    copie.config=Object.assign({},cfg,{title:"Copie de "+(cfg.title||d.title),published:false});
+    copie.config=Object.assign({},cfg,{title:"Copie de "+(cfg.title||d.title),published:false});delete copie.config.baremeRendu;   /* [L23] la copie n'est pas rendue */
     var newId=d.id+"_copie_"+Date.now();
     db.ref("correction_dictee/"+newId).set(copie,function(err){
       if(err){alert("Erreur: "+err.message);return}
@@ -10066,7 +10132,7 @@ function AppEleveCoeurL15f(p){
         // la clé canonique, jamais sur la chaîne brute.
         var eleves=extractEleves(classeDuRegistre(classeName,classesData), cfg.eleves);
         return{id:id,title:cfg.title||id,classe:classeName,niveau:cfg.niveau||"",published:cfg.published!==false,exercicesOuverts:cfg.exercicesOuverts===true,
-               showNote:reglagesDicteeL19(cfg).showNote,eleves:eleves,tokens:tokenize(cfg.text||""),base:cfg.base||20,bareme:cfg.bareme||"preparee",
+               showNote:reglagesDicteeL19(cfg).showNote,eleves:eleves,tokens:tokenize(cfg.text||""),base:cfg.base||20,bareme:baremeDe(cfg),
                results:val[id].results||{},autocorrection:val[id].autocorrection||{},
                copyPublishedAt:val[id].copyPublishedAt||null,absents:val[id].absents||{},heure:heureDeLaDictee(val[id].heure),binomes:val[id].binomes||null,binomesImposes:reglagesDicteeL19(cfg).binomesImposes,absentsJour:val[id].absentsJour||null,dateCorrection:cfg.dateCorrection||null,amenagee:((val[id].dictee||{}).amenagee)||null};   /* [L14] */   /* [L9] */
       });
