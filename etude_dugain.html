@@ -4814,7 +4814,7 @@ function buildDiagnosticHtml(eleveName, ed) {
   let malusInfo = '';
   if (nbNR >= 2) {
     const m = nbNR === 2 ? 1 : 2;
-    malusInfo = `<p class="malus-info">Attention : ${nbNR} réponses non rédigées → malus de −${m} point${m>1?'s':''} à appliquer.</p>`;
+    malusInfo = `<p class="malus-info">Attention : ${nbNR} réponses non rédigées → malus de −${String(Math.round(m * 100) / 100).replace(".", ",")} point${m>1?'s':''} à appliquer.</p>`;
   }
 
   // Bandeau langue / DNB simulé
@@ -4835,17 +4835,17 @@ function buildDiagnosticHtml(eleveName, ed) {
       <div class="bandeau-langue">
         <h3>Maîtrise de la langue</h3>
         <p>Ta copie présente trop de fautes d\u2019orthographe, de grammaire, de syntaxe ou de lisibilité (${ll.total} signalements).</p>
-        <p>Au <strong>DNB 2026</strong>, selon les nouvelles directives de l\u2019Éducation nationale, une telle copie ne pourrait plus obtenir la moyenne.</p>
+        ${sim.plafondSur20 < 10 ? `<p>Au <strong>DNB</strong>, selon la note de service du 11 septembre 2026, dans le cas des épreuves dont la dimension rédactionnelle est majeure, une copie défaillante sur la plupart des aspects relatifs à la maîtrise de la langue ne peut avoir la moyenne.</p>` : ''}
         <table class="notes-comparees">
-          <tr><td>Note conservée pour ce brevet blanc :</td><td class="note-val">${finale} / 40</td></tr>
-          <tr><td>Note plafonnée que tu obtiendrais au DNB officiel :</td><td class="note-val note-dnb">${sim.plafondSur40} / 40 (soit ${sim.plafondSur20}/20)</td></tr>
+          <tr><td>Note conservée pour ce brevet blanc :</td><td class="note-val">${String(Math.round(finale * 100) / 100).replace(".", ",")} / 40</td></tr>
+          <tr><td>Note plafonnée selon le barème de ce brevet blanc :</td><td class="note-val note-dnb">${String(Math.round(sim.plafondSur40 * 100) / 100).replace(".", ",")} / 40 (soit ${String(Math.round(sim.plafondSur20 * 100) / 100).replace(".", ",")}/20)</td></tr>
         </table>
       </div>`;
   } else if (ll.total > 0) {
     bandeauLangue = `
       <div class="bandeau-langue info">
         <h3>Maîtrise de la langue</h3>
-        <p>Quelques fautes signalées : ${ll.langue} en langue, ${ll.lisi} en lisibilité. Reste vigilant pour le DNB officiel.</p>
+        <p>Fautes signalées : ${ll.langue} en langue, ${ll.lisi} en lisibilité. Reste vigilant pour le DNB officiel.</p>
       </div>`;
   }
 
@@ -5104,7 +5104,7 @@ ${bandeauLangue}
   ` : `
     <h2>Ta note</h2>
     <p>Voici le détail de ta note pour ce brevet blanc :</p>
-    <p class="note-final">Note finale : <span class="case-note remplie">${finale}</span> / 40</p>
+    <p class="note-final">Note finale : <span class="case-note remplie">${String(Math.round(finale * 100) / 100).replace(".", ",")}</span> / 40</p>
   `}
 </div>
 
@@ -5127,13 +5127,13 @@ function buildBaremeHtml() {
   function renderQ(q) {
     let critsHtml = '';
     q.criteres.forEach(c => {
-      critsHtml += `<li><span class="lbl">${escapeHtml(c.label)}</span><span class="pts">${c.pts} pt${c.pts > 1 ? 's' : ''}</span></li>`;
+      critsHtml += `<li><span class="lbl">${escapeHtml(c.label)}</span><span class="pts">${String(Math.round(c.pts * 100) / 100).replace(".", ",")} pt${c.pts > 1 ? 's' : ''}</span></li>`;
     });
     return `
       <div class="question">
         <div class="q-head">
           <span class="q-num">${escapeHtml(q.num)}.</span>
-          <span class="q-bareme">/ ${q.bareme}</span>
+          <span class="q-bareme">/ ${String(Math.round(q.bareme * 100) / 100).replace(".", ",")}</span>
         </div>
         <div class="q-enonce">${escapeHtml(q.enonce)}</div>
         <ul class="criteres">${critsHtml}</ul>
@@ -5284,8 +5284,8 @@ ${gram.map(renderQ).join('')}
 </div>
 
 <div class="malus-block">
-  <h3>Maîtrise de la langue — Directive DNB 2026</h3>
-  <p>Selon la note de service du 2 septembre 2025, au DNB officiel, une copie comportant trop de fautes d\u2019orthographe, de grammaire, de syntaxe ou jugée inintelligible <strong>ne peut plus obtenir la moyenne</strong> (plafond 10/20). Sur ce brevet blanc, la note conservée est la tienne ; mais la note simulée DNB apparaît à titre d\u2019avertissement si trop de fautes sont signalées.</p>
+  <h3>Maîtrise de la langue</h3>
+  <p>Selon la note de service du 11 septembre 2026, au DNB, dans le cas des épreuves dont la dimension rédactionnelle est majeure, une copie défaillante sur la plupart des aspects relatifs à la maîtrise de la langue <strong>ne peut avoir la moyenne</strong>. Sur ce brevet blanc, la note conservée est la tienne ; mais la note simulée DNB apparaît à titre d\u2019avertissement si trop de fautes sont signalées.</p>
 </div>
 
 <div class="total-block">
