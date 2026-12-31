@@ -3315,3 +3315,12 @@ QCM 8.2.7 (`evaluation-qcm.html`, sources au sas `code-qcm-827`) : `motsCoursNF`
 
 - `etude-de-texte.js`, `buildDiagnosticHtml` : le cadre de langue (`sim.applique` / information / `hideNotes`) ; la phrase de la note de service seulement si `sim.plafondSur20 < 10` ; les nombres lus par l'élève passent par `etPts` (malus, note conservée, note plafonnée, plafond sur 20, totaux, note finale). `ET.version` = `APP_VERSION` (sinon l'onglet « Étude de texte » se ferme).
 - `etude_dugain.html` : le même cadre, ses nombres écrits avec `String(Math.round(x * 100) / 100).replace(".", ",")`, et `buildBaremeHtml` (la grille barème) ; ses plafonds y restent en dur (14/20 et 10/20).
+
+## Ajout du 31/12/2026 — 1.5.0-RU (le fichier d'autocorrection de l'élève, C20-étude)
+
+- `etude-de-texte.js`, la banque : `PA`, `PA_BANQUE_FICHIER` (`banque-questions.json`), `paBanque`, `paLireACote`, `paTaxo`, `paNotionRefus`, `paNotionsPermises`, `paLire`.
+- Le corrigé : `coBoutons`, `coSujet`, `coPrompt`, `coVerifier`, `coOuvrir`, `coCharger` ; la case « Corrigé » de « Préparer le sujet ».
+- Le parcours, prompt et import : `PA_FORMAT` (`mjpc-parcours-ia-1`), `PA_CONSIGNE`, `PA_CONSIGNE_INTERDITS`, `PA_EX` (les formes d'exercice permises), `PA_SANS`, `PA_NOMS_DECOUPE`, `paSujetIA`, `paCopieIA`, `paPrompt`, `paImportOuvrir`, `paImporter`, `paControler`, `paDemande`, `paCopierDemande`, `paParcoursLu`, `paEtat`, `paNomEnvoi`.
+- Le fichier : `paSujetConnu` (le seul sujet connu, `PA_SUJET`), `paLignesTexte`, `paImage`, `paAvecLigatures`, `paCopie`, `paIncomplete`, `paSansForme`, `paTroisVersions`, `paDonnees`, `paPages`, `paScript`, `paFichier` ; la fenêtre : `paFenetre`, `paTester`, `paTelecharger`.
+- `parcours-moteur.js` : le moteur du fichier de l'élève (maquette validée le 29/12, retouches : malus `malusFin`, commentaire d'un bloc, faute sans bonne forme, Oui / Non par le cadre vert, ligatures) ; `parcours.css` : sa feuille.
+- `banque-questions.json` : fabriquée au sas par `MANDATS/BANQUE-QUESTIONS/fabriquer-banque-prod.py`, qui refuse si le contrôle complet ne rend pas 0 refus.

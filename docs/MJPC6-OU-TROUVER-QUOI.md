@@ -1179,3 +1179,7 @@
 | le mandat, l'audit, les captures, le code et les bancs | sas : `MANDATS/MANDAT-DICTEE-L19-LANCEMENT-REGAIN-TABLEAU.md` ; branches `audit-dictee-l19`, `captures-dictee-l19`, `code-dictee-l19` (`LIVRAISONS/DICTEE-CORRECTION/L19-1` à `L19-3`, `L19/VERDICT.md`) |
 | ce qui reste à faire | sas : `LIVRAISONS/DICTEE-CORRECTION/L19/RESTE-A-FAIRE-POUR-LA-CONSCIENCE.md` ; registre : « CE QUI RESTE APRÈS L19 » |
 | revenir à 6.7.0-L18 | `docs/MJPC6-restauration.md`, point de retour du 13/12 (blob `3b9c4e98719d`) |
+| le fichier d'autocorrection de l'élève de l'étude : le parcours par question, les exercices, l'aide de la banque dans la notion de la faute, la note à la fin (1.5.0-RU) | `parcours-moteur.js`, `parcours.css` ; fabriqué par `paFichier` dans `etude-de-texte.js` ; « 📨 Fichiers École Directe » de l'étude |
+| le prompt et l'import du parcours pour l'IA, et leur contrôle (1.5.0-RU) | `etude-de-texte.js` : `paPrompt`, `paImporter`, `paControler` ; « 🤖 Parcours : prompt pour l'IA », « 📥 Importer le parcours de l'IA » |
+| le corrigé de chaque question d'une étude, sa case, son prompt et son import (1.5.0-RU) | `etude-de-texte.js` : `coPrompt`, `coCharger` ; « Préparer le sujet » |
+| la banque de questions en production (1.5.0-RU) | `banque-questions.json` (lue par l'étude seule) ; fabriquée au sas par `MANDATS/BANQUE-QUESTIONS/fabriquer-banque-prod.py` |
