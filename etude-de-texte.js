@@ -5,7 +5,7 @@
    décembre 2026), « Vérifier » / « Créer » / le prompt étude de texte, « Préparer le sujet » question par question, le genre dans ✏️ (un sujet d'avant devient
    une étude sans rien perdre), et dans « ✍ Recopier » la rangée « Réponse à la question » avec les débuts proposés par les numéros recopiés (242, 263, 273).
    Rien ici ne part à l'IA (E3) ; rien ne compte pour une note (E3, E4). ═══ */
-var ET = { version: "1.5.1-RU" };
+var ET = { version: "1.5.2-RU" };
 const ET_FORMAT = "mjpc-etude-sujet/1";
 const ET_TIP_RANGEE = "Clique le numéro écrit en marge quand une réponse commence : elle démarre à la ligne en cours, et les lignes suivantes lui appartiennent.";   // Paul, 08/12 (images du 106)
 /* les sujets prêts (MANDATS/ETUDE-TEXTE/sujets/…/sujet-etude.json, posés ici par le générateur) */
@@ -2939,14 +2939,16 @@ function etReModifsPlaces(q, Ta) {
   return out;
 }
 /* la comparaison mot à mot (plus longue suite commune), comme un correcteur qui suit les deux textes */
+/* [C20-étude 1.5.2-RU, mandat du 31/12/2026] la règle de Paul du 03/11 (C14, 127) vaut aussi ici : la recopie ne tape ni « œ » ni « æ » ; « coeur » recopié pour « cœur »
+   est le même mot (rcMemeMot, redaction.html), jamais une erreur de copie ; « cœurs » pour « cœur » reste une erreur */
 function etReComparer(Ta, Te) {
   const a = Ta.map((t, i) => ({ t, i })).filter(o => o.t.type !== "space"), b = Te.map((t, i) => ({ t, i })).filter(o => o.t.type !== "space"), n = a.length, m = b.length, M = [];
-  for (let i = 0; i <= n; i++) { M.push(new Uint16Array(m + 1)); } for (let i = n - 1; i >= 0; i--) for (let j = m - 1; j >= 0; j--) M[i][j] = a[i].t.text === b[j].t.text ? M[i + 1][j + 1] + 1 : Math.max(M[i + 1][j], M[i][j + 1]);
+  for (let i = 0; i <= n; i++) { M.push(new Uint16Array(m + 1)); } for (let i = n - 1; i >= 0; i--) for (let j = m - 1; j >= 0; j--) M[i][j] = rcMemeMot(a[i].t.text, b[j].t.text) ? M[i + 1][j + 1] + 1 : Math.max(M[i + 1][j], M[i][j + 1]);
   /* entre deux mots communs, un mot attendu remplacé par un mot de l'élève est une erreur sur le mot attendu (comme un clic dans reecriture.html) ; seuls les mots de l'élève
      sans mot attendu en face sont « en trop » */
   const manque = [], trop = []; let i = 0, j = 0, gA = [], gE = [];
   const vider = () => { manque.push(...gA); trop.push(...gE.slice(gA.length)); gA = []; gE = []; };
-  while (i < n && j < m) { if (a[i].t.text === b[j].t.text) { vider(); i++; j++; } else if (M[i + 1][j] >= M[i][j + 1]) gA.push(a[i++].i); else gE.push(b[j++].i); }
+  while (i < n && j < m) { if (rcMemeMot(a[i].t.text, b[j].t.text)) { vider(); i++; j++; } else if (M[i + 1][j] >= M[i][j + 1]) gA.push(a[i++].i); else gE.push(b[j++].i); }
   while (i < n) gA.push(a[i++].i); while (j < m) gE.push(b[j++].i); vider();
   return { manque, trop };
 }
