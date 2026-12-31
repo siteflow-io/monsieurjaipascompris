@@ -2277,7 +2277,7 @@ function LigneNotionsP1(p){var s=useState(0),setT=s[1];
 /* ═══ fin [P1] ═══ */
 // ── DÉCLARATION DE L'APP (correction_dictee) ──
 /* Pastille de version — en dur (M6). Promotion au socle prévue M15. */
-var APP_VERSION="6.8.3-L23";   /* L23 : une note rendue ne change plus sans l’accord de Paul ; le barème du jour reste avec la dictée rendue ; le rappel de fin de paquet ; P1 : la notion exacte de chaque erreur, et le profil qui suit la copie ; L20 (lot 1) : les bancs, l’étape 1 au hub, les textes de l’élève, le type des trous, le bouton de la note, la tablette partagée ; L19 (B3) : la case « Regagner des points » ; L19-2 (B2) : les réglages au lancement, le verrou pendant l’heure ; L19-1 (B1) : le tableau de la note lit computeNote ; la phrase compte comme l'écran ; le Bilan suit TYPE_ORDRE — nom à confirmer par Paul */
+var APP_VERSION="6.8.4-L23b";   /* L23b : réinitialiser, restaurer une copie, recharger un fichier préviennent aussi quand une note rendue change ; L23 : une note rendue ne change plus sans l’accord de Paul ; le barème du jour reste avec la dictée rendue ; le rappel de fin de paquet ; P1 : la notion exacte de chaque erreur, et le profil qui suit la copie ; L20 (lot 1) : les bancs, l’étape 1 au hub, les textes de l’élève, le type des trous, le bouton de la note, la tablette partagée ; L19 (B3) : la case « Regagner des points » ; L19-2 (B2) : les réglages au lancement, le verrou pendant l’heure ; L19-1 (B1) : le tableau de la note lit computeNote ; la phrase compte comme l'écran ; le Bilan suit TYPE_ORDRE — nom à confirmer par Paul */
 /* L18 (13 · 61) : les écrans du professeur sur toute la largeur — sur la production 6.7.0-L17-1q3 (L17-1 fusionné sur 6.7.0-L15.1b-1q, par la conscience) */
 var APP_VERSION_DATE="2026-08-01";
 var MJPC_APP = {
@@ -2785,7 +2785,16 @@ function demanderNotesRendues(liste){if(!liste.length)return Promise.resolve(tru
   function ligne(c,tete){var tr=document.createElement("tr");c.forEach(function(x,i){var d=document.createElement(tete?"th":"td");d.textContent=x;d.style.cssText="padding:4px 8px;border-bottom:1px solid var(--border);text-align:"+(i?"right":"left")+(i===2?";font-weight:700":"")+(tete?";font-weight:600;color:var(--text-sub);font-size:.82rem":"");if(c.length===1){d.colSpan=3;d.style.fontWeight="700";d.style.paddingTop="10px";}tr.appendChild(d)});t.appendChild(tr);}
   ligne(["\u00c9l\u00e8ve","Note actuelle","Nouvelle note"],true);
   liste.forEach(function(x){if(plus&&x.titre!==vu){vu=x.titre;ligne([vu||""]);}ligne([x.nom,x.de==null?"\u2014":noteFr(x.de),x.a==null?"\u2014":noteFr(x.a)]);});
+  if(liste.length===1)return fenetreL23("1 note d\u00e9j\u00e0 rendue va changer.","Pense \u00e0 la changer sur \u00c9cole Directe.",t,"Changer la note","Annuler");
   return fenetreL23(liste.length+" notes d\u00e9j\u00e0 rendues vont changer.","Pense \u00e0 les changer sur \u00c9cole Directe.",t,"Changer les notes","Annuler");}
+/* [L23b] recharger un fichier : les notes rendues qu'il changerait, et les données à écrire (le barème gardé reste si le fichier, plus ancien, n'en a pas) */
+function notesDuFichierL23(chemin,data){var seule=/^correction_dictee\/([^\/]+)$/.exec(chemin);if(!seule&&chemin!=="correction_dictee")return Promise.resolve({liste:[],data:data});
+  return db.ref(chemin).once("value").then(function(sn){var av={},ap={},l=[];if(seule){av[seule[1]]=sn.val()||{};ap[seule[1]]=data||{};}else{av=sn.val()||{};ap=data||{};}
+    Object.keys(av).forEach(function(id){var d=av[id]||{};if(!estRendueL23(d))return;var cfg=d.config||{},n=ap[id]||{},rA=d.results||{},rN=n.results||{},noms=nomsParCleL23(cfg),titre=(cfg.title||id)+(cfg.classe?" \u00b7 "+cfg.classe:""),ici=[];
+      if(cfg.baremeRendu&&n.config&&!n.config.baremeRendu)n.config.baremeRendu=cfg.baremeRendu;
+      Object.keys(Object.assign({},rA,rN)).forEach(function(k){var x=(rA[k]||{}).note,y=(rN[k]||{}).note;if(x==null)x=null;if(y==null)y=null;if(x!==y)ici.push({nom:noms[k]||k,de:x,a:y,titre:titre});});
+      ici.sort(function(a,b){return a.nom<b.nom?-1:1});l=l.concat(ici);});
+    return {liste:l,data:data};});}
 /* la fin d'un paquet : le rappel, dans l'ordre de ses gestes (rendre, puis saisir) */
 function paquetFiniL23(n){return fenetreL23("Paquet termin\u00e9 : "+n+" copie"+(n>1?"s":"")+" corrig\u00e9e"+(n>1?"s":"")+".","Rends les copies, puis saisis les notes sur \u00c9cole Directe.",null,"Rendre les copies","Plus tard");}
 /* les copies d'une dictée, recalculées selon son profil et ses bases (ordinaires : la base de la dictée ; aménagées : celle de la version aménagée,
@@ -3406,10 +3415,11 @@ function snapshotImport(dbRef, file, onDone) {
       var payload = JSON.parse(e.target.result);
       var data = payload.data || payload; // Support both wrapped and raw
       if (!confirm("⚠️ Écraser toutes les données de '" + dbRef + "' avec le snapshot du " + (payload._meta ? payload._meta.exportedAt : "?") + " ?")) return;
-      firebase.database().ref(dbRef).set(data, function(err) {
+      notesDuFichierL23(dbRef, data).then(function(f) { return demanderNotesRendues(f.liste).then(function(oui) { if (!oui) return;   /* [L23b] */
+      firebase.database().ref(dbRef).set(f.data, function(err) {
         if (err) { alert("Erreur: " + err.message); }
         else { alert("✅ Snapshot importé avec succès."); if (onDone) onDone(); }
-      });
+      }); }); }).catch(function(ex) { alert("Erreur: " + ex.message); });
     } catch (ex) { alert("Fichier invalide: " + ex.message); }
   };
   reader.readAsText(file);
@@ -4478,6 +4488,7 @@ function AppProf(p){CDP.prof=true;   /* [P1] le profil ne s'écrit que depuis la
     // Dynamic class reference: use /classes/{name} if available, fallback to config/eleves
     var eleves=extractEleves(classeDuRegistre(classeName), cfg.eleves);
     setDicteeData({title:cfg.title||id,text:cfg.text||"",tokens:tokenize(cfg.text||""),classe:classeName,eleves:eleves,base:cfg.base||20,bareme:baremeDe(cfg),rendue:estRendueL23(val),niveau:cfg.niveau||"",regain:reglagesDicteeL19(cfg).regain,analyse:val.analyse||null});   /* [P1] analyse : la description des mots */   /* [L19 · B3] pour l'export */
+    Object.keys(val.effacees||{}).forEach(function(k){if(attenteL23(val.effacees[k]))neuvesL23.current[id+"|"+k]=true;});   /* [L23b] une copie à recorriger : la fenêtre vient quand on la quitte */
     setDicteeId(id);setCorrections(val.results||{});setAbsents(val.absents||{});setScreen("correct");
   })}
   /* [L17-1 — dette 158] la garde : des élèves sont assis sur des tablettes et la séance n'est pas lancée → on ne modifie pas une correction */
@@ -4757,7 +4768,7 @@ function AppProf(p){CDP.prof=true;   /* [P1] le profil ne s'écrit que depuis la
         h("span",{style:{marginLeft:"auto",color:"var(--primary)",fontWeight:600}},modeTestL15c?"Fermer \u25b4":"Ouvrir \u25be")),
       modeTestL15c&&h("div",{style:{marginTop:10}},h(ModeTest,{onGenere:function(){rafraichirDonnees()},onPurge:function(){rafraichirDonnees()}})))
   );
-  if(screen==="correct") return h(React.Fragment,null,h(ProfilEchecP1,{key:"echec-p1",dicteeId:dicteeId}),h(CorrScreen,{key:"corr",data:dicteeData,dicteeId:dicteeId,restaurer:restaurerL15b,corrections:corrections,absents:absents,onSave:save,onResetCorrections:setCorrections,onToggleAbsent:function(ek){var a=Object.assign({},absents);if(a[ek]){delete a[ek];db.ref("correction_dictee/"+dicteeId+"/absents/"+ek).remove()}else{a[ek]=true;db.ref("correction_dictee/"+dicteeId+"/absents/"+ek).set(true)}setAbsents(a);cdProfilSuivre(dicteeId,[ek],"geste");   /* [P1] la ligne « absent » */},onBack:function(){adresseProfL15b(null);setRestaurerL15b(null);setScreen("config");rafraichirDonnees()}}));   /* [L15b] « ← Retour » nettoie l'adresse ; [P1] le message d'échec du profil, hors de l'écran tant que le profil suit */
+  if(screen==="correct") return h(React.Fragment,null,h(ProfilEchecP1,{key:"echec-p1",dicteeId:dicteeId}),h(CorrScreen,{key:"corr",data:dicteeData,dicteeId:dicteeId,restaurer:restaurerL15b,corrections:corrections,absents:absents,onSave:save,neuveL23:function(k){return !!neuvesL23.current[dicteeId+"|"+k]},finNeuveL23:function(k){delete neuvesL23.current[dicteeId+"|"+k]},onResetCorrections:setCorrections,onToggleAbsent:function(ek){var a=Object.assign({},absents);if(a[ek]){delete a[ek];db.ref("correction_dictee/"+dicteeId+"/absents/"+ek).remove()}else{a[ek]=true;db.ref("correction_dictee/"+dicteeId+"/absents/"+ek).set(true)}setAbsents(a);cdProfilSuivre(dicteeId,[ek],"geste");   /* [P1] la ligne « absent » */},onBack:function(){adresseProfL15b(null);setRestaurerL15b(null);setScreen("config");rafraichirDonnees()}}));   /* [L15b] « ← Retour » nettoie l'adresse ; [P1] le message d'échec du profil, hors de l'écran tant que le profil suit */
   return null;
 }
 
@@ -5489,6 +5500,29 @@ function CorrScreen(p){
   var sEf=useState({}),effacees=sEf[0],setEffacees=sEf[1];
   useEffect(function(){var r=db.ref("correction_dictee/"+p.dicteeId+"/effacees");function f(sn){setEffacees(sn.val()||{})}r.on("value",f);return function(){r.off("value",f)}},[p.dicteeId]);
   function derniereEffacee(k){var e=effacees[k]||{};var l=Object.keys(e).map(function(t){return e[t]}).filter(function(x){return x&&!x.restauree&&!x.ignoree&&x.geste!=="echanger"})   /* [L9] ni ignorée, ni rangée par un échange */.sort(function(a,b){return b.le-a.le});return l[0]||null}
+  /* [L23b] réinitialiser puis recorriger une copie rendue : la fenêtre vient quand on quitte la copie ; « Annuler » remet la copie d'avant, la nouvelle va en corbeille */
+  function cloreAttenteL23(k){var u={},e=effacees[k]||{};Object.keys(e).forEach(function(t){if(e[t]&&e[t].attente)u[t+"/attente"]=null});if(p.finNeuveL23)p.finNeuveL23(k);if(Object.keys(u).length)db.ref("correction_dictee/"+p.dicteeId+"/effacees/"+k).update(u);}
+  function remettreCopieL23(k,nom,ent){
+      var base="correction_dictee/"+p.dicteeId;
+      return db.ref(ent.chemin).once("value").then(function(sn){
+        var v=sn.val();if(!v||!v.data||!v.data.results){alert("Copie introuvable dans la corbeille : "+ent.chemin);return}
+        var rr=Object.assign({},traceSiAbsente(v.data.results,k),{modifieLe:Date.now()});   /* [ELEVE-1 ④] ; [L9] modifieLe */
+        if(!rr.id){rr.id=idCopie();if(rr.timestamp)rr.creeLe=rr.timestamp;else rr.creeLeInconnu=true;}
+        var att=attenteL23(effacees[k]),de=att?att.note:ent.geste==="reinitialiser"&&ent.note!=null?ent.note:null,chg=vueL23.current.rendue&&rr.note!=null&&rr.note!==de?[{nom:nom,de:de,a:rr.note}]:[];
+        return demanderNotesRendues(chg).then(function(oui){if(!oui)return;   /* [L23b] */
+        db.ref(base+"/results/"+k).set(rr);cdProfilSuivre(p.dicteeId,[k],"geste");   /* [P1] */
+        if(v.data.autocorrection)db.ref(base+"/autocorrection/"+k).once("value").then(function(a){if(!a.val()){db.ref(base+"/autocorrection/"+k).set(v.data.autocorrection);cdProfilSuivre(p.dicteeId,[k],"geste");}});
+        db.ref(base+"/effacees/"+k+"/"+ent.le+"/restauree").set(Date.now());cloreAttenteL23(k);
+        var c=Object.assign({},vueL23.current.corrections);c[k]=rr;p.onResetCorrections(c);window.dispatchEvent(new Event("annule-l23"));   /* l'écran montre la copie remise ; avant, il restait vide et le premier mot marqué l'écrasait */
+        setMsg("\u21ba Copie de "+nom.split(" ").pop()+" restaur\u00e9e");setTimeout(function(){setMsg(null)},2500);});
+      });}
+  function quitterCopieL23(nom){var k=san(nom),a=attenteL23(effacees[k]),c=(p.corrections||{})[k];if(!a||!p.data.rendue||!c||c.note==null)return;
+    if(c.note===a.note){cloreAttenteL23(k);return;}
+    demanderNotesRendues([{nom:nom,de:a.note,a:c.note}]).then(function(oui){if(oui){cloreAttenteL23(k);return;}
+      archiverCopies(p.dicteeId,data.title,"reinitialiser",[k],function(){
+        db.ref("correction_dictee/"+p.dicteeId+"/autocorrection/"+k).remove().then(function(){return remettreCopieL23(k,nom,{chemin:a.chemin,le:a.le,geste:"reinitialiser",note:a.note})});});});}
+  var vueL23=React.useRef({});vueL23.current={corrections:p.corrections,rendue:p.data.rendue,quitter:quitterCopieL23};
+  useEffect(function(){if(!cur)return;return function(){vueL23.current.quitter(cur)};},[cur]);
   var nAbs=Object.keys(p.absents||{}).length;
   var nTotal=data.eleves.length-nAbs;
   var nDone=data.eleves.filter(function(e){var k=san(e);return!p.absents[k]&&p.corrections[k]}).length;
@@ -5504,19 +5538,7 @@ function CorrScreen(p){
     effacee:p.corrections[curKey]?null:derniereEffacee(curKey),
     onCopiesRecalc:function(cp){if(cp&&Object.keys(cp).length)p.onResetCorrections(Object.assign({},p.corrections,cp));},   /* [L11] */
     onIgnorer:function(ent){db.ref("correction_dictee/"+p.dicteeId+"/effacees/"+curKey+"/"+ent.le+"/ignoree").set(Date.now());},   /* [L9] « Non » : la version reste dans la corbeille */
-    onRestaurer:function(ent){
-      var base="correction_dictee/"+p.dicteeId;
-      db.ref(ent.chemin).once("value").then(function(sn){
-        var v=sn.val();if(!v||!v.data||!v.data.results){alert("Copie introuvable dans la corbeille : "+ent.chemin);return}
-        var rr=Object.assign({},traceSiAbsente(v.data.results,curKey),{modifieLe:Date.now()});   /* [ELEVE-1 ④] ; [L9] modifieLe */
-        if(!rr.id){rr.id=idCopie();if(rr.timestamp)rr.creeLe=rr.timestamp;else rr.creeLeInconnu=true;}
-        db.ref(base+"/results/"+curKey).set(rr);cdProfilSuivre(p.dicteeId,[curKey],"geste");   /* [P1] */
-        if(v.data.autocorrection)db.ref(base+"/autocorrection/"+curKey).once("value").then(function(a){if(!a.val()){db.ref(base+"/autocorrection/"+curKey).set(v.data.autocorrection);cdProfilSuivre(p.dicteeId,[curKey],"geste");}});
-        db.ref(base+"/effacees/"+curKey+"/"+ent.le+"/restauree").set(Date.now());
-        var c=Object.assign({},p.corrections);c[curKey]=rr;p.onResetCorrections(c);
-        setMsg("\u21ba Copie de "+cur.split(" ").pop()+" restaur\u00e9e");setTimeout(function(){setMsg(null)},2500);
-      });
-    },
+    onRestaurer:function(ent){remettreCopieL23(curKey,cur,ent);},
     corrections:p.corrections,
     absents:p.absents,
     amenagee:dAmen,
@@ -5562,15 +5584,16 @@ function CorrScreen(p){
       setTimeout(function(){setMsg(null)},2500);setCur(next);if(!next)finPaquetL23();
     },
     onReset:function(){
-      var k=san(cur);
+      var k=san(cur),att=attenteL23(effacees[k]),garde=att||!!(p.data.rendue&&!(p.neuveL23&&p.neuveL23(k)));   /* [L23b] la note rendue reste connue jusqu'à la nouvelle */
       archiverCopies(p.dicteeId,data.title,"reinitialiser",[k],function(){
+      if(att)cloreAttenteL23(k);
       db.ref("correction_dictee/"+p.dicteeId+"/results/"+k).remove();
       db.ref("correction_dictee/"+p.dicteeId+"/autocorrection/"+k).remove();
       cdProfilSuivre(p.dicteeId,[k],"geste");   /* [P1] */
       var c=Object.assign({},p.corrections);delete c[k];p.onResetCorrections(c);
       setCur(null);
       setMsg("\u21bb "+cur.split(" ").pop()+" r\u00e9initialis\u00e9");setTimeout(function(){setMsg(null)},2000);
-      });
+      },garde);
     },
     onAutoSave:function(err,ext,fastIdxVal,posTexte){
       // Sauvegarde silencieuse + persistance fastIdx via save()
@@ -9375,7 +9398,9 @@ function classeDuRegistre(nom,source){
    transférer, remplacer, échanger — part D'ABORD dans la corbeille MJPC, rangée comme la suppression
    d'une dictée (corbeille/<jour>/effacement-copie_<heure>_<élève>). Si l'archivage échoue, rien n'est effacé.
    Un index dans la dictée (effacees/<élève>/<date>) permet de la restaurer depuis l'écran de correction. */
-function archiverCopies(dicteeId,titre,geste,cles,suite){
+/* [L23b] une copie rendue puis réinitialisée : effacees/<élève>/<date>/attente = {note,chemin,le}, la note rendue et la copie d'avant, tant que la nouvelle n'est pas acceptée */
+function attenteL23(e){var l=Object.keys(e||{}).map(function(t){return e[t]}).filter(function(x){return x&&x.attente&&x.attente.note!=null}).sort(function(a,b){return b.le-a.le});return l.length?l[0].attente:null;}
+function archiverCopies(dicteeId,titre,geste,cles,suite,attente){
   var now=new Date();var an=(now.getMonth()<7)?((now.getFullYear()-1)+"-"+now.getFullYear()):(now.getFullYear()+"-"+(now.getFullYear()+1));
   var jour=now.toISOString().slice(0,10);var hhmmss=("0"+now.getHours()).slice(-2)+("0"+now.getMinutes()).slice(-2)+("0"+now.getSeconds()).slice(-2);
   var base="correction_dictee/"+dicteeId;
@@ -9384,7 +9409,7 @@ function archiverCopies(dicteeId,titre,geste,cles,suite){
     return Promise.all(lots.filter(function(l){return l.results||l.autocorrection}).map(function(l){
       var chemin="corbeille/"+jour+"/effacement-copie_"+hhmmss+"_"+l.k,le=Date.now();
       return db.ref(chemin).set({_meta:{motif:"effacement-copie",geste:geste,annee:an,source:"correction_dictee",dictee:dicteeId,titre:titre||"",cle:l.k,le:le},data:{results:l.results,autocorrection:l.autocorrection}})
-        .then(function(){if(l.results)return db.ref(base+"/effacees/"+l.k+"/"+le).set({chemin:chemin,geste:geste,le:le,note:l.results.note==null?null:l.results.note})});
+        .then(function(){if(l.results)return db.ref(base+"/effacees/"+l.k+"/"+le).set({chemin:chemin,geste:geste,le:le,note:l.results.note==null?null:l.results.note,attente:!attente||l.results.note==null?null:attente===true?{note:l.results.note,chemin:chemin,le:le}:attente})});
     }));
   })
   .then(function(){suite()})
