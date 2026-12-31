@@ -1184,3 +1184,4 @@
 | le corrigé de chaque question d'une étude, sa case, son prompt et son import (1.5.0-RU) | `etude-de-texte.js` : `coPrompt`, `coCharger` ; « Préparer le sujet » |
 | la banque de questions en production (1.5.0-RU) | `banque-questions.json` (lue par l'étude seule) ; fabriquée au sas par `MANDATS/BANQUE-QUESTIONS/fabriquer-banque-prod.py` |
 | la case du texte d'un exercice « Clique sur un mot » qui s'ouvre à la bonne ligne ; les bandes et le retrait des lignes du texte du fichier de l'élève (1.5.1-RU) | `parcours-moteur.js` l. 306 (`exercice`, forme `cit`) ; `parcours.css`, règles `.pa-texte>div` |
+| « oe » = « œ » dans la comparaison de la réécriture d'une étude (1.5.2-RU) | `etude-de-texte.js` : `etReComparer` (par `rcMemeMot` de `redaction.html`) |

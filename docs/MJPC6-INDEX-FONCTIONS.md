@@ -3328,3 +3328,7 @@ QCM 8.2.7 (`evaluation-qcm.html`, sources au sas `code-qcm-827`) : `motsCoursNF`
 ## Ajout du 31/12/2026 — 1.5.1-RU (C20-étude)
 
 - Aucune fonction nouvelle. `parcours-moteur.js`, dans `exercice()` (forme `cit`), l. 306 : la case du texte descend à `depuis`, ou à la ligne de l'aide après 3 essais, par l'écart à l'écran entre la ligne et la case. `parcours.css` : `.pa-texte>div` (retrait des rangées qui continuent), `.pa-texte>div:nth-child(even)` (une bande par ligne, une ligne sur deux).
+
+## Ajout du 31/12/2026 — 1.5.2-RU (C20-étude)
+
+- Aucune fonction nouvelle. `etude-de-texte.js`, `etReComparer` : les mots se comparent par `rcMemeMot` (`redaction.html`), « oe » = « œ », « ae » = « æ ».

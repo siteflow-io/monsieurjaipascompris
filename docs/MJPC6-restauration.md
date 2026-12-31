@@ -1897,3 +1897,6 @@ Les codes SITE-COURS-2a/2b/2c/2e ont servi une PREMIÈRE fois sous la conscience
 
 ### POINT DE RETOUR — l'étude de texte AVANT 1.5.1-RU (31/12/2026 11:37, C20-étude)
 - Avant : 1.5.0-RU, `parcours-moteur.js` `d553c75be4124ff45061deff876969a5`, `parcours.css` `c1b5561429f8…`, `etude-de-texte.js` `9af9c587a9cdceef5e0d69afe1933fb6`, `redaction.html` `c0c33457e4bb51ec8ac56c80273628ef`, commit `e28f9c9`. Après : 1.5.1-RU, `5a00a40e…`, `b418ba5d…`, `f8681322…`, `c8c28636…`, commit `f126ffd`. Revenir : `git show e28f9c9:<fichier>` pour les quatre fichiers. Les parcours importés au hub ne dépendent pas de la version : un fichier fabriqué après le retour reprend le moteur de la 1.5.0.
+
+### POINT DE RETOUR — l'étude de texte AVANT 1.5.2-RU (31/12/2026 12:49, C20-étude)
+- Avant : 1.5.1-RU, `etude-de-texte.js` `f868132239983c90b7f10af3392ea017`, `redaction.html` `c8c28636b41b841da98c24f792e67496`, commit `41ff761`. Après : 1.5.2-RU, `d2d2b9a9…`, `1592bf46…`, commit `4fbabcb`. Revenir : `git show 41ff761:etude-de-texte.js`, `git show 41ff761:redaction.html`. Les notes de réécriture se recalculent à l'ouverture : revenir fait reperdre 0,5 aux 4 copies des Dylan touchées.
