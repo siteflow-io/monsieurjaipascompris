@@ -7,6 +7,13 @@
    Complément 2, point 3 : deux phrases du diagnostic que l'élève lisait reviennent, mot pour mot : « Tu as donné plus de bonnes réponses que le barème n'en compte… », au même
    cas (q.depasse), et « Voici le détail de ta note pour ce brevet blanc : », au-dessus du détail de la note.
    Complément 3 : « Tes points », en haut, et la note de fin disent le même nombre ; s'il y a un malus, l'élève le voit retiré, avec sa raison, dans les mots du diagnostic. */
+/* [C20-étude 1.6.0-RU, mandat du 31/12/2026] Deux modes de correction, la valorisation, les cases d'entrée :
+   - l'entrée : huit points à cocher, un par un (comme l'encart de la dictée : cases de 22 px, bouton grisé tant qu'il en manque une) ; la case unique « J'ai compris » n'est plus ;
+   - « J'ai corrigé » partout où le fichier parle de la correction du professeur (« Ta copie, que j'ai corrigée », « Ta réponse, que j'ai corrigée », la note de fin) ;
+   - la valorisation dans la question : un cadre vert sous « N pts sur N », son étoile qui scintille ; « Tes points » la compte dès cet écran ;
+   - la note de fin : un tableau où chaque ligne porte un nombre qui s'ajoute ou se retire, dans le mode du sujet (D.mode) ; en contrôle continu, deux colonnes
+     (« Ta note » / « Au brevet »). Ces tableaux remplacent « Voici le détail de ta note… », la ligne « Attention : N réponses non rédigées… » et le cadre « Maîtrise de la langue ».
+   Les notes ne sont pas calculées ici : elles viennent de l'appli (D.notes, la seule fonction de note) ; le fichier les écrit. */
 (function () {
   "use strict";
   var Q = D.questions, NQ = Q.length, S;
@@ -20,13 +27,13 @@
   function charger() { try { S = JSON.parse(localStorage.getItem(D.cle)); } catch (e) { S = null; } if (!S || typeof S !== "object") S = { entree: false, vue: 0, max: 0, q: {} }; }
   function garder() { try { localStorage.setItem(D.cle, JSON.stringify(S)); } catch (e) { /* le navigateur refuse de garder : le parcours continue, sans reprise */ } }
   function E(i) { var id = Q[i].id; if (!S.q[id]) S.q[id] = { f: 0, x: 0, vu: false, n: {} }; return S.q[id]; }
-  function points() { var t = 0; Q.forEach(function (q, i) { if (S.q[q.id] && S.q[q.id].vu) t += q.pts; }); return t; }
+  function points() { var t = 0; Q.forEach(function (q, i) { if (S.q[q.id] && S.q[q.id].vu) t += q.pts + (q.valo ? q.valo.pts : 0); }); return t; }   /* [1.6.0] la valorisation compte dès la correction de sa question */
   function nVues() { return Q.filter(function (q) { return S.q[q.id] && S.q[q.id].vu; }).length; }
-  /* [1.5.0, complément 3] « Tes points » compte les points des questions dont l'élève a ouvert la correction : à la fin du parcours, c'est le total avant le malus des réponses non
-     rédigées, et la note de fin est après. Sur l'écran de la note, s'il y a un malus, « Tes points » le montre retiré (29 − 1 = 28), avec la phrase qui en donne la raison : le haut et
-     la fin disent le même nombre. [complément 4] Sur une question, même la dernière, il montre le total des questions vues : le « − 1 » ne paraît jamais sans sa raison. */
-  function malusFin() { return S.vue > NQ && nVues() >= NQ && D.malus && D.malus.points > 0 ? D.malus : null; }
-  function tesPoints() { var p = points(), M = malusFin(); return fr(p) + (M ? " − " + fr(M.points) + " = " + fr(Math.max(0, p - M.points)) : ""); }
+  /* [1.6.0] « Tes points » compte, au fil du parcours, les points des questions dont l'élève a ouvert la correction, valorisation comprise ; sur l'écran de la note, il dit la
+     note finale (en contrôle continu : la colonne « Ta note ») : le haut et la fin disent le même nombre, et chaque point retiré a sa ligne et sa raison dans le tableau. */
+  var N = D.notes, CC = D.mode === "cc", NM = CC ? N.cc : N.brevet;
+  function aLaFin() { return S.vue > NQ && nVues() >= NQ; }
+  function tesPoints() { return fr(aLaFin() ? NM.finale : points()); }
   /* ── l'écran ── */
   function barre(titre) {
     return '<div class="pa-barre"><div class="pa-barre-l"><span class="pa-titre">' + esc(titre) + '</span>' + (S.entree ? '<span class="pa-points">Tes points : ' + tesPoints() + '</span>' : '') +
@@ -46,25 +53,71 @@
     $("app").innerHTML = h + (v > 0 ? bas() : "");
     brancher();
   }
-  function aller(v) { S.vue = v; garder(); rendre(); window.scrollTo(0, 0); }
+  function aller(v) { if (minuterie) { clearTimeout(minuterie); minuterie = null; } S.vue = v; garder(); rendre(); window.scrollTo(0, 0); }
   function brancher() {
     var p = $("paPrec"), s = $("paSuiv");
     if (p) p.onclick = function () { aller(S.vue - 1); };
     if (s) s.onclick = function () { if (!s.disabled) { S.max = Math.max(S.max, S.vue + 1); aller(S.vue + 1); } };
-    var c = $("paCase"), b = $("paCommencer");
-    if (c) c.onchange = function () { b.disabled = !c.checked; };
-    if (b) b.onclick = function () { if (!c.checked) return; S.entree = true; S.max = Math.max(S.max, 1); aller(S.max); };
+    var b = $("paCommencer"), C = document.querySelectorAll(".pa-coche input");   /* [1.6.0] chaque point se coche ; une coche est gardée dès le clic ; rien d'autre ne bouge à l'écran */
+    apparaitre(C);   /* [1.6.0, complément 3] les coches apparaissent une à une, 5 secondes après la précédente */
+    [].forEach.call(C, function (c, i) { c.onchange = function () { if (!Array.isArray(S.coches)) S.coches = []; S.coches[i] = !!c.checked; garder(); var ok = toutCoche(C.length); b.disabled = !ok; $("paManque").hidden = ok; }; });
+    if (b) b.onclick = function () { if (!toutCoche(C.length)) return; S.entree = true; S.max = Math.max(S.max, 1); aller(S.max); };
     var a = document.querySelector("[data-actif]"); if (a) monter(a);
     var vo = $("paVoir"); if (vo) vo.onclick = function () { E(S.vue - 1).vu = true; garder(); rendre(); var r = $("paCorrection"); if (r) r.scrollIntoView({ block: "start" }); };
   }
-  /* ── l'entrée (540) ── */
+  /* ── l'entrée (540) ; [1.6.0] les règles à lire et à cocher une à une ── */
+  var LETTRES = ["zéro", "une", "deux", "trois", "quatre", "cinq", "six", "sept", "huit", "neuf", "dix"];
+  function enLettres(n) { return LETTRES[n] || String(n); }
+  function ptsDit(m) { return fr(m) + " point" + (m > 1 ? "s" : ""); }
+  /* la règle des réponses non rédigées du sujet, dite à l'élève : « une seule ne te coûte rien ; deux : 1 point ; plus de deux : 2 points » (le plus grand malus atteint compte, comme dans l'appli) */
+  function nrDit(regle) {
+    var P = (regle || []).filter(function (r) { return r && r.nombre >= 1; }).sort(function (a, b) { return a.nombre - b.nombre; }), T = [];
+    if (!P.length) return "une réponse non rédigée ne te coûte rien";
+    if (P[0].nombre > 1) T.push(P[0].nombre === 2 ? "une seule ne te coûte rien" : "jusqu’à " + enLettres(P[0].nombre - 1) + ", elles ne te coûtent rien");
+    P.forEach(function (r, i) { var a = r.nombre, z = i + 1 < P.length ? P[i + 1].nombre - 1 : null;
+      T.push((z === null ? (a === 1 ? "une ou plus" : "plus de " + enLettres(a - 1)) : a === z ? enLettres(a) : z === a + 1 ? enLettres(a) + " ou " + enLettres(z) : "de " + enLettres(a) + " à " + enLettres(z)) + " : " + ptsDit(r.malus)); });
+    return T.join(" ; ");
+  }
+  function plafondDit() {   /* « à partir de 20 fautes, ta note est ramenée à 9,5 sur 20 au plus » : chaque seuil du sujet */
+    var P = (D.plafondLangue || []).slice().sort(function (a, b) { return a.fautes - b.fautes; });
+    return P.map(function (p, i) { return "à partir de " + p.fautes + " fautes, " + (i ? "à " : "ta note est ramenée à ") + fr(p.sur20) + " sur 20 au plus"; }).join(" ; ");
+  }
+  function coches() {
+    var R = D.reecriture, V = D.valoMax, L = [];
+    L.push(CC ? "J’ai corrigé ta copie en contrôle continu : avec le barème du sujet, question par question, mais avec des règles plus souples qu’au brevet." : "J’ai corrigé ta copie exactement comme au brevet : avec le barème du sujet, question par question.");
+    L.push(CC ? "Au brevet, une ou deux réponses non rédigées coûtent 1 point, plus de deux 2 points. Dans ce devoir, " + nrDit(D.nonRedigees) + "." : "Au brevet, toutes les réponses doivent être rédigées en phrases. Une ou deux réponses non rédigées : 1 point en moins. Plus de deux : 2 points en moins.");
+    if (R) L.push("En réécriture, une transformation oubliée ou fausse coûte " + (R.modif != null ? ptsDit(R.modif) : "ses points") + ". Un mot mal recopié, oublié ou ajouté coûte " + ptsDit(R.copie) + ", jusqu’à " + ptsDit(R.plafond) + ".");
+    if ((D.plafondLangue || []).length) L.push("Au brevet, une copie avec trop de fautes de langue ne peut pas avoir la moyenne. " + (CC ? "Dans ce devoir, ta note n’est pas ramenée, mais tu vois à la fin la note que tu aurais eue au brevet." : "Dans ce brevet blanc, " + plafondDit() + "."));
+    L.push("Une très bonne réponse peut gagner jusqu’à " + ptsDit(V.question) + " de plus, " + ptsDit(V.copie) + " en tout : aller plus loin que la question, étendre une remarque à tout le texte, nommer une figure de style que nous n’avons pas vue en cours.");
+    L.push("Pour chaque question, tu corriges d’abord tes fautes, puis tu fais les exercices sur ce qui manque à ta réponse. Tu peux t’arrêter et reprendre plus tard.");
+    L.push("Après chaque étape, tu écris la correction en vert sur ta copie, à la main. Ta note apparaît à la fin.");
+    L.push("<b>Prends ton stylo vert.</b>");
+    return L;
+  }
+  /* [1.6.0, complément 3 (Paul, 31/12 16:02 : « l'élève est ainsi obligé de lire »)] à la première ouverture, l'introduction et la coche 1 apparaissent en fondu ; chaque coche
+     suivante apparaît 5 secondes après la précédente. Une coche pas encore apparue ne se coche pas et ne prend pas de place ; la carte s'allonge doucement (parcours.css).
+     Le délai reste quand le téléphone demande moins d'animations : seul le fondu disparaît. Ce qui est déjà apparu le reste après un rechargement (S.vues) ; à la reprise
+     (le parcours commencé), tout est là d'un coup. */
+  var DELAI_COCHE = 5000, minuterie = null;
+  function vues(n) { return S.entree ? n : Math.max(1, Math.min(n, S.vues || 1)); }
+  function apparaitre(C) {
+    if (minuterie) { clearTimeout(minuterie); minuterie = null; }
+    if (!C.length || S.entree) return;
+    var suite = function () { minuterie = null; var n = vues(C.length); if (n >= C.length || S.vue !== 0) return;
+      S.vues = n + 1; garder(); var c = document.querySelectorAll(".pa-coche")[n]; if (c) { c.classList.add("vue"); c.querySelector("input").disabled = false; }
+      if (S.vues < C.length) minuterie = setTimeout(suite, DELAI_COCHE); };
+    if (vues(C.length) < C.length) minuterie = setTimeout(suite, DELAI_COCHE);
+  }
+  function coche(i) { return S.entree || !!(Array.isArray(S.coches) && S.coches[i]); }   /* une fois le parcours commencé, tout est coché : la reprise garde les coches */
+  function toutCoche(n) { for (var i = 0; i < n; i++) if (!coche(i)) return false; return true; }
   function entree() {
+    var L = coches(), ok = toutCoche(L.length), nv = vues(L.length);
     return '<div class="pa-corps"><header style="border:none;margin:0"><div style="font-size:14px">' + esc(D.nom) + " " + esc(D.prenom) + " — " + esc(D.classe) + '</div><div style="font-size:13px;color:#666">' + esc(D.oeuvre) + '</div></header>' +
       '<div class="pa-carte" style="margin-top:16px"><div style="font-weight:700;font-size:18px;margin-bottom:8px">Avant de commencer, ' + esc(D.prenom) + '</div>' +
-      '<div>Voici ta copie corrigée. Tu vas effectuer un parcours d’autocorrection afin de comprendre tes erreurs et de t’améliorer en étude de texte.</div>' +
-      '<div style="margin-top:10px;font-size:15px">• Pour chaque question, tu corriges d’abord tes fautes, puis tu fais quelques exercices sur ta réponse.<br>• Chaque exercice réussi ouvre la suite. Tu peux t’arrêter et reprendre plus tard.<br>• À la fin de chaque question, tu corriges ta copie en vert. Ta note apparaît à la fin.</div>' +
-      '<label style="display:flex;align-items:center;gap:9px;margin:16px 0 8px;font-weight:700;font-size:17px"><input type="checkbox" id="paCase" style="width:22px;height:22px"' + (S.entree ? ' checked' : '') + '> J’ai compris</label>' +
-      '<button class="pa-btn" id="paCommencer"' + (S.entree ? '' : ' disabled') + '>' + (S.entree ? 'Reprendre mon autocorrection' : 'Commencer mon autocorrection') + '</button></div></div>';
+      '<div' + (S.entree ? "" : ' class="pa-fondu"') + '>J’ai corrigé ta copie. Tu vas faire un <b>parcours d’autocorrection, comme en dictée</b>. Tu sais que travailler sur ses erreurs est la meilleure manière de progresser. Lis chaque point, puis coche-le.</div>' +
+      '<div class="pa-coches">' + L.map(function (t, i) { var la = i < nv; return '<label class="pa-coche' + (la ? " vue" : "") + (!S.entree && i === nv - 1 ? " pa-fondu" : "") + '"><input type="checkbox" data-coche="' + i + '"' + (coche(i) ? " checked" : "") + (la ? "" : " disabled") + "><span>" + t + "</span></label>"; }).join("") + "</div>" +
+      '<button class="pa-btn" id="paCommencer"' + (ok ? '' : ' disabled') + '>' + (S.entree ? 'Reprendre mon autocorrection' : 'Commencer mon autocorrection') + '</button>' +
+      '<div class="pa-manque" id="paManque"' + (ok ? " hidden" : "") + '>Coche chaque case pour commencer.</div></div></div>';
   }
   /* ── une question (541, 820 à 822) ── */
   function bandes(q) {
@@ -90,7 +143,7 @@
     var q = Q[i], e = E(i), h = '<div class="pa-corps"><div class="q-head"><span class="q-num">' + esc(q.num) + '.</span> <span style="font-variant:small-caps;color:#8a6a3b;font-size:14px">' + (q.section === "comprehension" ? "Compréhension et interprétation" : "Grammaire et compétences linguistiques") + " · " + fr(q.bareme) + " pt" + (q.bareme > 1 ? "s" : "") + "</span></div>";
     h += '<div class="q-enonce" style="margin:4px 0 8px">' + esc(q.enonce) + "</div>";
     if (q.id === "Q6") h += '<img class="pa-img" alt="Honoré Daumier, Les Gens de justice" src="' + $("daumier").src + '">';
-    if (q.bandes.length) h += '<div class="pa-h">Ta copie</div>' + bandes(q);
+    if (q.bandes.length) h += '<div class="pa-h">Ta copie, que j’ai corrigée</div>' + bandes(q);
     h += '<details class="pa-det"><summary>📖 Le texte</summary>' + texte(null) + "</details>";
     var nf = q.fautes.length, ne = q.ex.length;
     if (e.vu) return h + '<div class="pa-fait">✓ Tu as corrigé tes fautes et fait les exercices de cette question.</div>' + correction(q) + "</div>";
@@ -129,12 +182,14 @@
     return x.consigne || "";
   }
   function correction(q) {
-    var h = '<div id="paCorrection"><div class="pa-h">Ta réponse corrigée</div>' + repEnCours(q, null, true);
+    var h = '<div id="paCorrection"><div class="pa-h">Ta réponse, que j’ai corrigée</div>' + repEnCours(q, null, true);
     h += '<div class="pa-h">Tes points sur cette question</div><ul class="pa-crit">' + q.crit.map(function (c) { return '<li class="' + (c.ok ? "ok" : "ko") + '">' + esc(c.t) + (c.ok ? "<b>" + fr(c.pts) + " pt</b>" : "") + "</li>"; }).join("") + "</ul>";
     if (q.err.length) h += '<ul class="pa-crit">' + q.err.map(function (c) { return '<li class="ko">' + esc(c.t) + "<b>" + fr(c.pts) + " pt</b></li>"; }).join("") + "</ul>";
     if (q.nr) h += '<div class="pa-fait" style="color:#a93226">Réponse non rédigée.</div>';
     if (q.depasse) h += '<div class="plafond-info">Tu as donné plus de bonnes réponses que le barème n\'en compte : le total de la question est ramené à son maximum. Total retenu : <strong>' + fr(q.pts) + " pt</strong> sur " + fr(q.bareme) + " pt.</div>";   /* [1.5.0, complément 2] la phrase du diagnostic, au même cas */
     h += '<div style="text-align:right;font-weight:700;color:#2d6a2d">' + fr(q.pts) + " pt" + (q.pts > 1 ? "s" : "") + " sur " + fr(q.bareme) + "</div>";
+    if (q.valo) h += '<div class="pa-valo"><div class="pa-valo-t"><span><span class="pa-etoile">✦</span> Valorisation</span><b>+' + ptsDit(q.valo.pts) + "</b></div><div>Tu vas plus loin que ce que la question demande, c’est bien." +
+      (q.valo.passage && q.valo.demontre ? " Ici, en disant « " + esc(q.valo.passage) + " », tu démontres que " + esc(q.valo.demontre) : "") + "</div></div>";   /* [1.6.0] la valorisation, juste sous les points de la question */
     if (String(q.corrige || "").trim()) h += '<div class="pa-h">Le corrigé</div><div class="pa-carte" style="font-size:15px">' + esc(q.corrige) + "</div>";   /* [1.5.0] une question sans corrigé validé ne montre que ses critères */
     var P = ["Tu as réussi : ", "Ce qui manque : ", "En classe : ", "Ce que tu aurais dû écrire : ", "À travailler : "];
     var cm = commentaire(q.comm, P);   /* [1.5.0] ses cinq parties s'il les porte, sinon d'un bloc ; vide : rien */
@@ -391,36 +446,32 @@
       $("paOk").onclick = vs; el.querySelectorAll(".pa-in").forEach(function (i) { i.onkeydown = function (ev) { if (ev.key === "Enter") vs(); }; });
     }
   }
-  /* 970 (Paul, 29/12 13:50 « Il faut faire la correction ») : le cadre « Maîtrise de la langue » se choisit dans l'appli, d'après le
-     nombre de fautes de la copie et la règle de plafond du sujet (plafondLangue), comme dans l'étude en ligne (simulationDnb) ;
-     les deux cadres sont ceux de l'étude ; « Quelques » est retiré ; 991 (« Ok », 16:15) : la phrase de la note de service du 11/09/2026, seulement sous un plafond de 10/20 ; « selon le barème de ce brevet blanc ». */
-  function nFautes() { return Q.reduce(function (s, q) { return s + q.fautes.length; }, 0); }
-  function cadreLangue(note, nL, nI, regle) {
-    var tot = nL + nI; if (!tot) return "";
-    var P = (regle || D.plafondLangue || []).slice().sort(function (a, b) { return b.fautes - a.fautes; }).filter(function (p) { return tot >= p.fautes; })[0];
-    var pl = P ? Math.round(D.total * P.sur20 / 20 * 100) / 100 : null;
-    if (P && note > pl) return '<div class="bandeau-langue" style="margin-top:12px"><h3>Maîtrise de la langue</h3>' +
-      "<p>Ta copie présente trop de fautes d’orthographe, de grammaire, de syntaxe ou de lisibilité (" + tot + " signalements).</p>" +
-      (P.sur20 < 10 ? "<p>Au <strong>DNB</strong>, selon la note de service du 11 septembre 2026, dans le cas des épreuves dont la dimension rédactionnelle est majeure, une copie défaillante sur la plupart des aspects relatifs à la maîtrise de la langue ne peut avoir la moyenne.</p>" : "") +
-      '<table class="notes-comparees"><tr><td>Note conservée pour ce brevet blanc :</td><td class="note-val">' + fr(note) + " / " + D.total + "</td></tr>" +
-      '<tr><td>Note plafonnée selon le barème de ce brevet blanc :</td><td class="note-val note-dnb">' + fr(pl) + " / " + D.total + " (soit " + fr(P.sur20) + "/20)</td></tr></table></div>";
-    return '<div class="bandeau-langue info" style="margin-top:12px"><h3>Maîtrise de la langue</h3><p>Fautes signalées : ' + nL + " en langue, " + nI + " en lisibilité. Reste vigilant pour le DNB officiel.</p></div>";
-  }
-  window.paCadreLangue = cadreLangue;   /* pour le banc seulement : invisible à l'élève */
-  /* ── la fin : la note, seulement quand tout est débloqué (543) ── */
+  /* ── la fin : la note, seulement quand tout est débloqué (543) ; [1.6.0] un tableau dans le mode du sujet : chaque ligne porte un nombre qui s'ajoute ou se retire ── */
+  function signe(x) { return x > 0 ? "+" + fr(x) : x < 0 ? "−" + fr(-x) : "0"; }
+  function liste(L) { return L.length > 1 ? L.slice(0, -1).join(", ") + " et " + L[L.length - 1] : L.join(""); }
   function fin() {
     if (nVues() < NQ) return '<div class="pa-corps"><p>Ta note apparaîtra quand tu auras fini toutes les questions.</p></div>';
     var parts = { c: 0, g: 0, r: 0 }, bar = { c: 0, g: 0, r: 0 };
     Q.forEach(function (q) { var k = q.id === "Q10" ? "r" : q.section === "comprehension" ? "c" : "g"; parts[k] += q.pts; bar[k] += q.bareme; });
-    var brut = parts.c + parts.g + parts.r, M = D.malus && D.malus.points > 0 ? D.malus : null, t = M ? Math.max(0, brut - M.points) : brut;   /* [1.5.0] le malus des réponses non rédigées, comme l'appli (totalScore) */
+    var B = N.brevet, C = N.cc, tot = D.total, nr = Q.filter(function (q) { return q.nr; }).map(function (q) { return q.num; });
     var pages = [].map.call(document.querySelectorAll("#pages .et-pg"), function (p) { return p.outerHTML; }).join("");
-    return '<div class="pa-corps pa-fin"><div class="bilan-perso" style="padding:12px 14px"><div class="pa-h" style="margin-top:0">Ta note</div><div class="pa-note">Note finale : <b>' + fr(t) + "</b> / " + D.total + "</div>" +
-      (M ? '<p class="malus-info">Attention : ' + M.nb + " réponses non rédigées → malus de −" + fr(M.points) + " point" + (M.points > 1 ? "s" : "") + ", retiré de tes points : " + fr(brut) + " − " + fr(M.points) + " = " + fr(t) + ".</p>" : "") +   /* [1.5.0, complément 3] le point retiré et sa raison, dans les mots du diagnostic */
-      "<p>Voici le détail de ta note pour ce brevet blanc :</p>" +   /* [1.5.0, complément 2] la phrase du diagnostic */
-      '<table class="pa-tab"><tr><td>Compréhension et interprétation</td><td><b>' + fr(parts.c) + "</b> / " + bar.c + "</td></tr><tr><td>Grammaire et compétences linguistiques</td><td><b>" + fr(parts.g) + "</b> / " + bar.g + "</td></tr><tr><td>Réécriture</td><td><b>" + fr(parts.r) + "</b> / " + bar.r + "</td></tr>" +
-      (M ? "<tr><td>" + M.nb + " réponses non rédigées : malus</td><td><b>−" + fr(M.points) + "</b></td></tr>" : "") + "</table></div>" +
-      cadreLangue(t, nFautes(), D.lisibilite || 0) +
-      '<div class="pa-h">Ta copie</div>' + pages + "</div>";
+    var L = [], l2 = function (cls, t, a, b) { L.push('<tr' + (cls ? ' class="' + cls + '"' : "") + "><td>" + t + "</td><td>" + a + "</td>" + (CC ? '<td class="pa-br">' + b + "</td>" : "") + "</tr>"); };
+    if (CC) L.push('<tr class="pa-tete"><th></th><th>Ta note</th><th class="pa-br">Au brevet</th></tr>');
+    [["c", "Compréhension et interprétation"], ["g", "Grammaire et compétences linguistiques"], ["r", "Réécriture"]].forEach(function (p) { var v = "<b>" + fr(parts[p[0]]) + "</b> / " + bar[p[0]]; l2("", p[1], v, v); });
+    Q.forEach(function (q) { if (q.valo) l2("pa-l-valo", "<b>Valorisation, question " + esc(q.num) + " :</b> tu vas plus loin que ce que la question demande.", signe(q.valo.pts), signe(q.valo.pts)); });
+    if (nr.length && (B.malus || C.malus)) l2("pa-l-ecart", nr.length + " réponse" + (nr.length > 1 ? "s" : "") + " non rédigée" + (nr.length > 1 ? "s" : "") + " (question" + (nr.length > 1 ? "s " : " ") + esc(liste(nr)) + ")", signe(-NM.malus), signe(-B.malus));
+    l2("pa-l-tot", "Total", fr(NM.total) + " / " + tot, fr(B.total) + " / " + tot);
+    var eL = B.ramenee ? Math.round((B.total - B.finale) * 100) / 100 : 0;
+    if (B.ramenee) l2("pa-l-ecart", "<b>Maîtrise de la langue :</b> tu as fait " + N.signalements + " fautes de langue. Au brevet, à partir de " + B.fautes + " fautes, la note ne peut pas dépasser " + fr(B.sur20) + " sur 20, c’est-à-dire " + fr(B.plafond) + " sur " + tot + ". " +
+      (CC ? "Ici, ta note n’est pas ramenée." : "Ta note de " + fr(B.total) + " est donc ramenée à " + fr(B.finale) + "."), CC ? "0" : signe(-eL), signe(-eL));
+    l2("pa-l-fin", "Note finale", '<span class="pa-note"><b>' + fr(NM.finale) + "</b> / " + tot + "</span>", "<b>" + fr(B.finale) + "</b> / " + tot);
+    var ecart = Math.round((C.finale - B.finale) * 100) / 100, pour = [], un = ecart <= 1, phrase = "";
+    if (C.malus !== B.malus) pour.push("rédige toutes tes réponses"); if (B.ramenee) pour.push("soigne ta langue");
+    if (CC && ecart > 0) phrase = '<p class="pa-souple">En contrôle continu, j’ai été plus souple : tu as ' + ptsDit(ecart) + " de plus qu’au brevet. Le jour du brevet, tu " + (un ? "le" : "les") + " perdrais." + (pour.length ? " Pour " + (un ? "le" : "les") + " garder, " + pour.join(" et ") + "." : "") + "</p>";
+    return '<div class="pa-corps pa-fin"><div class="bilan-perso" style="padding:12px 14px"><div class="pa-h" style="margin-top:0">Ta note</div>' +
+      "<p>" + (CC ? "J’ai corrigé ton devoir en <b>contrôle continu</b> : des règles plus souples qu’au brevet. À côté, la note que tu aurais eue au brevet." : "J’ai corrigé ton devoir en <b>brevet strict</b> : exactement les règles du brevet.") + "</p>" +
+      '<table class="pa-tab pa-tab-note' + (CC ? " pa-cc" : "") + '">' + L.join("") + "</table>" + phrase + "</div>" +
+      '<div class="pa-h">Ta copie, que j’ai corrigée</div>' + pages + "</div>";
   }
   charger(); if (S.vue > S.max) S.vue = S.max; rendre();
 })();

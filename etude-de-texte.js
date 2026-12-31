@@ -5,7 +5,7 @@
    décembre 2026), « Vérifier » / « Créer » / le prompt étude de texte, « Préparer le sujet » question par question, le genre dans ✏️ (un sujet d'avant devient
    une étude sans rien perdre), et dans « ✍ Recopier » la rangée « Réponse à la question » avec les débuts proposés par les numéros recopiés (242, 263, 273).
    Rien ici ne part à l'IA (E3) ; rien ne compte pour une note (E3, E4). ═══ */
-var ET = { version: "1.5.2-RU" };
+var ET = { version: "1.6.0-RU" };
 const ET_FORMAT = "mjpc-etude-sujet/1";
 const ET_TIP_RANGEE = "Clique le numéro écrit en marge quand une réponse commence : elle démarre à la ligne en cours, et les lignes suivantes lui appartiennent.";   // Paul, 08/12 (images du 106)
 /* les sujets prêts (MANDATS/ETUDE-TEXTE/sujets/…/sujet-etude.json, posés ici par le générateur) */
@@ -14,6 +14,10 @@ const ET_SUJETS_PRETS = [{"format": "mjpc-etude-sujet/1", "id": "dnb-blanc-12-20
 /* etude_dugain.html, repris tel quel : le malus des réponses non rédigées (totalScore) et le plafond DNB 2026 de la langue (simulationDnb) */
 const ET_NR_DEFAUT = [{ nombre: 2, malus: 1 }, { nombre: 3, malus: 2 }];
 const ET_PLAFOND_DEFAUT = [{ fautes: 10, sur20: 14 }, { fautes: 20, sur20: 10 }];
+/* [C20-étude 1.6.0-RU] le brevet strict : la règle officielle des réponses non rédigées (corrigés nationaux du DNB, 2020 à 2025 : « On enlèvera 1 point pour une ou deux réponses
+   non rédigées, 2 points au-delà de deux ») ; la valorisation (« à hauteur de 1 point par question dans la limite de 4 points au total ») */
+const ET_NR_BREVET = [{ nombre: 1, malus: 1 }, { nombre: 3, malus: 2 }], ET_VALO_PAR_QUESTION = 1, ET_VALO_PAR_COPIE = 4;
+function etMode(cfg) { const e = ((cfg || (typeof SUJET === "object" && SUJET) || {}).etude) || {}; return e.mode === "cc" ? "cc" : "brevet"; }   // un sujet sans mode : brevet strict
 
 /* ── le modèle : une liste relue du hub passe par une seule fonction (objet ou tableau, places vides ignorées) ── */
 function etListe(v) { return (Array.isArray(v) ? v : v && typeof v === "object" ? Object.values(v) : []).filter(x => x != null); }
@@ -164,7 +168,7 @@ function etCleQ(qid) { return "q~" + qid; }
 /* le « ? » de chaque écran de l'étude (un « ? » d'aide par écran) */
 function etAides() {
   if (typeof RU_AIDES !== "object" || !RU_AIDES || RU_AIDES.preparerEtude) return;
-  RU_AIDES.preparerEtude = { ou: "Préparer le sujet — étude de texte", l: [["une case", "corriger l’énoncé, un critère, une erreur ou des points : en sortant de la case, c’est enregistré au site"], ["« ✓ Je valide cette question »", "tu as lu l’énoncé, les critères, le corrigé et les erreurs de la question"], ["la case « Corrigé »", "ce qu’il fallait répondre : l’élève le lit dans son fichier d’autocorrection, seulement si la question est validée ; case vide : il ne voit que ses critères"], ["« 🤖 Corrigés : prompt pour l’IA »", "télécharge un fichier pour l’IA : le sujet et une consigne ; donne-le à l’IA avec ton barème corrigé, elle rend les corrigés"], ["« 📥 Importer les corrigés de l’IA »", "remplit les cases « Corrigé » ; un fichier qui porte une seule erreur est refusé en entier ; une question dont le corrigé change redevient à valider"], ["à gauche", "les questions : ✓ validée, ○ à relire ; clic pour y aller"], ["« … pts pour un barème de … »", "les points des critères, contre le barème : la note de la question s’arrête à son barème"]] };
+  RU_AIDES.preparerEtude = { ou: "Préparer le sujet — étude de texte", l: [["une case", "corriger l’énoncé, un critère, une erreur ou des points : en sortant de la case, c’est enregistré au site"], ["« ✓ Je valide cette question »", "tu as lu l’énoncé, les critères, le corrigé et les erreurs de la question"], ["la case « Corrigé »", "ce qu’il fallait répondre : l’élève le lit dans son fichier d’autocorrection, seulement si la question est validée ; case vide : il ne voit que ses critères"], ["« Mode de correction : »", "« Brevet strict » : comme au brevet (1 ou 2 réponses non rédigées : −1 ; plus de 2 : −2 ; le plafond de la langue s’applique à la note) ; « Contrôle continu » : la règle du sujet pour les réponses non rédigées, le plafond seulement montré à l’élève, avec la note du brevet à côté ; un clic enregistre au site, les notes de toutes les copies du sujet suivent ; la ligne sous la barre dit ce que fait le mode choisi"], ["« 🤖 Corrigés : prompt pour l’IA »", "télécharge un fichier pour l’IA : le sujet et une consigne ; donne-le à l’IA avec ton barème corrigé, elle rend les corrigés"], ["« 📥 Importer les corrigés de l’IA »", "remplit les cases « Corrigé » ; un fichier qui porte une seule erreur est refusé en entier ; une question dont le corrigé change redevient à valider"], ["à gauche", "les questions : ✓ validée, ○ à relire ; clic pour y aller"], ["« … pts pour un barème de … »", "les points des critères, contre le barème : la note de la question s’arrête à son barème"]] };
   if (RU_AIDES.recopie && Array.isArray(RU_AIDES.recopie.l)) RU_AIDES.recopie.l = RU_AIDES.recopie.l.concat([["« Réponse à la question » (étude de texte)", "clic sur un numéro : la réponse à cette question commence à la ligne en cours ; un second clic sur la même ligne : ce n’est plus un début ; « ✓ Garder les débuts proposés » : les numéros recopiés en tête de ligne (ronds en pointillé) deviennent les débuts"], ["un second numéro sur une ligne qui commence une réponse", "une réponse commune, « 4a + 4b », corrigée pour les deux questions"], ["le numéro d’une question déjà commencée ailleurs", "« Déplacer le début » ou « Ajouter une suite » : la suite part à l’IA et paraît dans la bande avec le reste de la réponse"], ["double clic sur un mot de la ligne, puis le numéro", "la réponse commence à ce mot, au milieu de la ligne (« › » sur le rond)"]]);
 }
 function etPreparer() {
@@ -174,8 +178,42 @@ function etPreparer() {
   document.getElementById("ruPrepPrec").onclick = () => { RU.prep.k--; etPrepRendre(); };
   document.getElementById("ruPrepSuiv").onclick = () => { RU.prep.k++; etPrepRendre(); };
   document.getElementById("ruPrepValider").onclick = etPrepValider;
+  etModeBoutons();   // [1.6.0] « Mode de correction : » Brevet strict / Contrôle continu, et la ligne qui dit ce que fait le mode choisi
   coBoutons();   // [C20-étude PA, 1.5.0] « 🤖 Corrigés : prompt pour l'IA » et « 📥 Importer les corrigés de l'IA »
   ruChargerValidations().then(() => { RU.prep = RU.prep || { k: 0 }; etPrepRendre(); });
+}
+/* ══ [C20-étude 1.6.0-RU, mandat du 31/12/2026] LE MODE DE CORRECTION DU SUJET : SUJET.etude.mode, « brevet » (par défaut, aussi quand le champ manque) ou « cc ».
+   La trame du sujet (config/etude/mode), jamais une copie. Qui l'écrit : etModeChoisir (les deux boutons de « Préparer le sujet »), et lui seul. Qui le lit : etMode, donc
+   etContexteBloc et etBilanDonnees (la note), paCopie (le fichier de l'élève). Le bouton ne se dit choisi qu'après la réponse du site, relue. ══ */
+function etNrPhrase(regle) {   // « 1 ou 2 réponses non rédigées : −1 point ; plus de 2 : −2. » : la règle telle qu'elle compte (malusNonRedigees : le plus grand malus atteint)
+  const P = etListe(regle).filter(r => r && r.nombre >= 1).sort((a, b) => a.nombre - b.nombre), S = []; if (!P.length) return "Les réponses non rédigées ne coûtent rien.";
+  if (P[0].nombre > 1) S.push([1, P[0].nombre - 1, 0]); P.forEach((r, i) => S.push([r.nombre, i + 1 < P.length ? P[i + 1].nombre - 1 : Infinity, r.malus]));
+  let dit = false; const pts = m => { if (!m) return "0"; const t = "−" + etPts(m) + (dit ? "" : " point" + (m > 1 ? "s" : "")); dit = true; return t; };
+  return S.map(([a, b, m], i) => (b === Infinity ? (a === 1 ? "1 ou plus" : "plus de " + (a - 1)) : a === b ? String(a) : b === a + 1 ? a + " ou " + b : a + " à " + b) + (i === 0 ? " réponse" + (b > 1 ? "s" : "") + " non rédigée" + (b > 1 ? "s" : "") : "") + " : " + pts(m)).join(" ; ") + ".";
+}
+function etModeTexte(m) { const e = SUJET.etude || {}, valo = " La valorisation : jusqu’à +" + ET_VALO_PAR_QUESTION + " par question, +" + ET_VALO_PAR_COPIE + " en tout.";
+  return m === "cc" ? "<b>Contrôle continu</b> : plus souple. " + escapeHtml(etNrPhrase(etListe(e.nonRedigees).length ? etListe(e.nonRedigees) : ET_NR_DEFAUT)) + " Le plafond de la langue est seulement montré à l’élève, à côté de sa note." + valo
+    : "<b>Brevet strict</b> : comme au brevet. " + escapeHtml(etNrPhrase(ET_NR_BREVET)) + " Le plafond de la langue s’applique à la note." + valo; }
+function etModeBoutons() {
+  const tb = document.querySelector("#ruPrep .toolbar"); if (!tb) return;
+  if (!document.getElementById("etModeZone")) { const z = document.createElement("span"); z.id = "etModeZone"; z.innerHTML = '<span class="sep"></span><span class="et-mode"><span class="et-mode-t">Mode de correction :</span><button id="etModeBrevet" data-mode="brevet"></button><button id="etModeCc" data-mode="cc"></button></span>';
+    tb.appendChild(z); const l = document.createElement("div"); l.id = "etModeLigne"; l.className = "et-mode-ligne"; tb.insertAdjacentElement("afterend", l);
+    z.querySelectorAll("button[data-mode]").forEach(b => { b.onclick = () => etModeChoisir(b.dataset.mode); }); }
+  etModeRendre();
+}
+function etModeRendre(enCours) {
+  const m = etMode(SUJET), B = { brevet: ["Brevet strict", "Corriger comme au brevet : " + etNrPhrase(ET_NR_BREVET) + " Le plafond de la langue s’applique à la note de chaque copie. Un clic enregistre le mode au site ; les notes de toutes les copies de ce sujet le suivent aussitôt, et le fichier de chaque élève le dit."], cc: ["Contrôle continu", "Corriger plus souplement : les réponses non rédigées suivent la règle du sujet, et le plafond de la langue est seulement montré à l’élève, avec la note qu’il aurait eue au brevet à côté. Un clic enregistre le mode au site ; les notes de toutes les copies de ce sujet le suivent aussitôt, et le fichier de chaque élève le dit."] };
+  Object.keys(B).forEach(c => { const b = document.getElementById(c === "brevet" ? "etModeBrevet" : "etModeCc"); if (!b) return; b.textContent = (c === m ? "● " : "○ ") + B[c][0]; b.classList.toggle("on", c === m); b.disabled = !!enCours; b.setAttribute("aria-pressed", c === m ? "true" : "false");
+    b.title = enCours ? "Grisé : le mode s’enregistre au site…" : (c === m ? "Le mode de ce sujet. " : "") + B[c][1]; });
+  const l = document.getElementById("etModeLigne"); if (l) { l.innerHTML = etModeTexte(m) + (enCours ? ' <span class="et-mode-etat">Enregistrement…</span>' : ""); l.title = "Ce que fait le mode choisi, avec les chiffres de ce sujet. Il vaut pour toutes ses copies, dans toutes les classes."; }
+}
+function etModeChoisir(m) {
+  if (m !== "cc" && m !== "brevet") return Promise.resolve(false); if (etMode(SUJET) === m) return Promise.resolve(true);
+  const ch = ["redactions", RU.id, "config", "etude", "mode"], le = new Date().toISOString(); etModeRendre(true);
+  return ruEcrire(ch, m, "le mode de correction").then(i => { if (i.etat !== MJPC_ISSUE.ACCEPTEE) throw new Error(i.etat === MJPC_ISSUE.REFUSEE ? "le site a refusé l’enregistrement" : "le site ne répond pas"); return ruLire(ch); })
+    .then(lu => { if (lu !== m) throw new Error("relu au site, le mode n’est pas celui que tu viens de choisir");
+      SUJET.etude = SUJET.etude || {}; SUJET.etude.mode = m; SUJET.modifieLe = le; ruEcrire(["redactions", RU.id, "config", "modifieLe"], le, "l'heure du sujet"); etModeRendre(); return true; })
+    .catch(e => { etModeRendre(); toast("⚠ Le mode n’a pas changé : " + String((e && e.message) || e) + ". Clique de nouveau."); return false; });
 }
 function etPrepRendre() {
   const Q = etQuestions(SUJET); if (!Q.length) return; const k = Math.max(0, Math.min(RU.prep.k, Q.length - 1)); RU.prep.k = k; const q = Q[k];
@@ -551,10 +589,10 @@ function etCoupeGarder(pid, id, q) {
    8. le numéro de la question ne promet plus un mode qui n’existe pas ; l’« i » de « ✏️ Langue » ne parle plus de + ni de − ; hors de Dugain, les « i » de Manqué, Réussi et Composer sont sans ses exemples (N4) ;
    9. le bilan (six onglets) et le diagnostic sur le total et les règles du sujet ; la réponse de l’élève sous chaque question et sa copie à la fin du diagnostic ; la compétence de chaque question et les fautes par type au bilan (E4a). Rien d’autre. */
 const ETD = (function () {
-  let QUESTIONS = [], state = {}, currentEleve = "e", RACINE = null, CTX = null, TOTAL = 40, NR_REGLE = [], PLAFOND_REGLE = [], MOTS_CLES = false;
+  let QUESTIONS = [], state = {}, currentEleve = "e", RACINE = null, CTX = null, TOTAL = 40, NR_REGLE = [], PLAFOND_REGLE = [], MOTS_CLES = false, MODE = "brevet";   /* [1.6.0] MODE : le mode de correction du sujet (« brevet » ou « cc ») */
   let ELEVES = [], META = {}, HIDE = false, REPONSE = null, APRES = "", CSS_PLUS = "", BILAN = null, COMPETENCE = null, FAUTES_TYPE = null;   /* [C20-étude E4a] le bilan et le diagnostic */
   const isHideNotesInDiagnostic = () => HIDE;
-  function bilanPoser() { if (!BILAN) return; QUESTIONS = BILAN.questions; state = BILAN.etat; ELEVES = BILAN.eleves; TOTAL = BILAN.total; NR_REGLE = BILAN.nonRedigees; PLAFOND_REGLE = BILAN.plafondLangue; RACINE = BILAN.racine; COMPETENCE = BILAN.competence || null; FAUTES_TYPE = BILAN.fautesType || null; bilanState.open = true; }
+  function bilanPoser() { if (!BILAN) return; QUESTIONS = BILAN.questions; state = BILAN.etat; ELEVES = BILAN.eleves; TOTAL = BILAN.total; NR_REGLE = BILAN.nonRedigees; PLAFOND_REGLE = BILAN.plafondLangue; MODE = BILAN.mode === "cc" ? "cc" : "brevet"; RACINE = BILAN.racine; COMPETENCE = BILAN.competence || null; FAUTES_TYPE = BILAN.fautesType || null; bilanState.open = true; }
   const INFO_SANS_DUGAIN = { 'champ-manque': 'Tape ici, en télégraphique, ce que l\u2019élève a manqué pour cette question : c\u2019est gardé avec la question. Sur ce sujet, « Analyser » ne sert pas (il est grisé) : tu coches ou décoches les critères à la main.', 'champ-reussi': 'Tape ici ce que l\u2019élève a réussi sur cette question : c\u2019est gardé avec la question. Sur ce sujet, « Analyser » ne sert pas (il est grisé) : tu coches les critères à la main.', composer: 'Génère un commentaire en « tu » prêt à apparaître dans le diagnostic imprimé pour l\u2019élève. L\u2019app prend tous les critères cochés et décochés, plus les erreurs typiques cochées, et compose un texte structuré. Tu peux éditer ensuite à la main.' };   /* [C20-étude N4] hors du sujet de Dugain : sans ses exemples ni le mot magique */
   const SANS_MOTS_CLES = '« Analyser » coche ou décoche des critères d’après des mots-clés écrits pour le sujet de Dugain. Ce sujet n’en a pas : c’est l’IA qui propose les critères atteints (« ⇪ Exporter pour l’IA »), et tu les coches ou décoches ici.';
   const saveState = () => { if (CTX) CTX.sauver(); }, renderProgress = () => {}, renderSelectEleve = () => {};
@@ -751,16 +789,29 @@ function questionScore(eleveData, q) {
   return Math.max(0, Math.min(s, q.bareme));
 }
 
+/* [C20-étude 1.6.0-RU, mandat du 31/12/2026] LA SEULE FONCTION DE NOTE d'une copie d'étude : elle calcule les deux notes, celle du brevet strict et celle du contrôle continu,
+   et rend celle du mode du sujet dans « malus » et « finale ». Tout le reste la lit (la bande, la carte, la liste des fichiers, le bilan, le fichier de l'élève) : rien ne recalcule.
+   - la valorisation (ed.valorisation : { <question>: 0,5 ou 1 }, seulement ce que Paul a donné) : au plus 1 par question, 4 par copie, la même dans les deux modes ;
+   - les réponses non rédigées : au brevet la règle officielle (1 ou 2 : −1 ; plus de 2 : −2), quoi que dise le sujet ; en contrôle continu la règle du sujet (NR_REGLE) ;
+   - le plafond de la langue (PLAFOND_REGLE) : au brevet il ramène la note ; en contrôle continu il est seulement montré, avec la note du brevet à côté ;
+   - la note ne dépasse jamais le total du sujet, et ne descend jamais sous 0. */
+function malusNonRedigees(regle, nbNR) { let m = 0; (regle || []).forEach(r => { if (nbNR >= r.nombre) m = Math.max(m, r.malus); }); return m; }
+/* la valorisation vraiment gagnée : au plus 1 par question, 4 par copie, et jamais au-delà de ce qui manque à la copie pour atteindre le total du sujet (une copie à 49,5 sur 50
+   valorisée d'un point gagne 0,5 : le compte de l'élève tombe juste, tranché par C20-étude le 31/12 à 15:20) */
+function valorisationDonnee(eleveData, brut) { const V = (eleveData && eleveData.valorisation) || {}; const parQ = {}; let tot = 0; const max = Math.min(ET_VALO_PAR_COPIE, Math.max(0, Math.round((TOTAL - brut) * 100) / 100));
+  QUESTIONS.forEach(q => { const p = Math.max(0, Math.min(ET_VALO_PAR_QUESTION, +V[q.id] || 0)), pris = Math.round(Math.min(p, max - tot) * 100) / 100; if (pris > 0) { parQ[q.id] = pris; tot += pris; } });
+  return { parQ, total: tot }; }
 function totalScore(eleveData) {
-  if (!eleveData) return { brut: 0, malus: 0, nbNR: 0, finale: 0 };
+  if (!eleveData) return { brut: 0, malus: 0, nbNR: 0, finale: 0, valo: 0, valoParQ: {}, avant: 0, mode: MODE, brevet: { malus: 0, total: 0, finale: 0, ramenee: false, plafond: null, sur20: null, fautes: null }, cc: { malus: 0, total: 0, finale: 0 } };
   const nonRedigee = eleveData.nonRedigee || {};
   const brut = QUESTIONS.reduce((acc, q) => acc + questionScore(eleveData, q), 0);
-  // Malus réponses non rédigées
   const nbNR = QUESTIONS.filter(q => nonRedigee[q.id]).length;
-  let malus = 0;
-  NR_REGLE.forEach(r => { if (nbNR >= r.nombre) malus = Math.max(malus, r.malus); });   /* [C20-nuit] la règle du sujet (etude_dugain : 2 → 1, 3 et plus → 2) */
-  const finale = Math.max(0, brut - malus);
-  return { brut, malus, nbNR, finale };
+  const V = valorisationDonnee(eleveData, brut), de = m => Math.round(Math.min(TOTAL, Math.max(0, brut + V.total - m)) * 100) / 100;
+  const mB = malusNonRedigees(ET_NR_BREVET, nbNR), mC = malusNonRedigees(NR_REGLE, nbNR), tB = de(mB), tC = de(mC);
+  const ll = totalLangueLisibilite(eleveData), sim = simulationDnb(tB, ll), P = PLAFOND_REGLE.slice().sort((a, b) => b.fautes - a.fautes).find(p => ll.total >= p.fautes) || null;
+  const brevet = { malus: mB, total: tB, finale: sim.noteDnb, ramenee: !!sim.applique, plafond: sim.plafondSur40, sur20: sim.plafondSur20, fautes: P ? P.fautes : null }, cc = { malus: mC, total: tC, finale: tC };
+  const M = MODE === "cc" ? cc : brevet;
+  return { brut, malus: M.malus, nbNR, finale: M.finale, valo: V.total, valoParQ: V.parQ, avant: M.total, mode: MODE, brevet, cc, sim, ll };
 }
 
 function totalLangueLisibilite(eleveData) {
@@ -980,7 +1031,7 @@ function renderQuestion(q) {
       <li class="critere ${cls}" data-crit="${c.id}" title="${escapeHtml((c.labelTu || c.label) + partielTitle)}">
         <span class="check"></span>
         <span class="label">${escapeHtml(c.label)}${partiel ? ' ◐' : ''}</span>
-        <span class="pts">${c.pts}${partiel ? ' −0,25' : ''} pt${c.pts > 1 ? 's' : ''}</span>
+        <span class="pts">${etPts(c.pts)}${partiel ? ' −0,25' : ''} pt${c.pts > 1 ? 's' : ''}</span>
       </li>`;
   });
 
@@ -995,7 +1046,7 @@ function renderQuestion(q) {
         <span class="check"></span>
         <span class="tag tag-${tagCls}">${tagLbl}</span>
         <span class="label">${escapeHtml(err.label)}</span>
-        <span class="pts">${err.pts} pt</span>
+        <span class="pts">${etPts(err.pts)} pt</span>
       </li>`;
   });
 
@@ -1007,7 +1058,7 @@ function renderQuestion(q) {
       <li class="erreur ajust-libre" data-ajust-idx="${idx}">
         <span class="check ajust-check">✗</span>
         <span class="label">${escapeHtml(adj.label || '(erreur libre)')}</span>
-        <span class="pts">${adj.pts} pt</span>
+        <span class="pts">${etPts(adj.pts)} pt</span>
         <button class="ajust-del" data-ajust-del="${idx}" data-qid="${q.id}" title="Retirer cet ajustement">×</button>
       </li>`;
   });
@@ -1033,7 +1084,7 @@ function renderQuestion(q) {
     <div class="question ${nr ? 'disabled' : ''} ${touched ? 'touched' : ''}" data-qid="${q.id}">
       <div class="q-head">
         <span class="q-num" data-q-zoom="${q.id}">${escapeHtml(q.num)}.</span>
-        <span class="q-score">${score} / ${q.bareme}</span>
+        <span class="q-score">${etPts(score)} / ${etPts(q.bareme)}</span>
       </div>
       <div class="q-enonce">${escapeHtml(q.enonce)}</div>
       <div class="non-redigee">
@@ -1041,6 +1092,7 @@ function renderQuestion(q) {
         <label for="nr_${q.id}">Réponse non rédigée</label>
       </div>
       <ul class="criteres">${critsHtml}</ul>
+      ${CTX && CTX.valo ? CTX.valo(q) : ''}
       ${erreursSection}
       <div class="compteurs">
         <div class="compteur">
@@ -1083,19 +1135,23 @@ function renderQuestion(q) {
 }
 
 function renderNoteHtml() {
+  /* [1.6.0] la note du bloc, dans le mode du sujet : tout vient de totalScore (la seule fonction de note) */
   const ed = state[currentEleve];
-  const { brut, malus, nbNR, finale } = totalScore(ed);
-  const ll = totalLangueLisibilite(ed);
-  const sim = simulationDnb(finale, ll);
-  let html = `${finale} / ${TOTAL}`;
+  const T = totalScore(ed), { malus, nbNR, finale } = T, ll = T.ll, B = T.brevet;
+  let html = `${etPts(finale)} / ${TOTAL}`;   /* [1.6.0, complément 2] la note s'écrit à la française (« 23,75 ») */
   if (malus > 0) {
-    html += `<span class="malus">(−${malus} pour ${nbNR} NR)</span>`;
+    html += `<span class="malus">(−${etPts(malus)} pour ${nbNR} NR)</span>`;
   }
-  if (sim.applique) {
-    html += `<div class="sim-dnb">⚠ DNB 2026 simulé : <strong>${sim.noteDnb} / ${TOTAL}</strong> (plafond ${sim.plafondSur20}/20) — ${ll.total} fautes signalées ${infoIcon('sim-dnb')}</div>`;
-  } else if (ll.total > 0) {
-    html += `<div class="sim-dnb-info">Langue : ${ll.langue} · Lisibilité : ${ll.lisi}</div>`;
+  if (T.valo > 0) html += `<span class="malus et-note-valo" style="color:#2d6a2d">(+${etPts(T.valo)} de valorisation)</span>`;
+  const plafond = B.plafond != null ? ` Plafond de la langue : ${etPts(B.sur20)}/20, soit ${etPts(B.plafond)} / ${TOTAL} (${ll.total} fautes signalées).` : '';
+  if (T.mode === 'cc') {
+    html += `<div class="${B.finale < finale ? 'sim-dnb' : 'sim-dnb-info'} et-note-mode" title="Le sujet est en contrôle continu : la note de la copie suit la règle du sujet pour les réponses non rédigées, et le plafond de la langue ne la ramène pas. À côté, la note que la copie aurait en brevet strict (1 ou 2 réponses non rédigées : −1 ; plus de 2 : −2 ; plafond de la langue appliqué). Le mode se choisit dans « Préparer le sujet ».">Contrôle continu. En brevet strict : <strong>${etPts(B.finale)} / ${TOTAL}</strong>${B.malus !== malus ? ` (non rédigées : −${etPts(B.malus)})` : ''}.${B.ramenee ? plafond : ''}</div>`;
+  } else if (B.ramenee) {
+    html += `<div class="sim-dnb et-note-mode" title="Le sujet est en brevet strict : le plafond de la langue s’applique à la note. Sans lui, la copie aurait ${etPts(B.total)} / ${TOTAL}. Le mode se choisit dans « Préparer le sujet ».">⚠ Brevet strict : note ramenée de ${etPts(B.total)} à <strong>${etPts(B.finale)} / ${TOTAL}</strong>.${plafond}</div>`;
+  } else {
+    html += `<div class="sim-dnb-info et-note-mode" title="Le sujet est en brevet strict : 1 ou 2 réponses non rédigées : −1 ; plus de 2 : −2 ; le plafond de la langue s’applique à la note. Le mode se choisit dans « Préparer le sujet ».">Brevet strict.${ll.total > 0 ? ` Langue : ${ll.langue} · Lisibilité : ${ll.lisi}` : ''}</div>`;
   }
+  if (CTX && CTX.apresNote) html += CTX.apresNote();
   return html;   /* [C20-nuit] la note rendue ; les boutons « Marquer corrigée » et les diapos d'etude_dugain ne sont pas dans la bande */
 }
 
@@ -1125,7 +1181,7 @@ function bindMain() {
       // Recalculer score question
       const qid = qEl.dataset.qid;
       const q = QUESTIONS.find(x => x.id === qid);
-      qEl.querySelector('.q-score').textContent = `${questionScore(ed, q)} / ${q.bareme}`;
+      qEl.querySelector('.q-score').textContent = `${etPts(questionScore(ed, q))} / ${etPts(q.bareme)}`;   /* [1.6.0, complément 4] à la française */
       saveState();
       renderNoteBloc();
       renderProgress();
@@ -1145,7 +1201,7 @@ function bindMain() {
       el.classList.toggle('cochee', !!ed.erreurs[eid]);
       const qid = qEl.dataset.qid;
       const q = QUESTIONS.find(x => x.id === qid);
-      qEl.querySelector('.q-score').textContent = `${questionScore(ed, q)} / ${q.bareme}`;
+      qEl.querySelector('.q-score').textContent = `${etPts(questionScore(ed, q))} / ${etPts(q.bareme)}`;   /* [1.6.0, complément 4] à la française */
       saveState();
       renderNoteBloc();
       renderProgress();
@@ -1282,6 +1338,7 @@ function bindMain() {
       runCompose(qid);
     });
   });
+  if (CTX && CTX.valoBrancher) CTX.valoBrancher(RACINE);   /* [1.6.0] le cadre « ✦ Valorisation » de la question : ses trois boutons */
 }
 
 function addAjustementLibre(qid, text) {
@@ -1809,15 +1866,15 @@ function statsLangue(stateObj, elevesList) {
     const ed = stateObj[name];
     const ll = totalLangueLisibilite(ed);
     const ts = totalScore(ed);
-    const sim = simulationDnb(ts.finale, ll);
+    const sim = ts.sim;   /* [1.6.0] le plafond de la langue, tel que la seule fonction de note l'a calculé (sur la note du brevet strict) */
     return {
       nom: name,
       langue: ll.langue,
       lisi: ll.lisi,
       total: ll.total,
       seuil: sim.seuil,  // null, 'bas', 'haut'
-      noteFinale: ts.finale,
-      noteDnbSim: sim.noteDnb
+      noteFinale: ts.mode === "cc" ? ts.finale : ts.brevet.total,   /* [1.6.0] à gauche : en contrôle continu la note de la copie, en brevet strict la note avant le plafond ; à droite : la note du brevet strict */
+      noteDnbSim: ts.brevet.finale
     };
   });
   const tousZero = details.filter(d => d.total === 0).length;
@@ -1850,7 +1907,7 @@ function statsNonRedigees(stateObj, elevesList, questionsList) {
 }
 
 function renderBilan() {   /* [C20-étude E4a] l'état du bilan, puis celui du bloc remis */
-  const sv = [QUESTIONS, state, currentEleve, TOTAL, NR_REGLE, PLAFOND_REGLE, RACINE]; bilanPoser(); try { renderBilan0(); } finally { [QUESTIONS, state, currentEleve, TOTAL, NR_REGLE, PLAFOND_REGLE, RACINE] = sv; }
+  const sv = [QUESTIONS, state, currentEleve, TOTAL, NR_REGLE, PLAFOND_REGLE, RACINE, MODE]; bilanPoser(); try { renderBilan0(); } finally { [QUESTIONS, state, currentEleve, TOTAL, NR_REGLE, PLAFOND_REGLE, RACINE, MODE] = sv; }
 }
 function renderBilan0() {
   if (!bilanState.open) return;
@@ -2325,7 +2382,7 @@ function buildDiagnosticHtml(eleveName, ed) {
   }
 
 
-  const { brut, malus, nbNR, finale } = totalScore(ed);
+  const T160 = totalScore(ed), { brut, malus, nbNR } = T160, finale = T160.avant;   /* [1.6.0] la note avant le plafond, et le plafond, lus dans la seule fonction de note */
   const ll = totalLangueLisibilite(ed);
   const sim = simulationDnb(finale, ll);
   // (hideNotes déjà déclaré plus haut)
@@ -2634,11 +2691,11 @@ ${APRES}
   return {
     CSS: ":host {\n    --bg: #faf8f3;\n    --card: #ffffff;\n    --accent: #8a6a3b;\n    --accent-light: #d4b87a;\n    --accent-bg: #f4f1e8;\n    --text: #1a1a1a;\n    --muted: #666;\n    --vert: #2d6a2d;\n    --rouge: #a23a3a;\n    --gris: #ddd;\n    --gris-fonce: #bbb;\n  }\n* { box-sizing: border-box; }\n/* Tooltip persistant déclenché par icône ⓘ */\n  .info-trigger {\n    display: inline-flex;\n    align-items: center;\n    justify-content: center;\n    width: 16px;\n    height: 16px;\n    margin-left: 4px;\n    border-radius: 50%;\n    background: #e8e0d0;\n    color: var(--accent);\n    font-size: 10px;\n    font-weight: bold;\n    font-family: serif;\n    cursor: pointer;\n    user-select: none;\n    vertical-align: middle;\n    border: 1px solid #c8b890;\n    line-height: 1;\n  }\n.info-trigger:hover { background: var(--accent-bg); }\n.info-popup {\n    position: absolute;\n    background: white;\n    border: 1px solid var(--accent);\n    border-radius: 4px;\n    padding: 10px 12px;\n    box-shadow: 0 4px 12px rgba(0,0,0,0.15);\n    max-width: 320px;\n    z-index: 50;\n    font-size: 12.5px;\n    line-height: 1.45;\n    color: #333;\n  }\n.info-popup::before {\n    content: '';\n    position: absolute;\n    top: -6px;\n    left: 12px;\n    width: 10px;\n    height: 10px;\n    background: white;\n    border-top: 1px solid var(--accent);\n    border-left: 1px solid var(--accent);\n    transform: rotate(45deg);\n  }\n.info-popup-close {\n    float: right;\n    background: none;\n    border: none;\n    color: var(--muted);\n    cursor: pointer;\n    font-size: 14px;\n    line-height: 1;\n    padding: 0 0 0 8px;\n    margin-top: -2px;\n  }\n.info-popup-close:hover { color: var(--accent); }\n.diapo-body .question {\n    /* Question en plein écran, plus aérée que dans la vue main */\n    box-shadow: none;\n    border: none;\n    padding: 0;\n    margin: 0;\n  }\n.diapo-body .question .q-enonce {\n    font-size: 14px;\n    margin-bottom: 14px;\n  }\n/* Textareas plus généreux en mode question par question (plus de place dispo) */\n  .diapo-body .auto-field textarea,\n  .diapo-body .commentaire textarea {\n    min-height: 80px;\n    font-size: 14px;\n    line-height: 1.5;\n  }\n.diapo-body .commentaire textarea {\n    min-height: 110px;\n  }\n.ajust-del-interro {\n    background: white;\n    border: 1px solid #d8a890;\n    color: #c0502a;\n    width: 22px;\n    height: 22px;\n    border-radius: 50%;\n    cursor: pointer;\n    font-size: 14px;\n    padding: 0;\n    line-height: 1;\n  }\n.ajust-del-interro:hover { background: #ffd8c8; }\n.question {\n    background: var(--card);\n    border-radius: 6px;\n    padding: 12px;\n    margin-bottom: 10px;\n    border: 1px solid var(--gris);\n  }\n.q-head {\n    display: flex;\n    justify-content: space-between;\n    align-items: flex-start;\n    gap: 8px;\n    margin-bottom: 6px;\n  }\n.q-num {\n    font-weight: bold;\n    color: var(--accent);\n    font-size: 15px;\n    cursor: pointer;\n    transition: color 0.15s;\n  }\n.q-num:hover {\n    color: #8a5a2a;\n    text-decoration: underline;\n  }\n/* Question touchée : encadré complet à fond pulsant couleur franche\n     pour repérage visuel rapide entre les questions */\n  .question.touched {\n    background: #f5e6c8;\n    border: 1px solid #d4a85e;\n    border-radius: 6px;\n    padding: 10px 14px;\n    margin: 4px -14px;\n    animation: pulse-touched 1.2s ease-in-out infinite;\n  }\n.q-enonce {\n    font-style: italic;\n    color: var(--muted);\n    font-size: 12.5px;\n    margin-bottom: 8px;\n    line-height: 1.35;\n  }\n.q-score {\n    font-weight: bold;\n    background: var(--accent-bg);\n    color: var(--accent);\n    padding: 3px 8px;\n    border-radius: 4px;\n    font-size: 13px;\n    white-space: nowrap;\n  }\n.non-redigee {\n    display: flex;\n    align-items: center;\n    gap: 6px;\n    margin-bottom: 8px;\n    padding: 4px 8px;\n    background: #fff5f5;\n    border-radius: 4px;\n    font-size: 12px;\n    color: var(--rouge);\n  }\n.non-redigee input { margin: 0; }\n.non-redigee label { cursor: pointer; user-select: none; }\n.compteurs {\n    display: flex;\n    gap: 8px;\n    margin: 6px 0;\n    padding: 6px 8px;\n    background: #fff8f0;\n    border-radius: 4px;\n    border: 1px solid #f0d8b0;\n    flex-wrap: wrap;\n  }\n.compteur {\n    display: flex;\n    align-items: center;\n    gap: 4px;\n    font-size: 12.5px;\n    color: #6b4a1b;\n  }\n.compteur .lbl {\n    min-width: 80px;\n    font-weight: 500;\n  }\n.compteur .btn-cpt {\n    width: 28px;\n    height: 28px;\n    border: 1px solid #d4b87a;\n    background: white;\n    border-radius: 4px;\n    cursor: pointer;\n    font-weight: bold;\n    color: #8a6a3b;\n    font-size: 15px;\n    line-height: 1;\n    user-select: none;\n    padding: 0;\n  }\n.compteur .btn-cpt:disabled {\n    opacity: 0.3;\n    cursor: not-allowed;\n  }\n.compteur .btn-cpt:active { background: var(--accent-bg); }\n.compteur .val {\n    min-width: 22px;\n    text-align: center;\n    font-weight: bold;\n    font-size: 13px;\n  }\n.compteur .val.has-value { color: var(--rouge); }\n/* Champs Manqué / Réussi avec analyse */\n  .auto-fields {\n    display: flex;\n    flex-direction: column;\n    gap: 6px;\n    margin: 6px 0;\n  }\n.auto-field {\n    background: #fbf7ee;\n    border: 1px solid #e8d8b8;\n    border-radius: 4px;\n    padding: 6px 8px;\n  }\n.auto-field.reussi-field {\n    background: #f4f8ee;\n    border-color: #c0d8a0;\n  }\n.auto-field.manque-field {\n    background: #fdf3f0;\n    border-color: #e8c0b0;\n  }\n.af-head {\n    display: flex;\n    align-items: center;\n    gap: 6px;\n    margin-bottom: 3px;\n  }\n.af-head label {\n    flex: 1;\n    font-size: 11px;\n    color: var(--muted);\n    font-variant: small-caps;\n    letter-spacing: 0.5px;\n    margin: 0;\n  }\n.af-btn {\n    padding: 3px 8px;\n    background: white;\n    border: 1px solid var(--accent-light);\n    color: var(--accent);\n    border-radius: 3px;\n    font-family: inherit;\n    font-size: 11px;\n    cursor: pointer;\n    font-weight: 500;\n  }\n.af-btn:hover { background: var(--accent-bg); }\n.af-btn:active { transform: translateY(1px); }\n.af-status {\n    font-size: 10.5px;\n    color: var(--vert);\n    min-width: 60px;\n    transition: opacity 0.5s;\n  }\n.af-status.fade { opacity: 0; }\n.af-status.warn { color: #c89a3a; }\n.auto-field textarea {\n    width: 100%;\n    padding: 5px 7px;\n    border: 1px solid #d0c0a0;\n    border-radius: 3px;\n    font-family: inherit;\n    font-size: 13px;\n    background: white;\n    resize: vertical;\n    min-height: 28px;\n  }\n.comm-head {\n    display: flex;\n    align-items: center;\n    gap: 6px;\n    margin-bottom: 3px;\n  }\n.comm-head label {\n    flex: 1;\n    font-size: 11px;\n    color: var(--muted);\n    font-variant: small-caps;\n    letter-spacing: 0.5px;\n    margin: 0;\n  }\n/* Flash de coche auto */\n  .critere.auto-changed {\n    animation: flash-auto 1.5s ease-out;\n  }\n.critere .auto-mark {\n    display: inline-block;\n    color: var(--accent);\n    font-size: 13px;\n    margin-left: 4px;\n    animation: fade-out 5s ease-out forwards;\n  }\n.criteres { list-style: none; padding: 0; margin: 0; }\n.critere {\n    padding: 8px 10px;\n    margin: 4px 0;\n    border-radius: 4px;\n    cursor: pointer;\n    user-select: none;\n    display: flex;\n    align-items: flex-start;\n    gap: 8px;\n    border: 1px solid transparent;\n    transition: background 0.15s;\n    font-size: 13.5px;\n    line-height: 1.35;\n  }\n.critere .check {\n    width: 18px;\n    height: 18px;\n    border: 1.5px solid var(--gris-fonce);\n    border-radius: 3px;\n    flex-shrink: 0;\n    display: flex;\n    align-items: center;\n    justify-content: center;\n    font-weight: bold;\n    font-size: 14px;\n    background: white;\n    margin-top: 1px;\n  }\n.critere.acquis {\n    background: #f0f8f0;\n    border-color: #c0e0c0;\n  }\n.critere.acquis .check {\n    background: var(--vert);\n    border-color: var(--vert);\n    color: white;\n  }\n.critere.acquis .check::after { content: '✓'; }\n.critere .pts {\n    color: var(--muted);\n    font-size: 11.5px;\n    margin-left: 4px;\n    white-space: nowrap;\n  }\n.critere.acquis .pts { color: var(--vert); font-weight: bold; }\n/* Critère acquis partiellement : variante ambrée */\n  .critere.acquis.partiel {\n    background: #fcf4e0;\n    border-color: #d4a85e;\n  }\n.critere.acquis.partiel .check {\n    background: #c0902a;\n    border-color: #c0902a;\n  }\n.critere.acquis.partiel .check::after { content: '◐'; }\n.critere.acquis.partiel .pts { color: #c0902a; }\n.critere .label { flex: 1; }\n.question.disabled .critere {\n    opacity: 0.4;\n    pointer-events: none;\n  }\n/* Section erreurs typiques */\n  .erreurs-section {\n    margin-top: 6px;\n    padding: 6px 8px;\n    background: #fffaf5;\n    border: 1px solid #e8d0b8;\n    border-radius: 4px;\n  }\n.erreurs-title {\n    font-size: 11px;\n    color: #8a5a2a;\n    font-variant: small-caps;\n    letter-spacing: 0.5px;\n    margin-bottom: 4px;\n    font-weight: 500;\n  }\n.erreurs { list-style: none; padding: 0; margin: 0; }\n.erreur {\n    padding: 6px 8px;\n    margin: 3px 0;\n    border-radius: 4px;\n    cursor: pointer;\n    user-select: none;\n    display: flex;\n    align-items: flex-start;\n    gap: 6px;\n    border: 1px solid transparent;\n    background: white;\n    transition: background 0.15s;\n    font-size: 13px;\n    line-height: 1.35;\n  }\n.erreur .check {\n    width: 16px;\n    height: 16px;\n    border: 1.5px solid var(--gris-fonce);\n    border-radius: 3px;\n    flex-shrink: 0;\n    display: flex;\n    align-items: center;\n    justify-content: center;\n    font-weight: bold;\n    font-size: 12px;\n    background: white;\n    margin-top: 1px;\n  }\n.erreur.cochee {\n    background: #fdf0eb;\n    border-color: #e8b0a0;\n  }\n.erreur.cochee .check {\n    background: #c0502a;\n    border-color: #c0502a;\n    color: white;\n  }\n.erreur.cochee .check::after { content: '✓'; }\n.erreur .tag {\n    font-size: 10px;\n    font-weight: bold;\n    padding: 1px 5px;\n    border-radius: 3px;\n    white-space: nowrap;\n    flex-shrink: 0;\n    margin-top: 1px;\n  }\n.erreur .tag-cs {\n    background: #ffe0d8;\n    color: #a23a2a;\n    border: 1px solid #e8a898;\n  }\n.erreur .tag-hs {\n    background: #fff0d8;\n    color: #8a5a1a;\n    border: 1px solid #e8c898;\n  }\n.erreur .label { flex: 1; }\n.erreur .pts {\n    color: var(--muted);\n    font-size: 11px;\n    margin-left: 4px;\n    white-space: nowrap;\n  }\n.erreur.cochee .pts { color: #c0502a; font-weight: bold; }\n/* Ajustement libre (erreur ajoutée à la main) */\n  .erreur.ajust-libre {\n    background: #fff0e8;\n    border-color: #d8a890;\n    padding-right: 30px;\n    position: relative;\n  }\n.erreur.ajust-libre .check.ajust-check {\n    background: #c0502a;\n    border-color: #c0502a;\n    color: white;\n  }\n.erreur.ajust-libre .pts { color: #c0502a; font-weight: bold; }\n.ajust-del {\n    position: absolute;\n    right: 4px;\n    top: 50%;\n    transform: translateY(-50%);\n    width: 22px;\n    height: 22px;\n    border-radius: 50%;\n    border: 1px solid #d8a890;\n    background: white;\n    color: #c0502a;\n    cursor: pointer;\n    font-size: 14px;\n    padding: 0;\n    line-height: 1;\n  }\n.ajust-del:hover { background: #ffd8c8; }\n.ajout-libre {\n    margin-top: 8px;\n    display: flex;\n    gap: 6px;\n  }\n.ajust-input {\n    flex: 1;\n    padding: 6px 8px;\n    border: 1px solid var(--gris);\n    border-radius: 4px;\n    font-family: inherit;\n    font-size: 12.5px;\n  }\n.ajust-input:focus {\n    outline: none;\n    border-color: var(--accent);\n  }\n.ajust-add-btn {\n    padding: 6px 10px;\n    background: white;\n    border: 1px solid var(--accent-light);\n    border-radius: 4px;\n    color: var(--accent);\n    cursor: pointer;\n    font-family: inherit;\n    font-size: 12px;\n    white-space: nowrap;\n  }\n.ajust-add-btn:hover { background: var(--accent-bg); }\n.question.disabled .erreur { opacity: 0.4; pointer-events: none; }\n.question.disabled .commentaire textarea { opacity: 0.4; pointer-events: none; }\n.commentaire {\n    margin-top: 8px;\n  }\n.commentaire label {\n    display: block;\n    font-size: 11px;\n    color: var(--muted);\n    margin-bottom: 3px;\n    font-variant: small-caps;\n    letter-spacing: 0.5px;\n  }\n.commentaire textarea {\n    width: 100%;\n    padding: 6px 8px;\n    border: 1px solid var(--gris);\n    border-radius: 4px;\n    font-family: inherit;\n    font-size: 13px;\n    resize: vertical;\n    min-height: 32px;\n    background: #fdfcf8;\n  }\n.note-display {\n    font-size: 18px;\n    font-weight: bold;\n    color: var(--accent);\n  }\n.note-display .malus {\n    font-size: 13px;\n    color: var(--rouge);\n    font-weight: normal;\n    margin-left: 6px;\n  }\n.note-display .sim-dnb {\n    display: block;\n    font-size: 12px;\n    color: var(--rouge);\n    font-weight: 500;\n    margin-top: 2px;\n    background: #fff5f5;\n    padding: 3px 6px;\n    border-radius: 3px;\n    border-left: 2px solid var(--rouge);\n  }\n.note-display .sim-dnb strong { font-weight: bold; }\n.note-display .sim-dnb-info {\n    display: block;\n    font-size: 11px;\n    color: var(--muted);\n    font-weight: normal;\n    margin-top: 2px;\n  }\n.question-stat {\n    background: #faf8f3;\n    border: 1px solid #e8d8b8;\n    border-radius: 4px;\n    padding: 8px 10px;\n    margin-bottom: 6px;\n  }\n.question-stat .qs-head {\n    display: flex;\n    justify-content: space-between;\n    align-items: baseline;\n    margin-bottom: 4px;\n  }\n.question-stat .qs-num {\n    font-weight: bold;\n    color: var(--accent);\n    font-size: 13px;\n  }\n.question-stat .qs-enonce {\n    font-style: italic;\n    color: var(--muted);\n    font-size: 11px;\n    margin-bottom: 6px;\n  }\n.question-stat .qs-progress {\n    background: #f0ebe0;\n    height: 14px;\n    border-radius: 7px;\n    overflow: hidden;\n    position: relative;\n    margin: 4px 0;\n  }\n.question-stat .qs-progress-fill {\n    height: 100%;\n    background: var(--accent);\n    border-radius: 7px;\n  }\n.question-stat .qs-pct {\n    font-weight: bold;\n    color: var(--accent);\n    font-variant: tabular-nums;\n    font-size: 12px;\n  }\n.critere-stat {\n    background: #faf8f3;\n    border-left: 3px solid var(--accent-light);\n    border-radius: 0 4px 4px 0;\n    padding: 8px 10px;\n    margin-bottom: 6px;\n    cursor: pointer;\n    transition: background 0.15s;\n  }\n.critere-stat:hover { background: #f4f1e8; }\n.critere-stat .cs-head {\n    display: flex;\n    justify-content: space-between;\n    align-items: baseline;\n    gap: 8px;\n  }\n.critere-stat .cs-label {\n    font-size: 12.5px;\n    color: var(--text);\n    flex: 1;\n  }\n.critere-stat .cs-pct {\n    font-weight: bold;\n    font-variant: tabular-nums;\n    font-size: 12.5px;\n    white-space: nowrap;\n  }\n.critere-stat .cs-pct.good { color: var(--vert); }\n.critere-stat .cs-pct.medium { color: #c89a3a; }\n.critere-stat .cs-pct.bad { color: var(--rouge); }\n.critere-stat .cs-q-context {\n    font-size: 10.5px;\n    color: var(--muted);\n    margin-top: 2px;\n  }\n.critere-stat .cs-detail {\n    margin-top: 6px;\n    padding-top: 6px;\n    border-top: 1px dashed #ddd;\n    font-size: 11.5px;\n    color: var(--text);\n    display: none;\n  }\n.critere-stat.expanded .cs-detail { display: block; }\n.bilan-tabs {\n    display: flex;\n    background: var(--accent-bg);\n    border-bottom: 1px solid var(--accent-light);\n    overflow-x: auto;\n    flex-shrink: 0;\n  }\n.tab-btn {\n    padding: 10px 14px;\n    background: transparent;\n    border: none;\n    border-bottom: 3px solid transparent;\n    color: var(--muted);\n    font-family: inherit;\n    font-size: 13px;\n    cursor: pointer;\n    white-space: nowrap;\n    font-weight: 500;\n  }\n.tab-btn.active {\n    color: var(--accent);\n    border-bottom-color: var(--accent);\n    background: white;\n    font-weight: bold;\n  }\n.bilan-content {\n    flex: 1;\n    overflow-y: auto;\n    padding: 16px 20px;\n    background: white;\n  }\n.bilan-meta {\n    background: var(--accent-bg);\n    padding: 8px 12px;\n    border-radius: 4px;\n    font-size: 12px;\n    color: var(--muted);\n    margin-bottom: 16px;\n  }\n.bilan-meta strong { color: var(--accent); }\n.stat-block {\n    margin-bottom: 18px;\n  }\n.stat-block h3 {\n    font-size: 13px;\n    font-variant: small-caps;\n    letter-spacing: 0.5px;\n    color: var(--accent);\n    margin: 0 0 8px 0;\n    border-bottom: 1px solid var(--accent-light);\n    padding-bottom: 3px;\n  }\n.stat-grid {\n    display: grid;\n    grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));\n    gap: 8px;\n  }\n.stat-card {\n    background: #faf8f3;\n    border: 1px solid #e8d8b8;\n    border-radius: 4px;\n    padding: 8px 10px;\n    text-align: center;\n  }\n.stat-card .lbl {\n    font-size: 11px;\n    color: var(--muted);\n    margin-bottom: 2px;\n  }\n.stat-card .val {\n    font-size: 18px;\n    font-weight: bold;\n    color: var(--accent);\n  }\n.histo {\n    margin: 8px 0;\n  }\n.histo-row {\n    display: flex;\n    align-items: center;\n    gap: 8px;\n    margin: 3px 0;\n    font-size: 12px;\n  }\n.histo-row .range {\n    min-width: 60px;\n    color: var(--muted);\n    font-variant: tabular-nums;\n  }\n.histo-row .bar-wrap {\n    flex: 1;\n    background: #f0ebe0;\n    border-radius: 3px;\n    height: 18px;\n    position: relative;\n  }\n.histo-row .bar {\n    background: var(--accent);\n    height: 100%;\n    border-radius: 3px;\n    transition: width 0.3s;\n  }\n.histo-row .count {\n    min-width: 30px;\n    text-align: right;\n    font-weight: bold;\n    color: var(--accent);\n    font-variant: tabular-nums;\n  }\n.filtre-section {\n    display: flex;\n    gap: 6px;\n    margin-bottom: 10px;\n    flex-wrap: wrap;\n    align-items: center;\n  }\n.filtre-section label {\n    font-size: 11px;\n    color: var(--muted);\n    font-variant: small-caps;\n    margin-right: 4px;\n  }\n.filtre-btn {\n    padding: 4px 10px;\n    background: var(--accent-bg);\n    border: 1px solid var(--accent-light);\n    border-radius: 14px;\n    font-size: 12px;\n    cursor: pointer;\n    color: var(--accent);\n    font-family: inherit;\n  }\n.filtre-btn.active {\n    background: var(--accent);\n    color: white;\n    font-weight: bold;\n  }\n.tri-btn {\n    padding: 4px 8px;\n    background: white;\n    border: 1px solid var(--gris-fonce);\n    border-radius: 4px;\n    font-size: 11px;\n    cursor: pointer;\n    font-family: inherit;\n  }\n.tri-btn.active { background: var(--accent-bg); border-color: var(--accent); color: var(--accent); font-weight: bold; }\n.cs-detail-section { margin-bottom: 4px; }\n.cs-detail-section .lbl {\n    font-size: 10px;\n    color: var(--muted);\n    font-variant: small-caps;\n    margin-right: 4px;\n  }\n.cs-detail-section .names {\n    color: var(--text);\n    font-size: 11.5px;\n  }\n.empty-msg {\n    padding: 30px 20px;\n    text-align: center;\n    color: var(--muted);\n    font-style: italic;\n  }\n.langue-row {\n    display: flex;\n    align-items: center;\n    gap: 10px;\n    padding: 6px 10px;\n    background: #faf8f3;\n    border-radius: 4px;\n    margin-bottom: 4px;\n    font-size: 12.5px;\n  }\n.langue-row .nom { flex: 1; font-weight: 500; }\n.langue-row .counts { color: var(--rouge); font-variant: tabular-nums; min-width: 100px; text-align: right; }\n.langue-row .seuil {\n    font-size: 10.5px;\n    padding: 2px 6px;\n    border-radius: 3px;\n    background: white;\n    color: var(--muted);\n    border: 1px solid var(--gris-fonce);\n  }\n.langue-row .seuil.bas { color: #c89a3a; border-color: #e8c878; background: #fff8e8; }\n.langue-row .seuil.haut { color: var(--rouge); border-color: #e8a8a8; background: #fff0f0; }\n.nr-row {\n    display: flex;\n    align-items: center;\n    gap: 10px;\n    padding: 6px 10px;\n    background: #faf8f3;\n    border-radius: 4px;\n    margin-bottom: 4px;\n    font-size: 12.5px;\n  }\n.nr-row .qid { font-weight: bold; color: var(--accent); min-width: 40px; }\n.nr-row .count { color: var(--rouge); font-variant: tabular-nums; min-width: 70px; }\n.nr-row .nb-names { color: var(--text); flex: 1; }\n.af-btn:disabled { opacity: 0.4; cursor: not-allowed; background: white; transform: none; }\n.af-raison { font-size: 10.5px; color: var(--muted); font-style: italic; }",
     /* le contexte d'une copie : ses questions, son état (au format d'etude_dugain), le total et les règles du sujet ; la racine (l'ombre du bloc) ; sauver, note */
-    poser(o) { QUESTIONS = o.questions; state = { e: o.ed }; currentEleve = "e"; TOTAL = o.total; NR_REGLE = o.nonRedigees; PLAFOND_REGLE = o.plafondLangue; MOTS_CLES = !!o.motsCles; RACINE = o.racine || RACINE; CTX = o.ctx || CTX; },
+    poser(o) { QUESTIONS = o.questions; state = { e: o.ed }; currentEleve = "e"; TOTAL = o.total; NR_REGLE = o.nonRedigees; PLAFOND_REGLE = o.plafondLangue; MOTS_CLES = !!o.motsCles; MODE = o.mode === "cc" ? "cc" : "brevet"; RACINE = o.racine || RACINE; CTX = o.ctx || CTX; },
     rendre(q) { return renderQuestion(q); }, note() { return renderNoteHtml(); }, brancher() { bindMain(); bindInfoTriggers(); },
     /* un calcul pour une autre copie (la note dans le flux, l'arrêt de la question) ne touche pas au bloc ouvert : son état est remis après */
-    avec(o, fn) { const sv = [QUESTIONS, state, currentEleve, TOTAL, NR_REGLE, PLAFOND_REGLE, MOTS_CLES]; QUESTIONS = o.questions; state = { e: o.ed }; currentEleve = "e"; TOTAL = o.total; NR_REGLE = o.nonRedigees; PLAFOND_REGLE = o.plafondLangue; MOTS_CLES = !!o.motsCles;
-      try { return fn(); } finally { [QUESTIONS, state, currentEleve, TOTAL, NR_REGLE, PLAFOND_REGLE, MOTS_CLES] = sv; } },
+    avec(o, fn) { const sv = [QUESTIONS, state, currentEleve, TOTAL, NR_REGLE, PLAFOND_REGLE, MOTS_CLES, MODE]; QUESTIONS = o.questions; state = { e: o.ed }; currentEleve = "e"; TOTAL = o.total; NR_REGLE = o.nonRedigees; PLAFOND_REGLE = o.plafondLangue; MOTS_CLES = !!o.motsCles; MODE = o.mode === "cc" ? "cc" : "brevet";
+      try { return fn(); } finally { [QUESTIONS, state, currentEleve, TOTAL, NR_REGLE, PLAFOND_REGLE, MOTS_CLES, MODE] = sv; } },
     etat() { return state.e; },
     /* [C20-étude E4a] le bilan de la classe dans sa racine (o : questions, etat {nom: ed}, eleves, total, nonRedigees, plafondLangue, racine, competence, fautesType) ; un onglet ;
        le diagnostic d'un élève (o : celui d'avec, et nom, meta, hide, reponse(q), apres, css) */
@@ -2834,7 +2891,7 @@ function etLangueQ(k, qid, D) { const s = scCopie(k), L = {}; D = D || etDecoupe
   return Object.values(s.marques || {}).filter(m => m && m.forme === "faute" && m.bande && L[m.bande.ligne] !== undefined && etQDuMot(D, m.bande.ligne, L[m.bande.ligne], +(String(m.bande.cle || "").split("-")[0]) || 0) === qid).length; }
 function etEd(k, D) {
   D = D || etDecoupe(k); const E = etE(k), ia = (E.ia || {}).q || {}, P = E.criteres || {}, Pe = E.erreurs || {}, Pnr = E.nonRedigee || {}, o = x => Object.assign({}, x || {}), gardee = E.valide || {}, vide = E.commVide || {};
-  const ed = { criteres: {}, criteresPartiels: {}, erreurs: {}, nonRedigee: {}, langue: {}, lisibilite: o(E.lisibilite), comm: o(E.comm), manque: o(E.manque), reussi: o(E.reussi), ajustementsLibres: {}, commGenere: o(E.commGenere) };
+  const ed = { criteres: {}, criteresPartiels: {}, erreurs: {}, nonRedigee: {}, langue: {}, lisibilite: o(E.lisibilite), comm: o(E.comm), manque: o(E.manque), reussi: o(E.reussi), ajustementsLibres: {}, commGenere: o(E.commGenere), valorisation: etValoDonnee(k) };   /* [1.6.0] la valorisation que Paul a donnée : elle seule compte */
   D.Q.forEach(q => { const p = ia[q.id] || {}; if (p.com && !gardee[q.id] && !vide[q.id] && !(typeof ed.comm[q.id] === "string" && ed.comm[q.id].trim())) ed.comm[q.id] = p.com;   // [C20-étude IA 1.4.59] le commentaire proposé : seulement dans un champ vide que Paul n'a jamais vidé ni gardé ; rien n'est à lui avant qu'il garde la question
     ed.nonRedigee[q.id] = q.id in Pnr ? !!Pnr[q.id] : !!p.nr; ed.langue[q.id] = etLangueQ(k, q.id, D);
     if (etReecriture(q)) { const R = etReEtat(k, q, D); q.modifs.forEach((m, i) => { ed.criteres[etReId(q, i)] = !R.modifRatee[i]; }); ed.ajustementsLibres[q.id] = R.copies.slice(0, R.max).map(t => ({ label: "Erreur de copie : « " + t + " »", pts: -R.pts })); return; }
@@ -2857,14 +2914,14 @@ function etGarderQ(k, qid, ed) {
 function etDecisionQ(k, qid) { const v = (etE(k).valide || {})[qid]; return v ? "o" : null; }
 function etDeciderQ(k, a, v) { if (v !== "o") return; const ed = etEd(k); etGarderQ(k, a.qid, ed); const E = etE(k); E.valide = Object.assign({}, E.valide, { [a.qid]: new Date().toISOString() }); saveState(); }
 /* la note de la copie, par le code d'etude_dugain ; « incomplète » tant qu'une question n'est pas gardée */
-function etNoteCopie(k) { const D = etDecoupe(k), ed = etEd(k, D); return ETD.avec(etContexteBloc(ed), () => { const t = ETD.total(), ll = ETD.ll(), sim = ETD.sim(t.finale, ll), fini = D.Q.every(q => etDecisionQ(k, q.id)); return { t, ll, sim, fini, total: etTotal(SUJET) }; }); }
+function etNoteCopie(k) { const D = etDecoupe(k), ed = etEd(k, D); return ETD.avec(etContexteBloc(ed), () => { const t = ETD.total(), ll = ETD.ll(), sim = t.sim   /* [1.6.0] le plafond de la langue, tel que la seule fonction de note (totalScore) l'a calculé : sim.noteDnb est la note du brevet strict */, fini = D.Q.every(q => etDecisionQ(k, q.id)); return { t, ll, sim, fini, total: etTotal(SUJET) }; }); }
 /* [C20-étude N4, décidé 421] la note de la copie : la vraie note du bloc, la somme des questions sans plafond (l’« i » d’etude_dugain : « Pour le brevet blanc, on garde la
    vraie note ») ; le DNB simulé, plafond compris, reste à côté (etNoteDnbTexte, et le bloc) */
-function etNoteTexte(k) { if (!etActif()) return null; const n = etNoteCopie(k); return n.fini ? (Math.round(n.t.finale * 100) / 100) + " / " + n.total : "incomplète"; }
+function etNoteTexte(k) { if (!etActif()) return null; const n = etNoteCopie(k); return n.fini ? etPts(n.t.finale) + " / " + n.total : "incomplète"; }   /* [1.6.0, complément 4] à la française (« note maintenant : 8,5 / 50 ») */
 /* [N3] les mots-clés d'« Analyser » sont ceux du sujet de Dugain (rangés par numéro de critère) : ils ne servent que sur lui */
 const ET_MOTS_CLES_DE = "dugain-chambre-des-officiers-3e";
 function etMotsCles() { const p = etPret(); return !!p && p.id === ET_MOTS_CLES_DE; }
-function etContexteBloc(ed, racine, ctx) { const e = SUJET.etude || {}; return { questions: etQuestions(SUJET).map(etQBloc), ed, motsCles: etMotsCles(), total: etTotal(SUJET), nonRedigees: etListe(e.nonRedigees).length ? etListe(e.nonRedigees) : ET_NR_DEFAUT, plafondLangue: etListe(e.plafondLangue).length ? etListe(e.plafondLangue) : ET_PLAFOND_DEFAUT, racine, ctx }; }
+function etContexteBloc(ed, racine, ctx) { const e = SUJET.etude || {}; return { questions: etQuestions(SUJET).map(etQBloc), ed, motsCles: etMotsCles(), total: etTotal(SUJET), nonRedigees: etListe(e.nonRedigees).length ? etListe(e.nonRedigees) : ET_NR_DEFAUT, plafondLangue: etListe(e.plafondLangue).length ? etListe(e.plafondLangue) : ET_PLAFOND_DEFAUT, mode: etMode(SUJET), racine, ctx }; }
 /* ══ La bande d'une étude : les fautes de chaque réponse, puis l'arrêt de sa question, dans l'ordre du sujet ══ */
 function etArretsBande(k, A) {
   const D = etDecoupe(k), out = [], L = rcLignesEcrites(k);
@@ -2883,11 +2940,50 @@ function etBloc() {
     r.innerHTML = "<style>" + ETD.CSS + ET_BLOC_CSS + '</style><div class="et-q"></div><div class="note-display et-note"></div>'; }
   return h;
 }
-const ET_BLOC_CSS = ":host{display:block;margin-top:12px;font-family:'EB Garamond',Georgia,serif;font-size:15px;line-height:1.45;color:var(--text)} .et-note{margin-top:10px;padding:10px 12px;border:1px solid var(--gris);border-radius:8px;background:#fff;font-size:1.25em;font-weight:600} .q-num{cursor:default}";
+/* ══ [C20-étude 1.6.0-RU, mandat du 31/12/2026] LA VALORISATION : une copie de classe (jamais la trame), par copie et par question :
+   scan.etude.valorisation = { <question>: { ia: { pts, passage, demontre }, pts, le } } ; « ia » : la proposition de l'IA (écrite par l'import, et seulement par lui) ;
+   « pts » : la décision de Paul (absent : pas encore décidé ; 0 : refusée ; 0,5 ou 1 : donnée), écrite par les trois boutons du cadre, et seulement par eux.
+   Qui la lit : etValoDonnee (la note : etEd, puis totalScore), etValoADecider (la bande, la liste des fichiers, etFichierPret), paCopie (le fichier de l'élève). ══ */
+function etValo(k) { const V = (etE(k).valorisation) || {}, o = {}; etQuestions(SUJET).forEach(q => { const v = V[q.id]; if (v && typeof v === "object") o[q.id] = v; }); return o; }   // seulement les questions du sujet
+function etValoDonnee(k) { const V = etValo(k), o = {}; Object.keys(V).forEach(q => { const p = +V[q].pts; if (p > 0) o[q] = Math.min(ET_VALO_PAR_QUESTION, p); }); return o; }
+function etValoADecider(k) { const V = etValo(k); return etQuestions(SUJET).filter(q => V[q.id] && V[q.id].ia && typeof V[q.id].ia === "object" && V[q.id].pts == null).map(q => q.id); }
+function etValoTotal(k, sauf) { const D0 = etValoDonnee(k); return Object.keys(D0).reduce((n, q) => n + (q === sauf ? 0 : D0[q]), 0); }
+function etValoADecidTexte(k) { const L = etValoADecider(k); return L.length ? L.length + " valorisation" + (L.length > 1 ? "s" : "") + " à décider" : ""; }
+function etValoNote(k) { const L = etValoADecider(k); return L.length ? '<div class="sim-dnb et-valo-reste" title="L’IA a proposé une valorisation que tu n’as pas encore décidée. Elle ne compte pas dans la note, et le fichier de l’élève ne part pas tant qu’il en reste une : va sur la question, puis clique « +0,5 », « +1 » ou « Non ».">✦ ' + escapeHtml(etValoADecidTexte(k)) + " : " + escapeHtml(etNumsQ(L)) + "</div>" : ""; }
+function etValoCadre(k, qid) {
+  const v = etValo(k)[qid] || {}, ia = v.ia && typeof v.ia === "object" ? v.ia : null, autres = etValoTotal(k), sansElle = etValoTotal(k, qid), m = ET.valoMsg && ET.valoMsg.k === k && ET.valoMsg.qid === qid ? ET.valoMsg : null;
+  const B = [[0.5, "+0,5", "Donner un demi-point de valorisation à cette réponse"], [1, "+1", "Donner un point de valorisation à cette réponse"], [0, "Non", "Ne pas valoriser cette réponse"]], grises = [];
+  const btn = B.map(([p, lib, dit]) => { const choisi = v.pts != null && +v.pts === p, trop = p > 0 && sansElle + p > ET_VALO_PAR_COPIE + 1e-9; if (trop) grises.push("« " + lib + " »");
+    return '<button type="button" class="et-valo-b' + (choisi ? " on" : "") + '" data-valo="' + p + '"' + (trop ? " disabled" : "") + ' title="' + escapeAttr(trop ? "Grisé : la copie a déjà +" + etPts(sansElle) + " de valorisation sur ses autres questions, et le brevet n’en donne pas plus de " + ET_VALO_PAR_COPIE + " par copie." : dit + (p > 0 ? " : la note de la copie monte d’autant (au plus " + ET_VALO_PAR_QUESTION + " par question, " + ET_VALO_PAR_COPIE + " par copie, jamais au-delà du total du sujet), et l’élève le lit en vert dans son fichier." : " : rien ne s’ajoute à la note, et l’élève ne voit rien.") + " Un clic décide et enregistre au site ; tu peux changer d’avis en cliquant un autre bouton.") + '">' + (choisi ? "✓ " : "") + lib + "</button>"; }).join("");
+  return '<div class="et-valo" data-valo-q="' + escapeAttr(qid) + '"><div class="et-valo-t"><b>✦ Valorisation</b><span title="Au brevet : une très bonne réponse peut gagner jusqu’à 1 point, dans la limite de 4 points par copie. Ce que cette copie a déjà reçu.">jusqu’à +' + ET_VALO_PAR_QUESTION + " · copie : +" + etPts(autres) + " sur " + ET_VALO_PAR_COPIE + "</span></div>"
+    + (ia ? '<div class="et-valo-ia">Proposée par l’IA' + (ia.pts ? " (+" + etPts(+ia.pts) + ")" : "") + " : « " + escapeHtml(ia.passage || "") + ' »</div><div class="et-valo-ia">Raison : tu démontres que ' + escapeHtml(ia.demontre || "") + "</div>" : "")
+    + '<div class="et-valo-bs">' + btn + '<span class="et-valo-etat' + (m ? (m.ok ? " ok" : " ko") : "") + '" role="status">' + (m ? escapeHtml(m.t) : "") + "</span></div>"
+    + (grises.length ? '<div class="et-valo-gris">' + grises.join(" et ") + (grises.length > 1 ? " sont grisés" : " est grisé") + " : la copie a déjà +" + etPts(sansElle) + " de valorisation sur ses autres questions, " + ET_VALO_PAR_COPIE + " au plus par copie.</div>" : "") + "</div>";
+}
+function etValoBrancher(k, racine, ctx) { racine.querySelectorAll(".et-valo button[data-valo]").forEach(b => { b.onclick = () => { if (b.disabled) return; etValoDecider(k, b.closest(".et-valo").getAttribute("data-valo-q"), +b.getAttribute("data-valo"), racine, ctx); }; }); }
+/* le geste : un clic décide. La décision s'écrit au site avec la copie (seulement ce qui change), puis elle est RELUE au site : « Enregistré » ne s'affiche qu'après (geste 7).
+   Le redessin ne touche que le cadre et la note : une saisie en cours dans le bloc (un commentaire) n'est pas effacée. */
+function etValoDecider(k, qid, pts, racine, ctx) {
+  if (![0, 0.5, 1].includes(pts) || !etQDe(qid)) return Promise.resolve(false);
+  if (pts > 0 && etValoTotal(k, qid) + pts > ET_VALO_PAR_COPIE + 1e-9) return Promise.resolve(false);   // la garde du bouton grisé, redite ici
+  const E = etE(k); E.valorisation = Object.assign({}, E.valorisation); E.valorisation[qid] = Object.assign({}, E.valorisation[qid], { pts, le: new Date().toISOString() });
+  const dire = (ok, t) => { ET.valoMsg = { k, qid, ok, t }; redessiner(); }, redessiner = () => { if (!racine) return; const z = Array.from(racine.querySelectorAll(".et-valo")).find(x => x.getAttribute("data-valo-q") === qid);
+    if (z) { z.outerHTML = etValoCadre(k, qid); etValoBrancher(k, racine, ctx); } if (ctx && ctx.note) { const e0 = ETD.etat(); if (e0) e0.valorisation = etValoDonnee(k); ctx.note(); } };
+  dire(true, "Enregistrement…");
+  try { localStorage.setItem(ruCleSecours(), JSON.stringify(state)); } catch (e) { console.warn("la sauvegarde de secours :", e); }
+  return ruEcrireCopie(k).then(i => { if (i.etat !== MJPC_ISSUE.ACCEPTEE) throw new Error(i.etat === MJPC_ISSUE.REFUSEE ? "le site a refusé l’enregistrement" : "le site ne répond pas");
+    return ruLire(ruCheminCopies().concat([k, "scan", "etude", "valorisation", qid, "pts"])); })
+    .then(lu => { if (lu !== pts) throw new Error("relue au site, la décision n’est pas celle que tu viens de prendre");
+      dire(true, "✓ Enregistré" + (pts > 0 ? " : +" + etPts(pts) : " : pas de valorisation")); if (typeof avCartesResumer === "function") avCartesResumer(); return true; })
+    .catch(e => { dire(false, "⚠ Pas enregistré au site (" + String((e && e.message) || e) + ") : la décision reste dans cette page, un nouvel essai part tout seul."); saveState(); return false; });
+}
+const ET_BLOC_CSS = ".et-valo{margin:8px 0;padding:8px 10px;border:1.5px solid #b9d7b0;border-left:4px solid #2d6a2d;border-radius:6px;background:#f3f9f0}.et-valo-t{display:flex;justify-content:space-between;gap:10px;align-items:baseline;color:#2d6a2d}.et-valo-t span{font-size:.85em;color:#555}.et-valo-ia{font-size:.92em;margin-top:3px}.et-valo-bs{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin-top:6px}.et-valo-b{font:inherit;font-weight:600;padding:3px 12px;border:1.5px solid #2d6a2d;border-radius:6px;background:#fff;color:#2d6a2d;cursor:pointer}.et-valo-b.on{background:#2d6a2d;color:#fff}.et-valo-b:disabled{opacity:.4;cursor:not-allowed}.et-valo-etat{font-size:.85em}.et-valo-etat.ok{color:#2d6a2d}.et-valo-etat.ko{color:#a23a3a;font-weight:600}.et-valo-gris{font-size:.85em;color:#8a5a00;margin-top:4px}.et-valo-reste{margin-top:6px}"
+  + ":host{display:block;margin-top:12px;font-family:'EB Garamond',Georgia,serif;font-size:15px;line-height:1.45;color:var(--text)} .et-note{margin-top:10px;padding:10px 12px;border:1px solid var(--gris);border-radius:8px;background:#fff;font-size:1.25em;font-weight:600} .q-num{cursor:default}";
 function etBandeBloc(B, a) {
   const h = etBloc(); if (!h) return; const D = etDecoupe(B.k), qid = a ? (a.q ? a.qid : a.id && a.g ? etQDuMot(D, a.id, a.l && a.l.texte, a.g.de) : D.de[a.id]) : null, q = qid ? etQDe(qid) : null;
   h.hidden = !q && !a; if (h.hidden) return; const R = h.shadowRoot, ed = etEd(B.k, D);
-  const ctx = { sauver() { etGarderQ(B.k, qid, ETD.etat()); saveState(); }, note() { R.querySelector(".et-note").innerHTML = ETD.note(); } };   // ce que le bloc montre, au moment du geste
+  const ctx = { sauver() { etGarderQ(B.k, qid, ETD.etat()); saveState(); }, note() { R.querySelector(".et-note").innerHTML = ETD.note(); },   // ce que le bloc montre, au moment du geste
+    valo(q1) { return etValoCadre(B.k, q1.id); }, valoBrancher(racine) { etValoBrancher(B.k, racine, ctx); }, apresNote() { return etValoNote(B.k); } };   /* [1.6.0] le cadre « ✦ Valorisation » de la question, et ce qui reste à décider */
   ETD.poser(etContexteBloc(ed, R, ctx));
   const box = R.querySelector(".et-q"), qb = q && etQBloc(q);
   if (qb) { box.innerHTML = ETD.rendre(qb); ETD.brancher(); if (etReecriture(q)) etReBrancherBloc(B, q, R); } else box.innerHTML = "";
@@ -2898,7 +2994,7 @@ function etBandeQuestion(B, a, ctx, carte, touches) {
   const q = etQDe(a.qid), D = etDecoupe(B.k), L = etLignesQ(B.k, a.qid, D), d = etDecisionQ(B.k, a.qid), ed = etEd(B.k, D), base = D.aussiDe[a.qid] || a.qid, seg = x => D.segs.find(s => s.id === x.id && s.q === base) || {};
   const sc = ETD.avec(etContexteBloc(ed), () => ETD.score(etQBloc(q)));
   carte.style.borderColor = "#739a5c"; ctx.innerHTML = ""; rcBandePhoto(null); ["#rcBandePhoto", "#rcBandeContexte"].forEach(s => { const n = RC.ui.querySelector(s); if (n) n.style.display = "none"; });   // les lignes de la réponse prennent leur place
-  carte.innerHTML = '<div class="rc-bande-mot et-bq-titre">Question ' + escapeHtml(q.num) + ' <span class="et-bq-note">' + sc + " / " + q.bareme + "</span></div>"
+  carte.innerHTML = '<div class="rc-bande-mot et-bq-titre">Question ' + escapeHtml(q.num) + ' <span class="et-bq-note">' + etPts(sc) + " / " + etPts(q.bareme) + "</span></div>"
     + '<div class="rc-bande-pied">' + escapeHtml(q.enonce) + "</div>"
     + (etReecriture(q) ? etReRendre(B.k, q, D) : "")
     + (D.aussiDe[a.qid] || (D.communes[(L[0] || {}).id] || []).length ? '<div class="rc-bande-pied">Une réponse commune aux questions ' + escapeHtml((D.communes[(L[0] || {}).id] || []).map(y => (etQDe(y) || {}).num).join(" et ")) + " : elle est corrigée pour chacune ; ses fautes de langue comptent une fois.</div>" : "")
@@ -2968,7 +3064,7 @@ function etReRendre(k, q, D) {
   const nm = R.modifRatee.filter(Boolean).length, nc = R.copies.length, ded = nm * 1 + Math.min(nc, R.max) * R.pts;
   return '<div class="et-re"><div class="et-re-h">Le texte attendu <small>(clic sur un mot : une erreur, encore un clic : plus d’erreur ; en bleu, les modifications)</small></div><div class="et-re-a">' + tok(R.Ta, i => (R.dans[i] != null ? " et-re-modif" : "") + (R.err[i] ? " et-re-err" : "")) + "</div>"
     + '<div class="et-re-h">La réponse de l’élève <small>(clic sur un mot en trop : le retirer des erreurs)</small></div><div class="et-re-e">' + (R.Te.length ? tok(R.Te, i => R.trop[i] ? " et-re-trop" : "") : "—") + "</div>"
-    + '<div class="rc-bande-pied">' + nm + " modif. ratée" + (nm > 1 ? "s" : "") + " · " + nc + " erreur" + (nc > 1 ? "s" : "") + " de copie (dont mots en trop), " + R.pts + " pt chacune dans la limite de " + (R.max * R.pts) + " pt" + (R.auto ? " · proposé par la comparaison" : "") + "</div></div>";
+    + '<div class="rc-bande-pied">' + nm + " modif. ratée" + (nm > 1 ? "s" : "") + " · " + nc + " erreur" + (nc > 1 ? "s" : "") + " de copie (dont mots en trop), " + etPts(R.pts) + " pt chacune dans la limite de " + etPts(R.max * R.pts) + " pt" + (R.auto ? " · proposé par la comparaison" : "") + "</div></div>";
 }
 function etReBasculer(B, q, t, cote) {
   const D = etDecoupe(B.k), R = etReEtat(B.k, q, D);
@@ -2998,13 +3094,13 @@ function etReBrancherBloc(B, q, R) {
    5. la phrase qui m'a marqué : possible, plus exigée (audit 12, décidé 425) ; 6. la sauvegarde (audit 19) ; 7. les textes (audit 21 à 26). ═══ */
 
 /* ── 1. la note de la copie ── */
-function etNoteDnbTexte(k) { if (!etActif()) return ""; const n = etNoteCopie(k); return n.fini ? " (DNB 2026 simulé : " + (Math.round(n.sim.noteDnb * 100) / 100) + " / " + n.total + ")" : ""; }
+/* [1.6.0, complément 2] appelée par redaction.html (la fin de la bande : « note maintenant : … ») : en contrôle continu, la note du brevet strict à côté ; en brevet strict, rien de plus */
+function etNoteDnbTexte(k) { if (!etActif()) return ""; const n = etNoteCopie(k); return n.fini && n.t.mode === "cc" ? " (en brevet strict : " + etPts(n.t.brevet.finale) + " / " + n.total + ")" : ""; }
 /* la carte de l'élève, au tableau : la note quand ses questions sont toutes gardées (lue sans rien écrire : une copie dont une question n'est pas gardée n'est pas calculée) */
 function etNoteCarte(k) {
   if (!etActif() || (typeof avPret === "function" && !avPret())) return ""; const v = ((((state.copies[k] || {}).scan || {}).etude || {}).valide) || {}, Q = etQuestions(SUJET);
   if (!Q.length || !Q.every(q => v[q.id])) return ""; let n; try { n = etNoteCopie(k); } catch (e) { console.warn("la note de la carte :", e); return ""; } if (!n.fini) return "";
-  const r = x => Math.round(x * 100) / 100;
-  return '<span class="eleve-note" title="' + escapeAttr("La note de la copie : la somme de ses questions, sur " + n.total + (n.t.malus ? ", moins " + r(n.t.malus) + " point" + (n.t.malus > 1 ? "s" : "") + " pour les réponses non rédigées" : "") + ". Le DNB 2026 simulé (le plafond de la langue) : " + r(n.sim.noteDnb) + " / " + n.total + ".") + '">' + r(n.t.finale) + "/" + n.total + "</span>";
+  return '<span class="eleve-note" title="' + escapeAttr("La note de la copie : la somme de ses questions, sur " + n.total + (n.t.valo ? ", plus " + etPts(n.t.valo) + " de valorisation" : "") + (n.t.malus ? ", moins " + etPts(n.t.malus) + " point" + (n.t.malus > 1 ? "s" : "") + " pour les réponses non rédigées" : "") + ". " + (n.t.mode === "cc" ? "Le sujet est en contrôle continu : le plafond de la langue ne ramène pas la note. En brevet strict, la copie aurait " + etPts(n.t.brevet.finale) + " / " + n.total + "." : "Le sujet est en brevet strict" + (n.t.brevet.ramenee ? " : le plafond de la langue ramène la note de " + etPts(n.t.brevet.total) + " à " + etPts(n.t.brevet.finale) + "." : " : le plafond de la langue s’applique à la note (ici, il ne la change pas)."))) + '">' + etPts(n.t.finale) + "/" + n.total + "</span>";
 }
 
 /* ── 2. la fin d'une copie : les questions gardées comptent avec les fautes ── */
@@ -3142,9 +3238,14 @@ const ET_AIDES_N4 = {
     ["📋 Le flux", "chaque copie : recopiée, envoyée, chargée, la bande et ses questions, ton temps ; en bas, toute la classe ; « 💾 Télécharger la sauvegarde » ; « 📎 Le contexte de l'IA » : ce que tu lui as donné pour cette étude de texte, gardé à part de celui de la rédaction et renvoyé à chaque envoi"]] },
   bande: { l: [["Entrée ou Espace", "sur une faute : c'est une faute, puis l'arrêt suivant ; sur une question : je garde la question telle que le bloc la montre"], ["N ou Suppr", "sur une faute : non, puis l'arrêt suivant"],
     ["← →", "glisser le cadre sur la photo, la bande avec lui ; Maj + ← → : à petits pas"], ["＋ Un sticker", null], ["les remarques", null],
-    ["l’arrêt d’une question", "les lignes de la réponse, chacune sous sa photo ; à droite, le bloc de la question : ses critères (ceux que l’IA propose, déjà cochés), ses erreurs, « Réponse non rédigée », ✏️ Langue (les fautes gardées de la réponse), 👁 Lisibilité, le commentaire libre ; dessous, la note de la copie et le DNB 2026 simulé ; la 10 : la comparaison de l’appli de réécriture"],
+    ["l’arrêt d’une question", "les lignes de la réponse, chacune sous sa photo ; à droite, le bloc de la question : ses critères (ceux que l’IA propose, déjà cochés), ses erreurs, « Réponse non rédigée », ✏️ Langue (les fautes gardées de la réponse), 👁 Lisibilité, le commentaire libre ; dessous, la note de la copie dans le mode du sujet (brevet strict ou contrôle continu, avec alors la note du brevet à côté) ; la 10 : la comparaison de l’appli de réécriture"],
+    ["« ✦ Valorisation »", "sous les critères de la question : une très bonne réponse gagne jusqu’à 1 point, 4 au plus par copie ; « +0,5 », « +1 » ou « Non » : un clic décide et enregistre au site, le bouton choisi porte « ✓ », un autre clic change d’avis ; un bouton qui ferait dépasser 4 est grisé et dit pourquoi ; quand l’IA a proposé une valorisation, son passage et sa raison sont dans le cadre : elle ne compte pas avant ta décision, et le fichier de l’élève attend"],
     ["au bout", "la bande dit ce qui reste : un arrêt (Entrée y va) ; quand les fautes et les questions sont gardées : « ✓ Copie corrigée », et Entrée ouvre la bande de la copie suivante qui a quelque chose à revoir ; le commentaire général est facultatif : clique dans son champ, écris, Entrée le garde"],
     ["après un changement", "une copie que tu changes après le retour de l'IA (une ligne retapée, un ¶) repart à l’export"]] },
+  /* [1.6.0, complément 2] l'écran des scans d'une étude : la fenêtre « Les fichiers École Directe » et ses deux boutons de la valorisation */
+  scan: { l: [["« 📨 Fichiers École Directe » (étude de texte)", "un fichier par élève, son parcours d’autocorrection ; chaque ligne dit sa note, si son fichier est prêt, ou ce qui manque (« N valorisations à décider »)"],
+    ["« ✦ Valorisation : prompt pour l’IA »", "télécharge un fichier pour l’IA : le sujet, les corrigés, le cours de la classe et les réponses des copies corrigées, sans aucun nom ; elle propose une valorisation seulement quand une réponse va plus loin que la question ; rien n’est écrit au site"],
+    ["« 📥 Importer la valorisation de l’IA »", "colle ou choisis son retour : chaque copie est vérifiée en entier ; acceptée, ses propositions t’attendent dans la bande (« +0,5 », « +1 » ou « Non ») ; refusée, sa ligne dit pourquoi ; aucune de tes décisions n’est touchée"]] },
   /* [C20-étude E4a] le Bilan et Fiches élèves d'une étude */
   bilan: { ou: "Données — Bilan de l’étude de texte", l: [["le tableau", null], ["« ▸ sa grille »", null], ["en bas, la classe", null], ["un élève absent", "il ne compte pas dans la classe"],
     ["les six onglets", "Vue d’ensemble (moyenne, médiane, répartition sur le total), Par question (et sa compétence), Par critère, Erreurs, Langue (le DNB simulé, les fautes par type), Non rédigées ; seules les copies corrigées comptent"]] },
@@ -3292,6 +3393,7 @@ function etQuestionsNonValidees() { const Q = etQuestions(SUJET); return typeof 
 function etFichierPret(k) {
   if (typeof svCopieCorrigee !== "function" || !svCopieCorrigee(k)) return { ok: false, raison: "la copie n’est pas encore corrigée (ses fautes et ses " + etQuestions(SUJET).length + " questions gardées dans la bande)" };
   const nv = etQuestionsNonValidees().length; if (nv) return { ok: false, raison: nv + " question" + (nv > 1 ? "s" : "") + " du sujet pas encore validée" + (nv > 1 ? "s" : "") + " dans « Préparer le sujet » : les phrases de leurs critères ne sont pas lues" };
+  const va = etValoADecider(k); if (va.length) return { ok: false, raison: etValoADecidTexte(k) + " dans la bande (" + etNumsQ(va) + " : « +0,5 », « +1 » ou « Non »)" };   /* [1.6.0] une proposition de l'IA non décidée : le fichier attend */
   return { ok: true, raison: "" };
 }
 /* la note d'une copie d'étude, pour le tableau, le Bilan, Fiches élèves : la vraie note quand ses questions sont toutes gardées */
@@ -3323,18 +3425,122 @@ function paFenetre() {
   const grise = PA.panne ? "la banque ou la taxonomie n’a pas pu être lue" : attente ? "lecture de la banque et de la taxonomie…" : "";
   const lignes = Q.map((k, i) => { const P = etFichierPret(k), n = etNoteHors(k), av = typeof scAvancement === "function" ? scAvancement(k) : null, e = E[k] || { pret: false, raison: P.ok ? grise : P.raison }, R = etListe(e.refus);
     const phrase = /^[A-ZÀ-Ý]/.test(e.raison || ""), dite = phrase ? escapeHtml(e.raison) : "ne part pas encore : " + escapeHtml(e.raison), grisee = "Grisé : " + escapeAttr(phrase ? e.raison[0].toLowerCase() + e.raison.slice(1).replace(/\.$/, "") : e.raison) + ".";   // une raison qui est une phrase entière (« Le fichier d'autocorrection ne connaît pas encore ce sujet. ») se dit telle quelle
+    const vaR = etListe((etE(k).valorisationRefus || {}).raisons), vaD = etValoADecidTexte(k);   /* [1.6.0] la valorisation de cette copie : ce qui reste à décider, le dernier import refusé */
+    const vaLigne = (vaD && !/valorisation/.test(e.raison || "") ? '<br><span class="sc-m pa-valo">✦ ' + escapeHtml(vaD) + " dans la bande</span>" : "") + (vaR.length ? '<br><span class="sc-m pa-refus va-refus">le dernier import de sa valorisation est refusé, rien n’a changé pour elle : ' + vaR.slice(0, 3).map(escapeHtml).join(" ; ") + (vaR.length > 3 ? " ; et " + (vaR.length - 3) + " autre" + (vaR.length > 4 ? "s" : "") + " raison" + (vaR.length > 4 ? "s" : "") : "") + "</span>" : "");
     const refus = R.length ? '<br><span class="sc-m pa-refus">' + (e.pret ? "le dernier import de son parcours a été refusé, l’ancien parcours est gardé : " : e.perime ? "le dernier import de son parcours est refusé : " : "") + R.slice(0, 3).map(escapeHtml).join(" ; ") + (R.length > 3 ? " ; et " + (R.length - 3) + " autre" + (R.length > 4 ? "s" : "") + " raison" + (R.length > 4 ? "s" : "") : "") + '</span><br><button class="sc-btn" onclick="paCopierDemande(\'' + escapeAttr(k) + '\')" title="Copie la demande de correction de cette copie : les raisons du refus, mot pour mot. Colle-la à l’IA, dans la même conversation ; elle rend la copie entière, à importer de nouveau. Rien n’est écrit au site.">Copier la demande de correction pour l’IA</button>' : "";
-    return `<tr data-k="${escapeAttr(k)}"><td>${i + 1}</td><td>${escapeHtml(nomEleveDe(k) || k)}</td><td>${scPagesDe(k).length}</td><td>${n && n.ok ? "<b>" + String(n.n).replace(".", ",") + " / " + n.tot + "</b>" : av ? "en cours, " + av.pct + " %" : "pas commencée"}${e.pret ? '<br><span class="sc-m">parcours importé : son fichier est prêt</span>' : '<br><span class="sc-m">' + dite + "</span>"}${refus}</td>
+    return `<tr data-k="${escapeAttr(k)}"><td>${i + 1}</td><td>${escapeHtml(nomEleveDe(k) || k)}</td><td>${scPagesDe(k).length}</td><td>${n && n.ok ? "<b>" + String(n.n).replace(".", ",") + " / " + n.tot + "</b>" : av ? "en cours, " + av.pct + " %" : "pas commencée"}${e.pret ? '<br><span class="sc-m">parcours importé : son fichier est prêt</span>' : '<br><span class="sc-m">' + dite + "</span>"}${vaLigne}${refus}</td>
       <td><button class="sc-btn" onclick="scTesterEleve('${escapeAttr(k)}')"${e.pret ? "" : " disabled"} title="${e.pret ? "Ouvrir le fichier d’autocorrection de cet élève dans un nouvel onglet, comme il le verra : l’écran d’entrée, ses fautes une à une, ses exercices, sa note à la fin. Rien ne va au site ; ce que tu y fais reste dans ce navigateur." : grisee}">🧪 Tester comme l'élève</button> <button class="sc-btn" onclick="scTelecharger('${escapeAttr(k)}')"${e.pret ? "" : " disabled"} title="${e.pret ? "Télécharger le fichier d’autocorrection de cet élève, à déposer sur École Directe. Sa photo est dedans : elle ne passe pas par le site." : grisee}">Télécharger</button></td></tr>`; }).join("");
   const m = PA.msg;
   scModale(`<div id="paFenetre"><h3>Les fichiers École Directe — l’étude de texte</h3><p>Un fichier par élève : son parcours d’autocorrection. Il y retrouve ses fautes une à une, fait des exercices sur les questions où il lui manque des points, corrige sa copie en vert, et lit sa note à la fin. Tu le déposes sur École Directe ; la photo ne passe jamais par le site.${nv ? " <b>" + nv + " question" + (nv > 1 ? "s" : "") + " du sujet pas encore validée" + (nv > 1 ? "s" : "") + " dans « Préparer le sujet » : aucun fichier ne part avant.</b>" : ""}</p>
     ${PA.panne ? '<p class="sc-alerte" id="paPanne">⚠ ' + escapeHtml(PA.panne) + "</p>" : ""}
+    ${vaBoutons()}
     <p><button class="sc-btn" id="paPrompt" onclick="paPrompt()"${X && aEnvoyer.length ? "" : " disabled"} title="${X && aEnvoyer.length ? "Télécharge le fichier à donner à l’IA : les " + aEnvoyer.length + " copie" + (aEnvoyer.length > 1 ? "s" : "") + " corrigée" + (aEnvoyer.length > 1 ? "s" : "") + " dont le parcours manque, a été refusé ou n’est plus à jour (" + RC_PAQUET_IA + " copies au plus par fichier), sans aucun nom. L’IA n’écrit que la notion de chaque faute, les trois versions d’une construction et les exercices. Rien n’est écrit au site." : "Grisé : " + (grise || "aucune copie à envoyer") + "."}">🤖 Parcours : prompt pour l’IA</button>
     <button class="sc-btn" id="paImporter" onclick="paImportOuvrir()"${X ? "" : " disabled"} title="${X ? "Colle ou choisis le fichier que l’IA t’a rendu. L’appli vérifie chaque copie en entier : acceptée, elle est enregistrée au site et son fichier est prêt ; refusée, sa ligne dit pourquoi, et rien ne change pour elle." : "Grisé : " + grise + "."}">📥 Importer le parcours de l’IA</button>
     <span class="sc-m" id="paGrise">${X ? (aEnvoyer.length ? aEnvoyer.length + " copie" + (aEnvoyer.length > 1 ? "s" : "") + " à envoyer à l’IA" : "« Parcours : prompt pour l’IA » est grisé : aucune copie à envoyer") : "les deux boutons sont grisés : " + grise}</span></p>
     <div id="paMsg" class="ru-msg${m ? (m.ok ? " ok" : " ko") : ""}" role="status">${m ? escapeHtml(m.t) : ""}</div><textarea id="paDemande" hidden readonly rows="6" style="width:100%;font:13px/1.4 ui-monospace,monospace" title="La demande de correction, à copier à la main (Ctrl + C)."></textarea>
     <table class="sc-table"><tr><th></th><th>Élève</th><th>Pages</th><th>Correction</th><th></th></tr>${lignes}</table>${nAbs ? `<p class="sc-m">${nAbs} élève${nAbs > 1 ? "s" : ""} marqué${nAbs > 1 ? "s" : ""} absent${nAbs > 1 ? "s" : ""} : pas de fichier.</p>` : ""}<button class="sc-btn" id="scToutRendre" onclick="scToutTelecharger()"${prets.length ? "" : " disabled"} title="${prets.length ? "Télécharger un seul zip : les " + prets.length + " fichiers prêts, un par élève, nommés comme dans ta liste de classe (« NOM Prénom.html »). Rien ne part au site." : "Grisé : aucun fichier n’est encore prêt (la raison est sur chaque ligne)."}">📦 Tout rendre : un zip de ${prets.length} fichier${prets.length > 1 ? "s" : ""}${prets.length < Q.length ? " prêt" + (prets.length > 1 ? "s" : "") + " sur " + Q.length : ""}</button> <span id="scZipEtat" class="sc-m" role="status"></span></div>`);
 }
+/* ══ [C20-étude 1.6.0-RU, mandat du 31/12/2026] LA VALORISATION PROPOSÉE PAR L'IA : un aller-retour à part, posé sur celui du parcours (mêmes gestes, même fenêtre de contrôle).
+   « ✦ Valorisation : prompt pour l'IA » : un fichier par envoi de RC_PAQUET_IA copies corrigées dont la valorisation n'est pas encore revenue ; le sujet, le corrigé validé de
+   chaque question, le cours de la classe (etCoursLire), et chaque réponse de chaque copie avec ses points, sans aucun nom. Rien n'est écrit au site.
+   « 📥 Importer la valorisation de l'IA » : { "format": "mjpc-valorisation-ia-1", "copies": { <identité de la copie>: { <question>: { pts, passage, demontre } } } },
+   contrôlé copie par copie avant d'écrire (vaControler) ; une copie refusée ne change pas, sa ligne dit pourquoi. L'import n'écrit que « ia » : jamais une décision de Paul. ══ */
+const VA_FORMAT = "mjpc-valorisation-ia-1", VA_DEMONTRE_MAX = 200;
+const VA_CONSIGNE = "Tu aides un professeur de français à repérer les très bonnes réponses dans des copies d'étude de texte de 3e, déjà corrigées et notées par lui. Au brevet, le corrigé officiel permet de valoriser une très bonne réponse : jusqu'à " + ET_VALO_PAR_QUESTION + " point par question, " + ET_VALO_PAR_COPIE + " points au plus par copie. Tu ne corriges rien et tu ne changes aucune note : tu proposes, le professeur décide."
+  + " Ce que tu reçois : « sujet » (le texte, dont les lignes sont numérotées, et chaque question : son énoncé, son barème, ses critères, son corrigé quand le professeur l'a validé) ; « cours » (ce que la classe a fait en cours, quand il a pu être lu) ; « copies » : pour chaque copie, sans aucun nom, « reponses » : chaque réponse telle que l'élève l'a écrite (« reponse »), la même avec les corrections de langue du professeur quand il y en a (« reponseCorrigee »), ses points et son barème."
+  + " Propose une valorisation seulement quand la réponse va plus loin que ce que la question demande, d'une de ces trois façons, celles du cours : 1. elle répond plus loin que la question ; 2. elle étend une remarque à tout le texte ; 3. elle nomme une figure de style présente dans le texte, que la classe n'a pas vue en cours. Une réponse juste et complète, sans plus, ne se valorise pas : la plupart des réponses n'ont pas de valorisation, et bien des copies n'en ont aucune."
+  + " Pour chaque valorisation : « pts » : 0.5 ou 1 ; « passage » : les mots de l'élève qui vont plus loin, recopiés mot pour mot depuis « reponse » ou « reponseCorrigee », sans rien y changer ; « demontre » : la fin d'une phrase qui commence par « tu démontres que » : tu n'écris pas ces trois mots, seulement la suite, en minuscule, en une seule phrase finie par un point, " + VA_DEMONTRE_MAX + " signes au plus, sans point d'exclamation, sans « tu dois », « attention », « n'oublie pas », « préviens », sans parler du professeur ni d'une IA (par exemple : « tu connais la vie de l'auteur. »). Au plus " + ET_VALO_PAR_COPIE + " points par copie. Aucun autre champ. Une seule erreur dans une copie, et la copie entière est refusée."
+  + " Quand le professeur te le demande, et seulement alors, rends uniquement le JSON, sans aucun texte autour et sans recopier cette consigne : {\"format\":\"" + VA_FORMAT + "\",\"copies\":{\"identité de la copie (son champ copie)\":{\"identifiant de la question\":{\"pts\":1,\"passage\":\"…\",\"demontre\":\"…\"}}}}, avec toutes les copies reçues ; une copie sans valorisation porte un objet vide : {}. N'écris jamais de note ni de nom.";
+function vaNorm(t) { return String(t == null ? "" : t).normalize("NFC").replace(/[’ʼ`]/g, "'").replace(/\s+/g, " ").trim(); }
+function vaAEnvoyer() { return scCopiesED().filter(k => typeof svCopieCorrigee === "function" && svCopieCorrigee(k) && !etE(k).valorisationLe); }   // corrigée, et sa valorisation pas encore revenue de l'IA
+function vaBoutons() {
+  const L = vaAEnvoyer(), n = L.length, corr = scCopiesED().filter(k => typeof svCopieCorrigee === "function" && svCopieCorrigee(k)).length, raison = !corr ? "aucune copie n’est encore corrigée" : "la valorisation de chaque copie corrigée est déjà revenue de l’IA";
+  return `<p id="vaZone"><button class="sc-btn" id="vaPrompt" onclick="vaPrompt()"${n ? "" : " disabled"} title="${n ? "Télécharge le fichier à donner à l’IA : le sujet, le corrigé de chaque question, le cours de la classe, et les réponses des " + n + " copie" + (n > 1 ? "s" : "") + " corrigée" + (n > 1 ? "s" : "") + " dont la valorisation n’est pas encore revenue (" + RC_PAQUET_IA + " copies au plus par fichier), sans aucun nom. L’IA propose une valorisation seulement quand la réponse va plus loin que la question. Rien n’est écrit au site." : "Grisé : " + raison + "."}">✦ Valorisation : prompt pour l’IA</button>
+    <button class="sc-btn" id="vaImporter" onclick="vaImportOuvrir()" title="Colle ou choisis le fichier que l’IA t’a rendu. L’appli vérifie chaque copie en entier : acceptée, ses propositions sont enregistrées au site et t’attendent dans la bande (« +0,5 », « +1 » ou « Non ») ; refusée, sa ligne dit pourquoi, et rien ne change pour elle. Une proposition ne compte jamais dans la note avant ta décision, et l’import ne touche à aucune décision déjà prise.">📥 Importer la valorisation de l’IA</button>
+    <span class="sc-m" id="vaGrise">${n ? n + " copie" + (n > 1 ? "s" : "") + " à envoyer à l’IA pour la valorisation" : "« Valorisation : prompt pour l’IA » est grisé : " + raison}</span></p>`;
+}
+function vaCopieIA(C) { return { copie: C.id, reponses: C.questions.filter(q => !q.vide && !etReecriture(etQDe(q.id))).map(q => Object.assign({ question: q.id, num: q.num, points: q.pts, bareme: q.bareme, reponse: q.rep }, q.repCorr !== q.rep ? { reponseCorrigee: q.repCorr } : {}, q.nr ? { nonRedigee: true } : {})) }; }
+function vaNomEnvoi(rang, total, n) { return paNomEnvoi(rang, total, n).replace(/^parcours_/, "valorisation_"); }
+function vaPrompt(lu) {
+  const b = document.getElementById("vaPrompt"); if (b) b.disabled = true;
+  if (!lu) { paDire(true, "Je lis le cours de la classe au site…"); return etCoursLire().then(l => vaPrompt(l), e => vaPrompt({ ok: false, raison: String((e && e.message) || e) })); }   // le cours se lit (GET seulement) avant tout ; muet ou en panne, le prompt part sans, et le dit
+  return Promise.resolve().then(() => {
+    const L = vaAEnvoyer(); if (!L.length) { paDire(false, "Aucune copie à envoyer pour la valorisation."); return 0; }
+    L.forEach(k => { const c = state.copies[k]; if (c && !c.id) { c.id = idCopie(); if (!c.creeLe) c.creeLe = new Date().toISOString(); } }); saveState();
+    const C = L.map(k => paCopie(k)), sujet = paSujetIA(), nEnv = Math.ceil(C.length / RC_PAQUET_IA), cours = lu && lu.ok && !lu.vide ? lu.cours : null;
+    for (let i = 0; i < nEnv; i++) { const lot = C.slice(i * RC_PAQUET_IA, (i + 1) * RC_PAQUET_IA), nom = vaNomEnvoi(i + 1, nEnv, lot.length);
+      const o = Object.assign({ consigne: VA_CONSIGNE + RC_CONSIGNE_FICHIER, format: VA_FORMAT, sujet }, cours ? { cours } : {}, { copies: lot.map(vaCopieIA), fichier: nom });
+      setTimeout(() => { const a = document.createElement("a"); a.href = URL.createObjectURL(new Blob([JSON.stringify(o, null, 1)], { type: "application/json" })); a.download = nom; document.body.appendChild(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 1000); }, 400 * i); }
+    paDire(true, C.length + " copie" + (C.length > 1 ? "s" : "") + " dans " + nEnv + " fichier" + (nEnv > 1 ? "s" : "") + " pour l’IA, sans aucun nom" + (cours ? ", avec le cours de la classe" : " ; le cours de la classe n’a pas pu être joint (" + (lu && lu.ok ? "rien de joué dans cette classe" : (lu && lu.raison) || "pas lu") + ")") + ". Donne " + (nEnv > 1 ? "chacun" : "le") + " à l’IA ; elle te rend « corrige_… », à importer ici."); return C.length;
+  }).catch(e => { paDire(false, "⚠ " + String((e && e.message) || e)); return 0; }).then(n => { const b2 = document.getElementById("vaPrompt"); if (b2) b2.disabled = !vaAEnvoyer().length; return n; });
+}
+/* le contrôle d'une copie : c = { <question>: { pts, passage, demontre } } ; C : paCopie. Rend les raisons, chacune une phrase (vide : la copie est acceptée). */
+function vaControler(c, C) {
+  const R = [], non = (ou, quoi) => R.push(ou + " : " + quoi);
+  if (!c || typeof c !== "object" || Array.isArray(c)) return ["la copie : ce n’est pas un objet { question: { pts, passage, demontre } }"];
+  const parId = {}; C.questions.forEach(q => { parId[q.id] = q; }); let tot = 0;
+  Object.keys(c).forEach(qid => { const q = parId[qid], v = c[qid]; if (!q) { non("la copie", "« " + qid + " » n’est pas une question du sujet"); return; } const ou = "question " + q.num;
+    if (!v || typeof v !== "object" || Array.isArray(v)) { non(ou, "la valorisation n’est pas un objet { pts, passage, demontre }"); return; }
+    Object.keys(v).forEach(ch => { if (!["pts", "passage", "demontre"].includes(ch)) non(ou, "champ inconnu « " + ch + " » : une valorisation ne porte que « pts », « passage » et « demontre »"); });
+    if (v.pts !== 0.5 && v.pts !== 1) non(ou, "« pts » vaut 0.5 ou 1 (reçu : " + JSON.stringify(v.pts === undefined ? null : v.pts) + ") : au plus " + ET_VALO_PAR_QUESTION + " point par question"); else tot += v.pts;
+    if (!paTxt(v.passage)) non(ou, "il manque « passage » : les mots de l’élève qui vont plus loin");
+    else { const p = vaNorm(v.passage); if (vaNorm(q.rep).indexOf(p) < 0 && vaNorm(q.repCorr).indexOf(p) < 0) non(ou, "le passage « " + String(v.passage).slice(0, 60) + " » n’est pas, mot pour mot, dans la réponse de l’élève (telle qu’il l’a écrite, ou avec tes corrections)"); }
+    const d = v.demontre;
+    if (!paTxt(d)) non(ou, "il manque « demontre » : la fin de la phrase « tu démontres que … »");
+    else { const t = d.trim(), ph = paPhrases(t);
+      if (/^tu d[ée]montres/i.test(t)) non(ou, "« demontre » est la suite de « tu démontres que » : sans ces mots");
+      if (!/^\p{Ll}/u.test(t)) non(ou, "« demontre » commence par une minuscule : c’est la fin d’une phrase");
+      if (ph.nb !== 1 || !t.endsWith(".")) non(ou, "« demontre » tient en une seule phrase, finie par un point");
+      if (t.length > VA_DEMONTRE_MAX) non(ou, "« demontre » dépasse " + VA_DEMONTRE_MAX + " signes");
+      PA_CONSIGNE_INTERDITS.forEach(([mot, nom]) => { if ((" " + ph.sans.toLowerCase() + " ").indexOf(mot) >= 0) non(ou, "« demontre » contient " + nom); }); } });
+  if (tot > ET_VALO_PAR_COPIE + 1e-9) non("la copie", "elle reçoit " + etPts(tot) + " points de valorisation : au plus " + ET_VALO_PAR_COPIE + " par copie");
+  return [...new Set(R)];
+}
+function vaImportOuvrir() {
+  scModale('<div id="vaImport"><h3>Importer la valorisation de l’IA</h3><p>Colle ici tout le retour de l’IA, ou choisis le fichier qu’elle t’a rendu. L’appli vérifie chaque copie en entier : une copie qui porte une seule erreur est refusée, sa ligne dit pourquoi, et rien ne change pour elle. Une proposition acceptée t’attend dans la bande : elle ne compte pas avant ta décision.</p>'
+    + '<textarea id="vaTexte" spellcheck="false" placeholder="Colle ici le retour de l’IA" style="width:100%;min-width:min(760px,80vw);min-height:200px;box-sizing:border-box;font:13px/1.45 ui-monospace,monospace" title="Le retour de l’IA, en entier : le JSON de la valorisation."></textarea>'
+    + '<div style="display:flex;gap:8px;align-items:center;margin:8px 0;flex-wrap:wrap"><label class="sc-btn" title="Choisir le fichier rendu par l’IA, ou tous ses fichiers d’un coup : ils se chargent l’un après l’autre, dans n’importe quel ordre.">Choisir un ou plusieurs fichiers<input id="vaFichiers" type="file" multiple accept=".json,.txt,application/json,text/plain" hidden></label>'
+    + '<button class="sc-btn" id="vaValider" title="Vérifie chaque copie du retour, en entier. Une copie acceptée : ses propositions sont enregistrées au site avec la copie, puis relues ; une copie refusée ne change pas : sa ligne dit pourquoi. Aucune de tes décisions n’est touchée.">Vérifier et charger</button>'
+    + '<button class="sc-btn" id="vaRetour" title="Revenir à la liste des fichiers sans rien charger.">← Les fichiers</button></div><div id="vaImpMsg" class="ru-msg" role="status"></div></div>', true);
+  document.getElementById("vaFichiers").onchange = ev => { const F = Array.from(ev.target.files || []); ev.target.value = ""; if (!F.length) return; Promise.all(F.map(f => f.text())).then(T => vaImporter(T)); };
+  document.getElementById("vaValider").onclick = () => vaImporter([document.getElementById("vaTexte").value]); document.getElementById("vaRetour").onclick = () => etFichiersED(); document.getElementById("vaTexte").focus();
+}
+function vaImporter(textes) {
+  const msg = document.getElementById("vaImpMsg"), b = document.getElementById("vaValider"), dire = (ok, t) => { if (msg) { msg.className = "ru-msg " + (ok ? "ok" : "ko"); msg.textContent = t; } };
+  const O = [], illisibles = [];
+  textes.forEach(t0 => { const t = String(t0 || "").trim().replace(/^```(?:json)?/i, "").replace(/```$/, "").trim(); if (!t) return; try { O.push(JSON.parse(t)); } catch (e) { illisibles.push(String(e.message)); } });
+  if (illisibles.length) { dire(false, "Rien n’a changé : je ne peux pas lire ce retour, il est incomplet ou mal fermé (" + illisibles[0] + "). Demande à l’IA de le redonner en entier, sans rien autour."); return Promise.resolve(null); }
+  if (!O.length) { dire(false, "Colle d’abord le retour de l’IA, ou choisis son fichier."); return Promise.resolve(null); }
+  const mal = O.find(o => !o || typeof o !== "object" || Array.isArray(o) || o.format !== VA_FORMAT || !o.copies || typeof o.copies !== "object" || Array.isArray(o.copies) || Object.keys(o).some(c => c !== "format" && c !== "copies"));
+  if (mal) { dire(false, "Rien n’a changé : ce n’est pas une valorisation de l’IA. Le fichier porte seulement « format » (« " + VA_FORMAT + " ») et « copies »" + (mal && mal.format && mal.format !== VA_FORMAT ? " ; son format est « " + String(mal.format).slice(0, 40) + " »" : "") + "."); return Promise.resolve(null); }
+  if (b) b.disabled = true; dire(true, "Vérification…");
+  return Promise.resolve().then(() => {
+    const ids = {}; scCopiesED().forEach(k => { const id = (state.copies[k] || {}).id; if (id) ids[id] = k; });
+    const recu = {}; O.forEach(o => Object.keys(o.copies).forEach(id => { recu[id] = o.copies[id]; }));
+    const inconnues = Object.keys(recu).filter(id => !ids[id]), ok = [], ko = [], pasPretes = [], le = new Date().toISOString(); let nProp = 0;
+    Object.keys(recu).filter(id => ids[id]).forEach(id => { const k = ids[id]; let C = null; try { C = paCopie(k); } catch (e) { console.warn("la valorisation de la copie :", e); }
+      if (!C || !(typeof svCopieCorrigee === "function" && svCopieCorrigee(k))) { pasPretes.push(k); return; }
+      const R = vaControler(recu[id], C), E = etE(k);
+      if (R.length) { E.valorisationRefus = { le, raisons: R.slice(0, 40) }; ko.push(k); return; }
+      const V = Object.assign({}, E.valorisation);   // seulement « ia » : une décision de Paul (pts) reste telle quelle ; une ancienne proposition que ce retour ne porte plus est retirée
+      Object.keys(V).forEach(q => { if (!recu[id][q] && V[q] && V[q].ia) { const o = Object.assign({}, V[q]); delete o.ia; if (Object.keys(o).length) V[q] = o; else delete V[q]; } });
+      Object.keys(recu[id]).forEach(q => { const x = recu[id][q]; V[q] = Object.assign({}, V[q], { ia: { pts: x.pts, passage: String(x.passage).trim(), demontre: String(x.demontre).trim() } }); nProp++; });
+      if (Object.keys(V).length) E.valorisation = V; else delete E.valorisation; E.valorisationLe = le; delete E.valorisationRefus; ok.push(k); });
+    const touchees = ok.concat(ko);
+    return Promise.all(touchees.map(k => ruEcrireCopie(k))).then(I => { const rates = touchees.filter((k, i) => I[i].etat !== MJPC_ISSUE.ACCEPTEE);
+      if (rates.length) throw new Error(rates.length + " copie" + (rates.length > 1 ? "s" : "") + " sur " + touchees.length + " : le site n’a pas enregistré. Recommence « Vérifier et charger » : le retour est encore dans la case");
+      try { localStorage.setItem(ruCleSecours(), JSON.stringify(state)); } catch (e) { console.warn("la sauvegarde de secours :", e); }
+      return Promise.all(ok.map(k => ruLire(ruCheminCopies().concat([k, "scan", "etude"])))); })   // la relecture : ce que le site rend, dans sa forme à lui
+      .then(lus => { const f = v => JSON.stringify(scFb(scCles(v || null, true))), faux = ok.filter((k, i) => f((lus[i] || {}).valorisation) !== f(etE(k).valorisation) || (lus[i] || {}).valorisationLe !== le);
+        if (faux.length) throw new Error("relue au site, la valorisation de " + faux.length + " copie" + (faux.length > 1 ? "s" : "") + " n’est pas celle qui vient d’être chargée");
+        const pl = (n, m) => n + " " + m + (n > 1 ? "s" : "");
+        paDire(!ko.length && !inconnues.length, (ok.length ? pl(ok.length, "copie") + " acceptée" + (ok.length > 1 ? "s" : "") + ", enregistrée" + (ok.length > 1 ? "s" : "") + " au site et relue" + (ok.length > 1 ? "s" : "") + " : " + (nProp ? pl(nProp, "valorisation") + " proposée" + (nProp > 1 ? "s" : "") + ", à décider dans la bande. " : "aucune valorisation proposée. ") : "") + (ko.length ? pl(ko.length, "copie") + " refusée" + (ko.length > 1 ? "s" : "") + " en entier : la raison est sur sa ligne, rien n’a changé pour elle. " : "")
+          + (pasPretes.length ? pl(pasPretes.length, "copie") + " du retour laissée" + (pasPretes.length > 1 ? "s" : "") + " de côté : elle n’est pas encore corrigée. " : "") + (inconnues.length ? pl(inconnues.length, "copie") + " du retour n’existe" + (inconnues.length > 1 ? "nt" : "") + " pas ici (« " + inconnues.slice(0, 2).join(" », « ") + " »). " : "") + (!touchees.length && !inconnues.length && !pasPretes.length ? "Le retour ne porte aucune copie." : ""));
+        if (typeof avCartesResumer === "function") avCartesResumer();
+        return etFichiersED(true) && { ok, ko, inconnues, pasPretes }; });
+  }).catch(e => { if (b) b.disabled = false; dire(false, "⚠ " + String((e && e.message) || e) + "."); return null; });
+}
+
 /* « 🧪 Tester comme l'élève », « Télécharger » (scTesterEleve et scTelecharger de redaction.html y renvoient pour une étude, comme scToutTelecharger) : l'onglet s'ouvre au clic, le fichier s'y pose ensuite ; un fichier qui ne peut pas se faire le dit, et l'onglet se referme */
 function paTester(k) {
   const w = window.open("", "_blank"); if (!w) { paDire(false, "Le navigateur a bloqué le nouvel onglet : autorise les fenêtres pour ce site."); return Promise.resolve(false); }
@@ -3378,11 +3584,12 @@ function etBilanRendre() {
   if (!etActif()) return false; const v = document.getElementById("ruVue_bilan"); if (!v) return true; avPagesCharger();
   if (!avPret()) { v.innerHTML = '<div class="rp-carte"><h2>Bilan de la classe</h2><p>Lecture du paquet…</p></div>'; return true; }
   let h = v.querySelector("#etBilan");
-  if (!h) { v.innerHTML = '<div class="rp-carte av-bilan"><h2>Bilan de la classe — l’étude de texte</h2><p>Tiré de la bande, sans rien écrire : une copie compte quand elle est corrigée (ses fautes et ses questions gardées). Les notes sont les vraies notes, sur ' + etTotal(SUJET) + ' ; le DNB simulé est dans « Langue ». Un élève absent ne compte pas.</p><div id="etBilan"></div></div>';
+  if (!h) { v.innerHTML = '<div class="rp-carte av-bilan"><h2>Bilan de la classe — l’étude de texte</h2><p>Tiré de la bande, sans rien écrire : une copie compte quand elle est corrigée (ses fautes et ses questions gardées). <span id="etBilanMode"></span> Un élève absent ne compte pas.</p><div id="etBilan"></div></div>';
     h = v.querySelector("#etBilan"); const R = h.attachShadow({ mode: "open" });
     R.innerHTML = "<style>" + ETD.CSS + ":host{display:block;font-family:'EB Garamond',Georgia,serif;font-size:15px;color:#1a1a1a} .bilan-tabs{display:flex;flex-wrap:wrap;gap:4px;margin:6px 0 10px} .et-comp-b{font-size:11px;color:#5b4a2a;margin-top:2px} table.et-ty{border-collapse:collapse;margin-top:6px} table.et-ty td,table.et-ty th{border:1px solid #ddd3c0;padding:3px 8px;font-size:13px;text-align:left}</style>"
       + '<div class="bilan-tabs">' + ET_ONGLETS.map(([t, n]) => '<button class="tab-btn" data-tab="' + t + '" title="Le bilan : ' + escapeAttr(n.toLowerCase()) + '.">' + escapeHtml(n) + "</button>").join("") + '</div><div class="bilan-content" id="bilan-content"></div>';
     R.querySelectorAll(".tab-btn").forEach(b => { b.onclick = () => ETD.bilanOnglet(b.dataset.tab); }); }
+  { const m = v.querySelector("#etBilanMode"); if (m) m.textContent = etMode(SUJET) === "cc" ? "Les notes sont celles du contrôle continu, sur " + etTotal(SUJET) + " ; la note du brevet strict est dans « Langue »." : "Les notes sont celles du brevet strict, sur " + etTotal(SUJET) + " : le plafond de la langue y est appliqué ; le détail est dans « Langue »."; }   /* [1.6.0] le mode du sujet, redit à chaque redessin */
   ETD.bilan(etBilanDonnees(h.shadowRoot));
   return true;
 }
@@ -3392,7 +3599,7 @@ function etBilanDonnees(racine) {
   state.classe.forEach(nm => { const k = eleveId(nm); if (typeof avAbsent === "function" && avAbsent(k)) return;   /* [C20-étude F3, 1.4.58] gardé comme partout ailleurs (et plus haut, etFiches) */ let ed; try { ed = etEd(k); } catch (x) { console.warn("le bilan :", x); return; } const fini = typeof svCopieCorrigee === "function" && svCopieCorrigee(k);
     ed = Object.assign({}, ed, { validee: !!fini }); etat[nm] = ed; eleves.push(nm); if (fini) { const fa = avFautes(k); Object.keys(fa).forEach(c => { ty[c] = (ty[c] || 0) + fa[c]; }); } });
   const lib = id => { const c = T && (T.comp || []).find(x => x.id === id); return c ? (c.eleve || c.prof) : id; };
-  return { questions: Q.map(etQBloc), etat, eleves, total: etTotal(SUJET), nonRedigees: etListe(e.nonRedigees).length ? etListe(e.nonRedigees) : ET_NR_DEFAUT, plafondLangue: etListe(e.plafondLangue).length ? etListe(e.plafondLangue) : ET_PLAFOND_DEFAUT, racine,
+  return { questions: Q.map(etQBloc), etat, eleves, total: etTotal(SUJET), nonRedigees: etListe(e.nonRedigees).length ? etListe(e.nonRedigees) : ET_NR_DEFAUT, plafondLangue: etListe(e.plafondLangue).length ? etListe(e.plafondLangue) : ET_PLAFOND_DEFAUT, mode: etMode(SUJET), racine,
     competence: qid => { const q = Q.find(x => x.id === qid); if (!q) return ""; const cs = [...new Set((etReecriture(q) ? [etCompetence(q, null)] : q.criteres.map(c => etCompetence(q, c))).filter(Boolean))]; return cs.length ? '<div class="et-comp-b">Compétence' + (cs.length > 1 ? "s" : "") + " : " + cs.map(c => escapeHtml(lib(c))).join(" · ") + "</div>" : ""; },
     fautesType: () => { const tot = Object.values(ty).reduce((a, b) => a + b, 0), RT = typeof RC_TYPES === "object" ? RC_TYPES : {}; if (!tot) return '<div class="stat-block"><h3>Les fautes gardées, par type</h3><p style="font-size:12px;">Aucune faute gardée dans les copies corrigées.</p></div>';
       return '<div class="stat-block"><h3>Les fautes gardées, par type (copies corrigées)</h3><table class="et-ty"><tr><th>Type</th><th>Fautes</th><th>Part</th></tr>' + Object.keys(ty).sort((a, b) => ty[b] - ty[a]).map(c => "<tr><td>" + escapeHtml(c === "_" ? "sans type" : c + (RT[c] ? " — " + RT[c].libelle : "")) + "</td><td>" + ty[c] + "</td><td>" + Math.round(100 * ty[c] / tot) + " %</td></tr>").join("") + "<tr><th>Toutes</th><th>" + tot + "</th><th></th></tr></table></div>"; } };
@@ -3839,14 +4046,15 @@ function paCopie(k) {
   const rang = {}; L.forEach((x, i) => { rang[x.id] = i; });
   const M = Object.values(s.marques || {}).filter(m => m && m.forme === "faute" && m.bande);
   const pourquoi = (id, faux, bonne) => { const m = M.find(y => y.bande.ligne === id && y.bande.pourquoi && y.bande.pourquoi.e && rcRecoller(y.bande.eleve || "") === rcRecoller(faux) && rcRecoller(y.bande.corrige || "") === rcRecoller(bonne)); return m ? String(m.bande.pourquoi.e) : ""; };
-  const ctx = etContexteBloc(ed), QB = ctx.questions;
+  const ctx = etContexteBloc(ed), QB = ctx.questions, VA = etValo(k), VG = ETD.avec(ctx, () => ETD.total()).valoParQ;   /* [1.6.0] VG : la valorisation vraiment gagnée, question par question (la seule fonction de note) */
   const questions = QB.map(q => {
-    const base = Dc.aussiDe[q.id] || q.id, commune = !!Dc.aussiDe[q.id], Lq = etLignesQ(k, q.id, Dc), fautes = [], paras = [], parPage = {};
+    const base = Dc.aussiDe[q.id] || q.id, commune = !!Dc.aussiDe[q.id], Lq = etLignesQ(k, q.id, Dc), fautes = [], paras = [], parPage = {}, reps = [], repsCorr = [];
     Lq.forEach(x => { const i = rang[x.id], txt = x.l.texte || "", segs = paAvecLigatures(CD[i] || [{ x: txt }], txt, M.filter(m => m.bande.ligne === x.id && rcFauteDeLigature(m))), S = Dc.segs.filter(y => y.id === x.id);
       let de = 0, a = Infinity; if (S.length === 2) { if (S[0].q === base && S[1].q !== base) a = S[1].de; else if (S[1].q === base && S[0].q !== base) de = S[1].de; }
-      let pos = 0, nf = 0, h = "";
-      segs.forEach(sg => { if (sg.x != null) { const z = pos + sg.x.length, u = Math.max(pos, de), v = Math.min(z, a); if (v > u) h += escapeHtml(sg.x.slice(u - pos, v - pos)); pos = z; return; }
+      let pos = 0, nf = 0, h = "", ecrit = "", corr = "";   /* [1.6.0] ecrit : la réponse telle que l'élève l'a écrite ; corr : la même avec les corrections de Paul (le contrôle du passage d'une valorisation) */
+      segs.forEach(sg => { if (sg.x != null) { const z = pos + sg.x.length, u = Math.max(pos, de), v = Math.min(z, a); if (v > u) { h += escapeHtml(sg.x.slice(u - pos, v - pos)); ecrit += sg.x.slice(u - pos, v - pos); corr += sg.x.slice(u - pos, v - pos); } pos = z; return; }
         const e0 = sg.e || "", ici = pos >= de && pos < a, n = nf++; pos += e0.length; if (!ici) return;
+        ecrit += e0; corr += sg.c ? sg.c : (sg.t === "X" || sg.t === "P" ? "" : e0);   // un mot ou un signe en trop disparaît de la réponse corrigée ; une faute sans bonne forme y reste telle quelle
         if (commune) { h += escapeHtml(e0); return; }
         const t = sg.t && T[sg.t] ? sg.t : null, st = T[t] || T._, f = { id: x.id + "~" + n, type: t, lib: t ? st.libelle || "" : "", faux: e0 || "∧", bonne: sg.c || "", n: i + 1 };
         if (!/^[A-Za-z0-9_~-]+$/.test(f.id)) bloque.push("la ligne " + f.n + " a une identité que le site ne peut pas ranger (« " + x.id + " »)");
@@ -3854,7 +4062,7 @@ function paCopie(k) {
         if (t && RC_TYPES_POURQUOI.includes(t)) { const p = pourquoi(x.id, e0, sg.c || ""); if (p) f.pourquoi = p; }
         h += '<span class="et-f" data-k="' + fautes.length + '" style="border-bottom-color:' + st.couleur + '" title="' + escapeAttr(st.libelle || "") + '">' + escapeHtml(f.faux) + "</span>" + (f.bonne ? ' <span class="et-c" style="color:' + st.couleur + '">' + escapeHtml(f.bonne) + "</span>" : "");
         fautes.push(f); });
-      paras.push(h);
+      paras.push(h); reps.push(ecrit); repsCorr.push(corr);
       const pg = ps.findIndex(p => p.id === x.pid), y = [x.l.y0, x.l.y1].filter(v => typeof v === "number" && isFinite(v)); if (pg >= 0 && y.length) { const b = parPage[pg] = parPage[pg] || [Infinity, -Infinity]; b[0] = Math.min(b[0], ...y); b[1] = Math.max(b[1], ...y); } });
     const crit = q.criteres.map(c => { const ok = (ed.criteres || {})[c.id] !== false, part = ok && (ed.criteresPartiels || {})[c.id];
       return { id: c.id, t: (c.labelTu || c.label) + (part ? " (mais en partie seulement" + (part.manque ? " — " + part.manque : "") + ")" : ""), ok, pts: part ? Math.max(0, c.pts - 0.25) : c.pts }; });
@@ -3862,16 +4070,23 @@ function paCopie(k) {
     const valide = typeof RU_VALID === "object" && RU_VALID && !!RU_VALID[etCleQ(q.id)];
     /* [complément 2, point 3] le cas du diagnostic (buildDiagnosticHtml, renderQ) : la somme des critères acquis dépasse le barème ; l'élève lit alors pourquoi son total est ramené au maximum */
     const depasse = !ed.nonRedigee[q.id] && crit.filter(c => c.ok).reduce((n, c) => n + c.pts, 0) > q.bareme + 0.001;
+    const vq = VA[q.id] || {}, vp = VG[q.id] || 0, via = vq.ia && typeof vq.ia === "object" ? vq.ia : null;   /* [1.6.0] la valorisation donnée par Paul à cette question (avec le passage et la raison de l'IA, quand elle vient d'une proposition) */
     return { id: q.id, num: q.num, section: q.section, enonce: q.enonce, paras, fautes, crit, err, nr: !!ed.nonRedigee[q.id], vide: !Lq.length, pts: ETD.avec(ctx, () => ETD.score(q)), bareme: q.bareme, depasse,
+      rep: reps.join(" ").replace(/\s+/g, " ").trim(), repCorr: repsCorr.join(" ").replace(/\s+/g, " ").trim(), valo: vp > 0 ? Object.assign({ pts: vp }, via && paTxt(via.passage) && paTxt(via.demontre) ? { passage: via.passage, demontre: via.demontre } : {}) : null,
       corrige: valide && paTxt(q.corrige) ? q.corrige.trim() : "", comm: typeof ed.comm[q.id] === "string" ? ed.comm[q.id].trim() : "",
       bandes: Object.keys(parPage).map(Number).sort((u, v) => u - v).map(p => [p, Math.max(0.06, parPage[p][0] - 0.027), Math.min(1, parPage[p][1] + 0.013)]) };   // les marges de la maquette validée (fabriquer.py)
   });
   const tot = ETD.avec(ctx, () => ({ t: ETD.total(), ll: ETD.ll() })), nF = questions.reduce((n, q) => n + q.fautes.length, 0), brut = questions.reduce((n, q) => n + q.pts, 0);
   /* les gardes : le fichier ne doit jamais dire autre chose que l'appli (la note, le nombre de fautes du cadre « Maîtrise de la langue ») */
   if (nF !== tot.ll.langue) bloque.push("le compte de ses fautes ne tombe pas juste : " + nF + " dans ses réponses, " + tot.ll.langue + " comptées par l’appli");
-  if (Math.abs(Math.max(0, brut - tot.t.malus) - tot.t.finale) > 1e-9) bloque.push("sa note ne tombe pas juste : " + etPts(Math.max(0, brut - tot.t.malus)) + " par ses questions, " + etPts(tot.t.finale) + " pour l’appli");
+  /* [1.6.0] la garde de la note : ses questions, plus sa valorisation, moins son malus, bornée au total du sujet, c'est la note de l'appli avant le plafond de la langue, dans chacun des deux modes */
+  { const vTot = questions.reduce((n, q) => n + (q.valo ? q.valo.pts : 0), 0), de = m => Math.round(Math.min(ctx.total, Math.max(0, brut + vTot - m)) * 100) / 100;
+    if (Math.abs(vTot - tot.t.valo) > 1e-9) bloque.push("sa valorisation ne tombe pas juste : " + etPts(vTot) + " par ses questions, " + etPts(tot.t.valo) + " pour l’appli");
+    [["brevet", "en brevet strict"], ["cc", "en contrôle continu"]].forEach(([m, dit]) => { if (Math.abs(de(tot.t[m].malus) - tot.t[m].total) > 1e-9) bloque.push("sa note ne tombe pas juste " + dit + " : " + etPts(de(tot.t[m].malus)) + " par ses questions, " + etPts(tot.t[m].total) + " pour l’appli"); });
+    if (Math.abs(tot.t.finale - tot.t[tot.t.mode].finale) > 1e-9) bloque.push("sa note ne tombe pas juste : " + etPts(tot.t.finale) + " pour l’appli, " + etPts(tot.t[tot.t.mode].finale) + " dans le mode du sujet"); }
   if (ps.some(p => !(p.w > 0 && p.h > 0) || Math.abs(p.h / p.w - PA_PAGE) > 0.03)) bloque.push("une photo de la copie n’a pas le format d’une feuille A4 droite");
-  return { k, id: (state.copies[k] || {}).id || null, questions, malus: tot.t.malus, nbNR: tot.t.nbNR, finale: tot.t.finale, lisibilite: tot.ll.lisi, total: ctx.total, plafondLangue: ctx.plafondLangue, bloque: [...new Set(bloque)] };
+  return { k, id: (state.copies[k] || {}).id || null, questions, malus: tot.t.malus, nbNR: tot.t.nbNR, finale: tot.t.finale, lisibilite: tot.ll.lisi, total: ctx.total, plafondLangue: ctx.plafondLangue, bloque: [...new Set(bloque)],
+    mode: tot.t.mode, notes: { mode: tot.t.mode, brut: tot.t.brut, valo: tot.t.valo, nbNR: tot.t.nbNR, signalements: tot.ll.total, brevet: tot.t.brevet, cc: tot.t.cc, finale: tot.t.finale }, nonRedigees: ctx.nonRedigees };   /* [1.6.0] les deux notes, telles que la seule fonction de note les rend */
 }
 /* la question où il manque des points : elle seule porte des exercices */
 function paIncomplete(q) { return q.pts < q.bareme - 1e-9; }
@@ -4064,10 +4279,14 @@ function paDonnees(k, e, X) {
   const questions = C.questions.map(q => ({ id: q.id, num: q.num, section: q.section, enonce: q.enonce, paras: q.paras,
     fautes: q.fautes.map(f => { const o = p.fautes[f.id] || {}, r = { type: f.type, lib: f.lib, faux: f.faux, bonne: f.bonne };
       if (paTroisVersions(f)) { r.choix = etListe(o.choix); r.e = o.e; } else if (!paSansForme(f)) { r.notion = o.notion; pris[o.notion] = 1; } return r; }),
-    crit: q.crit.map(c => ({ t: c.t, ok: c.ok, pts: c.pts })), err: q.err, nr: q.nr, vide: q.vide, pts: q.pts, bareme: q.bareme, depasse: q.depasse, corrige: q.corrige, comm: q.comm, bandes: q.bandes, ex: p.exercices[q.id] || [] }));
+    crit: q.crit.map(c => ({ t: c.t, ok: c.ok, pts: c.pts })), err: q.err, nr: q.nr, vide: q.vide, pts: q.pts, bareme: q.bareme, depasse: q.depasse, corrige: q.corrige, comm: q.comm, bandes: q.bandes, ex: p.exercices[q.id] || [], valo: q.valo }));
+  /* [1.6.0] les règles que l'élève coche à l'entrée, tirées du sujet : la réécriture (ce que coûte une transformation ratée, une erreur de copie, et jusqu'où) */
+  const re = etQuestions(SUJET).find(etReecriture), bm = re ? [...new Set(re.modifs.map(m => +m.bareme || 1))] : [], ec = re ? (re.erreurCopie || {}) : {};
+  const reecriture = re ? { modif: bm.length === 1 ? bm[0] : null, copie: +ec.bareme || 0.5, plafond: +ec.plafond || 2 } : null;
   const N = Object.keys(pris).sort(), regles = {}, notions = {}; N.forEach(n => { regles[n] = X.B.regles[n]; notions[n] = X.T.notions[n].eleve || X.T.notions[n].prof; });
   return { titre: SUJET.titre || "Étude de texte", classe: RU.classeNom || RU.classe || "", oeuvre: (SUJET.etude || {}).oeuvre || "", prenom: pr && pr !== nom ? pr : nom, nom: pr && pr !== nom ? nom.replace(pr, "").replace(/\s+/g, " ").trim() : "",
     lignes: paLignesTexte(), questions, total: C.total, cle: "mjpc-parcours-" + (C.id || RU.id + "-" + k), lisibilite: C.lisibilite, plafondLangue: C.plafondLangue, malus: { points: C.malus, nb: C.nbNR },
+    mode: C.mode, notes: C.notes, nonRedigees: C.nonRedigees, nrBrevet: ET_NR_BREVET, valoMax: { question: ET_VALO_PAR_QUESTION, copie: ET_VALO_PAR_COPIE }, reecriture,
     banque: [].concat(...N.map(n => X.B.parNotion[n].map(x => ({ id: x.id, notion: x.notion, q: x.q, choix: x.choix, rep: x.rep })))), regles, notions };
 }
 /* les pages de la copie, ses fautes gardées soulignées (comme le fichier d'avant) : le moteur y découpe les bandes de chaque question et montre la copie entière à la fin */
@@ -4084,7 +4303,7 @@ function paFichier(k, test) {
       paLireACote("parcours-moteur.js").catch(x => { throw new Error("Le moteur du parcours (parcours-moteur.js) n’a pas pu être lu : " + x.message + ". Recharge la page avec Ctrl + Maj + R."); })]).then(([pages, img, css, moteur]) => {
       const D = paDonnees(k, e, X), coq = ETD.diagnostic(Object.assign(etContexteBloc(etEd(k)), { questions: [], nom: "", meta: {}, hide: false, reponse: null, css: ET_FICHIER_CSS, apres: "" })), st = /<style>([\s\S]*?)<\/style>/.exec(coq);
       if (!st) throw new Error("La coquille du fichier (le diagnostic) a changé de forme : le fichier ne peut pas se faire.");
-      const html = '<!DOCTYPE html>\n<html lang="fr">\n<head>\n<meta charset="UTF-8">\n<title>Ta copie corrigée — étude de texte</title>\n<meta name="viewport" content="width=device-width, initial-scale=1">\n<style>' + st[1] + "</style>\n<style>\n" + css + "</style>\n</head>\n"
+      const html = '<!DOCTYPE html>\n<html lang="fr">\n<head>\n<meta charset="UTF-8">\n<title>Ta copie, que j’ai corrigée — étude de texte</title>\n<meta name="viewport" content="width=device-width, initial-scale=1">\n<style>' + st[1] + "</style>\n<style>\n" + css + "</style>\n</head>\n"
         + '<body><div id="app"></div><div id="pages" hidden>' + pages + '</div><img id="daumier" hidden alt="' + escapeAttr(img.alt) + '" src="' + img.src + '">'
         + "<script>\nvar D=" + paScript(JSON.stringify(D)) + ";\n</" + "script><script>\n" + paScript(moteur) + "</" + "script></body></html>";
       return { html, nom: scNomFichierED(k), D: { etude: true, pret: true, test: !!test } }; }); });
@@ -4092,6 +4311,9 @@ function paFichier(k, test) {
 
 /* [complément 2, point 4] un bouton grisé a l'air grisé, dans les fenêtres de ce chantier (les fichiers d'une étude, l'import du parcours, l'import des corrigés) : avant, `.sc-btn`
    grisé gardait l'aspect d'un bouton actif. La fenêtre des fichiers de la rédaction n'est pas touchée. */
-(function () { const s = document.createElement("style"), F = ["#paFenetre", "#paImport", "#coFenetre"];
+(function () { const s = document.createElement("style");   /* [1.6.0] le cadre « Mode de correction » de la barre de « Préparer le sujet », et sa ligne, sur toute la largeur */
+  s.textContent = "#etModeZone{display:inline-flex;align-items:center;gap:8px}.et-mode{display:inline-flex;align-items:center;gap:6px;border:1.5px solid var(--gris,#ddd);border-radius:8px;padding:3px 8px;background:#fff}.et-mode-t{font-weight:600;font-size:.92em}#ruPrep .toolbar .et-mode button{min-height:32px;padding:6px 12px}#ruPrep .toolbar .et-mode button.on,#ruPrep .toolbar .et-mode button.on:hover{background:var(--bordeaux,#6b1a2a);color:#fff;border-color:var(--bordeaux,#6b1a2a)}#etModeLigne~.ru-prep{height:calc(100vh - 176px)}.et-mode-ligne{padding:7px 18px;background:#fbf6ea;border-bottom:1px solid #e2d8c2;font-size:.95em;line-height:1.4}.et-mode-etat{color:#8a5a00;font-weight:600}.pa-valo{color:#2d6a2d}";
+  (document.head || document.documentElement).appendChild(s); })();
+(function () { const s = document.createElement("style"), F = ["#paFenetre", "#paImport", "#coFenetre", "#vaImport"];
   s.textContent = F.map(f => f + " .sc-btn:disabled").join(",") + "{opacity:.4;cursor:not-allowed;background:#f1ece2}" + F.map(f => f + " .sc-btn:disabled:hover").join(",") + "{border-color:#c9bba4}";
   (document.head || document.documentElement).appendChild(s); })();
