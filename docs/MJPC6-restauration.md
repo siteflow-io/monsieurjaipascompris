@@ -1894,3 +1894,6 @@ Les codes SITE-COURS-2a/2b/2c/2e ont servi une PREMIÈRE fois sous la conscience
 
 ### POINT DE RETOUR — l'étude de texte AVANT 1.5.0-RU (31/12/2026 08:42, C20-étude)
 - Avant : 1.4.60-RU, `redaction.html` `f68e1da88dee2eee3aaf9f4fc2d300fb`, `etude-de-texte.js` `4e38f8a0a4d7b4eb8ad442e42d428d2a`, commit `bccdcee` ; `parcours-moteur.js`, `parcours.css` et `banque-questions.json` n'existaient pas. Après : 1.5.0-RU, `c0c33457…`, `9af9c587…`, et les trois fichiers neufs, commit `192f443`. Revenir : `git show bccdcee:redaction.html`, `git show bccdcee:etude-de-texte.js`, puis retirer les trois fichiers neufs, en un commit. Les parcours importés et les corrigés écrits au hub restent dans les copies et le sujet : la 1.4.60 les ignore.
+
+### POINT DE RETOUR — l'étude de texte AVANT 1.5.1-RU (31/12/2026 11:37, C20-étude)
+- Avant : 1.5.0-RU, `parcours-moteur.js` `d553c75be4124ff45061deff876969a5`, `parcours.css` `c1b5561429f8…`, `etude-de-texte.js` `9af9c587a9cdceef5e0d69afe1933fb6`, `redaction.html` `c0c33457e4bb51ec8ac56c80273628ef`, commit `e28f9c9`. Après : 1.5.1-RU, `5a00a40e…`, `b418ba5d…`, `f8681322…`, `c8c28636…`, commit `f126ffd`. Revenir : `git show e28f9c9:<fichier>` pour les quatre fichiers. Les parcours importés au hub ne dépendent pas de la version : un fichier fabriqué après le retour reprend le moteur de la 1.5.0.

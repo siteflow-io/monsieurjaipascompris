@@ -3324,3 +3324,7 @@ QCM 8.2.7 (`evaluation-qcm.html`, sources au sas `code-qcm-827`) : `motsCoursNF`
 - Le fichier : `paSujetConnu` (le seul sujet connu, `PA_SUJET`), `paLignesTexte`, `paImage`, `paAvecLigatures`, `paCopie`, `paIncomplete`, `paSansForme`, `paTroisVersions`, `paDonnees`, `paPages`, `paScript`, `paFichier` ; la fenêtre : `paFenetre`, `paTester`, `paTelecharger`.
 - `parcours-moteur.js` : le moteur du fichier de l'élève (maquette validée le 29/12, retouches : malus `malusFin`, commentaire d'un bloc, faute sans bonne forme, Oui / Non par le cadre vert, ligatures) ; `parcours.css` : sa feuille.
 - `banque-questions.json` : fabriquée au sas par `MANDATS/BANQUE-QUESTIONS/fabriquer-banque-prod.py`, qui refuse si le contrôle complet ne rend pas 0 refus.
+
+## Ajout du 31/12/2026 — 1.5.1-RU (C20-étude)
+
+- Aucune fonction nouvelle. `parcours-moteur.js`, dans `exercice()` (forme `cit`), l. 306 : la case du texte descend à `depuis`, ou à la ligne de l'aide après 3 essais, par l'écart à l'écran entre la ligne et la case. `parcours.css` : `.pa-texte>div` (retrait des rangées qui continuent), `.pa-texte>div:nth-child(even)` (une bande par ligne, une ligne sur deux).
