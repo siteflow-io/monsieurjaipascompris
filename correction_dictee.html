@@ -291,8 +291,8 @@ var h=React.createElement,useState=React.useState,useEffect=React.useEffect;
 firebase.initializeApp({apiKey:"AIzaSyD2ZcVITz80UTUZWiWmTg13PGLyPNMV6MY",authDomain:"mjpc-hub.firebaseapp.com",databaseURL:"https://mjpc-hub-default-rtdb.europe-west1.firebasedatabase.app",projectId:"mjpc-hub",storageBucket:"mjpc-hub.firebasestorage.app",messagingSenderId:"1037162673483",appId:"1:1037162673483:web:19b61a10dd7a1c21d9a4ce"});
 var db=firebase.database();
 /* [micro L17-175 — 07/10, Paul : « il ne faut jamais que des bruts soient affichés à l'élève »] les noms des notions, pour l'élève, lus dans la taxonomie (libellé élève de la notion et de sa famille) ; un identifiant inconnu ne s'affiche jamais */
-var LIB_NOTIONS_L17={notion:{},famille:{}};
-try{db.ref("taxonomie/domaines").on("value",function(sn){var d=sn.val()||{},n={},f={};Object.keys(d).forEach(function(k){var dom=d[k]||{};toArrSafeL17(dom.familles).forEach(function(fa){if(!fa)return;toArrSafeL17(fa.notions).forEach(function(no){if(no&&no.id){n[no.id]=no.libelleEleve||no.libelleProf||"";f[no.id]=fa.libelleEleve||fa.libelleProf||"";}});});});LIB_NOTIONS_L17={notion:n,famille:f};});}catch(e){}
+var LIB_NOTIONS_L17={notion:{},famille:{},familleId:{}};   /* [P3] familleId : l'identifiant de la famille de chaque notion (regain, cas 3) */
+try{db.ref("taxonomie/domaines").on("value",function(sn){var d=sn.val()||{},n={},f={},fi={};Object.keys(d).forEach(function(k){var dom=d[k]||{};toArrSafeL17(dom.familles).forEach(function(fa){if(!fa)return;toArrSafeL17(fa.notions).forEach(function(no){if(no&&no.id){n[no.id]=no.libelleEleve||no.libelleProf||"";f[no.id]=fa.libelleEleve||fa.libelleProf||"";if(fa.id)fi[no.id]=fa.id;}});});});LIB_NOTIONS_L17={notion:n,famille:f,familleId:fi};});}catch(e){}
 function toArrSafeL17(x){return Array.isArray(x)?x:(x&&typeof x==="object"?Object.keys(x).map(function(k){return x[k]}):[]);}
 function estIdNotionL17(s){return /^[a-z]+(-[a-z]+)*-\d+$/.test(String(s||""));}
 function minusculeL17(s){s=String(s||"");return s?s.charAt(0).toLowerCase()+s.slice(1):s;}
@@ -470,8 +470,120 @@ function acRatesChrono(history,attempts,results,errs,N){
 }
 function acBanquePour(type){return (type==="L"||type==="P"||type==="E")?type:"G"}
 function acHash(str){var h=2166136261;for(var i=0;i<str.length;i++){h^=str.charCodeAt(i);h=Math.imul(h,16777619)}return h>>>0}
-function acQuestionParId(id){var t=String(id||"").charAt(0);var b=BANQUE_QUESTIONS[t]||[];for(var i=0;i<b.length;i++)if(b[i].id===id)return b[i];return null}
-function acChoisirQuestion(type,dejaIds,graine){var b=BANQUE_QUESTIONS[acBanquePour(type)];var c=b.filter(function(q){return dejaIds.indexOf(q.id)<0});if(!c.length)c=b;return c[acHash(graine)%c.length]}
+/* ═══ [P3 — la banque commune, Paul 29 et 31/12] banque-questions.json, à côté de la page : la même que l'étude de texte, une seule source ═══
+   Elle est lue une fois, quand un écran en a besoin (l'autocorrection de l'élève, le Suivi). Tant qu'elle n'est pas lue, l'élève n'ouvre pas de question.
+   Si elle ne se lit pas après trois essais, les questions de la page (BANQUE_QUESTIONS) prennent le relais : jamais d'élève bloqué.
+   RETIREES_P3 : cinq questions écartées à la relecture de la banque ; elles ne sont plus posées, mais une copie qui les a déjà reçues les affiche toujours. */
+var RETIREES_P3={G3:1,G13:1,G38:1,L34:1,P14:1};
+var BANQUE_P3={etat:"",pct:0,questions:null,parId:{},index:null,suivi:[]},BANQUE_P3_TAILLE=344350,BANQUE_P3_DELAI=20000;
+function banqueDireP3(){BANQUE_P3.suivi.slice().forEach(function(f){try{f()}catch(e){console.error(e)}})}
+function banquePoserP3(o){
+  if(!o||o.format!=="mjpc-banque-questions/1"||!o.questions||typeof o.questions!=="object")throw new Error("format inconnu");
+  var l=[],vus={};Object.keys(o.questions).forEach(function(t){toArrSafeL17(o.questions[t]).forEach(function(q){if(banqueQuestionLisibleP3(q)&&!vus[q.id]){vus[q.id]=1;l.push(q)}})});
+  if(!l.length)throw new Error("banque vide");
+  BANQUE_P3.questions=l;BANQUE_P3.parId={};l.forEach(function(q){BANQUE_P3.parId[q.id]=q});BANQUE_P3.index=null;BANQUE_P3.etat="prete";BANQUE_P3.pct=100;}
+function banqueQuestionLisibleP3(q){return !!q&&typeof q.id==="string"&&q.id!==""&&typeof q.q==="string"&&Array.isArray(q.choix)&&q.choix.length>1&&q.choix[q.rep]!=null}
+function banqueLireP3(){return new Promise(function(ok,ko){
+  var x=new XMLHttpRequest();x.open("GET","banque-questions.json");x.timeout=BANQUE_P3_DELAI;
+  x.onprogress=function(e){var p=Math.min(99,Math.round((e.loaded||0)/BANQUE_P3_TAILLE*100));if(p>BANQUE_P3.pct){BANQUE_P3.pct=p;banqueDireP3()}};
+  x.onload=function(){if(x.status!==200){ko(new Error("réponse "+x.status));return}try{banquePoserP3(JSON.parse(x.responseText));ok()}catch(e){ko(e)}};
+  x.onerror=function(){ko(new Error("pas de réponse"))};x.ontimeout=function(){ko(new Error("trop long"))};x.send();});}
+function banqueChargerP3(){
+  if(BANQUE_P3.etat==="prete"||BANQUE_P3.etat==="lecture")return;
+  BANQUE_P3.etat="lecture";BANQUE_P3.pct=0;banqueDireP3();var n=0;
+  (function essai(){banqueLireP3().then(banqueDireP3,function(e){n++;if(n<3){setTimeout(essai,1500*n);return}
+    console.warn("[P3] la banque de questions n'a pas pu être lue ("+(e&&e.message)+") : les questions de la page prennent le relais.");BANQUE_P3.etat="panne";BANQUE_P3.index=null;banqueDireP3()})})();}
+/* L'écran qui s'en sert se redessine quand la lecture avance. */
+function useBanqueP3(actif){var s=useState(0),poser=s[1];useEffect(function(){if(!actif)return;function f(){poser(function(x){return x+1})}BANQUE_P3.suivi.push(f);banqueChargerP3();f();
+  return function(){BANQUE_P3.suivi=BANQUE_P3.suivi.filter(function(x){return x!==f})}},[!!actif]);return BANQUE_P3;}
+/* La notion de chaque erreur : celle que la copie porte, sinon celle que donne la concordance (les copies d'avant le 30/12 ne la portent pas). Rien n'est écrit. */
+function acAvecNotionsP3(errs,lue){errs=errs||[];var calc=null;return errs.map(function(e,k){if(!e||e.type==="A"||acNotionsErreurP3(e).length)return e;if(!calc)calc=CONCORDANCE.poserNotions(errs,lue);var x=calc[k]||e;if((lue||{}).etat==="valide"||acNotionsErreurP3(x).length)return x;return Object.assign({},x,{sansDescriptionP3:true})})}   /* sansDescriptionP3 (en mémoire seulement) : la dictée n'a pas la description de ses mots, le tirage par type reste permis */
+function acQuestionParId(id){if(BANQUE_P3.parId[id])return BANQUE_P3.parId[id];var t=String(id||"").charAt(0);var b=BANQUE_QUESTIONS[t]||[];for(var i=0;i<b.length;i++)if(b[i].id===id)return b[i];return null}
+function acChoisirQuestion(type,dejaIds,graine){var b=BANQUE_QUESTIONS[acBanquePour(type)];b=b.filter(function(q){return !RETIREES_P3[q.id]});var c=b.filter(function(q){return dejaIds.indexOf(q.id)<0});if(!c.length)c=b;return c[acHash(graine)%c.length]}
+/* ═══ [P3 — décision Q13 de Paul, 23/12] LE REGAIN SUR LA NOTION EXACTE ═══
+   Une question pour regagner des points porte sur la notion que l'élève a ratée (errors[k].notions.ids, contrat § 3).
+   Dans l'ordre : 1. une question pas encore posée dans cette copie, sur une notion de l'erreur ;
+   2. sinon sur une notion d'une autre erreur de la copie (d'abord celles qui ont coûté un essai), et « err » enregistre cette autre erreur ;
+   3. sinon une question de la même famille (taxonomie) que l'erreur ; 4. sinon aucune question, jamais une question sans rapport.
+   Une copie dont aucune erreur n'a de notion garde le tirage d'avant (acChoisirQuestion), sans rien de changé.
+   UNE seule liste : acPlanRegainP3 dit, pour chaque cran, la question posée ou à poser ; l'encart de l'élève, la fenêtre et le Suivi comptent sur elle. */
+function acNotionsErreurP3(e){var n=e&&e.notions;return toArrSafeL17(n&&n.ids).filter(function(x){return typeof x==="string"&&x!==""})}
+function acNotionsQuestionP3(q){return [q.notion].concat(toArrSafeL17(q.notions)).filter(function(x){return typeof x==="string"&&x!==""})}   /* « notions » : facultatif, pour une question qui sert deux notions */
+function acFamilleNotionP3(id){return (LIB_NOTIONS_L17.familleId||{})[id]||""}
+/* Les questions qu'on peut poser : celles que la fenêtre saura afficher (identifiant retrouvé par acQuestionParId, choix et bonne réponse présents). */
+function acBanqueEntiereP3(){if(BANQUE_P3.questions)return BANQUE_P3.questions.filter(function(q){return !RETIREES_P3[q.id]});
+  var l=[],vus={};["G","L","P","E"].forEach(function(t){(BANQUE_QUESTIONS[t]||[]).forEach(function(q){if(banqueQuestionLisibleP3(q)&&q.id.charAt(0)===t&&!vus[q.id]&&!RETIREES_P3[q.id]){vus[q.id]=1;l.push(q)}})});return l}
+/* La même liste, rangée par notion et par famille ; refaite quand la banque ou la taxonomie change. */
+function acIndexBanqueP3(){var fi=LIB_NOTIONS_L17.familleId||{},x=BANQUE_P3.index;if(x&&x.fi===fi&&x.source===BANQUE_QUESTIONS)return x;
+  x={fi:fi,source:BANQUE_QUESTIONS,parNotion:{},parFamille:{},rang:{}};acBanqueEntiereP3().forEach(function(q,i){x.rang[q.id]=i;var f={};acNotionsQuestionP3(q).forEach(function(n){(x.parNotion[n]=x.parNotion[n]||[]).push(q);var a=fi[n];if(a&&!f[a]){f[a]=1;(x.parFamille[a]=x.parFamille[a]||[]).push(q)}})});
+  BANQUE_P3.index=x;return x}
+function acCopieANotionsP3(errs){errs=errs||[];for(var k=0;k<errs.length;k++)if(acCompte(errs,k)&&acNotionsErreurP3(errs[k]).length)return true;return false}
+function acRatesErreurP3(attempts,results,k){var n=(attempts||{})[k]||0;var ok=results&&(results[String(k)]||results[Number(k)]);return ok?Math.max(0,n-1):n}
+function acChoisirParNotionP3(k,errs,attempts,results,dejaIds,graine,banque){
+  var ix=banque||acIndexBanqueP3();
+  function tirer(table,cles){var vus={},c=[];cles.forEach(function(n){(table[n]||[]).forEach(function(q){if(!vus[q.id]&&dejaIds.indexOf(q.id)<0){vus[q.id]=1;c.push(q)}})});return c.sort(function(a,b){return ix.rang[a.id]-ix.rang[b.id]})}
+  function sur(ids){return tirer(ix.parNotion,ids)}
+  function rend(c,ids,err,cas){var q=c[acHash(graine)%c.length];var n=ids?acNotionsQuestionP3(q).filter(function(x){return ids.indexOf(x)>=0})[0]:null;return {id:q.id,notion:n||q.notion,type:acBanquePour((errs[err]||{}).type),err:err,cas:cas}}
+  var ids=acNotionsErreurP3(errs[k]),c=sur(ids);
+  if(c.length)return rend(c,ids,k,1);
+  var payees=[],autres=[];
+  for(var j=0;j<errs.length;j++){if(j===k||!acCompte(errs,j))continue;(acRatesErreurP3(attempts,results,j)>0?payees:autres).push(j)}
+  payees=payees.concat(autres);
+  for(var a=0;a<payees.length;a++){var ia=acNotionsErreurP3(errs[payees[a]]);c=sur(ia);if(c.length)return rend(c,ia,payees[a],2)}
+  var fams=ids.map(acFamilleNotionP3).filter(Boolean);
+  c=tirer(ix.parFamille,fams);
+  if(c.length)return rend(c,null,k,3);
+  return null;
+}
+/* Pour chaque cran : {id, fixe:true} si la question est déjà au hub (jamais remplacée), la question à poser sinon, ou null s'il n'y en a aucune. */
+function acPlanRegainP3(crans,errs,attempts,results,questions,graine){
+  var qs=questions||{},plan=[],avecNotions=acCopieANotionsP3(errs),banque=avecNotions?acIndexBanqueP3():null;errs=errs||[];crans=crans||[];
+  var deja=Object.keys(qs).map(function(k){return qs[k]&&qs[k].id}).filter(Boolean);
+  for(var i=0;i<crans.length;i++){
+    var q=qs[i];if(q&&q.id){plan.push({id:q.id,fixe:true});continue}
+    var k=crans[i].k,c=null;
+    if(avecNotions)c=acChoisirParNotionP3(k,errs,attempts,results,deja,graine+"|"+i,banque);
+    if(!c&&(!avecNotions||(errs[k]||{}).sansDescriptionP3)){var e=errs[k]||{},ch=acChoisirQuestion(e.type,deja,graine+"|"+i);c={id:ch.id,notion:ch.notion,type:acBanquePour(e.type),err:k}}
+    plan.push(c);if(c)deja.push(c.id);
+  }
+  return plan;
+}
+/* N : les questions de la copie (posées ou à poser) ; dispo : celles qui restent à faire. Un cran sans question ne compte ni dans l'un ni dans l'autre. */
+function acComptesRegainP3(plan,questions){var qs=questions||{},N=0,dispo=0;for(var i=0;i<plan.length;i++)if(plan[i]){N++;if(!acQuestionFinie(qs[i]))dispo++}return {N:N,dispo:dispo}}
+function acRangQuestionP3(plan,i){var r=0;for(var j=0;j<=i&&j<plan.length;j++)if(plan[j])r++;return r}
+/* Vrai tant qu'une question peut encore exister pour cette copie (toujours vrai pour une copie sans notion : le tirage d'avant). */
+function acRegainPossibleP3(errs,attempts,results,questions,graine){
+  if(!acCopieANotionsP3(errs)||errs.some(function(e){return e&&e.sansDescriptionP3}))return true;
+  var qs=questions||{},deja=Object.keys(qs).map(function(k){return qs[k]&&qs[k].id}).filter(Boolean),banque=acIndexBanqueP3();
+  for(var k=0;k<errs.length;k++)if(acCompte(errs,k)&&acChoisirParNotionP3(k,errs,attempts,results,deja,graine,banque))return true;
+  return false;
+}
+/* L'outil de contrôle de la banque : rend la liste des défauts (vide = banque saine). « notionsConnues » : {id: vrai} ou liste, tirée de /taxonomie ; absente, la notion n'est pas contrôlée.
+   Se lance dans la console de la page (acControlerBanqueP3(BANQUE_QUESTIONS,LIB_NOTIONS_L17.notion)) ou par l'outil controle-banque.js. */
+function acControlerBanqueP3(banque,notionsConnues){
+  var D=[],vus={},connues=null;
+  if(Array.isArray(notionsConnues)){connues={};notionsConnues.forEach(function(x){connues[x]=1})}else if(notionsConnues&&typeof notionsConnues==="object"&&Object.keys(notionsConnues).length)connues=notionsConnues;
+  Object.keys(banque||{}).forEach(function(t){
+    if(["G","L","P","E"].indexOf(t)<0)D.push({id:t,defaut:"liste inconnue : les listes sont G, L, P et E"});
+    toArrSafeL17(banque[t]).forEach(function(q,i){
+      var id=q&&q.id,ou=id||(t+" n°"+(i+1));function d(x){D.push({id:ou,defaut:x})}
+      if(!q||typeof q!=="object"){d("question vide");return}
+      if(typeof id!=="string"||!id)d("identifiant absent");
+      else{if(vus[id])d("identifiant en double");vus[id]=1;if(id.charAt(0)!==t)d("l’identifiant ne commence pas par la lettre de sa liste ("+t+")")}
+      if(typeof q.q!=="string"||!q.q.trim())d("énoncé absent");
+      else if(q.q.indexOf("___")<0&&t!=="P")d("phrase à trou absente (___)");
+      if(!Array.isArray(q.choix)||q.choix.length<2)d("moins de deux choix");
+      else{var n={},dbl=false,vide=false;q.choix.forEach(function(c){var x=String(c==null?"":c).normalize("NFC").trim();if(!x)vide=true;if(n[x])dbl=true;n[x]=1});if(vide)d("un choix est vide");if(dbl)d("deux choix identiques")}
+      if(q.rep!==0)d("la bonne réponse n’est pas en premier (rep doit valoir 0)");
+      if(typeof q.regle!=="string"||!q.regle.trim())d("règle absente");
+      var ns=[q.notion].concat(q.notions===undefined?[]:toArrSafeL17(q.notions));
+      if(typeof q.notion!=="string"||!q.notion)d("notion absente");
+      if(q.notions!==undefined&&!Array.isArray(q.notions))d("« notions » doit être une liste");
+      if(connues)ns.forEach(function(x){if(typeof x==="string"&&x&&!connues[x])d("notion inconnue de la taxonomie : "+x)});
+    });
+  });
+  return D;
+}
 function acMelanger(n,graine){var o=[];for(var i=0;i<n;i++)o.push(i);var h=acHash(graine);for(var j=n-1;j>0;j--){h=Math.imul(h^(h>>>15),2246822507)>>>0;var r=h%(j+1);var t=o[j];o[j]=o[r];o[r]=t}return o}
 function acNoteArrondie(x){return Math.round(x*100)/100}
 /* Point 11 (Paul) : toute note affichée s'écrit à la française. Affichage seulement :
@@ -2277,7 +2389,7 @@ function LigneNotionsP1(p){var s=useState(0),setT=s[1];
 /* ═══ fin [P1] ═══ */
 // ── DÉCLARATION DE L'APP (correction_dictee) ──
 /* Pastille de version — en dur (M6). Promotion au socle prévue M15. */
-var APP_VERSION="6.9.0-P4";   /* P4 : « Nouvelle dictée avec l’IA », un bouton à part ; « Nouvelle dictée » n’écrase plus une dictée de même titre et même classe ; L23b : réinitialiser, restaurer une copie, recharger un fichier préviennent aussi quand une note rendue change ; L23 : une note rendue ne change plus sans l’accord de Paul ; le barème du jour reste avec la dictée rendue ; le rappel de fin de paquet ; P1 : la notion exacte de chaque erreur, et le profil qui suit la copie ; L20 (lot 1) : les bancs, l’étape 1 au hub, les textes de l’élève, le type des trous, le bouton de la note, la tablette partagée ; L19 (B3) : la case « Regagner des points » ; L19-2 (B2) : les réglages au lancement, le verrou pendant l’heure ; L19-1 (B1) : le tableau de la note lit computeNote ; la phrase compte comme l'écran ; le Bilan suit TYPE_ORDRE — nom à confirmer par Paul */
+var APP_VERSION="6.10.0-P3";   /* P3 : la question pour regagner des points porte sur la notion que l’élève a ratée, tirée de la banque commune (banque-questions.json) ; P4 : « Nouvelle dictée avec l’IA », un bouton à part ; « Nouvelle dictée » n’écrase plus une dictée de même titre et même classe ; L23b : réinitialiser, restaurer une copie, recharger un fichier préviennent aussi quand une note rendue change ; L23 : une note rendue ne change plus sans l’accord de Paul ; le barème du jour reste avec la dictée rendue ; le rappel de fin de paquet ; P1 : la notion exacte de chaque erreur, et le profil qui suit la copie ; L20 (lot 1) : les bancs, l’étape 1 au hub, les textes de l’élève, le type des trous, le bouton de la note, la tablette partagée ; L19 (B3) : la case « Regagner des points » ; L19-2 (B2) : les réglages au lancement, le verrou pendant l’heure ; L19-1 (B1) : le tableau de la note lit computeNote ; la phrase compte comme l'écran ; le Bilan suit TYPE_ORDRE — nom à confirmer par Paul */
 /* L18 (13 · 61) : les écrans du professeur sur toute la largeur — sur la production 6.7.0-L17-1q3 (L17-1 fusionné sur 6.7.0-L15.1b-1q, par la conscience) */
 var APP_VERSION_DATE="2026-08-01";
 var MJPC_APP = {
@@ -7272,6 +7384,7 @@ var amenGroupes={};doneA.forEach(function(e){var b=e.base||data.base;(amenGroupe
 // ═══ SUIVI TEMPS RÉEL ═══
 function Suivi(p){
   var data=p.data,abs=p.absents||{};
+  useBanqueP3(true);var lueP3=React.useMemo(function(){return cdAnalyseLue(data)},[data]);   /* [P3] */
   var s1=useState({}),autoCorr=s1[0],setAutoCorr=s1[1];
   var s2=useState(null),selectedEleve=s2[0],setSelectedEleve=s2[1];
   var sQs=useState(""),suiviQuery=sQs[0],setSuiviQuery=sQs[1];
@@ -7540,7 +7653,8 @@ function Suivi(p){
     if(br&&br.status!=="done"&&autoCorr[bk]&&!(fenetre&&NOW>=fenetre))return {t:"Tuteur de "+String(br.name).split(" ").pop(),c:"#5b21b6",f:"#ede9fe"};
     var crans=acRatesChrono(ac.history,ac.attempts,ac.results,errs,N),n=0,qs=ac.questions||{};
     for(var i=0;i<crans.length;i++)if(acQuestionFinie(qs[i]))n++;
-    if(reglagesDicteeL19(cfgS).regain&&crans.length>n&&fenetre&&NOW<fenetre)return {t:"Questions "+n+"/"+crans.length,c:"#9d174d",f:"#fce7f3"};
+    var cpP3=acComptesRegainP3(acPlanRegainP3(crans,acAvecNotionsP3(errs,lueP3),ac.attempts,ac.results,qs,r.key+"|"+p.dicteeId),qs);   /* [P3] les questions qui existent pour cette copie, par la même liste que l'écran de l'élève */
+    if(reglagesDicteeL19(cfgS).regain&&cpP3.dispo>0&&fenetre&&NOW<fenetre)return {t:"Questions "+n+"/"+cpP3.N,c:"#9d174d",f:"#fce7f3"};
     if(fenetre&&NOW>=fenetre)return {t:"Heure termin\u00e9e",c:"var(--muted)",f:"#f1f5f9"};
     return {t:"Termin\u00e9",c:"var(--green)",f:"var(--green-light)"};
   }
@@ -10477,7 +10591,7 @@ function AppEleveCoeurL15f(p){
         return{id:id,title:cfg.title||id,classe:classeName,niveau:cfg.niveau||"",published:cfg.published!==false,exercicesOuverts:cfg.exercicesOuverts===true,
                showNote:reglagesDicteeL19(cfg).showNote,eleves:eleves,tokens:tokenize(cfg.text||""),base:cfg.base||20,bareme:baremeDe(cfg),
                results:val[id].results||{},autocorrection:val[id].autocorrection||{},
-               copyPublishedAt:val[id].copyPublishedAt||null,absents:val[id].absents||{},heure:heureDeLaDictee(val[id].heure),binomes:val[id].binomes||null,binomesImposes:reglagesDicteeL19(cfg).binomesImposes,absentsJour:val[id].absentsJour||null,dateCorrection:cfg.dateCorrection||null,amenagee:((val[id].dictee||{}).amenagee)||null};   /* [L14] */   /* [L9] */
+               copyPublishedAt:val[id].copyPublishedAt||null,absents:val[id].absents||{},heure:heureDeLaDictee(val[id].heure),binomes:val[id].binomes||null,binomesImposes:reglagesDicteeL19(cfg).binomesImposes,absentsJour:val[id].absentsJour||null,dateCorrection:cfg.dateCorrection||null,amenagee:((val[id].dictee||{}).amenagee)||null,text:cfg.text||"",analyse:val[id].analyse||null};   /* [P3] text et analyse : la notion exacte des erreurs, pour les questions */   /* [L14] */   /* [L9] */
       });
       setDictees(list);
       if(forcedDicteeId){
@@ -12413,6 +12527,8 @@ function EleveCorrection(p){
   var lastActionRef=React.useRef(Date.now());
   var acRef="correction_dictee/"+d.dictee.id+"/autocorrection/"+d.key;
   var s_cfg=useState(reglagesDicteeL19({})),liveConfig=s_cfg[0],setLiveConfig=s_cfg[1];   /* [L19 · B2] les réglages de la dictée, par la lecture unique (et leurs valeurs par défaut) */
+  var banqueP3=useBanqueP3(liveConfig.regain&&totalErrors>0),lueP3=React.useMemo(function(){return cdAnalyseLue(d.dictee)},[d.dictee.id]),errsP3=React.useMemo(function(){return acAvecNotionsP3(errors,lueP3)},[errors,lueP3]);   /* [P3] avant tout retour de la fonction */
+  var banqueAttendP3=banqueP3.etat!=="prete"&&banqueP3.etat!=="panne";
   var s_exo=useState(false),aDesExos=s_exo[0],setADesExos=s_exo[1];
   useEffect(function(){var base="correction_dictee/"+d.dictee.id;db.ref(base+"/exercices").once("value",function(a){db.ref(base+"/exercices_html").once("value",function(b){setADesExos(!!a.val()||!!b.val())})})},[d.dictee.id]);
   // Listener for live config changes (prof can toggle settings mid-session)
@@ -12772,6 +12888,7 @@ function EleveCorrection(p){
   }
   // ═══ Lot 2 : l'encart « Regagner des points » et la fenêtre de question ═══
   var crans=acRatesChrono(history,attempts,results,errors,totalErrors);
+  var planP3=acPlanRegainP3(crans,errsP3,attempts,results,questions,d.key+"|"+d.dictee.id),comptesP3=acComptesRegainP3(planP3,questions);   /* [P3] la question de chaque cran (posée, à poser, ou aucune) : l'encart, la fenêtre et l'alerte comptent sur cette seule liste */
   function scoreSansRegainL15f(){return acNoteArrondie(acNote(attempts,results,totalErrors,errors,{}));}   /* [L15f] */
   function regainL15f(){return Math.max(0,Math.round((acNoteArrondie(acNote(attempts,results,totalErrors,errors,questions))-scoreSansRegainL15f())*100)/100);}
   function questionsTraiteesL15f(){return Object.keys(questions||{}).map(function(k){return questions[k]}).filter(function(q){return q&&(q.ok===true||q.ok===false)});}
@@ -12787,14 +12904,14 @@ function EleveCorrection(p){
   function prixTexte(){var x=totalErrors>0?5/totalErrors:0;return acNoteTexte(x)+" pt"}
   function prixPoint(){var x=totalErrors>0?5/totalErrors:0;return acNoteTexte(x)+" point"+(x>=2?"s":"")}
   function ouvrirQuestion(){
+    if(banqueAttendP3)return;   /* [P3] la question se choisit dans la banque entière, jamais pendant sa lecture */
     for(var i=0;i<crans.length;i++){
       var q=questions[i];
       if(acQuestionFinie(q))continue;
       if(!q||!q.id){
-        var deja=Object.keys(questions).map(function(k){return questions[k]&&questions[k].id}).filter(Boolean);
-        var err=errors[crans[i].k]||{};
-        var choisie=acChoisirQuestion(err.type,deja,d.key+"|"+d.dictee.id+"|"+i);
-        db.ref(acRef+"/questions/"+i).set({id:choisie.id,notion:choisie.notion,type:acBanquePour(err.type),err:crans[i].k,ouverte:Date.now()});   // fixée dès qu'elle est vue
+        var choisie=planP3[i];if(!choisie)continue;   /* [P3] aucune question pour ce cran (cas 4) : jamais une question sans rapport, on passe au cran suivant */
+        var fiche={id:choisie.id,notion:choisie.notion,type:choisie.type,err:choisie.err,ouverte:Date.now()};if(choisie.cas)fiche.cas=choisie.cas;   /* [P3] cas : 1 notion de l'erreur, 2 notion d'une autre erreur, 3 même famille ; absent : tirage d'avant (copie sans notion) */
+        db.ref(acRef+"/questions/"+i).set(fiche);   // fixée dès qu'elle est vue
       }
       setAq({i:i,etape:"question"});return;
     }
@@ -12802,7 +12919,7 @@ function EleveCorrection(p){
   function repondre(i,idQ,choix){
     // L'heure ferme les questions : une réponse donnée après la fin (ou la clôture) ne compte pas
     if(finSession&&Date.now()>=finSession){setNow(Date.now());return}   // la fenêtre affiche alors « plus comptée »
-    var qb=acQuestionParId(idQ);var ok=!!qb&&choix===qb.rep;
+    var qb=acQuestionParId(idQ);if(!qb)return;var ok=choix===qb.rep;
     var nq=Object.assign({},questions[i]||{},{ok:ok,choix:choix,t:Date.now()});
     var tout=Object.assign({},questions);tout[i]=nq;
     db.ref(acRef+"/questions/"+i).set(nq);
@@ -12816,12 +12933,13 @@ function EleveCorrection(p){
     if(!(totalErrors>0))return null;
     var TXR=textesRegainL19(liveConfig.regain);   /* [L19 · B3] case décochée : « Ta note d'autocorrection », sans bouton ni « Comment ça marche » */
     if(p.moitie&&activeErr!==null)return null;   // lot 3b : l'encart se replie pendant la frappe
-    var nQ=crans.length,faites=questionsFaites(),dispo=Math.max(0,nQ-faites);
+    var nQ=crans.length,faites=questionsFaites(),dispo=comptesP3.dispo;   /* [P3] seulement les questions qui existent */
     var perdu=Math.max(0,(nQ-acRegagnees(questions)))*(5/totalErrors);
     var pct=Math.round(nSolved/totalErrors*100);
     var bouton;
     if(!liveConfig.regain) bouton=null;   /* [L19 · B3] pas de questions */
     else if(nQ===0) bouton=null;   // la ligne « Tu n’as rien perdu pour l’instant » suffit
+    else if(questionsOuvertes&&!garderNoteL15f&&banqueAttendP3) bouton=h("div",{id:"attente-banque-p3",role:"status",style:{color:"var(--muted)"}},"Je pr\u00e9pare tes questions : "+banqueP3.pct+" %");   /* [P3] */
     else if(dispo===0) bouton=h("div",{style:{color:"var(--muted)"}},"Tu as utilis\u00e9 toutes tes questions.");
     else if(garderNoteL15f) bouton=null;   /* [L15f] 112 : il garde sa note, plus de question proposée */
     else if(pasLeTemps) bouton=h("div",{style:{fontWeight:600,color:"#9b2c2c"}},"Plus le temps pour les questions : corrige ta copie au stylo vert, puis rends-la.");
@@ -12844,7 +12962,7 @@ function EleveCorrection(p){
         h("button",{className:"btn btn-ghost",id:"garder-note",style:{width:"auto"},onClick:function(){setConfGN(true);}},"Je garde ma note ("+acNoteTexte(score)+"/5)")));   /* [L15f] 112 : à côté, comme G2 */
     return h("div",{className:"card",style:{marginBottom:12}},
       h("div",{style:{display:"flex",justifyContent:"space-between",alignItems:"baseline",gap:8}},h("b",null,TXR.titreEncart),
-        liveConfig.regain&&nQ>0?h("span",null,h("b",{style:{color:"#2563eb",fontSize:"1.15rem"}},dispo)," question"+(dispo>1?"s":"")+" \u00b7 "+prixTexte()+" chacune"):null),
+        liveConfig.regain&&nQ>0&&!banqueAttendP3?h("span",null,h("b",{style:{color:"#2563eb",fontSize:"1.15rem"}},dispo)," question"+(dispo>1?"s":"")+" \u00b7 "+prixTexte()+" chacune"):null),
       h("div",{style:{margin:"4px 0 10px"}},perdu>0?h("span",null,"Tu as perdu ",h("b",null,acNoteTexte(perdu)+" point"+(perdu>=2?"s":""))," sur tes essais rat\u00e9s."):finished?"Tu n\u2019as rien perdu.":"Tu n\u2019as rien perdu pour l\u2019instant."),
       bouton,estimation());
   }
@@ -12854,14 +12972,17 @@ function EleveCorrection(p){
     if(finSession&&Date.now()>=finSession&&q.ok==null)return h("div",{className:"popup-overlay",style:{zIndex:450}},h("div",{className:"card",style:{maxWidth:460,width:"100%",textAlign:"center"}},
       h("div",{style:{fontWeight:700,marginBottom:12}},"L\u2019heure est termin\u00e9e : cette question n\u2019est plus compt\u00e9e."),
       h("button",{className:"btn btn-primary",style:{width:"auto"},onClick:function(){setAq(null)}},"Fermer")));
-    var qb=acQuestionParId(q.id);if(!qb)return null;
+    var qb=acQuestionParId(q.id);
+    if(!qb)return h("div",{className:"popup-overlay"},h("div",{className:"card",id:"question-non-lue-p3",style:{maxWidth:460,width:"100%",textAlign:"center"}},   /* [P3] une question de la banque déjà ouverte, et la banque ne se lit pas : dit, la question n'est pas perdue */
+      h("div",{style:{fontWeight:700,marginBottom:12}},banqueAttendP3?"Je pr\u00e9pare ta question : "+banqueP3.pct+" %":"Ta question ne s\u2019affiche pas : elle n\u2019a pas pu \u00eatre charg\u00e9e. Elle n\u2019est pas perdue."),
+      banqueAttendP3?null:h("div",{style:{display:"flex",gap:8,justifyContent:"center"}},h("button",{className:"btn btn-ghost",style:{width:"auto"},onClick:function(){setAq(null)}},"Fermer"),h("button",{className:"btn btn-primary",style:{width:"auto"},onClick:banqueChargerP3},"R\u00e9essayer"))));
     var err=errors[q.err]||{};var t=err.type||"G";
     var ordre=acMelanger(qb.choix.length,q.id+"|"+d.key);
     var histo=(p.histoQuestions||{})[q.id];
     var dateH=histo?new Date(histo.t).toLocaleDateString("fr-FR",{day:"numeric",month:"long"}):"";
-    var restant=Math.max(0,crans.length-questionsFaites()-1);
+    var restant=Math.max(0,comptesP3.dispo-1);   /* [P3] */
     var carte=[
-      h("div",{key:"t",style:{display:"flex",alignItems:"center",gap:10,marginBottom:4}},h("span",{className:"badge badge-"+t.toLowerCase()},(TYPE_STYLE[t]||{}).court||t),h("b",null,"Question "+(i+1)+" sur "+crans.length)),
+      h("div",{key:"t",style:{display:"flex",alignItems:"center",gap:10,marginBottom:4}},h("span",{className:"badge badge-"+t.toLowerCase()},(TYPE_STYLE[t]||{}).court||t),h("b",null,"Question "+acRangQuestionP3(planP3,i)+" sur "+comptesP3.N)),
       h("div",{key:"m",style:{fontSize:".82rem",color:"var(--muted)",marginBottom:10}},"M\u00eame type d\u2019erreur que \u00ab "+(err.word||"")+" \u00bb, que tu as corrig\u00e9."),
       histo?h("div",{key:"h",style:{fontSize:".85rem",marginBottom:10,padding:"8px 10px",borderRadius:8,background:"rgba(37,99,235,.06)"}},histo.ok
         ?"Tu as d\u00e9j\u00e0 r\u00e9pondu \u00e0 cette question lors de la dict\u00e9e du "+dateH+", et tu avais juste : tu es normalement expert."
@@ -12912,16 +13033,17 @@ function EleveCorrection(p){
     if(nSolved<3){var m=Math.max(1,Math.round(totalErrors*43/60));
       return h("div",{style:{marginTop:10,padding:"7px 10px",borderRadius:8,background:"rgba(72,160,87,.1)",color:"#1b6a30",fontSize:".86rem"}},"Tu as "+totalErrors+" erreur"+(totalErrors>1?"s":"")+" \u00e0 retrouver, environ "+m+" minute"+(m>1?"s":"")+" : tu es capable de garder tous tes points.")}
     var rythme=(now-sessionDebut)/nSolved, reste=rythme*(totalErrors-nSolved);
+    var regainIciP3=liveConfig.regain&&acRegainPossibleP3(errsP3,attempts,results,questions,d.key+"|"+d.dictee.id);   /* [P3] une copie pour laquelle aucune question n'existe : l'estimation ne promet pas de questions (les textes de la case décochée) */
     var pourQuestions=Math.floor((finSession-now-reste-STYLO_MS)/60000);
-    if(pourQuestions>=1)return !liveConfig.regain?null:h("div",{style:{marginTop:10,padding:"7px 10px",borderRadius:8,background:"rgba(72,160,87,.1)",color:"#1b6a30",fontSize:".86rem"}},"\u00c0 ton rythme, il te restera environ "+pourQuestions+" minute"+(pourQuestions>1?"s":"")+" pour tes questions.");
+    if(pourQuestions>=1)return !regainIciP3?null:h("div",{style:{marginTop:10,padding:"7px 10px",borderRadius:8,background:"rgba(72,160,87,.1)",color:"#1b6a30",fontSize:".86rem"}},"\u00c0 ton rythme, il te restera environ "+pourQuestions+" minute"+(pourQuestions>1?"s":"")+" pour tes questions.");
     return h("div",{style:{marginTop:10,padding:"9px 12px",borderRadius:8,background:"rgba(197,48,48,.08)",border:"1.5px solid rgba(197,48,48,.35)",color:"#9b2c2c",fontSize:".86rem"}},
-      h("div",{style:{fontWeight:700,marginBottom:6}},textesRegainL19(liveConfig.regain).rythmeRouge),   /* [L19 · B3] */
+      h("div",{style:{fontWeight:700,marginBottom:6}},textesRegainL19(regainIciP3).rythmeRouge),   /* [L19 · B3] */
       astucesRouge().map(function(t,i){return h("div",{key:i,style:{margin:"3px 0"}},"\u2022 "+t)}));
   }
   function alerteHeure(){
     if(!finSession||heureFinie)return null;
     var reste=finSession-now; if(reste>5*60000)return null;
-    var aFaire=!finished||(questionsOuvertes&&(crans.length-questionsFaites())>0);
+    var aFaire=!finished||(questionsOuvertes&&comptesP3.dispo>0);   /* [P3] */
     if(!aFaire)return null;
     var rouge=reste<=3*60000;
     return h("div",{className:rouge?"":"alerte-pulse",style:{borderRadius:12,padding:"10px 14px",fontWeight:700,marginBottom:10,display:"flex",gap:8,alignItems:"center",background:rouge?"#fee2e2":"#fff3e0",border:"2px solid "+(rouge?"#c53030":"#dd6b20"),color:rouge?"#9b2c2c":"#9c4221"}},
