@@ -303,7 +303,7 @@
         };
       });
       var bx = el.querySelector(".pa-texte"), cible = n >= 3 && lig ? Math.max(1, lig - 1) : x.depuis;
-      if (bx && cible) { var t = bx.querySelector('.w[data-l="' + cible + '"]'); if (t) bx.scrollTop = t.parentNode.offsetTop - bx.offsetTop - 4; }
+      if (bx && cible) { var t = bx.querySelector('.w[data-l="' + cible + '"]'); if (t) bx.scrollTop += t.parentNode.getBoundingClientRect().top - bx.getBoundingClientRect().top - 4; }   /* [1.5.1] l'écart à l'écran entre la ligne et la case : la case s'ouvre à la ligne prévue (avant : la position de la case dans la page était retirée de celle de la ligne dans la case) */
       return;
     }
     if (x.type === "ligne") {
