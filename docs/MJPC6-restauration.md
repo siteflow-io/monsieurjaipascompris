@@ -1900,3 +1900,6 @@ Les codes SITE-COURS-2a/2b/2c/2e ont servi une PREMIÈRE fois sous la conscience
 
 ### POINT DE RETOUR — l'étude de texte AVANT 1.5.2-RU (31/12/2026 12:49, C20-étude)
 - Avant : 1.5.1-RU, `etude-de-texte.js` `f868132239983c90b7f10af3392ea017`, `redaction.html` `c8c28636b41b841da98c24f792e67496`, commit `41ff761`. Après : 1.5.2-RU, `d2d2b9a9…`, `1592bf46…`, commit `4fbabcb`. Revenir : `git show 41ff761:etude-de-texte.js`, `git show 41ff761:redaction.html`. Les notes de réécriture se recalculent à l'ouverture : revenir fait reperdre 0,5 aux 4 copies des Dylan touchées.
+
+### POINT DE RETOUR — l'étude de texte AVANT 1.6.0-RU (31/12/2026 17:58, C20-étude)
+- Avant : 1.5.2-RU, `etude-de-texte.js` `d2d2b9a9de9c0f798fbaf599e7072439`, `redaction.html` `1592bf4648d1deb3d9c9656e15fd7aa7`, `parcours-moteur.js` `5a00a40e…`, `parcours.css` `b418ba5d…`, commit `e7dd65f`. Après : 1.6.0-RU, `cc0fa77a…`, `77eebbbc…`, `7efe14d9…`, `920e01de…`, commit `8692e9e`. Revenir : `git show e7dd65f:<fichier>` pour les quatre fichiers. Les données écrites par la 1.6.0 (`SUJET.etude.mode`, `scan.etude.valorisation`) sont ignorées par la 1.5.2 : revenir rend aux copies la règle de la 1.5.2 (une seule réponse non rédigée sans malus, plafond seulement montré) et retire la valorisation de la note.

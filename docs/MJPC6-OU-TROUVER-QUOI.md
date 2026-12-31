@@ -1185,3 +1185,7 @@
 | la banque de questions en production (1.5.0-RU) | `banque-questions.json` (lue par l'étude seule) ; fabriquée au sas par `MANDATS/BANQUE-QUESTIONS/fabriquer-banque-prod.py` |
 | la case du texte d'un exercice « Clique sur un mot » qui s'ouvre à la bonne ligne ; les bandes et le retrait des lignes du texte du fichier de l'élève (1.5.1-RU) | `parcours-moteur.js` l. 306 (`exercice`, forme `cit`) ; `parcours.css`, règles `.pa-texte>div` |
 | « oe » = « œ » dans la comparaison de la réécriture d'une étude (1.5.2-RU) | `etude-de-texte.js` : `etReComparer` (par `rcMemeMot` de `redaction.html`) |
+| Le mode de correction d'une étude (brevet strict / contrôle continu), 1.6.0-RU | `etude-de-texte.js` : `etMode*` (la barre de « Préparer le sujet ») ; la note : `totalScore` (dans `ETD`) |
+| La valorisation d'une étude (1.6.0-RU) | `etude-de-texte.js` : `etValo*` (le cadre « ✦ Valorisation » de la bande), `va*` (prompt et import de l'IA, fenêtre « Fichiers École Directe ») ; au site : `scan.etude.valorisation[Qid] = {ia, pts}` |
+| L'entrée du fichier de l'élève : huit coches une à une (1.6.0-RU) | `parcours-moteur.js` : `coches`, `apparaitre` ; `parcours.css` |
+| La fin du fichier : note ligne par ligne, deux colonnes en contrôle continu (1.6.0-RU) | `parcours-moteur.js` : `fin`, `tesPoints`, `nrDit`, `plafondDit` |
