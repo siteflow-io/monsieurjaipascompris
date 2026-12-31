@@ -5,7 +5,7 @@
    décembre 2026), « Vérifier » / « Créer » / le prompt étude de texte, « Préparer le sujet » question par question, le genre dans ✏️ (un sujet d'avant devient
    une étude sans rien perdre), et dans « ✍ Recopier » la rangée « Réponse à la question » avec les débuts proposés par les numéros recopiés (242, 263, 273).
    Rien ici ne part à l'IA (E3) ; rien ne compte pour une note (E3, E4). ═══ */
-var ET = { version: "1.4.60-RU" };
+var ET = { version: "1.5.0-RU" };
 const ET_FORMAT = "mjpc-etude-sujet/1";
 const ET_TIP_RANGEE = "Clique le numéro écrit en marge quand une réponse commence : elle démarre à la ligne en cours, et les lignes suivantes lui appartiennent.";   // Paul, 08/12 (images du 106)
 /* les sujets prêts (MANDATS/ETUDE-TEXTE/sujets/…/sujet-etude.json, posés ici par le générateur) */
@@ -46,6 +46,7 @@ function etValiderSujet(o, existants) {
     V.exige(typeof q.enonce === "string" && q.enonce.trim(), "Il manque l’énoncé de " + nom + " (« enonce »).");
     V.exige(typeof q.bareme === "number" && q.bareme > 0, "Il manque le barème de " + nom + " (« bareme », un nombre de points).");
     somme += +q.bareme || 0;
+    if (q.corrige != null) V.exige(typeof q.corrige === "string", "« corrige » de " + nom + " doit être un texte : le corrigé de la question, que l’élève lira.");   // [C20-étude PA, 1.5.0] facultatif
     if (etReecriture(q)) {
       V.exige(typeof q.original === "string" && q.original.trim() && typeof q.attendu === "string" && q.attendu.trim(), nom[0].toUpperCase() + nom.slice(1) + " est une réécriture : il lui faut le texte d’origine (« original ») et le texte attendu (« attendu »).");
       if (!Array.isArray(q.modifs) || !q.modifs.length) { V.exige(false, nom[0].toUpperCase() + nom.slice(1) + " est une réécriture : il lui faut ses modifications (« modifs »)."); return; }
@@ -122,7 +123,7 @@ function etVerifierNouveau() {
 
 /* ── le prompt étude de texte (sur le modèle du prompt rédaction, point 11) : la tâche, le cadrage du canon, le format que « Vérifier » accepte ── */
 const ET_PROMPT_TACHE = "# LE PROMPT ÉTUDE DE TEXTE — un sujet d'étude de texte pour l'app « Rédaction et étude de texte » de MJPC\n\n## CE QUE TU FAIS, ET POUR QUI\n\nTu travailles avec Paul, professeur de français au collège. Il fait passer des **études de texte** (un texte, parfois une image, des questions de compréhension et de grammaire, comme au brevet) et il corrige les copies avec l'app. L'app a besoin du **sujet** que tu écris maintenant : pour chaque question, son numéro tel qu'il est écrit sur le sujet, son énoncé, son barème, ses **critères** (ce qu'il faut trouver ; un critère par point du barème) et ses **erreurs typées** (contre-sens, hors-sujet…, qui retirent des points).\n\n**Chaque « labelTu » sera lu par un élève de 11 à 15 ans, sous le nom de son professeur** : une phrase de Paul, juste, précise, au tutoiement (« Tu identifies… », « Tu relèves… »).\n\n**La règle qui prime sur toutes les autres : tu n'inventes rien sur le sujet.** Les attentes viennent du sujet, du texte et du barème-corrigé que Paul te donne ; si une attente n'est pas claire (une question dont le corrigé ne correspond pas, un barème qui ne tombe pas juste), tu poses la question **avant** d'écrire le JSON, tu ne la devines pas.\n\n**Le modèle** : l'étude de texte Dugain (brevet blanc 3e, *La Chambre des officiers*, 13 questions sur 40). Imite sa précision : un critère court pour Paul (« label »), une phrase à l'élève (« labelTu »), des points par critère.";
-const ET_PROMPT_FORMAT = "## 1 · LE FICHIER\n\n```json\n{\n  \"format\": \"mjpc-etude-sujet/1\",\n  \"id\": \"dnb-blanc-decembre-3e\",\n  \"titre\": \"DNB blanc de décembre — Étude de texte\",\n  \"niveau\": \"3e\",\n  \"total\": 50,\n  \"oeuvre\": \"Auteur, Titre (année)\",\n  \"questions\": [\n    { \"id\": \"Q2\", \"num\": \"2\", \"section\": \"comprehension\", \"bareme\": 4,\n      \"enonce\": \"L'énoncé de la question, tel que distribué.\",\n      \"criteres\": [\n        { \"id\": \"q2_c1\", \"label\": \"Premier élément identifié\", \"labelTu\": \"Tu identifies …\", \"pts\": 1 },\n        { \"id\": \"q2_c2\", \"label\": \"…\", \"labelTu\": \"Tu …\", \"pts\": 1 }\n      ],\n      \"erreurs\": [\n        { \"id\": \"q2_e1\", \"categorie\": \"contre-sens\", \"sousCategorie\": \"confusion\", \"label\": \"…\", \"labelTu\": \"Tu … : c’est …\", \"pts\": -0.25 }\n      ] }\n  ],\n  \"nonRedigees\": [ { \"nombre\": 2, \"malus\": 1 }, { \"nombre\": 3, \"malus\": 2 } ],\n  \"plafondLangue\": [ { \"fautes\": 10, \"sur20\": 14 }, { \"fautes\": 20, \"sur20\": 10 } ]\n}\n```\n\n- `format` : toujours `\"mjpc-etude-sujet/1\"`.\n- `id` : l'identifiant du sujet — lettres minuscules sans accent, chiffres, tirets, 2 à 61 signes. Il doit être **nouveau**.\n- `titre`, `niveau` (`6e`, `5e`, `4e`, `3e`), `total` : la note sur combien ; **la somme des barèmes des questions fait le total**.\n- `questions` : dans l'ordre du sujet. `num` est le numéro **tel qu'il est écrit sur le sujet** (`1a`, `1b`, `2`, `4a`…) : c'est lui que l'élève écrit en marge. `id` : `Q` suivi du numéro (`Q1a`). `section` : `comprehension` ou `grammaire`.\n- `criteres` : **un critère par point du barème** (« 2 points par élément : identification + réaction » → deux critères d'un point par élément). Les points des critères font au moins le barème de la question (s'ils font plus, la note de la question s'arrête à son barème). Les `id` des critères et des erreurs sont uniques dans tout le sujet.\n- `erreurs` : des points en moins (`pts` négatif). `maxFois` (facultatif) : combien de fois une même erreur peut compter (« −0,5 par erreur de copie, dans la limite de 2 points » → `\"pts\": -0.5, \"maxFois\": 4`). Une question sans erreur typée : `[]`.\n- **Une question de réécriture** (« Réécrivez le passage en remplaçant… ») n'a pas de critères : `\"type\": \"reecriture\"`, `\"original\"` (le texte à réécrire), `\"attendu\"` (le corrigé), `\"modifs\"` : une entrée par transformation, `{ \"num\": 1, \"original\": \"Il\", \"attendu\": \"Elles\", \"categorie\": \"Pronom sujet (féminin pluriel)\", \"bareme\": 1 }` (chaque `original` est dans le texte d'origine, chaque `attendu` dans le corrigé), et `\"erreurCopie\": { \"bareme\": 0.5, \"plafond\": 2 }` (une erreur de copie ou un mot en trop, et au plus combien de points) ; `\"criteres\": []`.\n- `nonRedigees` et `plafondLangue` : laisse ceux du modèle, sauf si Paul te dit autre chose (réponses non rédigées : 2 → −1 point, 3 et plus → −2 ; langue et lisibilité : 10 fautes et plus → note plafonnée à 14 sur 20, 20 et plus → 10 sur 20).\n- `published` : **jamais**.\n\nQuand Paul écrit « produis le JSON », tu donnes **le JSON seul**, en entier, dans un bloc.";
+const ET_PROMPT_FORMAT = "## 1 · LE FICHIER\n\n```json\n{\n  \"format\": \"mjpc-etude-sujet/1\",\n  \"id\": \"dnb-blanc-decembre-3e\",\n  \"titre\": \"DNB blanc de décembre — Étude de texte\",\n  \"niveau\": \"3e\",\n  \"total\": 50,\n  \"oeuvre\": \"Auteur, Titre (année)\",\n  \"questions\": [\n    { \"id\": \"Q2\", \"num\": \"2\", \"section\": \"comprehension\", \"bareme\": 4,\n      \"enonce\": \"L'énoncé de la question, tel que distribué.\",\n      \"corrige\": \"Le corrigé de la question : ce qu'il fallait répondre.\",\n      \"criteres\": [\n        { \"id\": \"q2_c1\", \"label\": \"Premier élément identifié\", \"labelTu\": \"Tu identifies …\", \"pts\": 1 },\n        { \"id\": \"q2_c2\", \"label\": \"…\", \"labelTu\": \"Tu …\", \"pts\": 1 }\n      ],\n      \"erreurs\": [\n        { \"id\": \"q2_e1\", \"categorie\": \"contre-sens\", \"sousCategorie\": \"confusion\", \"label\": \"…\", \"labelTu\": \"Tu … : c’est …\", \"pts\": -0.25 }\n      ] }\n  ],\n  \"nonRedigees\": [ { \"nombre\": 2, \"malus\": 1 }, { \"nombre\": 3, \"malus\": 2 } ],\n  \"plafondLangue\": [ { \"fautes\": 10, \"sur20\": 14 }, { \"fautes\": 20, \"sur20\": 10 } ]\n}\n```\n\n- `format` : toujours `\"mjpc-etude-sujet/1\"`.\n- `id` : l'identifiant du sujet — lettres minuscules sans accent, chiffres, tirets, 2 à 61 signes. Il doit être **nouveau**.\n- `titre`, `niveau` (`6e`, `5e`, `4e`, `3e`), `total` : la note sur combien ; **la somme des barèmes des questions fait le total**.\n- `questions` : dans l'ordre du sujet. `num` est le numéro **tel qu'il est écrit sur le sujet** (`1a`, `1b`, `2`, `4a`…) : c'est lui que l'élève écrit en marge. `id` : `Q` suivi du numéro (`Q1a`). `section` : `comprehension` ou `grammaire`.\n- `criteres` : **un critère par point du barème** (« 2 points par élément : identification + réaction » → deux critères d'un point par élément). Les points des critères font au moins le barème de la question (s'ils font plus, la note de la question s'arrête à son barème). Les `id` des critères et des erreurs sont uniques dans tout le sujet.\n- `erreurs` : des points en moins (`pts` négatif). `maxFois` (facultatif) : combien de fois une même erreur peut compter (« −0,5 par erreur de copie, dans la limite de 2 points » → `\"pts\": -0.5, \"maxFois\": 4`). Une question sans erreur typée : `[]`.\n- **Une question de réécriture** (« Réécrivez le passage en remplaçant… ») n'a pas de critères : `\"type\": \"reecriture\"`, `\"original\"` (le texte à réécrire), `\"attendu\"` (le corrigé), `\"modifs\"` : une entrée par transformation, `{ \"num\": 1, \"original\": \"Il\", \"attendu\": \"Elles\", \"categorie\": \"Pronom sujet (féminin pluriel)\", \"bareme\": 1 }` (chaque `original` est dans le texte d'origine, chaque `attendu` dans le corrigé), et `\"erreurCopie\": { \"bareme\": 0.5, \"plafond\": 2 }` (une erreur de copie ou un mot en trop, et au plus combien de points) ; `\"criteres\": []`.\n- `corrige` : **le corrigé de chaque question**, y compris la réécriture : ce qu'il fallait répondre, en quelques phrases, tiré du corrigé officiel ou de celui du professeur. L'élève le lira dans son fichier d'autocorrection, après avoir corrigé sa copie. Tu ne l'inventes pas : si Paul ne t'a pas donné de corrigé pour une question, demande-le avant d'écrire le JSON.\n- `nonRedigees` et `plafondLangue` : laisse ceux du modèle, sauf si Paul te dit autre chose (réponses non rédigées : 2 → −1 point, 3 et plus → −2 ; langue et lisibilité : 10 fautes et plus → note plafonnée à 14 sur 20, 20 et plus → 10 sur 20).\n- `published` : **jamais**.\n\nQuand Paul écrit « produis le JSON », tu donnes **le JSON seul**, en entier, dans un bloc.";
 function etPrompt() { return mjpcPromptComposer({ presentation: { breve: true }, directives: ET_PROMPT_TACHE, format: ET_PROMPT_FORMAT }); }
 function etPromptCopier() {
   const t = etPrompt(), dit = () => ruPromptSujetMsg(true, "Le prompt étude de texte est copié (" + t.length + " signes) : colle-le dans une conversation avec Claude. Quand il te donne le JSON, colle-le ici, puis « Vérifier ».");
@@ -163,7 +164,7 @@ function etCleQ(qid) { return "q~" + qid; }
 /* le « ? » de chaque écran de l'étude (un « ? » d'aide par écran) */
 function etAides() {
   if (typeof RU_AIDES !== "object" || !RU_AIDES || RU_AIDES.preparerEtude) return;
-  RU_AIDES.preparerEtude = { ou: "Préparer le sujet — étude de texte", l: [["une case", "corriger l’énoncé, un critère, une erreur ou des points : en sortant de la case, c’est enregistré au site"], ["« ✓ Je valide cette question »", "tu as lu l’énoncé, les critères et les erreurs de la question"], ["à gauche", "les questions : ✓ validée, ○ à relire ; clic pour y aller"], ["« … pts pour un barème de … »", "les points des critères, contre le barème : la note de la question s’arrête à son barème"]] };
+  RU_AIDES.preparerEtude = { ou: "Préparer le sujet — étude de texte", l: [["une case", "corriger l’énoncé, un critère, une erreur ou des points : en sortant de la case, c’est enregistré au site"], ["« ✓ Je valide cette question »", "tu as lu l’énoncé, les critères, le corrigé et les erreurs de la question"], ["la case « Corrigé »", "ce qu’il fallait répondre : l’élève le lit dans son fichier d’autocorrection, seulement si la question est validée ; case vide : il ne voit que ses critères"], ["« 🤖 Corrigés : prompt pour l’IA »", "télécharge un fichier pour l’IA : le sujet et une consigne ; donne-le à l’IA avec ton barème corrigé, elle rend les corrigés"], ["« 📥 Importer les corrigés de l’IA »", "remplit les cases « Corrigé » ; un fichier qui porte une seule erreur est refusé en entier ; une question dont le corrigé change redevient à valider"], ["à gauche", "les questions : ✓ validée, ○ à relire ; clic pour y aller"], ["« … pts pour un barème de … »", "les points des critères, contre le barème : la note de la question s’arrête à son barème"]] };
   if (RU_AIDES.recopie && Array.isArray(RU_AIDES.recopie.l)) RU_AIDES.recopie.l = RU_AIDES.recopie.l.concat([["« Réponse à la question » (étude de texte)", "clic sur un numéro : la réponse à cette question commence à la ligne en cours ; un second clic sur la même ligne : ce n’est plus un début ; « ✓ Garder les débuts proposés » : les numéros recopiés en tête de ligne (ronds en pointillé) deviennent les débuts"], ["un second numéro sur une ligne qui commence une réponse", "une réponse commune, « 4a + 4b », corrigée pour les deux questions"], ["le numéro d’une question déjà commencée ailleurs", "« Déplacer le début » ou « Ajouter une suite » : la suite part à l’IA et paraît dans la bande avec le reste de la réponse"], ["double clic sur un mot de la ligne, puis le numéro", "la réponse commence à ce mot, au milieu de la ligne (« › » sur le rond)"]]);
 }
 function etPreparer() {
@@ -173,6 +174,7 @@ function etPreparer() {
   document.getElementById("ruPrepPrec").onclick = () => { RU.prep.k--; etPrepRendre(); };
   document.getElementById("ruPrepSuiv").onclick = () => { RU.prep.k++; etPrepRendre(); };
   document.getElementById("ruPrepValider").onclick = etPrepValider;
+  coBoutons();   // [C20-étude PA, 1.5.0] « 🤖 Corrigés : prompt pour l'IA » et « 📥 Importer les corrigés de l'IA »
   ruChargerValidations().then(() => { RU.prep = RU.prep || { k: 0 }; etPrepRendre(); });
 }
 function etPrepRendre() {
@@ -189,6 +191,7 @@ function etPrepRendre() {
     <label>L’énoncé</label>${champ("enonce", q.enonce, "L’énoncé de la question, tel que distribué : en sortant de la case, il est enregistré au site.", true)}
     ${etReecriture(q) ? etPrepReecriture(q, sc, champ) : `<h3 class="et-h3">Les critères <span class="et-somme${sc + 1e-9 < q.bareme ? " ko" : ""}" title="Les points des critères, contre le barème : la note de la question s’arrête à son barème.">${sc} pt${sc > 1 ? "s" : ""} pour un barème de ${q.bareme}</span></h3>` +
     q.criteres.map((c, i) => `<div class="et-ligne"><div class="et-l-g"><label>Pour toi</label>${champ("criteres." + i + ".label", c.label, "Le critère, pour toi.", true)}<label>Pour l’élève</label>${champ("criteres." + i + ".labelTu", c.labelTu, "La phrase que l’élève lira, au tutoiement.", true)}</div><div class="et-l-d"><label>Points</label>${champ("criteres." + i + ".pts", c.pts, "Les points de ce critère.")}</div></div>`).join("") +
+    `<h3 class="et-h3">Corrigé</h3>${champ("corrige", q.corrige, ET_CORRIGE_TIP, true)}` +
     `<h3 class="et-h3">Les erreurs typées</h3>` + (q.erreurs.length ? q.erreurs.map((e, i) => `<div class="et-ligne"><div class="et-l-g"><label>Pour toi</label>${champ("erreurs." + i + ".label", e.label, "L’erreur, pour toi.", true)}<label>Pour l’élève</label>${champ("erreurs." + i + ".labelTu", e.labelTu, "La phrase que l’élève lira, au tutoiement.", true)}</div><div class="et-l-d"><label>Points</label>${champ("erreurs." + i + ".pts", e.pts, "Les points retirés (un nombre négatif).")}${e.maxFois != null ? `<label>Au plus</label>${champ("erreurs." + i + ".maxFois", e.maxFois, "Combien de fois cette erreur peut compter.")}` : ""}</div></div>`).join("") : `<p class="ru-aide">Aucune erreur typée pour cette question.</p>`)}`;
   /* [C20-nuit N2, E3] la compétence de chaque critère (la taxonomie de l'appli, sa phrase pour l'élève) et le texte support, tels qu'ils partent à l'IA et aux fiches ; à lire seulement */
   { const T = typeof ST === "object" && ST && ST.taxo; if (!T && typeof stTaxo === "function") { stTaxo().then(() => { if (document.getElementById("ruPrepCorps")) etPrepRendre(); }); }
@@ -200,9 +203,12 @@ function etPrepRendre() {
   corps.querySelectorAll(".et-case").forEach(t => { if (t.tagName === "TEXTAREA") { const aj = () => { t.style.height = "auto"; t.style.height = (t.scrollHeight + 2) + "px"; }; aj(); t.addEventListener("input", aj); } t.addEventListener("change", () => etPrepCase(q.id, t)); });
   const b = document.getElementById("ruPrepValider"), fait = !!RU_VALID[etCleQ(q.id)];
   b.textContent = fait ? "✓ Validée" : "✓ Je valide cette question"; b.disabled = fait;
-  b.title = fait ? "Déjà validée — une correction dans une case reste enregistrée" : "Tu as lu l’énoncé, les critères et les erreurs de cette question : elle peut servir à corriger et partir sur les fiches";
+  b.title = fait ? "Déjà validée — une correction dans une case reste enregistrée" : "Tu as lu l’énoncé, les critères, le corrigé et les erreurs de cette question : elle peut servir à corriger et partir sur les fiches";
   document.getElementById("ruPrepPrec").disabled = k === 0; document.getElementById("ruPrepSuiv").disabled = k === Q.length - 1;
 }
+/* [C20-étude PA, 1.5.0-RU, complément 1, point 1 (Paul 30/12 20:30, 1063)] la case « Corrigé » : le geste des autres cases (on corrige dans la case, c'est enregistré au site en
+   sortant) ; le corrigé est rangé dans la question du sujet ; l'élève ne le lit que si la question est validée */
+const ET_CORRIGE_TIP = "Le corrigé de la question : l’élève le lira dans son fichier d’autocorrection, après avoir corrigé sa copie. En sortant de la case, il est enregistré au site. Il ne part chez l’élève que si la question est validée ; case vide : l’élève ne voit que ses critères.";
 function etPrepReecriture(q, sm, champ) {
   const ec = q.erreurCopie || {};
   return `<p class="ru-aide">Une réécriture : la note est le barème moins les erreurs. Une modification ratée coûte ses points ; une erreur de copie ou un mot en trop coûte ce qui est écrit dessous.</p>
@@ -211,6 +217,7 @@ function etPrepReecriture(q, sm, champ) {
     `<div class="et-modif et-modif-t"><span></span><label>Dans le texte d’origine</label><label>Attendu</label><label>Catégorie</label><label>Points</label></div>` +
     q.modifs.map((m, i) => { const t = (cle, v, titre) => `<input class="et-case et-texte" data-cle="${cle}" type="text" value="${escapeAttr(v == null ? "" : String(v))}" title="${escapeAttr(titre)}">`;
       return `<div class="et-modif"><b>${escapeHtml(String(m.num || i + 1))}.</b>${t("modifs." + i + ".original", m.original, "Les mots à changer, tels qu’ils sont dans le texte d’origine.")}${t("modifs." + i + ".attendu", m.attendu, "Les mots réécrits.")}${t("modifs." + i + ".categorie", m.categorie, "Ce que l’élève doit transformer.")}${champ("modifs." + i + ".bareme", m.bareme, "Ce que coûte cette modification ratée.")}</div>`; }).join("") +
+    `<h3 class="et-h3">Corrigé</h3>${champ("corrige", q.corrige, ET_CORRIGE_TIP, true)}` +
     `<h3 class="et-h3">Une erreur de copie ou un mot en trop</h3><div class="et-ligne"><div class="et-l-g"><p class="ru-aide">Un mot hors des modifications mal recopié, changé à tort, oublié, ou un mot ajouté.</p></div><div class="et-l-d"><label>Points</label>${champ("erreurCopie.bareme", ec.bareme, "Ce que coûte chaque erreur de copie ou mot en trop.")}<label>Au plus</label>${champ("erreurCopie.plafond", ec.plafond, "Au plus combien de points pour les erreurs de copie.")}</div></div>`;
 }
 function etPrepCase(qid, t) {
@@ -3139,7 +3146,7 @@ const ET_AIDES_N4 = {
   /* [C20-étude E4a] le Bilan et Fiches élèves d'une étude */
   bilan: { ou: "Données — Bilan de l’étude de texte", l: [["le tableau", null], ["« ▸ sa grille »", null], ["en bas, la classe", null], ["un élève absent", "il ne compte pas dans la classe"],
     ["les six onglets", "Vue d’ensemble (moyenne, médiane, répartition sur le total), Par question (et sa compétence), Par critère, Erreurs, Langue (le DNB simulé, les fautes par type), Non rédigées ; seules les copies corrigées comptent"]] },
-  fiches: { ou: "Données — Fiches élèves de l’étude de texte", l: [["« 📨 Fichiers École Directe »", "ouvre l’écran des scans et la liste des fichiers : un fichier par élève, son diagnostic question par question, sa réponse, sa copie scannée et ses fautes"],
+  fiches: { ou: "Données — Fiches élèves de l’étude de texte", l: [["« 📨 Fichiers École Directe »", "ouvre l’écran des scans et la liste des fichiers : un fichier par élève, son parcours d’autocorrection (ses fautes, ses exercices, sa copie scannée, sa note à la fin) ; le prompt et l’import du parcours de l’IA y sont aussi"],
     ["Afficher la note dans les fichiers des élèves", "cochée, l’élève lit ses points, sa note et le DNB simulé ; décochée, ses critères sans aucun point (il calcule lui-même sa note)"],
     ["Afficher la correction détaillée dans les fichiers des élèves", "cochée, chaque faute gardée de ses réponses est suivie de sa bonne forme ; décochée, elle est seulement soulignée"],
     ["📦 Tout rendre", "un seul zip des fichiers prêts : une copie corrigée, et toutes les questions validées dans « Préparer le sujet » ; une ligne qui ne part pas dit pourquoi"]] }
@@ -3289,67 +3296,75 @@ function etFichierPret(k) {
 function etNoteHors(k) { if (!etActif()) return null; let n; try { n = etNoteCopie(k); } catch (e) { console.warn("la note de l’étude :", e); return { ok: false }; } return n.fini ? { ok: true, n: Math.round(n.t.finale * 100) / 100, tot: n.total, dnb: Math.round(n.sim.noteDnb * 100) / 100 } : { ok: false }; }
 
 /* ── le fichier de l'élève ── */
-/* sa réponse à une question : ses lignes recopiées, telles qu'il les a écrites ; chaque faute gardée soulignée dans la couleur de son type, sa bonne forme avec la correction détaillée */
-function etReponseEleve(k, q, D, CD, T, detail) {
-  const L = rcLignesEcrites(k), idx = {}; L.forEach((x, i) => { idx[x.id] = i; }); const Lq = etLignesQ(k, q.id, D);
-  if (!Lq.length) return '<div class="et-rep et-rep-vide">Pas de réponse sur ta copie.</div>';
-  return '<div class="et-rep">' + Lq.map(x => { const S = (CD && CD[idx[x.id]]) || [{ x: x.l.texte || "" }];
-    return "<p>" + S.map(s => { if (s.x != null) return escapeHtml(s.x); const t = T[s.t] || T._; return '<span class="et-f" style="border-bottom-color:' + t.couleur + '" title="' + escapeAttr(t.libelle || "") + '">' + escapeHtml(s.e || "∧") + "</span>" + (detail && s.c ? ' <span class="et-c" style="color:' + t.couleur + '">' + escapeHtml(s.c) + "</span>" : ""); }).join("") + "</p>"; }).join("") + "</div>";
-}
+/* [C20-étude PA, 1.5.0-RU] le fichier de l'élève est son fichier d'autocorrection (paFichier, plus bas) : le diagnostic d'avant ne sort plus pour une étude ; son style reste la
+   coquille du fichier (ETD.diagnostic) ; sa réponse sous chaque question est désormais bâtie par paCopie, une seule fois pour le prompt, le contrôle et le fichier */
 /* [C20-étude 1.4.43] les lignes des critères et des erreurs alignées à gauche : dans le diagnostic d'etude_dugain, la ligne est une boîte flexible (justify-content: space-between) à trois
    morceaux, le ✓ / ✗ (::before), le texte et les points ; un texte plus court que la ligne se retrouvait au milieu. Le texte suit le ✓, les points restent à droite. */
 const ET_FICHIER_CSS = ".criteres li,.erreurs-diag li{justify-content:flex-start}.criteres li>.pts-ligne,.erreurs-diag li>.pts-ligne{margin-left:auto}.et-rep{margin:.2em 0 .35em 1em;padding:.25em .6em;border-left:3px solid #b8a88a;background:#faf7f0;font-size:10.5pt}.et-rep p{margin:.1em 0}.et-rep-vide{font-style:italic;color:#7a6a55}"
   + ".et-f{border-bottom:2px solid #c54040}.et-c{font-weight:600}.et-avis{margin:.6em 0;padding:.5em .8em;border:1px solid #c89a3a;background:#fef5e0;border-radius:6px;font-size:10.5pt}"
   + ".et-copie h2{font-size:13pt;margin:1.2em 0 .4em;border-bottom:1px solid #1a1a1a}.et-pg{position:relative;width:100%;margin-bottom:10px;background:#fff;box-shadow:0 1px 4px rgba(0,0,0,.15)}.et-pg img{display:block;width:100%}.et-mk{position:absolute;height:0;border-top:3px solid #c54040;border-radius:2px}";
-/* [C20-étude F, 1.4.56] (Paul, 23/12 09:46 : « Les soulignés sont trop collés au mot au dessus ») : dans « Ta copie », le souligné d'une faute se pose sous le bas du corps des lettres de sa ligne (rcSouligneY) ; sans photo ou sans encre, au bas du cadre comme avant */
-function etEleveFichier(k, test) {
-  const ps = scPagesDe(k), s = scCopie(k), D = etDecoupe(k), ed = etEd(k, D), e = SUJET.etude || {}, P = etFichierPret(k), T = scTypesEleve(), detail = scDetailVisible(), CD = scCorrigeDetaille(k) || [];
-  const gardees = (etE(k).valide) || {}, Q = etQuestions(SUJET).map(etQBloc), Qv = P.ok ? Q : Q.filter(q => gardees[q.id]);   // aucune phrase non lue : sans tout, seulement les questions gardées
-  const ordre = ps.map(p => p.id), M = Object.values(s.marques || {}).filter(m => m && m.forme === "faute" && ordre.indexOf(m.page) >= 0 && !(typeof rcFauteDeLigature === "function" && rcFauteDeLigature(m)));
-  return Promise.all(ps.map(p => SC.imgs[p.id] ? scBlobUrl(SC.imgs[p.id].blob) : Promise.resolve(""))).then(srcs => {
-    const pc = v => (v * 100).toFixed(3) + "%";
-    const pages = ps.map((p, i) => '<div class="et-pg" style="aspect-ratio:' + p.w + "/" + p.h + '">' + (srcs[i] ? '<img src="' + srcs[i] + '" alt="">' : "") + M.filter(m => m.page === p.id).map(m => { const t = T[typeof rcCodeMarque === "function" ? rcCodeMarque(m) : m.bande && m.bande.code] || T._; const ys = typeof rcSouligneY === "function" ? rcSouligneY(k, m) : null; return '<div class="et-mk" style="left:' + pc(m.x0) + ";top:" + pc(ys != null ? ys : m.y1) + ";width:" + pc(m.x1 - m.x0) + ";border-top-color:" + t.couleur + '"></div>'; }).join("") + "</div>").join("");
-    const avis = P.ok ? "" : '<div class="et-avis">Cette copie n’est pas encore prête à partir : ' + escapeHtml(P.raison) + ". Seules les questions déjà gardées y sont.</div>";
-    const html = ETD.diagnostic(Object.assign(etContexteBloc(ed), { questions: Qv, nom: nomEleveDe(k) || k, meta: { titre: SUJET.titre || "Étude de texte", classe: RU.classeNom || RU.classe || "", oeuvre: e.oeuvre || "" }, hide: !scNoteVisible(),
-      reponse: q => etReponseEleve(k, q, D, CD, T, detail), css: ET_FICHIER_CSS, apres: avis + '<div class="et-copie"><h2>Ta copie</h2>' + pages + "</div>" }));
-    return { html, nom: scNomFichierED(k), D: { etude: true, pret: P.ok, test: !!test } };
-  });
-}
+function etEleveFichier(k, test) { return paFichier(k, test); }
 
-/* ── « 📨 Fichiers École Directe » d'une étude : la même fenêtre, ses mots, chaque fichier prêt ou sa raison ── */
-function etFichiersED() {
+/* ── « 📨 Fichiers École Directe » d'une étude : la même fenêtre, ses mots ; chaque fichier prêt, ou sa raison ; le prompt et l'import du parcours ──
+   [1.5.0, complément 1, point 9] les deux coches « Afficher la note » et « Afficher la correction détaillée » ne sont plus dans la fenêtre d'une étude : le fichier
+   d'autocorrection montre toujours la note à la fin et la bonne forme de chaque faute. La rédaction les garde. */
+function etFichiersED(garder) {   // garder : la fenêtre se redessine après un geste fait dedans (un import) : son message reste à l'écran
   if (!etActif()) return false; if (!SC.copies.length) { toast("Aucune copie : charge d'abord ton paquet."); return true; }
-  const Q = scCopiesED(), nAbs = SC.copies.length - Q.length, prets = Q.filter(k => etFichierPret(k).ok);
-  const lignes = Q.map((k, i) => { const P = etFichierPret(k), n = etNoteHors(k), av = typeof scAvancement === "function" ? scAvancement(k) : null;
-    return `<tr><td>${i + 1}</td><td>${escapeHtml(nomEleveDe(k) || k)}</td><td>${scPagesDe(k).length}</td><td>${n && n.ok ? "<b>" + String(n.n).replace(".", ",") + " / " + n.tot + "</b>" : av ? "en cours, " + av.pct + " %" : "pas commencée"}${P.ok ? "" : '<br><span class="sc-m">ne part pas encore : ' + escapeHtml(P.raison) + "</span>"}</td>
-      <td><button class="sc-btn" onclick="scTesterEleve('${escapeAttr(k)}')" title="Ouvrir le fichier de cet élève dans un nouvel onglet, comme il le verra : son diagnostic question par question, ses réponses, sa copie. Rien ne va au site.">🧪 Tester comme l'élève</button> <button class="sc-btn" onclick="scTelecharger('${escapeAttr(k)}')"${P.ok ? "" : " disabled"} title="${P.ok ? "Télécharger le fichier de cet élève, à déposer sur École Directe. Sa photo est dedans : elle ne passe pas par le site." : "Grisé : " + escapeAttr(P.raison) + "."}">Télécharger</button></td></tr>`; }).join("");
-  const nv = etQuestionsNonValidees().length;
-  scModale(`<h3>Les fichiers École Directe — l’étude de texte</h3><p>Un fichier par élève : son diagnostic, question par question (ses critères${scNoteVisible() ? ", ses points et sa note sur " + etTotal(SUJET) + ", avec le DNB simulé" : ", sans aucun point"}), sa réponse telle qu’il l’a écrite, tes commentaires, puis sa copie scannée et ses fautes. Tu le déposes sur École Directe ; la photo ne passe jamais par le site.${nv ? " <b>" + nv + " question" + (nv > 1 ? "s" : "") + " du sujet pas encore validée" + (nv > 1 ? "s" : "") + " dans « Préparer le sujet » : aucun fichier ne part avant.</b>" : ""}</p>
-    <label class="sc-coche" title="Coché : l’élève lit ses points critère par critère, sa note et le DNB simulé. Décoché : son diagnostic garde ses critères, sans aucun point ; à la fin, il calcule lui-même sa note (comme « cacher notes » dans etude_dugain). Vaut pour tous les fichiers de cette classe."><input type="checkbox" id="scNoteEleve"${scNoteVisible() ? " checked" : ""} onchange="scNoteEleveChanger(this.checked)"> Afficher la note dans les fichiers des élèves <span class="sc-m">— ${scNoteVisible() ? "les points, la note et le DNB simulé" : "décoché : les critères sans aucun point"}</span></label>
-    <label class="sc-coche" title="Coché : dans ses réponses, chaque faute gardée est suivie de sa bonne forme, dans la couleur de son type. Décoché : elle est seulement soulignée. Vaut pour tous les fichiers de cette classe."><input type="checkbox" id="scDetail"${scDetailVisible() ? " checked" : ""} onchange="scDetailChanger(this.checked)"> Afficher la correction détaillée dans les fichiers des élèves <span class="sc-m">— ${scDetailVisible() ? "la bonne forme de chaque faute" : "décoché : les fautes soulignées, sans leur bonne forme"}</span></label>
-    <table class="sc-table"><tr><th></th><th>Élève</th><th>Pages</th><th>Correction</th><th></th></tr>${lignes}</table>${nAbs ? `<p class="sc-m">${nAbs} élève${nAbs > 1 ? "s" : ""} marqué${nAbs > 1 ? "s" : ""} absent${nAbs > 1 ? "s" : ""} : pas de fichier.</p>` : ""}<button class="sc-btn" id="scToutRendre" onclick="scToutTelecharger()"${prets.length ? "" : " disabled"} title="${prets.length ? "Télécharger un seul zip : les " + prets.length + " fichiers prêts, un par élève, nommés comme dans ta liste de classe (« NOM Prénom.html »). Rien ne part au site." : "Grisé : aucun fichier n’est encore prêt (la raison est sur chaque ligne)."}">📦 Tout rendre : un zip de ${prets.length} fichier${prets.length > 1 ? "s" : ""}${prets.length < Q.length ? " prêt" + (prets.length > 1 ? "s" : "") + " sur " + Q.length : ""}</button> <span id="scZipEtat" class="sc-m" role="status"></span>`);
+  if (garder !== true) PA.msg = null;
+  PA.taxo = null; PA.X = null; PA.panne = ""; paFenetre();   // la taxonomie se relit à chaque ouverture : elle suit le site
+  paLire().then(X => { PA.X = X; }, e => { PA.panne = String((e && e.message) || e); }).then(() => { if (document.getElementById("paFenetre")) paFenetre(); });
   return true;
+}
+function paFenetre() {
+  const X = PA.X, Q = scCopiesED(), nAbs = SC.copies.length - Q.length, E = {}; if (X) Q.forEach(k => { E[k] = paEtat(k, X); });
+  const prets = X ? Q.filter(k => E[k].pret) : [], aEnvoyer = X ? Q.filter(k => E[k].aEnvoyer) : [], nv = etQuestionsNonValidees().length, attente = !X && !PA.panne;
+  const grise = PA.panne ? "la banque ou la taxonomie n’a pas pu être lue" : attente ? "lecture de la banque et de la taxonomie…" : "";
+  const lignes = Q.map((k, i) => { const P = etFichierPret(k), n = etNoteHors(k), av = typeof scAvancement === "function" ? scAvancement(k) : null, e = E[k] || { pret: false, raison: P.ok ? grise : P.raison }, R = etListe(e.refus);
+    const phrase = /^[A-ZÀ-Ý]/.test(e.raison || ""), dite = phrase ? escapeHtml(e.raison) : "ne part pas encore : " + escapeHtml(e.raison), grisee = "Grisé : " + escapeAttr(phrase ? e.raison[0].toLowerCase() + e.raison.slice(1).replace(/\.$/, "") : e.raison) + ".";   // une raison qui est une phrase entière (« Le fichier d'autocorrection ne connaît pas encore ce sujet. ») se dit telle quelle
+    const refus = R.length ? '<br><span class="sc-m pa-refus">' + (e.pret ? "le dernier import de son parcours a été refusé, l’ancien parcours est gardé : " : e.perime ? "le dernier import de son parcours est refusé : " : "") + R.slice(0, 3).map(escapeHtml).join(" ; ") + (R.length > 3 ? " ; et " + (R.length - 3) + " autre" + (R.length > 4 ? "s" : "") + " raison" + (R.length > 4 ? "s" : "") : "") + '</span><br><button class="sc-btn" onclick="paCopierDemande(\'' + escapeAttr(k) + '\')" title="Copie la demande de correction de cette copie : les raisons du refus, mot pour mot. Colle-la à l’IA, dans la même conversation ; elle rend la copie entière, à importer de nouveau. Rien n’est écrit au site.">Copier la demande de correction pour l’IA</button>' : "";
+    return `<tr data-k="${escapeAttr(k)}"><td>${i + 1}</td><td>${escapeHtml(nomEleveDe(k) || k)}</td><td>${scPagesDe(k).length}</td><td>${n && n.ok ? "<b>" + String(n.n).replace(".", ",") + " / " + n.tot + "</b>" : av ? "en cours, " + av.pct + " %" : "pas commencée"}${e.pret ? '<br><span class="sc-m">parcours importé : son fichier est prêt</span>' : '<br><span class="sc-m">' + dite + "</span>"}${refus}</td>
+      <td><button class="sc-btn" onclick="scTesterEleve('${escapeAttr(k)}')"${e.pret ? "" : " disabled"} title="${e.pret ? "Ouvrir le fichier d’autocorrection de cet élève dans un nouvel onglet, comme il le verra : l’écran d’entrée, ses fautes une à une, ses exercices, sa note à la fin. Rien ne va au site ; ce que tu y fais reste dans ce navigateur." : grisee}">🧪 Tester comme l'élève</button> <button class="sc-btn" onclick="scTelecharger('${escapeAttr(k)}')"${e.pret ? "" : " disabled"} title="${e.pret ? "Télécharger le fichier d’autocorrection de cet élève, à déposer sur École Directe. Sa photo est dedans : elle ne passe pas par le site." : grisee}">Télécharger</button></td></tr>`; }).join("");
+  const m = PA.msg;
+  scModale(`<div id="paFenetre"><h3>Les fichiers École Directe — l’étude de texte</h3><p>Un fichier par élève : son parcours d’autocorrection. Il y retrouve ses fautes une à une, fait des exercices sur les questions où il lui manque des points, corrige sa copie en vert, et lit sa note à la fin. Tu le déposes sur École Directe ; la photo ne passe jamais par le site.${nv ? " <b>" + nv + " question" + (nv > 1 ? "s" : "") + " du sujet pas encore validée" + (nv > 1 ? "s" : "") + " dans « Préparer le sujet » : aucun fichier ne part avant.</b>" : ""}</p>
+    ${PA.panne ? '<p class="sc-alerte" id="paPanne">⚠ ' + escapeHtml(PA.panne) + "</p>" : ""}
+    <p><button class="sc-btn" id="paPrompt" onclick="paPrompt()"${X && aEnvoyer.length ? "" : " disabled"} title="${X && aEnvoyer.length ? "Télécharge le fichier à donner à l’IA : les " + aEnvoyer.length + " copie" + (aEnvoyer.length > 1 ? "s" : "") + " corrigée" + (aEnvoyer.length > 1 ? "s" : "") + " dont le parcours manque, a été refusé ou n’est plus à jour (" + RC_PAQUET_IA + " copies au plus par fichier), sans aucun nom. L’IA n’écrit que la notion de chaque faute, les trois versions d’une construction et les exercices. Rien n’est écrit au site." : "Grisé : " + (grise || "aucune copie à envoyer") + "."}">🤖 Parcours : prompt pour l’IA</button>
+    <button class="sc-btn" id="paImporter" onclick="paImportOuvrir()"${X ? "" : " disabled"} title="${X ? "Colle ou choisis le fichier que l’IA t’a rendu. L’appli vérifie chaque copie en entier : acceptée, elle est enregistrée au site et son fichier est prêt ; refusée, sa ligne dit pourquoi, et rien ne change pour elle." : "Grisé : " + grise + "."}">📥 Importer le parcours de l’IA</button>
+    <span class="sc-m" id="paGrise">${X ? (aEnvoyer.length ? aEnvoyer.length + " copie" + (aEnvoyer.length > 1 ? "s" : "") + " à envoyer à l’IA" : "« Parcours : prompt pour l’IA » est grisé : aucune copie à envoyer") : "les deux boutons sont grisés : " + grise}</span></p>
+    <div id="paMsg" class="ru-msg${m ? (m.ok ? " ok" : " ko") : ""}" role="status">${m ? escapeHtml(m.t) : ""}</div><textarea id="paDemande" hidden readonly rows="6" style="width:100%;font:13px/1.4 ui-monospace,monospace" title="La demande de correction, à copier à la main (Ctrl + C)."></textarea>
+    <table class="sc-table"><tr><th></th><th>Élève</th><th>Pages</th><th>Correction</th><th></th></tr>${lignes}</table>${nAbs ? `<p class="sc-m">${nAbs} élève${nAbs > 1 ? "s" : ""} marqué${nAbs > 1 ? "s" : ""} absent${nAbs > 1 ? "s" : ""} : pas de fichier.</p>` : ""}<button class="sc-btn" id="scToutRendre" onclick="scToutTelecharger()"${prets.length ? "" : " disabled"} title="${prets.length ? "Télécharger un seul zip : les " + prets.length + " fichiers prêts, un par élève, nommés comme dans ta liste de classe (« NOM Prénom.html »). Rien ne part au site." : "Grisé : aucun fichier n’est encore prêt (la raison est sur chaque ligne)."}">📦 Tout rendre : un zip de ${prets.length} fichier${prets.length > 1 ? "s" : ""}${prets.length < Q.length ? " prêt" + (prets.length > 1 ? "s" : "") + " sur " + Q.length : ""}</button> <span id="scZipEtat" class="sc-m" role="status"></span></div>`);
+}
+/* « 🧪 Tester comme l'élève », « Télécharger » (scTesterEleve et scTelecharger de redaction.html y renvoient pour une étude, comme scToutTelecharger) : l'onglet s'ouvre au clic, le fichier s'y pose ensuite ; un fichier qui ne peut pas se faire le dit, et l'onglet se referme */
+function paTester(k) {
+  const w = window.open("", "_blank"); if (!w) { paDire(false, "Le navigateur a bloqué le nouvel onglet : autorise les fenêtres pour ce site."); return Promise.resolve(false); }
+  return paFichier(k, true).then(f => { w.location.href = URL.createObjectURL(new Blob([f.html], { type: "text/html" })); return true; }, e => { try { w.close(); } catch (x) { console.warn(x); } paDire(false, "⚠ " + String((e && e.message) || e)); return false; });
+}
+function paTelecharger(k) {
+  return paFichier(k).then(f => { const a = document.createElement("a"); a.href = URL.createObjectURL(new Blob([f.html], { type: "text/html" })); a.download = f.nom; document.body.appendChild(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 1500); return true; },
+    e => { paDire(false, "⚠ " + String((e && e.message) || e)); return false; });
 }
 function etTitreZip() { return etTitreFichier(); }
 function etToutTelecharger() {
-  const Q = scCopiesED(), R = Q.filter(k => etFichierPret(k).ok), etat = t => { const o = document.getElementById("scZipEtat"); if (o) o.textContent = t; }, b = document.getElementById("scToutRendre"), enc = new TextEncoder(), F = [], vus = {};
-  if (!R.length) { toast("Aucun fichier prêt : chaque ligne dit pourquoi."); return Promise.resolve(); }
-  if (b) b.disabled = true; let ch = Promise.resolve();
-  R.forEach((k, i) => { ch = ch.then(() => { etat("Le zip se prépare : " + (i + 1) + " / " + R.length + "…"); return etEleveFichier(k); }).then(f => { let nom = f.nom; if (vus[nom]) nom = nom.replace(/\.html$/, " (" + (++vus[f.nom]) + ").html"); else vus[nom] = 1; F.push({ nom, octets: enc.encode(f.html) }); }); });
-  return ch.then(() => { const d = new Date(), z = n => String(n).padStart(2, "0"), a = document.createElement("a");
-    a.href = URL.createObjectURL(scZip(F)); a.download = etTitreZip() + "-fichiers-eleves_" + d.getFullYear() + "-" + z(d.getMonth() + 1) + "-" + z(d.getDate()) + "_" + z(d.getHours()) + "h" + z(d.getMinutes()) + ".zip";
-    document.body.appendChild(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 4000);
-    etat("Le zip est prêt : " + F.length + " fichier" + (F.length > 1 ? "s" : "") + ", un par élève" + (R.length < Q.length ? " ; " + (Q.length - R.length) + " pas encore prêt" + (Q.length - R.length > 1 ? "s" : "") + ", pas dedans" : "") + "."); if (b) b.disabled = false; },
-    e => { etat(""); if (b) b.disabled = false; toast("⚠ Le zip n'a pas pu se faire : " + (e && e.message || e)); });
+  const Q = scCopiesED(), etat = t => { const o = document.getElementById("scZipEtat"); if (o) o.textContent = t; }, b = document.getElementById("scToutRendre"), enc = new TextEncoder(), F = [], vus = {};
+  if (b) b.disabled = true; let R = [];
+  return paLire().then(X => { R = Q.filter(k => paEtat(k, X).pret); if (!R.length) { toast("Aucun fichier prêt : chaque ligne dit pourquoi."); return null; }
+    let ch = Promise.resolve();
+    R.forEach((k, i) => { ch = ch.then(() => { etat("Le zip se prépare : " + (i + 1) + " / " + R.length + "…"); return paFichier(k); }).then(f => { let nom = f.nom; if (vus[nom]) nom = nom.replace(/\.html$/, " (" + (++vus[f.nom]) + ").html"); else vus[nom] = 1; F.push({ nom, octets: enc.encode(f.html) }); }); });
+    return ch.then(() => { const d = new Date(), z = n => String(n).padStart(2, "0"), a = document.createElement("a");
+      a.href = URL.createObjectURL(scZip(F)); a.download = etTitreZip() + "-fichiers-eleves_" + d.getFullYear() + "-" + z(d.getMonth() + 1) + "-" + z(d.getDate()) + "_" + z(d.getHours()) + "h" + z(d.getMinutes()) + ".zip";
+      document.body.appendChild(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 4000);
+      etat("Le zip est prêt : " + F.length + " fichier" + (F.length > 1 ? "s" : "") + ", un par élève" + (R.length < Q.length ? " ; " + (Q.length - R.length) + " pas encore prêt" + (Q.length - R.length > 1 ? "s" : "") + ", pas dedans" : "") + "."); if (b) b.disabled = false; }); })
+    .catch(e => { etat(""); if (b) b.disabled = false; paDire(false, "⚠ Le zip n’a pas pu se faire : " + String((e && e.message) || e)); });
 }
 
 /* ── l'onglet « Fiches élèves » d'une étude : la vraie note, prêt ou sa raison ── */
 function etFiches() {
   if (!etActif()) return false; const v = document.getElementById("ruVue_fiches"); if (!v) return true; avPagesCharger();
+  const X = PA.X;   /* [1.5.0] « prêt » : le fichier d'autocorrection peut se faire (la copie corrigée, le sujet validé, le parcours de l'IA accepté) ; la banque et la taxonomie se lisent une fois */
+  if (!X && !PA.panne && !PA.lectureFiches) { PA.lectureFiches = true; paLire().then(x => { PA.X = x; }, e => { PA.panne = String((e && e.message) || e); }).then(() => { PA.lectureFiches = false; if (RU.sous === "fiches") etFiches(); }); }
   const L = state.classe.map(nm => { const k = eleveId(nm); if (typeof avAbsent === "function" && avAbsent(k)) return "<tr><td>" + escapeHtml(nm) + '</td><td class="av-n"><b class="av-abs">ABS</b></td><td>absent : pas de fichier</td></tr>';
     if (!avPret()) return "<tr><td>" + escapeHtml(nm) + '</td><td class="av-n">…</td><td>lecture du paquet…</td></tr>';
-    const n = etNoteHors(k), P = etFichierPret(k); return "<tr><td>" + escapeHtml(nm) + '</td><td class="av-n">' + (n && n.ok ? "<b>" + String(n.n).replace(".", ",") + " / " + n.tot + "</b>" : "—") + '</td><td class="' + (P.ok ? "rp-ok" : "") + '">' + (P.ok ? "prêt" : "pas encore : " + escapeHtml(P.raison)) + "</td></tr>"; }).join("");
-  v.innerHTML = '<div class="rp-carte"><h2>Fiches élèves</h2><p>Le fichier de chaque élève se fabrique dans l’écran des scans : son diagnostic question par question, sa réponse telle qu’il l’a écrite, sa copie scannée et ses fautes, à déposer sur École Directe. Les photos ne quittent jamais ce navigateur.</p>'
+    const n = etNoteHors(k), P0 = etFichierPret(k), P = X ? paEtat(k, X) : { pret: false, raison: P0.ok ? (PA.panne || "lecture de la banque et de la taxonomie…") : P0.raison }; P.ok = P.pret; return "<tr><td>" + escapeHtml(nm) + '</td><td class="av-n">' + (n && n.ok ? "<b>" + String(n.n).replace(".", ",") + " / " + n.tot + "</b>" : "—") + '</td><td class="' + (P.ok ? "rp-ok" : "") + '">' + (P.ok ? "prêt" : "pas encore : " + escapeHtml(P.raison)) + "</td></tr>"; }).join("");
+  v.innerHTML = '<div class="rp-carte"><h2>Fiches élèves</h2><p>Le fichier de chaque élève se fabrique dans l’écran des scans : son parcours d’autocorrection (ses fautes une à une, ses exercices, sa copie scannée, sa note à la fin), à déposer sur École Directe. Les photos ne quittent jamais ce navigateur.</p>'
     + '<button class="rp-prim" onclick="avFichiersED()" title="Ouvre l’écran des scans et sa liste des fichiers : un fichier par élève, à télécharger, ou à tester comme l’élève le verra. Les photos doivent être dans ce navigateur (le paquet chargé).">📨 Fichiers École Directe</button>'
     + '<table class="rp-table"><thead><tr><th>Élève</th><th>Note</th><th>Son fichier</th></tr></thead><tbody>' + L + "</tbody></table></div>";
   return true;
@@ -3651,3 +3666,430 @@ if (typeof ET_AIDES_N4 === "object" && ET_AIDES_N4.recopie) ET_AIDES_N4.recopie.
   (document.head || document.documentElement).appendChild(s); })();
 
 (function () { const s = document.createElement("style"); s.textContent = "/* L'étude de texte (C20-étude, E1 + E2). La rangée et les ronds : les images validées du point 106 (le style de « 5 lignes écrites sur la copie », le vert de la ligne en cours). */\n.rp-onglets{display:flex;gap:8px;margin:0 0 12px}\n.rp-onglet{font:600 15px system-ui,sans-serif;padding:8px 18px;border-radius:9px;border:1px solid #d4b87a;background:#fdfbf7;color:#5a4a32;cursor:pointer}\n.rp-onglet[aria-selected=true]{background:#8b2e2e;border-color:#8b2e2e;color:#fff}\n.rp-onglet:disabled{opacity:.5;cursor:not-allowed}\n.et-prets{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin:6px 0;font-size:.9em;color:#555}\n.et-pret{font-size:.95em;padding:4px 10px;border-radius:7px;border:1px solid #c9bba5;background:#fffdf8;cursor:pointer}\n.et-rangee{display:flex;align-items:center;gap:0;padding:6px 14px;border-bottom:1px solid #e5dccd;background:#fffdf8;flex:0 0 auto;overflow-x:auto}\n#etRangeeTitre{font-weight:650;white-space:nowrap}\n.et-nums{display:flex;gap:6px;align-items:center;flex-wrap:nowrap;margin-left:14px}\n.et-num-b{min-width:46px;justify-content:center;font-weight:700}\n.et-num-b[data-etat=encours]{border:2px solid #739a5c;background:#fbfff5;color:#2f5a1f;box-shadow:0 0 0 3px rgba(115,154,92,.25)}\n.et-num-b[data-etat=vide]{border:1.5px dashed #c9bba5;background:transparent;color:#a8977d;font-weight:400}\n.et-num-b[data-etat=proposee]{border:1.5px dashed #739a5c;color:#4a6b38}\n.et-garder{margin-left:14px;white-space:nowrap}\n.rc-mode-bande .et-rangee{display:none}\n.rc-ligne .et-num{position:absolute;left:-52px;top:50%;transform:translateY(-50%);min-width:26px;height:24px;line-height:22px;padding:0 4px;text-align:center;border-radius:12px;font:700 14px system-ui,sans-serif;box-sizing:border-box;background:#fff;color:#4a3c2a;border:1px solid #c9bba5}\n.rc-ligne .et-num[data-etat=encours]{background:#739a5c;color:#fff;border-color:#739a5c}\n.rc-ligne .et-num[data-etat=proposee]{border:1.5px dashed #739a5c;color:#4a6b38;background:#fbfff5}\n.rc-ligne.et-rep{background:rgba(115,154,92,.10);box-shadow:-10px 0 0 rgba(115,154,92,.10),-15px 0 0 #739a5c}\n.et-rep-photo{fill:rgba(115,154,92,.13);pointer-events:none}\n.et-rep-trait{stroke:#739a5c;stroke-width:5;vector-effect:non-scaling-stroke;pointer-events:none}\n.et-h3{margin:16px 0 6px;font-size:1.05em}\n.et-somme{font-weight:400;font-size:.85em;color:#685b4a;margin-left:8px}\n.et-somme.ko{color:#b3261e}\n.et-ligne{display:flex;gap:12px;align-items:flex-start;border-top:1px solid #eee3d2;padding:8px 0}\n.et-l-g{flex:1;min-width:0}\n.et-l-d{width:110px;flex:none}\n.et-pts{width:90px;font-size:1em;padding:4px 6px}\n.et-modif{display:grid;grid-template-columns:28px minmax(0,1fr) minmax(0,1fr) minmax(0,1.3fr) 90px;gap:8px;align-items:center;padding:4px 0;border-top:1px solid #eee3d2}\n.et-modif-t{border-top:none;font-size:.85em;color:#685b4a}\n.et-texte{font-size:1em;padding:4px 6px;min-width:0}\n/* [C20-nuit N2, E3] la bande d'une étude : l'arrêt de la question (les lignes de la réponse, chacune sous sa photo), la comparaison de la réécriture, le bloc d'etude_dugain à droite */\n.et-bq-titre{color:#2f5a1f}.et-bq-note{font:600 15px system-ui,sans-serif;color:#4a6b38;margin-left:10px}\n.et-bq-lignes{display:flex;flex-direction:column;gap:2px;padding:8px 14px;max-height:none}\n.et-bq-l{display:flex;flex-direction:column;gap:0;border-left:4px solid #739a5c;padding-left:8px}\n.et-bq-photo{display:block;width:100%;border-radius:4px;background:#fffdf8}\n.et-bq-t{font:17px/1.35 Georgia,serif;color:#2b2520;padding:1px 0 6px}\n.et-bq-f{background:#fee2e2;color:#9b1c1c;box-shadow:inset 0 -2px 0 #c53030}\n.et-bq-vide{margin:6px 0;color:#7a6a55;font-style:italic}\n.et-re{padding:8px 14px}.et-re-h{font:600 13px system-ui;color:#5a4a32;margin:6px 0 2px}.et-re-h small{font-weight:400;color:#7a6a55}\n.et-re-a,.et-re-e{font:17px/1.6 Georgia,serif;background:#fffdf8;border:1px solid #e3d8c6;border-radius:6px;padding:6px 10px}\n.et-re-t{cursor:pointer;border-radius:3px}.et-re-modif{background:#dbeafe;color:#1e3a8a}.et-re-err{background:#fee2e2;color:#9b1c1c;text-decoration:line-through}.et-re-trop{background:#fde68a;color:#7c2d12;text-decoration:line-through}\n.rc-bande-d .et-q-li small{color:#4a6b38}\n.et-bq-hors{color:#b3a68f}\n.et-comp{margin:4px 0 8px;color:#4a3c2a}.et-texte-support{margin:14px 0}.et-texte-support pre{white-space:pre-wrap;font:14px/1.5 Georgia,serif;background:#fffdf8;border:1px solid #e3d8c6;border-radius:6px;padding:8px 12px}\n.rc-bande-d.et-bande #rcBandeListe{max-height:22vh;overflow:auto}   /* [N2] une étude : la liste des arrêts, courte, laisse voir le bloc de la question */\n/* [N3, 74 à 78] la rangée : à vérifier, pas de réponse, réponse vide, hors de l'ordre ; une question numérotée deux fois */\n.et-num-b[data-etat=averifier]{border:1.5px dashed #d08a2c;background:#fff8ec;color:#9a5b12;font-weight:400}\n.et-num-b[data-etat=sansrep]{border:1px solid #d6cdbd;background:#f3efe8;color:#9b8f7c;font-weight:400;text-decoration:line-through}\n.et-num-b[data-etat=repvide]{border:1.5px solid #c53030;color:#9b1c1c;background:#fff5f5}\n.et-num-b[data-etat=horsordre]{border:1.5px dashed #c53030;color:#9b1c1c}\n.et-double{margin-left:14px;white-space:nowrap;color:#9b1c1c;font-weight:600;cursor:help}\n"; (document.head || document.documentElement).appendChild(s); })();
+
+/* ═══ [C20-étude PA, 1.5.0-RU] LE FICHIER D'AUTOCORRECTION DE L'ÉLÈVE (mandat du 30/12/2026 et son complément 1 ; cadrage `CADRAGE-AUTOCORRECTION-ETUDE-15-12.md`)
+   Ce que ça change pour la classe : Paul a corrigé les études ; « 📨 Fichiers École Directe » donne à chaque élève son fichier d'autocorrection (la maquette validée
+   le 29/12, fabriquée par l'appli avec la copie réelle). L'IA ne sert qu'à l'injection : la notion de chaque faute, les trois versions d'une construction, les exercices.
+   LES DONNÉES ET LEUR PROPRIÉTAIRE
+   - la banque des questions d'aide : `banque-questions.json`, à côté de la page (fabriquée au sas par `fabriquer-banque-prod.py`) ; lue par paBanque, et seulement elle ;
+   - le corrigé d'une question : dans la question du sujet (la trame : config/etude/questions/<n>/corrige), écrit par la case « Corrigé » de « Préparer le sujet » ou par
+     l'import des corrigés ; lu par paDonnees ; il ne paraît chez l'élève que si sa question est validée ;
+   - le parcours d'une copie : avec la copie de classe (copies/<classe>/<élève>/scan/etude/parcours), écrit par l'import (paImporter, ruEcrireCopie), lu par paParcours. ═══ */
+var PA = { banque: null };
+const PA_BANQUE_FICHIER = "banque-questions.json", PA_BANQUE_FORMAT = "mjpc-banque-questions/1", PA_DELAI = 20000;
+/* un fichier posé à côté de la page, lu avec « ?v= » et une limite de temps ; un échec porte sa raison en clair (jamais de silence) */
+function paLireACote(nom, json) {
+  const ctl = typeof AbortController === "function" ? new AbortController() : null, t = setTimeout(() => { if (ctl) ctl.abort(); }, PA_DELAI);
+  return fetch(nom + "?v=" + encodeURIComponent(ET.version || ""), ctl ? { signal: ctl.signal, cache: "no-store" } : { cache: "no-store" }).then(r => { if (!r.ok) throw new Error("le site répond " + r.status); return r.text(); })
+    .then(x => { clearTimeout(t); if (!json) return x; try { return JSON.parse(x); } catch (e) { throw new Error("son contenu ne se lit pas (" + String(e.message).slice(0, 80) + ")"); } },
+      e => { clearTimeout(t); throw new Error(e && e.name === "AbortError" ? "pas de réponse en " + (PA_DELAI / 1000) + " secondes" : e && /répond \d/.test(e.message) ? e.message : "le fichier ne se lit pas (" + String((e && e.message) || e).slice(0, 80) + ")"); });
+}
+/* la banque : ses questions à plat, ses règles ; une lecture réussie est gardée pour la page, un échec ne l'est jamais (le prochain geste relit) */
+function paBanque() {
+  if (PA.banque) return Promise.resolve(PA.banque);
+  const dire = r => new Error("La banque des questions d’aide (" + PA_BANQUE_FICHIER + ") n’a pas pu être lue : " + r + ". Recharge la page avec Ctrl + Maj + R ; si ça dure, le fichier manque à côté de la page.");
+  return paLireACote(PA_BANQUE_FICHIER, true).then(o => {
+    if (!o || o.format !== PA_BANQUE_FORMAT || !o.questions || typeof o.questions !== "object" || !o.regles || typeof o.regles !== "object") throw dire("ce n’est pas une banque au format « " + PA_BANQUE_FORMAT + " »");
+    const Q = [].concat(...Object.keys(o.questions).map(c => etListe(o.questions[c]))).filter(x => x && typeof x.id === "string" && typeof x.notion === "string" && typeof x.q === "string" && Array.isArray(x.choix) && Number.isInteger(x.rep) && x.rep >= 0 && x.rep < x.choix.length);
+    const n = [].concat(...Object.keys(o.questions).map(c => etListe(o.questions[c]))).length; if (!Q.length || Q.length !== n) throw dire((n - Q.length) + " question(s) sur " + n + " n’ont pas la forme attendue");
+    const parNotion = {}; Q.forEach(x => { (parNotion[x.notion] = parNotion[x.notion] || []).push(x); });
+    PA.banque = { version: String(o.version || ""), date: String(o.date || ""), questions: Q, regles: o.regles, parNotion }; return PA.banque;
+  }, e => { throw dire(e.message); });
+}
+
+/* ── [complément 1, point 2 (1064)] l'injection des corrigés d'un sujet déjà créé : le prompt pour l'IA, puis l'import, vérifié avant tout changement ──
+   Le fichier rendu : { "format": "mjpc-corriges-ia-1", "corriges": { "<id de la question>": "le corrigé" } }. Refusé en entier, avec sa raison, si une question est inconnue,
+   si un corrigé est vide ou si un champ est en trop. Une question dont le corrigé change redevient « à valider » : un corrigé injecté n'est jamais lu par l'élève avant
+   d'avoir été lu par Paul. Écritures : la liste des questions du sujet (comme une case corrigée, etPrepCase) et les validations retirées ; puis relecture au site. */
+const CO_FORMAT = "mjpc-corriges-ia-1", CO_MAX = 4000;
+const CO_CONSIGNE = "Tu reçois le sujet d'une étude de texte (« sujet » : le texte, dont les lignes sont numérotées, et chaque question avec son énoncé, son barème et ses critères ; une question de réécriture porte son texte d'origine et son texte attendu). Le professeur joint à ce fichier son barème corrigé : le corrigé officiel, ou le sien. Pour chaque question, écris le corrigé que l'élève lira après avoir corrigé sa copie : ce qu'il fallait répondre, en quelques phrases simples, avec les citations du texte et leurs lignes quand le barème corrigé en donne. Tu n'inventes rien : tout vient du barème corrigé du professeur. S'il n'est pas joint, ou s'il ne dit rien d'une question, demande-le au professeur avant le JSON. N'écris ni note, ni nom, ni conseil : seulement la réponse attendue. Quand le professeur te le demande, et seulement alors, rends uniquement le JSON, sans aucun texte autour et sans recopier cette consigne : {\"format\":\"" + CO_FORMAT + "\",\"corriges\":{\"identifiant de la question\":\"le corrigé de la question\"}}. Ce que l'appli vérifie, et rien d'autre : « format » vaut « " + CO_FORMAT + " » ; le fichier ne porte que « format » et « corriges » ; chaque identifiant est celui d'une question du sujet (son champ « id ») ; chaque corrigé est un texte non vide, de " + CO_MAX + " signes au plus. Une seule erreur, et le fichier entier est refusé.";
+function coBoutons() {
+  const tb = document.querySelector("#ruPrep .toolbar"); if (!tb || document.getElementById("coPrompt")) return;
+  const z = document.createElement("span"); z.id = "coZone";
+  z.innerHTML = '<span class="sep"></span><button id="coPrompt" title="Télécharge un fichier pour l’IA : le sujet (texte, questions, critères) et une consigne. Donne-le à l’IA avec ton barème corrigé : elle te rend les corrigés des questions, à importer avec le bouton d’à côté. Rien n’est écrit au site.">🤖 Corrigés : prompt pour l’IA</button> '
+    + '<button id="coImporter" title="Colle ou choisis le fichier que l’IA t’a rendu : il remplit les cases « Corrigé ». L’appli vérifie tout avant de rien changer : un fichier qui porte une seule erreur est refusé en entier, avec sa raison. Une question dont le corrigé change redevient à valider.">📥 Importer les corrigés de l’IA</button>';
+  tb.appendChild(z); document.getElementById("coPrompt").onclick = coPrompt; document.getElementById("coImporter").onclick = coOuvrir;
+}
+function coSujet() { const S = etSujetIA(), Q = etQuestions(SUJET); S.questions.forEach(q => { const o = Q.find(x => x.id === q.id); if (o && etReecriture(o)) { q.original = o.original; q.attendu = o.attendu; } }); return S; }
+function coPrompt() {
+  const d = new Date(), z = v => String(v).padStart(2, "0"), nom = "corriges_" + etTitreFichier() + "_" + d.getFullYear() + "-" + z(d.getMonth() + 1) + "-" + z(d.getDate()) + "_" + z(d.getHours()) + "h" + z(d.getMinutes()) + ".json";
+  const o = { consigne: CO_CONSIGNE + RC_CONSIGNE_FICHIER, format: CO_FORMAT, sujet: coSujet(), fichier: nom };
+  const a = document.createElement("a"); a.href = URL.createObjectURL(new Blob([JSON.stringify(o, null, 1)], { type: "application/json" })); a.download = nom; document.body.appendChild(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 1000);
+  toast("Le fichier pour l’IA est téléchargé : donne-le-lui avec ton barème corrigé.");
+}
+/* le contrôle : la liste des raisons (vide : le fichier est bon) */
+function coVerifier(o) {
+  const R = [], Q = etQuestions(SUJET);
+  if (!o || typeof o !== "object" || Array.isArray(o)) return ["ce n’est pas le fichier des corrigés (un objet JSON entre accolades)"];
+  if (o.format !== CO_FORMAT) R.push("« format » doit être « " + CO_FORMAT + " »");
+  Object.keys(o).forEach(c => { if (c !== "format" && c !== "corriges") R.push("le champ « " + c + " » est en trop : le fichier ne porte que « format » et « corriges »"); });
+  const C = o.corriges; if (!C || typeof C !== "object" || Array.isArray(C) || !Object.keys(C).length) { R.push("il manque « corriges » : un corrigé par identifiant de question"); return R; }
+  Object.keys(C).forEach(id => { const q = Q.find(x => x.id === id), v = C[id];
+    if (!q) { R.push("la question « " + id + " » n’est pas dans le sujet"); return; }
+    if (typeof v !== "string" || !v.trim()) R.push("le corrigé de la question " + q.num + " est vide");
+    else if (v.trim().length > CO_MAX) R.push("le corrigé de la question " + q.num + " dépasse " + CO_MAX + " signes (" + v.trim().length + ")"); });
+  return R;
+}
+function coOuvrir() {
+  scModale('<div id="coFenetre"><h3>Importer les corrigés de l’IA</h3><p>Colle ici tout le retour de l’IA, ou choisis le fichier qu’elle t’a rendu. Rien ne change tant que le fichier entier n’est pas bon : chaque question est dans le sujet, chaque corrigé est écrit, aucun champ en trop.</p>'
+    + '<textarea id="coTexte" spellcheck="false" placeholder="Colle ici le retour de l’IA" style="width:100%;min-height:180px;box-sizing:border-box;font:13px/1.45 ui-monospace,monospace" title="Le retour de l’IA, en entier : le JSON des corrigés."></textarea>'
+    + '<div style="display:flex;gap:8px;align-items:center;margin:8px 0;flex-wrap:wrap"><label class="sc-btn" title="Choisir le fichier rendu par l’IA (« corrige_… .json ») : son contenu se pose dans la case.">Choisir le fichier<input id="coFichier" type="file" accept=".json,.txt,application/json,text/plain" hidden></label>'
+    + '<button class="sc-btn" id="coValider" title="Vérifie le fichier entier, puis remplit les cases « Corrigé » des questions et l’enregistre au site. Un corrigé qui change remplace l’ancien, et sa question redevient à valider.">Vérifier et charger</button></div><div id="coMsg" class="ru-msg" role="status"></div></div>');
+  document.getElementById("coFichier").onchange = ev => { const f = ev.target.files[0]; if (!f) return; f.text().then(t => { document.getElementById("coTexte").value = t; }); ev.target.value = ""; };
+  document.getElementById("coValider").onclick = coCharger; document.getElementById("coTexte").focus();
+}
+function coCharger() {
+  const msg = document.getElementById("coMsg"), b = document.getElementById("coValider"), dire = (ok, h) => { msg.className = "ru-msg " + (ok ? "ok" : "ko"); msg.innerHTML = h; };
+  const t = String(document.getElementById("coTexte").value || "").trim().replace(/^```(?:json)?/i, "").replace(/```$/, "").trim();
+  if (!t) { dire(false, "Colle d’abord le retour de l’IA, ou choisis son fichier."); return Promise.resolve(false); }
+  let o; try { o = JSON.parse(t); } catch (e) { dire(false, "Rien n’a changé : je ne peux pas lire ce retour, il est incomplet ou mal fermé (" + escapeHtml(String(e.message)) + "). Demande à l’IA de le redonner en entier, sans rien autour."); return Promise.resolve(false); }
+  const R = coVerifier(o); if (R.length) { dire(false, "Rien n’a changé : le fichier est refusé en entier.<ul>" + [...new Set(R)].map(x => "<li>" + escapeHtml(x) + "</li>").join("") + "</ul>"); return Promise.resolve(false); }
+  const Q = etQuestions(SUJET), change = Q.filter(q => o.corriges[q.id] != null && String(q.corrige || "") !== o.corriges[q.id].trim());
+  if (!change.length) { dire(true, "Rien à changer : ces corrigés sont déjà dans les cases."); return Promise.resolve(true); }
+  b.disabled = true; dire(true, "Enregistrement au site…");
+  change.forEach(q => { q.corrige = o.corriges[q.id].trim(); });
+  const aRevalider = change.filter(q => RU_VALID[etCleQ(q.id)]), le = new Date().toISOString();
+  /* l'ordre des écritures : d'abord les validations retirées (l'état sûr : à valider), ensuite les corrigés ; une panne entre les deux ne laisse jamais un corrigé non lu sous une question validée */
+  return Promise.all(aRevalider.map(q => ruEcrire(["redactions", RU.id, "validations", etCleQ(q.id)], null, "une question à valider de nouveau"))).then(L => {
+    if (L.some(i => i.etat !== MJPC_ISSUE.ACCEPTEE)) throw new Error("le site n’a pas enregistré les questions à valider de nouveau");
+    aRevalider.forEach(q => { delete RU_VALID[etCleQ(q.id)]; });
+    return ruEcrire(["redactions", RU.id, "config", "etude", "questions"], JSON.parse(JSON.stringify(Q)), "les corrigés des questions");
+  }).then(i => { if (i.etat !== MJPC_ISSUE.ACCEPTEE) throw new Error("le site n’a pas enregistré les corrigés");
+    SUJET.etude.questions = Q; SUJET.modifieLe = le; ruEcrire(["redactions", RU.id, "config", "modifieLe"], le, "l'heure du sujet");
+    return Promise.all([ruLire(["redactions", RU.id, "config", "etude", "questions"]), ruLire(["redactions", RU.id, "validations"])]);   // la relecture : ce que le site rend, dans sa forme à lui
+  }).then(([lu, val]) => { const L = etListe(lu), faux = change.filter(q => { const x = L.find(y => y && y.id === q.id); return !x || x.corrige !== q.corrige; }), restees = aRevalider.filter(q => val && val[etCleQ(q.id)]);
+    if (faux.length || restees.length) throw new Error("relus au site, " + (faux.length ? faux.length + " corrigé(s) n’y sont pas" : restees.length + " question(s) y sont encore validées"));
+    b.disabled = false; etPrepRendre();
+    dire(true, change.length + " corrigé" + (change.length > 1 ? "s" : "") + " dans " + (change.length > 1 ? "leurs cases" : "sa case") + ", enregistré" + (change.length > 1 ? "s" : "") + " au site et relu" + (change.length > 1 ? "s" : "") + " : " + (change.length > 1 ? "questions " : "question ") + change.map(q => escapeHtml(q.num)).join(", ") + "." + (aRevalider.length ? " " + (aRevalider.length > 1 ? "Ces questions étaient validées : elles redeviennent" : "Cette question était validée : elle redevient") + " à valider (" + aRevalider.map(q => escapeHtml(q.num)).join(", ") + "). Lis " + (aRevalider.length > 1 ? "leur corrigé" : "son corrigé") + ", puis « ✓ Je valide cette question »." : " Lis-les, puis « ✓ Je valide cette question »."));
+    return true;
+  }).catch(e => { b.disabled = false; dire(false, "⚠ Les corrigés ne sont pas tous enregistrés : " + escapeHtml(String((e && e.message) || e)) + ". Recommence « Vérifier et charger » : rien n’est perdu, le fichier est encore dans la case."); etPrepRendre(); return false; });
+}
+
+/* ══ [C20-étude PA, 1.5.0-RU] LE PARCOURS D'UNE COPIE : ce que l'appli sait (paCopie), ce que l'IA écrit (le prompt, l'import, le contrôle), le fichier (paFichier) ══
+   Suivre la donnée : la copie corrigée (ses fautes gardées, ses critères, ses points : scCorrigeDetaille, etEd, ETD) → paCopie, une seule lecture pour tout le monde →
+   le prompt (paPrompt) → l'IA → l'import (paImporter : paControler, puis etE(k).parcours, écrit par ruEcrireCopie et relu au site) → paFichier (paControler de nouveau,
+   contre la copie du jour : un parcours dont la copie a changé depuis ne sert plus) → le fichier de l'élève (`var D`, parcours.css, parcours-moteur.js). */
+const PA_FORMAT = "mjpc-parcours-ia-1", PA_SUJET = "dnb-blanc-12-2026-monte-cristo", PA_PAGE = 1782 / 1260;   // le seul sujet que le moteur connaît (complément 1, point 8) ; le format de ses photos
+const PA_LANGUE = ["dom-ortho-lex", "dom-ortho-gram", "dom-grammaire", "dom-conjugaison", "dom-lexique"];
+const PA_SANS = ["I", "A"];                                         // illisible, attention graphie : rien à écrire par l'IA
+const PA_EX = { qcm: [["consigne", "choix", "bon", "vert"], ["explication"]], trous: [["consigne", "morceaux", "vert"], ["explication"]], selection: [["consigne", "choix", "bons", "vert"], ["explication"]],
+  vf: [["items", "vert"], []], ligne: [["consigne", "de", "vert"], ["explication"]], cit: [["consigne", "ok", "vert"], ["depuis", "explication"]], decoupe: [["consigne", "mot", "coupes", "noms", "vert"], ["explication"]] };   // chaque forme : ses champs exigés, ses champs permis (ceux que lit parcours-moteur.js)
+const PA_NOMS_DECOUPE = ["préfixe", "radical", "suffixe", "terminaison"];
+/* ce que la consigne interdit à l'IA dans un « pourquoi » (controler-ia.py, INTERDIT) : chaque mot, et le nom sous lequel le refus le dit (la raison est recollée à l'IA) */
+const PA_CONSIGNE_INTERDITS = [["!", "un point d’exclamation"], ["tu dois", "« tu dois »"], ["attention", "« attention »"], ["n’oublie pas", "« n’oublie pas »"], ["n'oublie pas", "« n’oublie pas »"], ["préviens", "« préviens »"], ["professeur", "le professeur"], ["claude", "Claude"], [" ia ", "l’IA"]];
+const PA_NOMMES = { regle: "la règle", theme: "le thème", bq: "les questions", qa: "la question d’aide" };
+function paTxt(v) { return typeof v === "string" && !!v.trim(); }
+/* la taxonomie du hub : chaque notion, son domaine, ses libellés ; un échec se dit (jamais une taxonomie vide prise pour vraie) */
+function paTaxo() {
+  if (PA.taxo) return Promise.resolve(PA.taxo);
+  return ruLire(["taxonomie"]).then(t => { const N = {}; etListe((t || {}).domaines).forEach(d => etListe(d.familles).forEach(f => etListe(f.notions).forEach(n => { if (n && n.id) N[n.id] = { dom: d.id, actif: n.actif !== false, prof: n.libelleProf || "", eleve: n.libelleEleve || "" }; })));
+    if (!Object.keys(N).length) throw new Error("elle est vide");
+    PA.taxo = { version: String(((t || {}).meta || {}).version || ""), notions: N }; return PA.taxo;
+  }).catch(e => { throw new Error("La taxonomie du site n’a pas pu être lue : " + String((e && e.message) || e) + ". Réessaie dans un instant."); });
+}
+/* les notions que l'IA peut donner : de langue, actives, avec leur règle et au moins une question dans la banque */
+function paNotionRefus(n, B, T) {
+  const x = T.notions[n]; if (!x) return "la notion « " + n + " » n’existe pas"; if (!x.actif) return "la notion « " + n + " » n’est pas active";
+  if (!PA_LANGUE.includes(x.dom)) return "la notion « " + n + " » n’est pas une notion de langue"; if (!paTxt(B.regles[n])) return "la notion « " + n + " » n’a pas de règle dans la banque";
+  if (!(B.parNotion[n] || []).length) return "la notion « " + n + " » n’a pas de question dans la banque"; return "";
+}
+function paNotionsPermises(B, T) { return Object.keys(T.notions).filter(n => !paNotionRefus(n, B, T)).sort().map(n => ({ id: n, libelle: T.notions[n].prof })); }
+/* le sujet que le moteur connaît : ses questions sont celles du sujet prêt du devoir commun des 3e ; ce que le moteur porte en dur se vérifie ici */
+function paSujetConnu() {
+  const P = ET_SUJETS_PRETS.find(s => s.id === PA_SUJET), Q = etQuestions(SUJET), non = "Le fichier d’autocorrection ne connaît pas encore ce sujet.";
+  if (!P || Q.map(q => q.id).join(" ") !== P.questions.map(q => q.id).join(" ")) return non;
+  if (!Q.some(q => q.id === "Q6") || Q.filter(etReecriture).map(q => q.id).join() !== "Q10" || !etListe(P.images).some(x => etListe(x.questions).includes("Q6")) || !Object.keys(paLignesTexte()).length) return non;
+  return "";
+}
+function paLignesTexte() { const L = {}; String(etTexteSupport() || "").split("\n").forEach(l => { const m = /^(\d+) (.*)$/.exec(l); if (m) L[+m[1]] = m[2]; }); return L; }
+function paMotsLigne(t) { return String(t || "").match(/[\wÀ-ÿœŒ]+/g) || []; }   // les mots cliquables d'une ligne du texte, comme parcours-moteur.js les compte
+/* l'image de la question 6, rangée avec le sujet prêt : lue une fois, gardée pour la page ; un échec se dit */
+function paImage() {
+  if (PA.image) return Promise.resolve(PA.image);
+  const P = ET_SUJETS_PRETS.find(s => s.id === PA_SUJET), x = P && P.dossier && etListe(P.images).find(i => etListe(i.questions).includes("Q6")), non = new Error("L’image du sujet (question 6) n’a pas pu être lue à côté de la page. Recharge la page avec Ctrl + Maj + R.");
+  if (!x || !/^[A-Za-z0-9_.-]+$/.test(String(x.fichier || ""))) return Promise.reject(non);
+  return etImageLire({ fichier: x.fichier, legende: String(x.legende || ""), adresse: "sujets/" + P.dossier + "/" + x.fichier }).then(r => { if (!r) throw non; return scBlobUrl(r.blob).then(src => { PA.image = { src, alt: r.legende }; return PA.image; }); });
+}
+/* tout ce qu'il faut lire avant de parler du parcours : la banque, la taxonomie ; rend { B, T } ou rejette avec la raison en clair */
+function paLire() { return Promise.all([paBanque(), paTaxo()]).then(([B, T]) => ({ B, T })); }
+
+/* ── la copie, telle que l'appli la connaît : une seule lecture pour le prompt, le contrôle et le fichier ──
+   Chaque question : sa réponse (ses lignes, chaque faute gardée à sa place), ses fautes dans l'ordre, ses critères, ses points, ses bandes de photo.
+   Une faute a une identité stable : sa ligne et son rang sur la ligne. Une réponse commune à deux questions appartient à la première : la seconde la montre sans ses fautes
+   (elles comptent une fois, comme etLangueQ). Une ligne coupée en deux donne sa moitié à chaque question. « bloque » : ce qui empêche le fichier, en clair. */
+/* [complément 2, point 2] une faute de ligature (« oe » pour « œ ») gardée avant la 1.4.33 : la bande ne s'y arrête plus (rcEcarts), mais sa marque est au site et l'appli la compte
+   (etLangueQ). Le fichier la montre à sa place sur la ligne et la fait corriger comme une faute d'orthographe. La place : les rangs de mots de sa clé (« de-a/… »), vérifiés
+   contre le texte de la ligne ; une marque dont les mots ne sont plus là n'est pas posée (la garde du compte des fautes le dira). */
+function paAvecLigatures(segs, txt, ML) {
+  if (!ML.length) return segs; const P = rcPosMots(txt); let S = segs;
+  ML.forEach(m => { const c = String(m.bande.cle || ""), de = +(c.split("-")[0]), a = +((c.split("-")[1] || "").split("/")[0]);
+    if (!(Number.isInteger(de) && Number.isInteger(a) && a > de && P[de] && P[a - 1])) return; const c0 = P[de][0], c1 = P[a - 1][1];
+    if (rcRecoller(txt.slice(c0, c1)) !== rcRecoller(m.bande.eleve || "")) return;
+    const code = typeof rcCodeMarque === "function" ? rcCodeMarque(m) : null, out = []; let pos = 0, fait = false;
+    S.forEach(sg => { const lg = (sg.x != null ? sg.x : sg.e || "").length, z = pos + lg;
+      if (!fait && sg.x != null && c0 >= pos && c1 <= z) { if (c0 > pos) out.push({ x: sg.x.slice(0, c0 - pos) }); out.push({ e: txt.slice(c0, c1), c: m.bande.corrige, t: RC_TYPES[code] ? code : "L" }); if (c1 < z) out.push({ x: sg.x.slice(c1 - pos) }); fait = true; }
+      else out.push(sg); pos = z; });
+    S = out; });
+  return S;
+}
+function paCopie(k) {
+  const Dc = etDecoupe(k), ed = etEd(k, Dc), CD = scCorrigeDetaille(k) || [], L = rcLignesEcrites(k), T = scTypesEleve(), ps = scPagesDe(k), s = scCopie(k), bloque = [];
+  const rang = {}; L.forEach((x, i) => { rang[x.id] = i; });
+  const M = Object.values(s.marques || {}).filter(m => m && m.forme === "faute" && m.bande);
+  const pourquoi = (id, faux, bonne) => { const m = M.find(y => y.bande.ligne === id && y.bande.pourquoi && y.bande.pourquoi.e && rcRecoller(y.bande.eleve || "") === rcRecoller(faux) && rcRecoller(y.bande.corrige || "") === rcRecoller(bonne)); return m ? String(m.bande.pourquoi.e) : ""; };
+  const ctx = etContexteBloc(ed), QB = ctx.questions;
+  const questions = QB.map(q => {
+    const base = Dc.aussiDe[q.id] || q.id, commune = !!Dc.aussiDe[q.id], Lq = etLignesQ(k, q.id, Dc), fautes = [], paras = [], parPage = {};
+    Lq.forEach(x => { const i = rang[x.id], txt = x.l.texte || "", segs = paAvecLigatures(CD[i] || [{ x: txt }], txt, M.filter(m => m.bande.ligne === x.id && rcFauteDeLigature(m))), S = Dc.segs.filter(y => y.id === x.id);
+      let de = 0, a = Infinity; if (S.length === 2) { if (S[0].q === base && S[1].q !== base) a = S[1].de; else if (S[1].q === base && S[0].q !== base) de = S[1].de; }
+      let pos = 0, nf = 0, h = "";
+      segs.forEach(sg => { if (sg.x != null) { const z = pos + sg.x.length, u = Math.max(pos, de), v = Math.min(z, a); if (v > u) h += escapeHtml(sg.x.slice(u - pos, v - pos)); pos = z; return; }
+        const e0 = sg.e || "", ici = pos >= de && pos < a, n = nf++; pos += e0.length; if (!ici) return;
+        if (commune) { h += escapeHtml(e0); return; }
+        const t = sg.t && T[sg.t] ? sg.t : null, st = T[t] || T._, f = { id: x.id + "~" + n, type: t, lib: t ? st.libelle || "" : "", faux: e0 || "∧", bonne: sg.c || "", n: i + 1 };
+        if (!/^[A-Za-z0-9_~-]+$/.test(f.id)) bloque.push("la ligne " + f.n + " a une identité que le site ne peut pas ranger (« " + x.id + " »)");
+        if (!t) bloque.push("question " + q.num + ", ligne " + f.n + " : la marque posée sur « " + f.faux + " » n’a pas sa lettre ; donne-lui sa lettre dans la bande");
+        if (t && RC_TYPES_POURQUOI.includes(t)) { const p = pourquoi(x.id, e0, sg.c || ""); if (p) f.pourquoi = p; }
+        h += '<span class="et-f" data-k="' + fautes.length + '" style="border-bottom-color:' + st.couleur + '" title="' + escapeAttr(st.libelle || "") + '">' + escapeHtml(f.faux) + "</span>" + (f.bonne ? ' <span class="et-c" style="color:' + st.couleur + '">' + escapeHtml(f.bonne) + "</span>" : "");
+        fautes.push(f); });
+      paras.push(h);
+      const pg = ps.findIndex(p => p.id === x.pid), y = [x.l.y0, x.l.y1].filter(v => typeof v === "number" && isFinite(v)); if (pg >= 0 && y.length) { const b = parPage[pg] = parPage[pg] || [Infinity, -Infinity]; b[0] = Math.min(b[0], ...y); b[1] = Math.max(b[1], ...y); } });
+    const crit = q.criteres.map(c => { const ok = (ed.criteres || {})[c.id] !== false, part = ok && (ed.criteresPartiels || {})[c.id];
+      return { id: c.id, t: (c.labelTu || c.label) + (part ? " (mais en partie seulement" + (part.manque ? " — " + part.manque : "") + ")" : ""), ok, pts: part ? Math.max(0, c.pts - 0.25) : c.pts }; });
+    const err = (q.erreurs || []).filter(e => (ed.erreurs || {})[e.id]).map(e => ({ t: e.labelTu || e.label, pts: e.pts })).concat(etListe((ed.ajustementsLibres || {})[q.id]).map(a => ({ t: a.label || "(ajustement)", pts: a.pts || 0 })));
+    const valide = typeof RU_VALID === "object" && RU_VALID && !!RU_VALID[etCleQ(q.id)];
+    /* [complément 2, point 3] le cas du diagnostic (buildDiagnosticHtml, renderQ) : la somme des critères acquis dépasse le barème ; l'élève lit alors pourquoi son total est ramené au maximum */
+    const depasse = !ed.nonRedigee[q.id] && crit.filter(c => c.ok).reduce((n, c) => n + c.pts, 0) > q.bareme + 0.001;
+    return { id: q.id, num: q.num, section: q.section, enonce: q.enonce, paras, fautes, crit, err, nr: !!ed.nonRedigee[q.id], vide: !Lq.length, pts: ETD.avec(ctx, () => ETD.score(q)), bareme: q.bareme, depasse,
+      corrige: valide && paTxt(q.corrige) ? q.corrige.trim() : "", comm: typeof ed.comm[q.id] === "string" ? ed.comm[q.id].trim() : "",
+      bandes: Object.keys(parPage).map(Number).sort((u, v) => u - v).map(p => [p, Math.max(0.06, parPage[p][0] - 0.027), Math.min(1, parPage[p][1] + 0.013)]) };   // les marges de la maquette validée (fabriquer.py)
+  });
+  const tot = ETD.avec(ctx, () => ({ t: ETD.total(), ll: ETD.ll() })), nF = questions.reduce((n, q) => n + q.fautes.length, 0), brut = questions.reduce((n, q) => n + q.pts, 0);
+  /* les gardes : le fichier ne doit jamais dire autre chose que l'appli (la note, le nombre de fautes du cadre « Maîtrise de la langue ») */
+  if (nF !== tot.ll.langue) bloque.push("le compte de ses fautes ne tombe pas juste : " + nF + " dans ses réponses, " + tot.ll.langue + " comptées par l’appli");
+  if (Math.abs(Math.max(0, brut - tot.t.malus) - tot.t.finale) > 1e-9) bloque.push("sa note ne tombe pas juste : " + etPts(Math.max(0, brut - tot.t.malus)) + " par ses questions, " + etPts(tot.t.finale) + " pour l’appli");
+  if (ps.some(p => !(p.w > 0 && p.h > 0) || Math.abs(p.h / p.w - PA_PAGE) > 0.03)) bloque.push("une photo de la copie n’a pas le format d’une feuille A4 droite");
+  return { k, id: (state.copies[k] || {}).id || null, questions, malus: tot.t.malus, nbNR: tot.t.nbNR, finale: tot.t.finale, lisibilite: tot.ll.lisi, total: ctx.total, plafondLangue: ctx.plafondLangue, bloque: [...new Set(bloque)] };
+}
+/* la question où il manque des points : elle seule porte des exercices */
+function paIncomplete(q) { return q.pts < q.bareme - 1e-9; }
+/* la faute pour laquelle l'IA n'écrit rien : illisible, attention graphie, ou sans bonne forme (hors mot ou signe en trop) : l'élève la réécrit lisiblement */
+function paSansForme(f) { return PA_SANS.includes(f.type) || (!paTxt(f.bonne) && f.type !== "X" && f.type !== "P"); }
+function paTroisVersions(f) { return RC_TYPES_POURQUOI.includes(f.type) && !paSansForme(f); }
+
+/* ── le contrôle : TOUTES les règles de controler-ia.py (863 à 866, 918), plus celles du complément 1 (points 5 à 7). Une seule raison, et la copie entière est refusée.
+   c : ce que l'IA rend pour la copie { fautes: { <identité de la faute>: { notion } | { choix, e } }, exercices: { <question>: [ … ] } } ; C : paCopie ; X : { B, T }.
+   Rend la liste des raisons, chacune une phrase (vide : la copie est acceptée). ── */
+function paPhrases(t) { const s = String(t).replace(/«[^»]*»/g, "«»"); return { nb: s.trim().split(/(?<=[.?])\s+/).filter(Boolean).length, sans: s }; }
+function paControler(c, C, X) {
+  const R = [], non = (ou, quoi) => R.push(ou + " : " + quoi), LT = paLignesTexte();
+  if (!c || typeof c !== "object" || Array.isArray(c)) return ["la copie : ce n’est pas un objet { fautes, exercices }"];
+  Object.keys(c).forEach(ch => { if (ch !== "fautes" && ch !== "exercices") non("la copie", "champ inconnu « " + ch + " » : une copie ne porte que « fautes » et « exercices »"); });
+  const F = c.fautes == null ? {} : c.fautes, E = c.exercices == null ? {} : c.exercices, connues = {};
+  if (typeof F !== "object" || Array.isArray(F)) { non("la copie", "« fautes » doit être un objet : une entrée par identité de faute"); return R; }
+  if (typeof E !== "object" || Array.isArray(E)) { non("la copie", "« exercices » doit être un objet : une liste par question"); return R; }
+  C.questions.forEach(q => q.fautes.forEach((f, k) => { connues[f.id] = 1;
+    const ou = q.id + ", faute " + (k + 1) + " (« " + String(f.faux).slice(0, 40) + " »)", r = F[f.id];
+    if (r != null && (typeof r !== "object" || Array.isArray(r))) { non(ou, "la faute n’est pas un objet"); return; }
+    const o = r || {};
+    Object.keys(o).forEach(ch => { if (PA_NOMMES[ch]) non(ou, "l’IA n’écrit plus " + PA_NOMMES[ch] + " : l’appli la prend dans la banque, il suffit du numéro de la notion"); else if (!["notion", "choix", "e"].includes(ch)) non(ou, "champ inconnu « " + ch + " »"); });
+    if (paSansForme(f)) { if (o.notion != null || o.choix != null || paTxt(o.e)) non(ou, "cette faute n’a pas de bonne forme : l’IA n’écrit rien pour elle (l’élève la réécrit lisiblement)"); return; }
+    if (paTroisVersions(f)) {
+      if (o.notion != null) non(ou, "une construction, un mot impropre ou une répétition ne porte jamais de numéro de notion : toujours ses trois versions et son pourquoi");
+      const ch = o.choix;
+      if (!(Array.isArray(ch) && ch.length === 3 && ch.every(paTxt) && new Set(ch).size === 3)) non(ou, "il faut trois versions, toutes différentes");
+      else { if (f.bonne && ch[0].indexOf(f.bonne) < 0) non(ou, "la première version doit contenir la bonne forme « " + f.bonne + " »");
+        if (f.faux && f.faux !== "∧" && ch[1].indexOf(f.faux) < 0) non(ou, "la deuxième version doit être celle de l’élève, avec « " + f.faux + " »"); }
+      const e = o.e;
+      if (!paTxt(e)) non(ou, "il manque la phrase du pourquoi");
+      else { const p = paPhrases(e); if (p.nb > 2 || !e.trim().endsWith(".")) non(ou, "le pourquoi tient en deux phrases au plus, finies par un point");
+        if (e.length > 280) non(ou, "le pourquoi dépasse 280 signes");
+        PA_CONSIGNE_INTERDITS.forEach(([mot, nom]) => { if ((" " + p.sans.toLowerCase() + " ").indexOf(mot) >= 0) non(ou, "le pourquoi contient " + nom); }); }
+      return; }
+    if (o.choix != null) non(ou, "seules une construction, un mot impropre et une répétition portent trois versions");
+    if (paTxt(o.e)) non(ou, "pas de phrase de l’IA pour cette faute : la règle vient de la banque");
+    if (o.notion == null) non(ou, "il manque le numéro de la notion : toute faute de langue en a une (Paul, 918)");
+    else if (typeof o.notion !== "string") non(ou, "le numéro de la notion doit être un texte");
+    else { const m = paNotionRefus(o.notion, X.B, X.T); if (m) non(ou, m); }
+  }));
+  Object.keys(F).forEach(id => { if (!connues[id]) non("la copie", "la faute « " + id + " » n’est pas une faute de cette copie"); });
+  const parId = {}; C.questions.forEach(q => { parId[q.id] = q; });
+  Object.keys(E).forEach(qid => { if (!parId[qid]) non("la copie", "les exercices de « " + qid + " » : cette question n’est pas dans le sujet"); });
+  C.questions.forEach(q => { const L = E[q.id], ou0 = "question " + q.num;
+    if (L == null) { if (paIncomplete(q)) non(ou0, "il manque ses exercices : il lui manque des points (" + etPts(q.pts) + " sur " + etPts(q.bareme) + "), il faut au moins un exercice"); return; }
+    if (!Array.isArray(L)) { non(ou0, "ses exercices doivent être une liste"); return; }
+    if (!paIncomplete(q)) { non(ou0, "elle a tous ses points (" + etPts(q.pts) + " sur " + etPts(q.bareme) + ") : pas d’exercice sur une question réussie"); return; }
+    if (!L.length) non(ou0, "il faut au moins un exercice : il lui manque des points");
+    L.forEach((x, i) => { const ou = ou0 + ", exercice " + (i + 1);
+      if (!x || typeof x !== "object" || Array.isArray(x)) { non(ou, "l’exercice n’est pas un objet"); return; }
+      const P = PA_EX[x.type]; if (!P) { non(ou, "forme inconnue « " + x.type + " » : les formes permises sont " + Object.keys(PA_EX).join(", ") + " ; l’élève ne rédige jamais"); return; }
+      P[0].forEach(ch => { if (x[ch] == null) non(ou, "il manque « " + ch + " »"); });
+      Object.keys(x).forEach(ch => { if (ch !== "type" && !P[0].includes(ch) && !P[1].includes(ch)) non(ou, "champ en trop « " + ch + " »"); });
+      if (P[0].some(ch => x[ch] == null)) return;
+      if (!paTxt(x.vert)) non(ou, "il manque sa phrase « écris en vert » (« vert », un texte)");
+      if ("consigne" in x && !paTxt(x.consigne)) non(ou, "« consigne » doit être un texte");
+      if (x.explication != null && typeof x.explication !== "string") non(ou, "« explication » doit être un texte");
+      const liste = (v, min) => Array.isArray(v) && v.length >= min && v.every(paTxt) && new Set(v).size === v.length, rg = (v, n) => Number.isInteger(v) && v >= 0 && v < n;
+      if (x.type === "qcm") { if (!liste(x.choix, 2)) non(ou, "« choix » : au moins deux réponses, toutes différentes"); else if (!rg(x.bon, x.choix.length)) non(ou, "« bon » doit être le rang de la bonne réponse dans « choix » (0 pour la première)"); }
+      if (x.type === "selection") { if (!liste(x.choix, 2)) non(ou, "« choix » : au moins deux réponses, toutes différentes"); else if (!(Array.isArray(x.bons) && x.bons.length >= 1 && x.bons.every(j => rg(j, x.choix.length)) && new Set(x.bons).size === x.bons.length)) non(ou, "« bons » : les rangs des bonnes réponses dans « choix », au moins un, sans doublon"); }
+      if (x.type === "trous") { const m = x.morceaux; if (!(Array.isArray(m) && m.length && m.every(y => typeof y === "string" || (y && typeof y === "object" && !Array.isArray(y) && Object.keys(y).every(c2 => c2 === "choix" || c2 === "bon") && liste(y.choix, 2) && rg(y.bon, y.choix.length))))) non(ou, "« morceaux » : des textes et des trous { choix (au moins deux, différents), bon (le rang du bon) }, sans autre champ");
+        else if (!m.some(y => typeof y !== "string")) non(ou, "« morceaux » : il faut au moins un trou"); }
+      if (x.type === "vf") { if (!(Array.isArray(x.items) && x.items.length && x.items.every(y => y && typeof y === "object" && !Array.isArray(y) && Object.keys(y).every(c2 => c2 === "t" || c2 === "v") && paTxt(y.t) && typeof y.v === "boolean"))) non(ou, "« items » : des phrases { t (la phrase), v (true si la réponse de l’élève le fait, false sinon) }, sans autre champ"); }
+      if (x.type === "ligne") { if (!(Number.isInteger(x.de) && LT[x.de] != null)) non(ou, "« de » doit être le numéro d’une ligne du texte"); }
+      if (x.type === "cit") { if (!(Array.isArray(x.ok) && x.ok.length && x.ok.every(p => Array.isArray(p) && p.length === 2 && Number.isInteger(p[0]) && Number.isInteger(p[1]) && LT[p[0]] != null && p[1] >= 0 && p[1] < paMotsLigne(LT[p[0]]).length))) non(ou, "« ok » : les mots à cliquer, chacun [numéro de ligne du texte, rang du mot dans la ligne (0 pour le premier)]");
+        if (x.depuis != null && !(Number.isInteger(x.depuis) && LT[x.depuis] != null)) non(ou, "« depuis » doit être le numéro d’une ligne du texte"); }
+      if (x.type === "decoupe") { if (!(x.mot === "impassible" && Array.isArray(x.coupes) && x.coupes.join() === "2,6" && Array.isArray(x.noms) && x.noms.join() === "préfixe,radical,suffixe")) non(ou, "la découpe ne connaît que « impassible » : « mot » : « impassible », « coupes » : [2, 6], « noms » : [« préfixe », « radical », « suffixe »]"); }
+    }); });
+  return [...new Set(R)];
+}
+/* la demande de correction pour l'IA : les raisons, mot pour mot, et le rappel (controler-ia.py, --demande) */
+function paDemande(C, raisons) {
+  return "Ta correction de cette copie est refusée par l’appli. Corrige seulement ces points et renvoie la copie entière (son identité : " + (C.id || "") + ") :\n" + raisons.map(r => "- " + r).join("\n")
+    + "\nRappel : pour une faute de langue, donne seulement le numéro de la notion ; l’appli écrit la règle et la question. Pour une construction, un mot impropre ou une répétition : ses trois versions et son pourquoi, jamais de notion. Des exercices seulement sur les questions où il manque des points, chacun avec sa phrase « vert ».\n";
+}
+
+/* ── l'état du parcours d'une copie, pour sa ligne dans « Fichiers École Directe » et pour le fichier ──
+   { pret, raison, aEnvoyer (le prompt la prend), refus (les raisons du dernier import refusé), C } ; X : { B, T } déjà lus */
+function paParcoursLu(k) { const p = (etE(k).parcours) || null; if (!p || typeof p !== "object") return null;
+  const ex = {}; Object.keys(p.exercices || {}).forEach(q => { ex[q] = etListe(p.exercices[q]); }); return { le: p.le, base: p.base || {}, fautes: p.fautes || {}, exercices: ex }; }   // une liste relue du site : objet ou tableau, places vides ignorées
+function paBase(C) { const o = {}; C.questions.forEach(q => q.fautes.forEach(f => { o[f.id] = [f.type || "", f.faux, f.bonne].join("|"); })); return o; }
+function paEtat(k, X) {
+  const P = etFichierPret(k); if (!P.ok) return { pret: false, raison: P.raison };
+  const sj = paSujetConnu(); if (sj) return { pret: false, raison: sj };
+  let C; try { C = paCopie(k); } catch (e) { console.warn("le parcours de la copie :", e); return { pret: false, raison: "la copie ne se lit pas (" + String((e && e.message) || e) + ")" }; }
+  if (C.bloque.length) return { pret: false, raison: C.bloque.join(" ; "), C };
+  const p = paParcoursLu(k), refus = etListe((etE(k).parcoursRefus || {}).raisons);
+  if (!p) return { pret: false, aEnvoyer: true, refus, raison: refus.length ? "le parcours de l’IA est refusé" : "parcours pas encore importé", C };
+  const base = paBase(C), change = Object.keys(base).length !== Object.keys(p.base).length || Object.keys(base).some(id => p.base[id] !== base[id]);
+  const R = change ? ["ses fautes ne sont plus celles du jour de l’import"] : paControler({ fautes: p.fautes, exercices: p.exercices }, C, X);
+  if (R.length) return { pret: false, aEnvoyer: true, perime: true, refus, raison: "la copie a changé depuis l’import de son parcours (" + R[0] + (R.length > 1 ? ", et " + (R.length - 1) + " autre" + (R.length > 2 ? "s" : "") : "") + ") : refais le prompt pour elle", C };
+  return { pret: true, raison: "", refus, C, p };
+}
+
+/* ── C. « 🤖 Parcours : prompt pour l'IA » : les copies corrigées dont le parcours manque, a été refusé ou n'est plus à jour ; par envois de RC_PAQUET_IA copies ── */
+const PA_CONSIGNE = "Tu prépares le parcours d'autocorrection d'élèves de 3e. Chaque élève recevra un fichier où il corrige seul sa copie d'étude de texte, déjà corrigée par son professeur : il retrouve ses fautes de langue une à une, puis fait des exercices sur les questions où il lui manque des points, et corrige sa copie papier en vert. Tu ne corriges rien et tu ne notes rien : la correction est faite. Tu écris seulement trois choses, et l'appli vérifie tout ; une seule erreur dans une copie, et la copie entière est refusée."
+  + " Ce que tu reçois : « sujet » (le texte, dont les lignes sont numérotées, et chaque question : son énoncé, son barème, ses critères, son corrigé quand le professeur l'a validé) ; « notions » (les notions de langue permises : leur numéro « id » et leur libellé) ; « copies » : pour chaque copie, « fautes » (chaque faute de langue gardée par le professeur : son identité « id », sa question, sa ligne, la lettre de son type, le mot fautif « faux », la bonne forme « bonne », et pour une construction, un mot impropre ou une répétition le « pourquoi » déjà écrit) et « questions » (les seules questions où il manque des points : les critères gagnés, les critères manqués, le commentaire, la réponse de l'élève)."
+  + " 1. POUR CHAQUE FAUTE DE LANGUE de type G, L, C, E, P, M ou X : donne le numéro de la notion permise qui dit la règle de cette faute, et rien d'autre : {\"notion\":\"numéro\"}. Tu n'écris ni règle, ni thème, ni question : l'appli les prend dans sa banque. Toute faute reçue a sa notion ; le numéro doit être un « id » de « notions »."
+  + " 2. POUR CHAQUE CONSTRUCTION (B), MOT IMPROPRE (U) OU RÉPÉTITION (R) : jamais de notion. Donne « choix », trois versions du passage, toutes différentes : la première est la bonne et contient la bonne forme ; la deuxième est celle de l'élève et contient son mot fautif ; la troisième est une autre version fausse. Donne « e », le pourquoi : deux phrases au plus, finies par un point, 280 signes au plus, sans point d'exclamation, sans « tu dois », « attention », « n'oublie pas », « préviens », sans parler du professeur ni d'une IA ; il dit ce qui ne va pas dans la phrase de l'élève sans donner le mot juste. {\"choix\":[\"la bonne version\",\"la version de l'élève\",\"une autre version fausse\"],\"e\":\"Le pourquoi.\"}"
+  + " 3. POUR CHAQUE QUESTION REÇUE DANS « questions » (il y manque des points) : au moins un exercice, qui aide l'élève à trouver ce qui manque à sa réponse (ses critères manqués). Aucun exercice sur une autre question. L'élève ne rédige jamais : seulement ces sept formes, avec exactement ces champs."
+  + " Choix : {\"type\":\"qcm\",\"consigne\":\"la question\",\"choix\":[\"réponse\",\"réponse\"],\"bon\":0,\"explication\":\"facultatif\",\"vert\":\"…\"} (« bon » : le rang de la bonne réponse, 0 pour la première ; au moins deux réponses différentes)."
+  + " Phrase à trous : {\"type\":\"trous\",\"consigne\":\"…\",\"morceaux\":[\"du texte \",{\"choix\":[\"mot\",\"mot\"],\"bon\":0},\" la suite.\"],\"explication\":\"facultatif\",\"vert\":\"…\"} (au moins un trou)."
+  + " Sélection : {\"type\":\"selection\",\"consigne\":\"…\",\"choix\":[\"…\",\"…\"],\"bons\":[0,2],\"explication\":\"facultatif\",\"vert\":\"…\"} (« bons » : les rangs de toutes les bonnes réponses)."
+  + " Oui / Non, « ta réponse le fait-elle ? » : {\"type\":\"vf\",\"items\":[{\"t\":\"une phrase qui dit ce qu'une réponse complète fait\",\"v\":true}],\"vert\":\"…\"} (« v » : true si la réponse de l'élève le fait, false sinon)."
+  + " Numéro de ligne : {\"type\":\"ligne\",\"consigne\":\"…\",\"de\":17,\"explication\":\"facultatif\",\"vert\":\"…\"} (« de » : le numéro d'une ligne du texte)."
+  + " Citation à cliquer dans le texte : {\"type\":\"cit\",\"consigne\":\"…\",\"ok\":[[20,3],[20,4]],\"depuis\":18,\"explication\":\"facultatif\",\"vert\":\"…\"} (« ok » : les mots justes, chacun [numéro de ligne, rang du mot dans la ligne, 0 pour le premier] ; un mot est une suite de lettres ou de chiffres, l'apostrophe et le trait d'union coupent ; « depuis », facultatif : la ligne où le texte s'ouvre)."
+  + " Découpe du mot « impassible », seulement : {\"type\":\"decoupe\",\"consigne\":\"…\",\"mot\":\"impassible\",\"coupes\":[2,6],\"noms\":[\"préfixe\",\"radical\",\"suffixe\"],\"explication\":\"facultatif\",\"vert\":\"…\"}."
+  + " Chaque exercice porte « vert » : la phrase qui dit à l'élève ce qu'il écrit en vert sur sa copie quand il a réussi. Aucun autre champ, nulle part."
+  + " Quand le professeur te le demande, et seulement alors, rends uniquement le JSON, sans aucun texte autour et sans recopier cette consigne : {\"format\":\"" + PA_FORMAT + "\",\"copies\":{\"identité de la copie (son champ copie)\":{\"fautes\":{\"identité de la faute\":{\"notion\":\"…\"}},\"exercices\":{\"identifiant de la question\":[ … ]}}}}, avec toutes les copies reçues. N'écris jamais de note ni de nom.";
+function paNomEnvoi(rang, total, n) { const d = new Date(), z = v => String(v).padStart(2, "0"); return ["parcours", scSlug(SUJET.titre || "Etude").slice(0, 40).replace(/-$/, ""), scSlug(RU.classe || "classe"), "envoi-" + rang + "-sur-" + total, n + "-copie" + (n > 1 ? "s" : ""), d.getFullYear() + "-" + z(d.getMonth() + 1) + "-" + z(d.getDate()), z(d.getHours()) + "h" + z(d.getMinutes())].join("_") + ".json"; }
+function paSujetIA() { const S = etSujetIA(), Q = etQuestions(SUJET); S.questions.forEach(q => { const o = Q.find(x => x.id === q.id); if (!o) return; if (etReecriture(o)) { q.original = o.original; q.attendu = o.attendu; }
+  if (paTxt(o.corrige) && RU_VALID[etCleQ(o.id)]) q.corrige = o.corrige.trim(); }); return S; }
+function paCopieIA(C) {
+  const txt = h => { const d = document.createElement("div"); d.innerHTML = h; d.querySelectorAll(".et-c").forEach(x => x.remove()); return d.textContent.replace(/\s+/g, " ").trim(); };
+  return { copie: C.id,
+    fautes: [].concat(...C.questions.map(q => q.fautes.filter(f => !paSansForme(f)).map(f => Object.assign({ id: f.id, question: q.id, ligne: f.n, type: f.type, faux: f.faux, bonne: f.bonne }, f.pourquoi ? { pourquoi: f.pourquoi } : {})))),
+    questions: C.questions.filter(paIncomplete).map(q => Object.assign({ question: q.id, num: q.num, points: q.pts, bareme: q.bareme, criteresGagnes: q.crit.filter(c => c.ok).map(c => c.t), criteresManques: q.crit.filter(c => !c.ok).map(c => c.t).concat(q.err.map(e => e.t)) },
+      q.comm ? { commentaire: q.comm } : {}, q.vide ? { sansReponse: true } : { reponse: q.paras.map(txt).join(" ") }, q.nr ? { nonRedigee: true } : {})) };
+}
+function paPrompt() {
+  const b = document.getElementById("paPrompt"), dire = paDire; if (b) b.disabled = true;
+  return paLire().then(X => {
+    const L = scCopiesED().map(k => ({ k, e: paEtat(k, X) })).filter(x => x.e.aEnvoyer); if (!L.length) { dire(false, "Aucune copie à envoyer : chaque ligne dit où en est son parcours."); return 0; }
+    L.forEach(x => { const c = state.copies[x.k]; if (c && !c.id) { c.id = idCopie(); if (!c.creeLe) c.creeLe = new Date().toISOString(); x.e.C.id = c.id; } }); saveState();
+    const notions = paNotionsPermises(X.B, X.T), sujet = paSujetIA(), nEnv = Math.ceil(L.length / RC_PAQUET_IA);
+    for (let i = 0; i < nEnv; i++) { const lot = L.slice(i * RC_PAQUET_IA, (i + 1) * RC_PAQUET_IA), nom = paNomEnvoi(i + 1, nEnv, lot.length);
+      const o = { consigne: PA_CONSIGNE + RC_CONSIGNE_FICHIER, format: PA_FORMAT, sujet, notions, copies: lot.map(x => paCopieIA(x.e.C)), fichier: nom };
+      setTimeout(() => { const a = document.createElement("a"); a.href = URL.createObjectURL(new Blob([JSON.stringify(o, null, 1)], { type: "application/json" })); a.download = nom; document.body.appendChild(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 1000); }, 400 * i); }
+    dire(true, L.length + " copie" + (L.length > 1 ? "s" : "") + " dans " + nEnv + " fichier" + (nEnv > 1 ? "s" : "") + " pour l’IA (" + RC_PAQUET_IA + " copies au plus par fichier), sans aucun nom. Donne " + (nEnv > 1 ? "chacun" : "le") + " à l’IA ; elle te rend « corrige_… », à importer ici."); return L.length;
+  }).catch(e => { dire(false, "⚠ " + String((e && e.message) || e)); return 0; }).then(n => { const b2 = document.getElementById("paPrompt"); if (b2) b2.disabled = false; return n; });
+}
+/* le message de la fenêtre : il reste à l'écran (un toast s'efface) ; gardé pour le redessin de la fenêtre */
+function paDire(ok, t) { PA.msg = { ok, t }; const o = document.getElementById("paMsg"); if (o) { o.className = "ru-msg " + (ok ? "ok" : "ko"); o.textContent = t; } }
+
+/* ── D. « 📥 Importer le parcours de l'IA » : vérifié copie par copie ; une copie acceptée est écrite au site avec la copie (ruEcrireCopie : seulement ce qui change), puis relue ── */
+function paImportOuvrir() {
+  scModale('<div id="paImport"><h3>Importer le parcours de l’IA</h3><p>Colle ici tout le retour de l’IA, ou choisis le fichier qu’elle t’a rendu. L’appli vérifie chaque copie en entier : une copie qui porte une seule erreur est refusée, sa ligne dit pourquoi, et rien ne change pour elle.</p>'
+    + '<textarea id="paTexte" spellcheck="false" placeholder="Colle ici le retour de l’IA" style="width:100%;min-width:min(760px,80vw);min-height:200px;box-sizing:border-box;font:13px/1.45 ui-monospace,monospace" title="Le retour de l’IA, en entier : le JSON du parcours."></textarea>'
+    + '<div style="display:flex;gap:8px;align-items:center;margin:8px 0;flex-wrap:wrap"><label class="sc-btn" title="Choisir le fichier rendu par l’IA, ou tous ses fichiers d’un coup : ils se chargent l’un après l’autre, dans n’importe quel ordre.">Choisir un ou plusieurs fichiers<input id="paFichiers" type="file" multiple accept=".json,.txt,application/json,text/plain" hidden></label>'
+    + '<button class="sc-btn" id="paValider" title="Vérifie chaque copie du retour, en entier. Une copie acceptée est enregistrée au site avec la copie, puis relue ; une copie refusée ne change pas : sa ligne dit pourquoi.">Vérifier et charger</button>'
+    + '<button class="sc-btn" id="paRetour" title="Revenir à la liste des fichiers sans rien charger.">← Les fichiers</button></div><div id="paImpMsg" class="ru-msg" role="status"></div></div>', true);
+  document.getElementById("paFichiers").onchange = ev => { const F = Array.from(ev.target.files || []); ev.target.value = ""; if (!F.length) return; Promise.all(F.map(f => f.text())).then(T => paImporter(T)); };
+  document.getElementById("paValider").onclick = () => paImporter([document.getElementById("paTexte").value]); document.getElementById("paRetour").onclick = () => etFichiersED(); document.getElementById("paTexte").focus();
+}
+function paImporter(textes) {
+  const msg = document.getElementById("paImpMsg"), b = document.getElementById("paValider"), dire = (ok, t) => { if (msg) { msg.className = "ru-msg " + (ok ? "ok" : "ko"); msg.textContent = t; } };
+  const O = [], illisibles = [];
+  textes.forEach(t0 => { const t = String(t0 || "").trim().replace(/^```(?:json)?/i, "").replace(/```$/, "").trim(); if (!t) return; try { O.push(JSON.parse(t)); } catch (e) { illisibles.push(String(e.message)); } });
+  if (illisibles.length) { dire(false, "Rien n’a changé : je ne peux pas lire ce retour, il est incomplet ou mal fermé (" + illisibles[0] + "). Demande à l’IA de le redonner en entier, sans rien autour."); return Promise.resolve(null); }
+  if (!O.length) { dire(false, "Colle d’abord le retour de l’IA, ou choisis son fichier."); return Promise.resolve(null); }
+  const mal = O.find(o => !o || typeof o !== "object" || Array.isArray(o) || o.format !== PA_FORMAT || !o.copies || typeof o.copies !== "object" || Array.isArray(o.copies) || Object.keys(o).some(c => c !== "format" && c !== "copies"));
+  if (mal) { dire(false, "Rien n’a changé : ce n’est pas un parcours de l’IA. Le fichier porte seulement « format » (« " + PA_FORMAT + " ») et « copies »" + (mal && mal.format && mal.format !== PA_FORMAT ? " ; son format est « " + String(mal.format).slice(0, 40) + " »" : "") + "."); return Promise.resolve(null); }
+  if (b) b.disabled = true; dire(true, "Vérification…");
+  return paLire().then(X => {
+    const ids = {}; scCopiesED().forEach(k => { const id = (state.copies[k] || {}).id; if (id) ids[id] = k; });
+    const recu = {}; O.forEach(o => Object.keys(o.copies).forEach(id => { recu[id] = o.copies[id]; }));
+    const inconnues = Object.keys(recu).filter(id => !ids[id]), ok = [], ko = [], pasPretes = [], le = new Date().toISOString();
+    Object.keys(recu).filter(id => ids[id]).forEach(id => { const k = ids[id], P = etFichierPret(k), sj = paSujetConnu(); let C = null; try { C = paCopie(k); } catch (e) { console.warn("le parcours de la copie :", e); }
+      if (!P.ok || sj || !C || C.bloque.length) { pasPretes.push(k); return; }
+      const R = paControler(recu[id], C, X), E = etE(k);
+      if (R.length) { E.parcoursRefus = { le, raisons: R.slice(0, 40), demande: paDemande(C, R) }; ko.push(k); }
+      else { E.parcours = { le, base: paBase(C), fautes: JSON.parse(JSON.stringify(recu[id].fautes || {})), exercices: JSON.parse(JSON.stringify(recu[id].exercices || {})) }; delete E.parcoursRefus; ok.push(k); } });
+    const touchees = ok.concat(ko);
+    return Promise.all(touchees.map(k => ruEcrireCopie(k))).then(I => { const rates = touchees.filter((k, i) => I[i].etat !== MJPC_ISSUE.ACCEPTEE);
+      if (rates.length) throw new Error(rates.length + " copie" + (rates.length > 1 ? "s" : "") + " sur " + touchees.length + " : le site n’a pas enregistré. Recommence « Vérifier et charger » : le retour est encore dans la case");
+      try { localStorage.setItem(ruCleSecours(), JSON.stringify(state)); } catch (e) { console.warn("la sauvegarde de secours :", e); }
+      return Promise.all(ok.map(k => ruLire(ruCheminCopies().concat([k, "scan", "etude", "parcours"])))); })   // la relecture : ce que le site rend, dans sa forme à lui
+      .then(lus => { const faux = ok.filter((k, i) => JSON.stringify(scFb(scCles(lus[i] || null, true))) !== JSON.stringify(scFb(scCles(etE(k).parcours, true))));
+        if (faux.length) throw new Error("relu au site, le parcours de " + faux.length + " copie" + (faux.length > 1 ? "s" : "") + " n’est pas celui qui vient d’être chargé");
+        const pl = (n, m) => n + " " + m + (n > 1 ? "s" : "");
+        paDire(!ko.length && !inconnues.length, (ok.length ? pl(ok.length, "copie") + " acceptée" + (ok.length > 1 ? "s" : "") + ", enregistrée" + (ok.length > 1 ? "s" : "") + " au site et relue" + (ok.length > 1 ? "s" : "") + ". " : "") + (ko.length ? pl(ko.length, "copie") + " refusée" + (ko.length > 1 ? "s" : "") + " en entier : la raison est sur sa ligne, avec la demande de correction à recoller à l’IA. " : "")
+          + (pasPretes.length ? pl(pasPretes.length, "copie") + " du retour laissée" + (pasPretes.length > 1 ? "s" : "") + " de côté : son fichier ne peut pas encore se faire (sa ligne dit pourquoi). " : "") + (inconnues.length ? pl(inconnues.length, "copie") + " du retour n’existe" + (inconnues.length > 1 ? "nt" : "") + " pas ici (« " + inconnues.slice(0, 2).join(" », « ") + " »). " : "") + (!touchees.length && !inconnues.length && !pasPretes.length ? "Le retour ne porte aucune copie." : ""));
+        return etFichiersED(true) && { ok, ko, inconnues, pasPretes }; });
+  }).catch(e => { if (b) b.disabled = false; dire(false, "⚠ " + String((e && e.message) || e) + "."); return null; });
+}
+function paCopierDemande(k) {
+  const t = String((etE(k).parcoursRefus || {}).demande || ""); if (!t) { paDire(false, "Pas de demande de correction pour cette copie."); return Promise.resolve(false); }
+  const ancien = () => { let ok = false; try { const a = document.createElement("textarea"); a.value = t; a.setAttribute("readonly", ""); a.style.cssText = "position:fixed;top:0;left:0;width:1px;height:1px;opacity:0"; document.body.appendChild(a); a.select(); ok = document.execCommand("copy"); document.body.removeChild(a); } catch (e) { ok = false; } return ok; };
+  const fin = ok => { if (ok) paDire(true, "La demande de correction est copiée (" + t.length + " signes) : colle-la à l’IA, dans la même conversation ; elle rend la copie entière, à importer ici.");
+    else { paDire(false, "Ton navigateur refuse la copie : la demande est ci-dessous, déjà sélectionnée ; copie-la (Ctrl + C)."); const z = document.getElementById("paDemande"); if (z) { z.hidden = false; z.value = t; z.focus(); z.select(); } } return ok; };
+  if (navigator.clipboard && navigator.clipboard.writeText && window.isSecureContext) return navigator.clipboard.writeText(t).then(() => fin(true), () => fin(ancien()));
+  return Promise.resolve(fin(ancien()));
+}
+
+/* ── E. le fichier d'autocorrection : la coquille du Diagnostic du jour (son style), parcours.css, `var D` construit par l'appli, parcours-moteur.js ── */
+function paDonnees(k, e, X) {
+  const C = e.C, p = e.p, nom = nomEleveDe(k) || k, pr = typeof prenom === "function" ? prenom(nom) : "", pris = {};
+  const questions = C.questions.map(q => ({ id: q.id, num: q.num, section: q.section, enonce: q.enonce, paras: q.paras,
+    fautes: q.fautes.map(f => { const o = p.fautes[f.id] || {}, r = { type: f.type, lib: f.lib, faux: f.faux, bonne: f.bonne };
+      if (paTroisVersions(f)) { r.choix = etListe(o.choix); r.e = o.e; } else if (!paSansForme(f)) { r.notion = o.notion; pris[o.notion] = 1; } return r; }),
+    crit: q.crit.map(c => ({ t: c.t, ok: c.ok, pts: c.pts })), err: q.err, nr: q.nr, vide: q.vide, pts: q.pts, bareme: q.bareme, depasse: q.depasse, corrige: q.corrige, comm: q.comm, bandes: q.bandes, ex: p.exercices[q.id] || [] }));
+  const N = Object.keys(pris).sort(), regles = {}, notions = {}; N.forEach(n => { regles[n] = X.B.regles[n]; notions[n] = X.T.notions[n].eleve || X.T.notions[n].prof; });
+  return { titre: SUJET.titre || "Étude de texte", classe: RU.classeNom || RU.classe || "", oeuvre: (SUJET.etude || {}).oeuvre || "", prenom: pr && pr !== nom ? pr : nom, nom: pr && pr !== nom ? nom.replace(pr, "").replace(/\s+/g, " ").trim() : "",
+    lignes: paLignesTexte(), questions, total: C.total, cle: "mjpc-parcours-" + (C.id || RU.id + "-" + k), lisibilite: C.lisibilite, plafondLangue: C.plafondLangue, malus: { points: C.malus, nb: C.nbNR },
+    banque: [].concat(...N.map(n => X.B.parNotion[n].map(x => ({ id: x.id, notion: x.notion, q: x.q, choix: x.choix, rep: x.rep })))), regles, notions };
+}
+/* les pages de la copie, ses fautes gardées soulignées (comme le fichier d'avant) : le moteur y découpe les bandes de chaque question et montre la copie entière à la fin */
+function paPages(k) {
+  const ps = scPagesDe(k), s = scCopie(k), T = scTypesEleve(), ordre = ps.map(p => p.id), M = Object.values(s.marques || {}).filter(m => m && m.forme === "faute" && ordre.indexOf(m.page) >= 0);   // [complément 2, point 2] une faute de ligature est soulignée comme les autres
+  return Promise.all(ps.map(p => SC.imgs[p.id] ? scBlobUrl(SC.imgs[p.id].blob) : Promise.resolve(""))).then(srcs => { const pc = v => (v * 100).toFixed(3) + "%";
+    if (srcs.some(x => !x)) throw new Error("une photo de la copie n’est pas dans ce navigateur : charge d’abord ton paquet");
+    return ps.map((p, i) => '<div class="et-pg" style="aspect-ratio:' + p.w + "/" + p.h + '"><img src="' + srcs[i] + '" alt="">' + M.filter(m => m.page === p.id).map(m => { const t = T[typeof rcCodeMarque === "function" ? rcCodeMarque(m) : m.bande && m.bande.code] || T._; const ys = typeof rcSouligneY === "function" ? rcSouligneY(k, m) : null; return '<div class="et-mk" style="left:' + pc(m.x0) + ";top:" + pc(ys != null ? ys : m.y1) + ";width:" + pc(m.x1 - m.x0) + ";border-top-color:" + t.couleur + '"></div>'; }).join("") + "</div>").join(""); });
+}
+function paScript(t) { return String(t).replace(/<\/(script)/gi, "<\\/$1").replace(/<!--/g, "<\\!--"); }   // rien, dans un <script>, ne ferme la balise ni n'ouvre un commentaire
+function paFichier(k, test) {
+  return paLire().then(X => { const e = paEtat(k, X); if (!e.pret) throw new Error("Pas de fichier pour " + (typeof scQui === "function" ? scQui(k, "copie") : "cette copie") + " : " + e.raison + ".");
+    return Promise.all([paPages(k), paImage(), paLireACote("parcours.css").catch(x => { throw new Error("Le style du parcours (parcours.css) n’a pas pu être lu : " + x.message + ". Recharge la page avec Ctrl + Maj + R."); }),
+      paLireACote("parcours-moteur.js").catch(x => { throw new Error("Le moteur du parcours (parcours-moteur.js) n’a pas pu être lu : " + x.message + ". Recharge la page avec Ctrl + Maj + R."); })]).then(([pages, img, css, moteur]) => {
+      const D = paDonnees(k, e, X), coq = ETD.diagnostic(Object.assign(etContexteBloc(etEd(k)), { questions: [], nom: "", meta: {}, hide: false, reponse: null, css: ET_FICHIER_CSS, apres: "" })), st = /<style>([\s\S]*?)<\/style>/.exec(coq);
+      if (!st) throw new Error("La coquille du fichier (le diagnostic) a changé de forme : le fichier ne peut pas se faire.");
+      const html = '<!DOCTYPE html>\n<html lang="fr">\n<head>\n<meta charset="UTF-8">\n<title>Ta copie corrigée — étude de texte</title>\n<meta name="viewport" content="width=device-width, initial-scale=1">\n<style>' + st[1] + "</style>\n<style>\n" + css + "</style>\n</head>\n"
+        + '<body><div id="app"></div><div id="pages" hidden>' + pages + '</div><img id="daumier" hidden alt="' + escapeAttr(img.alt) + '" src="' + img.src + '">'
+        + "<script>\nvar D=" + paScript(JSON.stringify(D)) + ";\n</" + "script><script>\n" + paScript(moteur) + "</" + "script></body></html>";
+      return { html, nom: scNomFichierED(k), D: { etude: true, pret: true, test: !!test } }; }); });
+}
+
+/* [complément 2, point 4] un bouton grisé a l'air grisé, dans les fenêtres de ce chantier (les fichiers d'une étude, l'import du parcours, l'import des corrigés) : avant, `.sc-btn`
+   grisé gardait l'aspect d'un bouton actif. La fenêtre des fichiers de la rédaction n'est pas touchée. */
+(function () { const s = document.createElement("style"), F = ["#paFenetre", "#paImport", "#coFenetre"];
+  s.textContent = F.map(f => f + " .sc-btn:disabled").join(",") + "{opacity:.4;cursor:not-allowed;background:#f1ece2}" + F.map(f => f + " .sc-btn:disabled:hover").join(",") + "{border-color:#c9bba4}";
+  (document.head || document.documentElement).appendChild(s); })();

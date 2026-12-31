@@ -29,7 +29,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Rédaction et étude de texte</title>
-<script src="etude-de-texte.js?v=1.4.60-RU"></script>
+<script src="etude-de-texte.js?v=1.5.0-RU"></script>
 <style>/* [C20-étude, audit des captures] « ＋ Nouvelle rédaction / étude de texte » : les boutons restent entiers et visibles, ce qui est au-dessus défile */ #modalNouveau .modal-actions{position:sticky;bottom:-24px;margin:4px -24px -24px;padding:10px 24px 24px;background:#fff;z-index:1}</style>
 <style>
   :root {
@@ -2455,7 +2455,7 @@ if(typeof window!=="undefined"&&window.addEventListener){
 /* ═══ fin M-SÉCU-2 ═══ */
 
 // ── DÉCLARATION DE L'APP (redaction) ──
-var APP_VERSION = "1.4.60-RU";
+var APP_VERSION = "1.5.0-RU";
 var MJPC_APP = { id: "redaction", nom: "Rédaction universelle", contenant: "aucun" };
 var MJPC_MANIFESTE = { notions: [], noeuds: ["redactions", "redactions_communes"] };
 var MJPC_PURGE = { preserver: ["redactions", "redactions_communes"], purger: [] };
@@ -8597,7 +8597,8 @@ function scFichiersED() {
 /* [C14 1.4.31] la case de la correction détaillée : gardée avec la rédaction (config/correctionDetaillee), au site, comme celle de la note */
 function scDetailChanger(v) { SUJET.correctionDetaillee = !!v; ruEcrire(["redactions", RU.id, "config", "correctionDetaillee"], !!v, "la correction détaillée dans les fichiers des élèves"); toast(v ? "Les fichiers des élèves montrent leur copie corrigée, faute par faute." : "Les fichiers des élèves partent sans les bonnes formes."); scFichiersED(); }
 function scNoteEleveChanger(v) { SUJET.noteEleve = !!v; ruEcrire(["redactions", RU.id, "config", "noteEleve"], !!v, "la note dans les fichiers des élèves"); toast(v ? "Les fichiers des élèves montrent leur note." : "Les fichiers des élèves partent sans note, avec toute leur grille."); scFichiersED(); }
-function scTelecharger(k) { return scEleveFichier(k).then(f => { const a = document.createElement("a"); a.href = URL.createObjectURL(new Blob([f.html], { type: "text/html" })); a.download = f.nom; document.body.appendChild(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 1500); }); }
+function scTelecharger(k) { if (typeof etActif === "function" && etActif() && typeof paTelecharger === "function") return paTelecharger(k);   /* [C20-étude PA, 1.5.0] une étude : son fichier d'autocorrection ; un fichier qui ne peut pas se faire le dit */
+  return scEleveFichier(k).then(f => { const a = document.createElement("a"); a.href = URL.createObjectURL(new Blob([f.html], { type: "text/html" })); a.download = f.nom; document.body.appendChild(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 1500); }); }
 function scCopiesED() { return SC.copies.filter(k => !(typeof avAbsent === "function" && avAbsent(k))); }
 /* [C14 405] « 📦 Tout rendre » : un seul zip, un fichier par élève, nommé comme dans la liste de la classe (« NOM Prénom.html ») */
 function scTitreFichier() { const t = scSlug(SUJET.titre || "Redaction").slice(0, 40); return /^redaction/i.test(t) ? t : "Redaction-" + t; }   // jamais « Redaction-Redaction-… »
@@ -8630,6 +8631,7 @@ function scToutTelecharger() {
 // tester le flux de l'élève : son fichier, en mode test, dans un onglet relié à cette correction (l'onglet s'ouvre au clic, le fichier s'y pose ensuite)
 SC.fenetres = [];
 function scTesterEleve(k) {
+  if (typeof etActif === "function" && etActif() && typeof paTester === "function") return paTester(k);   // [C20-étude PA, 1.5.0] une étude : son fichier d'autocorrection ; un fichier qui ne peut pas se faire le dit, et l'onglet se referme
   const w = window.open("", "_blank"); if (!w) { toast("Le navigateur a bloqué le nouvel onglet : autorise les fenêtres pour ce fichier."); return; }
   SC.fenetres.push(w); scModaleFermer();
   scEleveFichier(k, true).then(f => { w.location.href = URL.createObjectURL(new Blob([f.html], { type: "text/html" })); });
