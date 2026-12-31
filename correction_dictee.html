@@ -2277,7 +2277,7 @@ function LigneNotionsP1(p){var s=useState(0),setT=s[1];
 /* ═══ fin [P1] ═══ */
 // ── DÉCLARATION DE L'APP (correction_dictee) ──
 /* Pastille de version — en dur (M6). Promotion au socle prévue M15. */
-var APP_VERSION="6.8.4-L23b";   /* L23b : réinitialiser, restaurer une copie, recharger un fichier préviennent aussi quand une note rendue change ; L23 : une note rendue ne change plus sans l’accord de Paul ; le barème du jour reste avec la dictée rendue ; le rappel de fin de paquet ; P1 : la notion exacte de chaque erreur, et le profil qui suit la copie ; L20 (lot 1) : les bancs, l’étape 1 au hub, les textes de l’élève, le type des trous, le bouton de la note, la tablette partagée ; L19 (B3) : la case « Regagner des points » ; L19-2 (B2) : les réglages au lancement, le verrou pendant l’heure ; L19-1 (B1) : le tableau de la note lit computeNote ; la phrase compte comme l'écran ; le Bilan suit TYPE_ORDRE — nom à confirmer par Paul */
+var APP_VERSION="6.9.0-P4";   /* P4 : « Nouvelle dictée avec l’IA », un bouton à part ; « Nouvelle dictée » n’écrase plus une dictée de même titre et même classe ; L23b : réinitialiser, restaurer une copie, recharger un fichier préviennent aussi quand une note rendue change ; L23 : une note rendue ne change plus sans l’accord de Paul ; le barème du jour reste avec la dictée rendue ; le rappel de fin de paquet ; P1 : la notion exacte de chaque erreur, et le profil qui suit la copie ; L20 (lot 1) : les bancs, l’étape 1 au hub, les textes de l’élève, le type des trous, le bouton de la note, la tablette partagée ; L19 (B3) : la case « Regagner des points » ; L19-2 (B2) : les réglages au lancement, le verrou pendant l’heure ; L19-1 (B1) : le tableau de la note lit computeNote ; la phrase compte comme l'écran ; le Bilan suit TYPE_ORDRE — nom à confirmer par Paul */
 /* L18 (13 · 61) : les écrans du professeur sur toute la largeur — sur la production 6.7.0-L17-1q3 (L17-1 fusionné sur 6.7.0-L15.1b-1q, par la conscience) */
 var APP_VERSION_DATE="2026-08-01";
 var MJPC_APP = {
@@ -2310,6 +2310,188 @@ var MJPC_PURGE = {
    indistinct. Les autres ponctuations consécutives restent groupées. */
 function tokenize(text){if(!text)return[];var t=[],re=/(\s+)|(['\u2019"\u00ab\u00bb\u201c\u201d])|([.,;:!?\u2026()\-\u2013\u2014]+)|([^\s.,;:!?\u2026\u00ab\u00bb\u201c\u201d()'\u2019"\-\u2013\u2014]+)/g,m;while((m=re.exec(text))!==null){if(!m[1])t.push(m[2]||m[3]||m[4])}return t}
 function estApostrophe(w){return/^['\u2019]$/.test(w)}
+/* ═══ dictee-injection.js — CRÉER UNE DICTÉE, UNE SEULE SOURCE (contrat de données § 10 ; lot 4 du chantier « profil et dictée ») ═══
+   Ce fichier est la source ; il est recopié tel quel, entre deux marques, dans correction_dictee.html et dans index.html
+   (le banc banc_p4_module.js compare les trois, octet pour octet). Fonctions pures : ni hub, ni écran, ni horloge.
+   construireDictee(json, classe, niveau, dejaLa) -> {ecritures, refus, avertissements, id, resume}
+     json    : UN extrait rendu par l'instance (forme : DI_FORME_EXTRAIT) ;
+     classe  : la clé de la classe dans /classes ; niveau : « 6e » … « 3e » ;
+     dejaLa  : { dictees : { <id> : {title, classe, text, origine} },   les dictées qui existent (jamais écrasées)
+                 notions : { <id de notion ou de famille> : libellé },  les identifiants permis ; absent : non vérifiés, et dit
+                 origine : { chapitreUid, item },                       l'import d'un chapitre : son identité, pour ne pas créer deux fois
+                 maintenant : <horodatage> }                            la date de création (la fonction ne lit pas l'horloge)
+   Elle ne produit que trois écritures, toutes sous un identifiant NEUF : config (published : false écrit), dictee/amenagee, analyse.
+   Les rangs des mots viennent de tokenize (celle de correction_dictee ; ici sa copie, vérifiée par le banc sur dix textes), jamais de l'instance. */
+var DI_VERSION=1;
+var DI_MOTS_MIN=120,DI_MOTS_MAX=130,DI_TROUS_MIN=10,DI_TROUS_MAX=12,DI_MOTS_PAR_DIFFICULTE=5;
+/* la copie de tokenize et d'empreinteTexte de correction_dictee.html (mêmes expressions, caractère pour caractère) */
+function diTokenize(text){if(!text)return[];var t=[],re=/(\s+)|(['\u2019"\u00ab\u00bb\u201c\u201d])|([.,;:!?\u2026()\-\u2013\u2014]+)|([^\s.,;:!?\u2026\u00ab\u00bb\u201c\u201d()'\u2019"\-\u2013\u2014]+)/g,m;while((m=re.exec(text))!==null){if(!m[1])t.push(m[2]||m[3]||m[4])}return t}
+function diEmpreinte(t){var x=String(t||"").toLowerCase().replace(/\s+/g," ").trim(),hh=5381;for(var i=0;i<x.length;i++){hh=((hh<<5)+hh+x.charCodeAt(i))>>>0;}return "t"+hh.toString(36)+"_"+x.length;}
+function diCle(s){return String(s||"").normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLowerCase().replace(/[^a-z0-9]+/g,"_").replace(/^_+|_+$/g,"");}   /* = sanMJPC */
+function diEstMot(w){return !/^[.,;:!?\u2026\u00ab\u00bb\u201c\u201d\u2018\u2019'"()\-\u2013\u2014]+$/.test(String(w));}
+/* deux mots sont le même : sans la casse, apostrophes des deux formes confondues, lettres composées ou non */
+function diNorm(w){return String(w==null?"":w).normalize("NFC").replace(/[\u2019\u2018]/g,"'").replace(/[\u2013\u2014]/g,"-").toLowerCase().trim();}
+function diListe(x){if(!x)return[];if(Array.isArray(x))return x.filter(function(v){return v!=null});if(typeof x==="object")return Object.keys(x).map(function(k){return x[k]}).filter(function(v){return v!=null});return[];}
+function diTexte(x){return String(x==null?"":x).replace(/\s+/g," ").trim();}
+var DI_COUPE=/\[\s*(?:\u2026|\.\.\.)\s*\]/g;
+/* le texte dicté : celui de l'instance, sans les marques de coupe ; et les coupes, chacune avec ce qui la précède */
+function diTexteDicte(texte){var brut=String(texte==null?"":texte).replace(/\r\n?/g,"\n"),coupes=[],m,re=new RegExp(DI_COUPE.source,"g"),re2=new RegExp(DI_COUPE.source,"g");   /* deux expressions : celle qui parcourt garde sa place */
+  while((m=re.exec(brut))!==null){coupes.push({avant:brut.slice(0,m.index).replace(re2,""),apres:brut.slice(m.index+m[0].length)});}
+  var net=brut.replace(DI_COUPE," ").replace(/[ \t]+/g," ").replace(/ ?\n ?/g,"\n").trim();
+  return {texte:net,coupes:coupes};}
+/* le nombre de mots, comme on les compte à la main : un groupe de lettres entre deux espaces (« l’enfant » : un mot) */
+function diCompterMots(texte){return String(texte||"").split(/\s+/).filter(function(x){return /[A-Za-z0-9\u00c0-\u024f]/.test(x)}).length;}
+/* un mot annoncé (qui peut en faire plusieurs : « peut-être ») cherché dans les jetons du texte, à partir du rang « depuis » ; rend le rang de son premier jeton, ou -1 */
+function diChercher(jetonsNorm,motif,pris){if(!motif.length)return -1;
+  for(var i=0;i+motif.length<=jetonsNorm.length;i++){var ok=true;for(var j=0;j<motif.length;j++){if(jetonsNorm[i+j]!==motif[j]||pris[i+j]){ok=false;break;}}if(ok)return i;}return -1;}
+function diId(titre,classe,pris){var base=diCle(titre)+"-"+diCle(classe),id=base,n=2;pris=pris||{};while(pris[id]){id=base+"-"+n;n++;}return id;}
+function diTypeTrou(notion){var n=String(notion||"");if(/^(conj|ortho-gram)-/.test(n))return "G";return "L";}
+function diCleHub(k){return !!k&&!/[.#$\[\]\/]/.test(k);}
+/* la lecture de la réponse collée : un JSON, avec ou sans barrières de code ; rend {extraits} ou {erreur} */
+function diLireReponse(texte){var t=String(texte||"").trim().replace(/^```(?:json)?/i,"").replace(/```$/,"").trim(),j;
+  if(!t)return {erreur:"Colle d\u2019abord la r\u00e9ponse de l\u2019IA."};
+  /* l’IA entoure parfois sa réponse d’une phrase ou de balises de code : on lit alors de la première accolade à la dernière */
+  try{j=JSON.parse(t);}catch(e0){var a=t.indexOf("{"),z=t.lastIndexOf("}");try{if(a<0||z<=a)throw e0;j=JSON.parse(t.slice(a,z+1));}catch(e){return {erreur:"Je ne peux pas lire cette r\u00e9ponse : elle est incompl\u00e8te ou mal ferm\u00e9e. Demande \u00e0 l\u2019IA de la redonner en entier, sans rien autour."};}}
+  var ex=j&&Array.isArray(j.extraits)?j.extraits:(j&&j.dictee&&typeof j.dictee==="object"?[j.dictee]:(j&&typeof j==="object"&&j.texte?[j]:null));
+  if(!ex||!ex.length)return {erreur:"Cette r\u00e9ponse ne contient aucun extrait de dict\u00e9e."};
+  return {extraits:ex.filter(function(x){return x&&typeof x==="object"})};}
+/* LA VÉRIFICATION D'UN EXTRAIT, sans classe ni hub : tout ce que l'app peut contrôler elle-même. Les refus s'accumulent et nomment le mot en cause. */
+function diVerifier(json,notions){
+  var refus=[],avert=[],R=function(code,texte,mot){refus.push(mot===undefined?{code:code,texte:texte}:{code:code,texte:texte,mot:mot});},A=function(code,texte){avert.push({code:code,texte:texte});};
+  var vide={refus:refus,avertissements:avert,texte:"",jetons:[],places:[],mots:{},lacunes:[],travaille:[],nbMots:0,titre:"",source:{}};
+  if(!json||typeof json!=="object"||Array.isArray(json)){R("forme","Cet extrait n\u2019est pas lisible : il manque sa description.");return vide;}
+  var tk=(typeof tokenize==="function")?tokenize:diTokenize;
+  var titre=diTexte(json.titre),auteur=diTexte(json.auteur),oeuvre=diTexte(json.oeuvre),lien=diTexte(json.lien);
+  var td=diTexteDicte(json.texte),texte=td.texte;
+  if(!titre)R("titre","Il manque le titre de la dict\u00e9e.");
+  if(!auteur)R("auteur","Il manque le nom de l\u2019auteur.");
+  if(!oeuvre)R("oeuvre","Il manque le titre de l\u2019\u0153uvre.");
+  if(!lien)R("lien","Il manque le lien o\u00f9 v\u00e9rifier le texte.");
+  else if(!/^https?:\/\/[^\s]+$/i.test(lien))R("lien","Le lien donn\u00e9 n\u2019est pas une adresse : \u00ab "+lien+" \u00bb.");
+  if(!texte){R("texte","Il manque le texte de la dict\u00e9e.");return Object.assign(vide,{titre:titre,source:{auteur:auteur,oeuvre:oeuvre,lien:lien}});}
+  /* la longueur */
+  var nb=diCompterMots(texte);
+  if(nb<DI_MOTS_MIN||nb>DI_MOTS_MAX)R("longueur","Le texte compte "+nb+" mots : il en faut "+DI_MOTS_MIN+" \u00e0 "+DI_MOTS_MAX+".");
+  /* les coupes : jamais au milieu d'une phrase, chacune justifiée */
+  var just=diListe(json.coupes);
+  td.coupes.forEach(function(c,i){var av=c.avant.replace(/\s+$/,""),dernier=av.split(/\s+/).pop()||"";
+    if(av&&!/[.!?\u2026\u00bb\u201d"]$/.test(av))R("coupe","La coupe plac\u00e9e apr\u00e8s \u00ab "+dernier+" \u00bb tombe au milieu d\u2019une phrase.",dernier);
+    var jz=just[i];if(!jz||!diTexte(typeof jz==="string"?jz:jz.pourquoi))R("coupe","La coupe plac\u00e9e apr\u00e8s \u00ab "+(dernier||"le d\u00e9but")+" \u00bb n\u2019est pas justifi\u00e9e : l\u2019IA doit dire ce qu\u2019elle a retir\u00e9 et pourquoi.",dernier);});
+  var jetons=tk(texte),norm=jetons.map(diNorm),places=[];jetons.forEach(function(w,i){if(diEstMot(w))places.push(i);});
+  /* la description, alignée mot à mot : le même mot deux fois a deux places, donc deux descriptions */
+  var desc=diListe(json.mots),mots={},aligne=true;
+  if(!desc.length){R("description","Il manque la description des mots du texte.");aligne=false;}
+  else{
+    for(var i=0;i<Math.max(desc.length,places.length);i++){var d=desc[i],p=places[i];
+      if(p===undefined){R("description","La description a un mot de trop apr\u00e8s la fin du texte : \u00ab "+diTexte(d&&d.mot)+" \u00bb.",diTexte(d&&d.mot));aligne=false;break;}
+      if(d===undefined){R("description","La description s\u2019arr\u00eate avant la fin du texte : \u00ab "+jetons[p]+" \u00bb (mot n\u00b0 "+(i+1)+") n\u2019est pas d\u00e9crit.",jetons[p]);aligne=false;break;}
+      if(!d||typeof d!=="object"||diNorm(d.mot)!==norm[p]){R("description","La description ne suit plus le texte au mot n\u00b0 "+(i+1)+" : le texte dit \u00ab "+jetons[p]+" \u00bb, la description dit \u00ab "+diTexte(d&&d.mot)+" \u00bb.",jetons[p]);aligne=false;break;}
+      var o={mot:jetons[p]},nat=diTexte(d.nature),sorte=diTexte(d.sorte),notion=diTexte(d.notion),groupe=diTexte(d.groupe);
+      if(!nat)R("description","Le mot \u00ab "+jetons[p]+" \u00bb (mot n\u00b0 "+(i+1)+") n\u2019a pas de nature.",jetons[p]);else o.nature=nat;
+      if(sorte)o.sorte=sorte;
+      if(notion){if(notions&&!notions[notion])R("notion","Le mot \u00ab "+jetons[p]+" \u00bb (mot n\u00b0 "+(i+1)+") porte une notion qui n\u2019existe pas : \u00ab "+notion+" \u00bb.",jetons[p]);else o.notion=notion;}
+      if(groupe){if(groupe.split("_").length===2)o.groupe=groupe;else A("groupe","Le groupe du mot \u00ab "+jetons[p]+" \u00bb (mot n\u00b0 "+(i+1)+") n\u2019a pas la marque _ \u00e0 la place du mot : il n\u2019est pas gard\u00e9.");}
+      if(d.raisons&&typeof d.raisons==="object"&&!Array.isArray(d.raisons)){var rs={},nr=0;Object.keys(d.raisons).forEach(function(f){var ph=diTexte(d.raisons[f]);if(!ph)return;
+          if(!diCleHub(f)){A("raison","La raison donn\u00e9e pour la forme \u00ab "+f+" \u00bb du mot \u00ab "+jetons[p]+" \u00bb n\u2019est pas gard\u00e9e : cette forme contient un signe que le hub refuse.");return;}rs[f]=ph;nr++;});if(nr)o.raisons=rs;}
+      mots[String(p)]=o;}
+  }
+  if(!notions)A("notions","La liste des notions n\u2019a pas pu \u00eatre lue : les identifiants de notion de cette r\u00e9ponse ne sont pas v\u00e9rifi\u00e9s.");
+  /* ce que le texte fait travailler : chaque mot annoncé est dans le texte ; le même mot annoncé deux fois doit y être deux fois */
+  var travaille=[];
+  diListe(json.travaille).forEach(function(t){if(!t||typeof t!=="object")return;var id=diTexte(t.notion),pris={},n=0;
+    if(!id){R("travaille","Une difficult\u00e9 annonc\u00e9e n\u2019a pas d\u2019identifiant.");return;}
+    if(notions&&!notions[id]){R("notion","La difficult\u00e9 annonc\u00e9e \u00ab "+id+" \u00bb n\u2019existe pas dans la liste des notions.",id);return;}
+    diListe(t.mots).forEach(function(w){var motif=tk(String(w)).map(diNorm),k=diChercher(norm,motif,pris);
+      if(k<0){R("mot_absent","Le mot \u00ab "+diTexte(w)+" \u00bb, annonc\u00e9 pour \u00ab "+((notions&&typeof notions[id]==="string"&&notions[id])||id)+" \u00bb, n\u2019est pas dans le texte"+(diChercher(norm,motif,{})>=0?" autant de fois qu\u2019il est annonc\u00e9":"")+".",diTexte(w));return;}
+      for(var j=0;j<motif.length;j++)pris[k+j]=true;n++;});
+    var nom=(notions&&typeof notions[id]==="string"&&notions[id])||id;
+    if(n<DI_MOTS_PAR_DIFFICULTE)A("peu_de_mots","\u00ab "+nom+" \u00bb : "+n+" mot"+(n>1?"s":"")+" du texte seulement. Il en faut au moins "+DI_MOTS_PAR_DIFFICULTE+" pour mesurer un progr\u00e8s.");
+    travaille.push({notion:id,nom:nom,n:n});});
+  if(!travaille.length)A("rien_annonce","Cet extrait n\u2019annonce aucune difficult\u00e9 \u00e0 retravailler.");
+  /* la version aménagée : chaque trou tombe sur un mot du texte, avec deux formes fausses */
+  var lacunes=[],vus={};
+  diListe(json.trous).forEach(function(t){if(!t||typeof t!=="object")return;var w=diTexte(t.mot),motif=tk(w).map(diNorm),occ=Math.max(1,parseInt(t.occurrence,10)||1);
+    if(motif.length!==1||!diEstMot(w)){R("trou","Le mot \u00e0 compl\u00e9ter \u00ab "+w+" \u00bb n\u2019est pas un seul mot du texte.",w);return;}
+    var idx=-1,c=0;for(var i=0;i<norm.length;i++){if(norm[i]===motif[0]&&++c===occ){idx=i;break;}}
+    if(idx<0){R("trou",c?("Le mot \u00e0 compl\u00e9ter \u00ab "+w+" \u00bb n\u2019est que "+c+" fois dans le texte : la fois n\u00b0 "+occ+" n\u2019existe pas."):("Le mot \u00e0 compl\u00e9ter \u00ab "+w+" \u00bb n\u2019est pas dans le texte."),w);return;}
+    if(vus[idx]){R("trou","Le mot \u00e0 compl\u00e9ter \u00ab "+w+" \u00bb est donn\u00e9 deux fois pour la m\u00eame place.",w);return;}
+    var fausses=[];diListe(t.propositions).forEach(function(f){f=diTexte(f);if(f&&diNorm(f)!==norm[idx]&&fausses.map(diNorm).indexOf(diNorm(f))<0)fausses.push(f);});
+    if(fausses.length<2){R("trou","Le mot \u00e0 compl\u00e9ter \u00ab "+w+" \u00bb n\u2019a pas ses deux formes fausses.",w);return;}
+    vus[idx]=true;lacunes.push({tokenIdx:idx,word:jetons[idx],propositions:[jetons[idx]].concat(fausses.slice(0,2)),type:diTypeTrou((mots[String(idx)]||{}).notion)});});
+  lacunes.sort(function(a,b){return a.tokenIdx-b.tokenIdx});
+  if(!lacunes.length&&!refus.some(function(r){return r.code==="trou"}))A("sans_trous","Cet extrait n\u2019a pas de version am\u00e9nag\u00e9e : tu pourras la faire dans \u00ab Pr\u00e9paration \u00bb.");
+  else if(lacunes.length&&(lacunes.length<DI_TROUS_MIN||lacunes.length>DI_TROUS_MAX))A("nb_trous","La version am\u00e9nag\u00e9e a "+lacunes.length+" mot"+(lacunes.length>1?"s":"")+" \u00e0 compl\u00e9ter : il en faut "+DI_TROUS_MIN+" \u00e0 "+DI_TROUS_MAX+". Tu peux en ajouter ou en retirer dans \u00ab Pr\u00e9paration \u00bb.");
+  /* ce que l'app ne peut pas prouver : toujours dit */
+  A("authenticite","L\u2019app ne peut pas prouver que ce texte est bien celui de l\u2019auteur, mot pour mot. V\u00e9rifie-le \u00e0 sa source"+(lien?" : "+lien:"")+".");
+  return {refus:refus,avertissements:avert,texte:texte,texteMontre:diTexte(json.texte),jetons:jetons,places:places,mots:aligne?mots:{},lacunes:lacunes,travaille:travaille,nbMots:nb,titre:titre,
+    source:{auteur:auteur,oeuvre:oeuvre,lien:lien},coupes:just.slice(0,td.coupes.length).map(function(j){var o={pourquoi:diTexte(typeof j==="string"?j:j.pourquoi)};if(j&&diTexte(j.retire))o.retire=diTexte(j.retire);return o}),
+    manque:diListe(json.manque).map(diTexte).filter(Boolean)};}
+/* CONSTRUIRE LA DICTÉE D'UNE CLASSE : la vérification, puis ce qui existe déjà, puis les écritures (aucune si un refus). */
+function construireDictee(json,classe,niveau,dejaLa){
+  dejaLa=dejaLa||{};var v=diVerifier(json,dejaLa.notions||null),refus=v.refus.slice(),avert=v.avertissements.slice(),dictees=dejaLa.dictees||{},og=dejaLa.origine||null;
+  var out={ecritures:[],refus:refus,avertissements:avert,id:null,resume:{titre:v.titre,texte:v.texte,texteMontre:v.texteMontre||"",nbMots:v.nbMots,nbTrous:v.lacunes.length,travaille:v.travaille,manque:v.manque||[],source:v.source,coupes:v.coupes||[]}};
+  if(!classe){refus.push({code:"classe",texte:"Aucune classe n\u2019est choisie."});}
+  if(!/^[3-6]e$/.test(String(niveau||""))){refus.push({code:"niveau",texte:"Il manque le niveau de la classe (6e, 5e, 4e ou 3e)."});}
+  var ids=Object.keys(dictees).filter(function(id){return dictees[id]&&String(id).charAt(0)!=="_"}),cc=diCle(classe),emp=v.texte?diEmpreinte(v.texte):null,prisTitre=false;
+  /* un chapitre importé deux fois : la dictée née de ce chapitre pour cette classe existe déjà, elle n'est ni recréée ni touchée */
+  if(og&&og.chapitreUid){var nee=ids.filter(function(id){var o=dictees[id].origine;return o&&o.chapitreUid===og.chapitreUid&&String(o.item||"")===String(og.item||"")&&diCle(dictees[id].classe)===cc})[0];
+    if(nee){refus.push({code:"deja_creee",existant:nee,texte:"La dict\u00e9e de ce chapitre existe d\u00e9j\u00e0 pour cette classe (\u00ab "+(dictees[nee].title||nee)+" \u00bb) : elle n\u2019est ni recr\u00e9\u00e9e ni touch\u00e9e."});return out;}}
+  ids.forEach(function(id){var d=dictees[id];if(diCle(d.classe)!==cc)return;
+    if(emp&&d.text&&diEmpreinte(d.text)===emp)refus.push({code:"deja_donne",existant:id,texte:"Ce texte a d\u00e9j\u00e0 \u00e9t\u00e9 donn\u00e9 \u00e0 cette classe (dict\u00e9e \u00ab "+(d.title||id)+" \u00bb)."});
+    else if(v.titre&&diCle(d.title)===diCle(v.titre))prisTitre=true;});
+  if(refus.length)return out;
+  var pris={};Object.keys(dictees).forEach(function(id){pris[id]=true});
+  var id=diId(v.titre,classe,pris);out.id=id;
+  if(prisTitre||id!==diCle(v.titre)+"-"+diCle(classe))avert.push({code:"titre_pris",texte:"Une dict\u00e9e porte d\u00e9j\u00e0 le titre \u00ab "+v.titre+" \u00bb : la nouvelle est cr\u00e9\u00e9e \u00e0 c\u00f4t\u00e9, l\u2019ancienne n\u2019est pas touch\u00e9e. Change le titre si tu veux les distinguer."});
+  var cfg={title:v.titre,text:v.texte,classe:classe,base:20,niveau:String(niveau),published:false,bareme:"preparee",source:v.source,creation:"instance"};
+  if(dejaLa.maintenant)cfg.creeLe=dejaLa.maintenant;
+  if(v.coupes&&v.coupes.length)cfg.coupes=v.coupes;
+  if(og&&og.chapitreUid)cfg.origine={chapitreUid:og.chapitreUid,item:String(og.item||"")};
+  var base="correction_dictee/"+id;
+  out.ecritures.push({chemin:base+"/config",valeur:cfg});
+  if(v.lacunes.length)out.ecritures.push({chemin:base+"/dictee/amenagee",valeur:{enabled:true,defaultMode:"A",base:10,lacunes:v.lacunes}});
+  out.ecritures.push({chemin:base+"/analyse",valeur:{version:DI_VERSION,empreinteTexte:emp,mots:v.mots}});
+  return out;}
+/* les écritures d'une dictée réunies en un seul objet, pour une écriture en une fois sous correction_dictee/<id> (tout ou rien) */
+function diObjetDictee(r){var o={};(r.ecritures||[]).forEach(function(e){var p=e.chemin.split("/").slice(2),n=o;for(var i=0;i<p.length-1;i++){n[p[i]]=n[p[i]]||{};n=n[p[i]];}n[p[p.length-1]]=e.valeur;});return o;}
+
+/* ── LES PIÈCES DU PROMPT (les mêmes consignes pour « Nouvelle dictée » et pour le chapitre) ── */
+var DI_CONSIGNES="LE TEXTE DE LA DICT\u00c9E \u2014 r\u00e8gles \u00e0 suivre exactement :\n"
++"  \u2022 Le texte est un extrait d\u2019une \u0153uvre litt\u00e9raire publi\u00e9e, sur le th\u00e8me donn\u00e9. Il compte "+DI_MOTS_MIN+" \u00e0 "+DI_MOTS_MAX+" mots. Compte comme un mot chaque groupe de lettres entre deux espaces : \u00ab l\u2019enfant \u00bb compte pour un mot, \u00ab dit-il \u00bb aussi.\n"
++"  \u2022 Ne change AUCUN mot de l\u2019auteur : ni l\u2019orthographe, ni la ponctuation, ni l\u2019ordre des mots. Si tu n\u2019es pas certain du texte exact, va le lire \u00e0 sa source ; si tu ne peux pas, ne le propose pas. Donne toujours le lien o\u00f9 je peux le v\u00e9rifier.\n"
++"  \u2022 Une coupe est permise seulement si elle a du sens : jamais au milieu d\u2019une phrase, jamais pour attraper un pi\u00e8ge de plus. Marque-la par [\u2026] \u00e0 l\u2019endroit de la coupe, et dis dans \"coupes\" ce que tu as retir\u00e9 et pourquoi.\n"
++"  \u2022 Relis l\u2019extrait seul, sans le reste de l\u2019\u0153uvre : il doit se comprendre. Son d\u00e9but et sa fin sont nets ; on sait qui parle et de quoi on parle.\n"
++"  \u2022 Le texte fait retravailler ce que la classe doit retravailler. Pour chaque difficult\u00e9 que tu annonces dans \"travaille\", nomme au moins "+DI_MOTS_PAR_DIFFICULTE+" mots du texte qui la mettent en jeu ; un mot qui revient deux fois se nomme deux fois. Ce que l\u2019extrait ne couvre pas, dis-le dans \"manque\".\n"
++"  \u2022 D\u00e9cris chaque mot du texte dans \"mots\", dans l\u2019ordre, sans en sauter un seul. Ici un mot est une suite de lettres : l\u2019apostrophe et le trait d\u2019union s\u00e9parent deux mots (\u00ab l\u2019enfant \u00bb donne \u00ab l \u00bb puis \u00ab enfant \u00bb ; \u00ab dit-il \u00bb donne \u00ab dit \u00bb puis \u00ab il \u00bb). La ponctuation et la marque de coupe ne se d\u00e9crivent pas.\n"
++"    Pour chaque mot : \"mot\" (tel qu\u2019il est \u00e9crit), \"nature\", \"sorte\" (pour un verbe : son temps, son mode, sa personne ; pour un participe : son type ; sinon rien), \"notion\" (l\u2019identifiant de la notion que met en jeu la fin du mot, pris dans la liste ; rien si aucune ne convient : n\u2019en invente pas), \"groupe\" (le groupe de mots o\u00f9 il se trouve, avec _ \u00e0 la place du mot), et \"raisons\" quand tu le peux : pour chaque forme fausse qu\u2019un \u00e9l\u00e8ve risque d\u2019\u00e9crire, une phrase simple qui dit pourquoi elle est fausse ici.\n"
++"  \u2022 Pr\u00e9pare la version am\u00e9nag\u00e9e dans \"trous\" : "+DI_TROUS_MIN+" \u00e0 "+DI_TROUS_MAX+" mots \u00e0 compl\u00e9ter, d\u2019abord sur ce que la classe doit retravailler. Pour chacun : le mot (un seul mot du texte), \"occurrence\" s\u2019il revient plusieurs fois (1 pour la premi\u00e8re fois, 2 pour la deuxi\u00e8me), et deux formes fausses qu\u2019un \u00e9l\u00e8ve pourrait \u00e9crire.\n"
++"  \u2022 Tu n\u2019\u00e9cris jamais \"published\" : la dict\u00e9e na\u00eet non publi\u00e9e, la publication est mon geste.";
+var DI_FORME_EXTRAIT="{ \"titre\": \"titre de la dict\u00e9e\", \"auteur\": \"\u2026\", \"oeuvre\": \"\u2026\", \"lien\": \"https://\u2026\", \"texte\": \"\u2026\",\n"
++"      \"coupes\": [ { \"retire\": \"ce qui est retir\u00e9\", \"pourquoi\": \"\u2026\" } ],\n"
++"      \"travaille\": [ { \"notion\": \"identifiant\", \"mots\": [\"mot du texte\", \"\u2026\"] } ],\n"
++"      \"manque\": [ \"ce que l\u2019extrait ne fait pas travailler\" ],\n"
++"      \"mots\": [ { \"mot\": \"\u2026\", \"nature\": \"\u2026\", \"sorte\": \"\u2026\", \"notion\": \"identifiant\", \"groupe\": \"\u2026 _ \u2026\", \"raisons\": { \"forme fausse\": \"phrase\" } } ],\n"
++"      \"trous\": [ { \"mot\": \"\u2026\", \"occurrence\": 1, \"propositions\": [\"forme fausse\", \"autre forme fausse\"] } ] }";
+var DI_SANS_BESOINS="Aucun besoin \u00e0 donner : le profil de la classe est vide, ou aucune difficult\u00e9 n\u2019y revient assez. Choisis un texte de son niveau sans viser de difficult\u00e9 particuli\u00e8re, et dis-le dans \"manque\".";
+var DI_BESOINS_NON_LUS="Les besoins de la classe n\u2019ont pas pu \u00eatre lus. Demande-moi ce que la classe doit retravailler avant de chercher un texte.";
+/* les besoins d'une classe (prBesoinsClasse, contrat § 7 : des nombres et des mots, aucun nom d'élève) en lignes de prompt */
+function diPromptBesoins(besoins,noms){var l=diListe(besoins).filter(function(b){return b&&b.id&&!/^err-/.test(b.id)});   /* un mot oublié ou illisible n'est pas une notion : aucun texte ne le fait travailler, et la vérification refuserait son identifiant */
+  if(!l.length)return "  "+DI_SANS_BESOINS;noms=noms||{};
+  return l.map(function(b){var mots=diListe(b.mots).filter(function(m){return m&&m.mot}).map(function(m){return m.mot+(m.n>1?" \u00d7"+m.n:"")});
+    return "  \u2022 "+(noms[b.id]||b.id)+" ("+b.id+(b.genre==="famille"?", une famille de notions":"")+") : "+(b.nbEleves||0)+" \u00e9l\u00e8ve"+(b.nbEleves>1?"s":"")+(mots.length?" ; mots rat\u00e9s : "+mots.join(", "):"");}).join("\n");}
+/* les dictées déjà données à une classe : titre, source si elle est connue, et le texte */
+function diPromptDeja(dictees,classe){var cc=diCle(classe),l=Object.keys(dictees||{}).filter(function(id){var d=dictees[id];return d&&String(id).charAt(0)!=="_"&&diCle(d.classe)===cc&&d.text});
+  if(!l.length)return "  Aucun texte n\u2019a encore \u00e9t\u00e9 donn\u00e9 \u00e0 cette classe.";
+  return l.map(function(id){var d=dictees[id],s=d.source||{};return "  \u2022 \u00ab "+(d.title||id)+" \u00bb"+(s.auteur?" ("+s.auteur+(s.oeuvre?", "+s.oeuvre:"")+")":"")+" : "+diTexte(d.text);}).join("\n");}
+/* les notions permises : « identifiant libellé », une par ligne */
+function diPromptNotions(noms){var ks=Object.keys(noms||{}).sort();if(!ks.length)return "  (la liste des notions n\u2019a pas pu \u00eatre lue : n\u2019\u00e9cris aucun identifiant de notion)";return ks.map(function(k){return "  "+k+" "+(typeof noms[k]==="string"?noms[k]:"")}).join("\n");}
+/* la taxonomie du hub en deux tables : les noms des notions et des familles, et la famille de chaque notion (contrat § 7 : familles) */
+function diNotionsDeTaxo(domaines,niveau){var noms={},familles={};diListe(domaines).forEach(function(d){diListe(d&&d.familles).forEach(function(f){if(!f||!f.id)return;var garde=false;
+    diListe(f.notions).forEach(function(n){if(!n||!n.id||n.actif===false)return;var nv=diListe(n.niveaux);if(niveau&&nv.length&&nv.indexOf(niveau)<0)return;noms[n.id]=String(n.libelleProf||n.libelle||"");familles[n.id]=f.id;garde=true;});
+    if(garde)noms[f.id]=String(f.libelleProf||f.libelle||"");});});return {noms:noms,familles:familles};}
+if(typeof module!=="undefined"&&module.exports){module.exports={construireDictee:construireDictee,diVerifier:diVerifier,diTokenize:diTokenize,diEmpreinte:diEmpreinte,diCle:diCle,diLireReponse:diLireReponse,diObjetDictee:diObjetDictee,diTexteDicte:diTexteDicte,diCompterMots:diCompterMots,diId:diId,
+  diPromptBesoins:diPromptBesoins,diPromptDeja:diPromptDeja,diPromptNotions:diPromptNotions,diNotionsDeTaxo:diNotionsDeTaxo,DI_CONSIGNES:DI_CONSIGNES,DI_FORME_EXTRAIT:DI_FORME_EXTRAIT,DI_SANS_BESOINS:DI_SANS_BESOINS,DI_BESOINS_NON_LUS:DI_BESOINS_NON_LUS};}
+/* ═══ fin de dictee-injection.js ═══ */
 /* [L10] LA CAPITALISATION DES FORMES FAUTIVES (maquette v2 validée le 02/10). Chaque erreur G ou L recopiée devient un objet
    correction_dictee_erreurs/<id> = { id, creeLe, mot, forme, type, dicteeId, texteKey, niveau } — aucun nom, aucune clé d'élève, aucune
    classe ; la copie garde le lien (formeId sur son erreur). Les objets sont lus une fois et tenus à jour en mémoire (FORMES). */
@@ -2426,6 +2608,7 @@ var AIDES={
     ["\u00ab rendre les copies \u25b8 \u00bb","d\u00e8s que toutes les copies attendues sont corrig\u00e9es : ouvre l\u2019onglet Copies, son bouton pr\u00eat ; un second clic l\u00e0 les rend"],
     ["\u00ab \uff0b Nouvelle dict\u00e9e \u00bb","ouvre le formulaire d\u2019une nouvelle dict\u00e9e"],
     ["\u00ab \ud83d\udcc4 Importer depuis un PDF \u00bb","lire une dict\u00e9e dans un PDF (classique, adapt\u00e9e ou les deux) ; tu v\u00e9rifies le texte et les mots \u00e0 compl\u00e9ter ; rien ne s\u2019\u00e9crit avant \u00ab Enregistrer la dict\u00e9e \u00bb"],
+    ["\u00ab \ud83e\udd16 Nouvelle dict\u00e9e avec l\u2019IA \u00bb","copier un prompt qui porte ce que la classe doit retravailler, coller la r\u00e9ponse de l\u2019IA, choisir un des trois textes ; la dict\u00e9e s\u2019ouvre non publi\u00e9e, avec sa version am\u00e9nag\u00e9e"],
     ["\ud83e\uddea Mode test \u2014 \u00ab Cr\u00e9er le bac \u00e0 sable \u00bb","une classe fictive, deux dict\u00e9es, six \u00e9l\u00e8ves avec leurs codes : voir ce que voit un \u00e9l\u00e8ve"],
     ["\ud83e\uddea \u00ab \ud83e\uddf9 Tout effacer \u00bb","supprimer le bac \u00e0 sable (aucune donn\u00e9e r\u00e9elle n\u2019est touch\u00e9e)"],
     ["\ud83e\uddea \u00ab Ouvrir \u25be \u00bb (en bas)","d\u00e9plie le mode test : le bac \u00e0 sable et trois v\u00e9rifications (les 4 \u00e9tats de copie, l\u2019\u00e9diteur de textes, la corbeille)"],
@@ -4408,6 +4591,124 @@ function ImportPdfL15e(p){
         h("div",{style:{display:"flex",justifyContent:"flex-end",gap:8}},h("button",{className:"btn-sm btn-ghost",onClick:function(){setFen(null)}},"Annuler (\u00c9chap)"),h("button",{className:"btn-sm btn-primary",id:"enregistrer-mot-l15e",onClick:enregistrerFen},"Enregistrer (Entr\u00e9e)")))));
 }
 
+/* ═══ [P4-A] CRÉER UNE DICTÉE À PARTIR DE CE QUE LA CLASSE DOIT RETRAVAILLER (lot 4 ; décisions Q5 à Q9 du 23/12) ═══
+   [Paul, 30-31/12] Une carte à part, « Nouvelle dictée avec l'IA » : le formulaire à la main ne change pas. Sur le modèle de btn-prompt-ia-l151 (copier le prompt, coller le JSON, vérifier, créer).
+   Le prompt emporte les besoins de la classe (prBesoinsClasse, contrat § 7 : des nombres et des mots, aucun nom d'élève), les textes déjà donnés
+   à cette classe, la liste des notions. Paul choisit un des trois extraits : la dictée naît NON PUBLIÉE, avec sa version aménagée et la description
+   de ses mots, sous un identifiant neuf (construireDictee, contrat § 10). Rien ne s'écrit avant « Créer la dictée avec cet extrait ». */
+var PROMPT_CREATION_DICTEE_DEFAUT="Tu es l\u2019assistant d\u2019un professeur de fran\u00e7ais de coll\u00e8ge. Je pr\u00e9pare la prochaine dict\u00e9e de ma classe de {{NIVEAU}} ({{CLASSE}}). Tu m\u2019aides \u00e0 trouver le texte : un extrait litt\u00e9raire qui fait retravailler les difficult\u00e9s r\u00e9elles de la classe.\n\n"
++"NE PRODUIS AUCUN JSON TOUT DE SUITE. Propose-moi d\u2019abord tes pistes, en discussion : je te dis ce que je garde. Quand je te dis \u00ab produis le JSON \u00bb, tu rends trois extraits au choix.\n\n"
++"LE TH\u00c8ME : {{THEME}}\n\n"
++"CE QUE LA CLASSE DOIT RETRAVAILLER \u2014 relev\u00e9 dans ses derni\u00e8res dict\u00e9es (des nombres et des mots, aucun nom d\u2019\u00e9l\u00e8ve) :\n{{BESOINS}}\n\n"
++"LES TEXTES D\u00c9J\u00c0 DONN\u00c9S \u00c0 CETTE CLASSE \u2014 ne les reprends pas :\n{{DEJA_DONNES}}\n\n"
++"LES NOTIONS \u2014 n\u2019utilise que ces identifiants, exactement orthographi\u00e9s :\n{{NOTIONS}}\n\n"
++"TROIS EXTRAITS AU CHOIX \u2014 de trois textes diff\u00e9rents si possible. Pour chacun : l\u2019auteur, l\u2019\u0153uvre, le lien, ce qu\u2019il fait travailler, ce qui lui manque. Chacun suit les r\u00e8gles ci-dessous.\n\n"
++DI_CONSIGNES+"\n\n"
++"LA R\u00c9PONSE \u2014 un objet JSON seul, sans texte autour, sans balises de code, \u00e0 ce format (trois extraits) :\n{ \"produit\": \"dictee\",\n  \"extraits\": [\n    "+DI_FORME_EXTRAIT+"\n  ] }";
+var PIECE_CREATION_P4="promptCreationDictee";   /* dictee_settings/promptCreationDictee : le chemin des autres prompts de l'app (cdChargerPrompt) */
+var REPERES_CREATION_P4=["BESOINS","DEJA_DONNES","NOTIONS","THEME"];
+function attendreP4(pr,ms){return new Promise(function(ok,ko){var fini=false,t=setTimeout(function(){if(fini)return;fini=true;ko(new Error("delai"));},ms||8000);pr.then(function(v){if(fini)return;fini=true;clearTimeout(t);ok(v);},function(e){if(fini)return;fini=true;clearTimeout(t);ko(e);});});}
+/* les dictées qui existent, dans la forme que lit construireDictee : jamais les copies */
+function dicteesExistantesP4(){return attendreP4(db.ref("correction_dictee").once("value"),12000).then(function(sn){var v=sn.val()||{},o={};Object.keys(v).forEach(function(id){var d=v[id]||{},c=d.config||{};o[id]={title:c.title||"",classe:c.classe||"",text:c.text||"",origine:c.origine||null,source:c.source||null};});return o;});}
+/* les profils d'une classe : { <clé d'élève> : contenu de /profil/<clé> } (contrat § 7) ; un profil par lecture, jamais le nœud entier */
+function profilsDeClasseP4(classe){var noms=extractEleves(classeDuRegistre(classe),[]),cles={};noms.forEach(function(n){cles[san(n)]=1;});
+  return attendreP4(Promise.all(Object.keys(cles).map(function(k){return db.ref("profil/"+k).once("value").then(function(sn){return [k,sn.val()];});})),12000).then(function(l){var o={};l.forEach(function(x){if(x[1])o[x[0]]=x[1];});return o;});}
+/* les titres des chapitres du niveau : les clés d'abord, puis chaque titre seul (le nœud des chapitres est lourd, il n'est jamais lu en entier) */
+function titresChapitresP4(niveau){var base=(typeof CD_BASE==="string"?CD_BASE:"")+"/site/"+encodeURIComponent(niveau)+"/chapitres";
+  return attendreP4(fetch(base+".json?shallow=true").then(function(r){return r.ok?r.json():null;}).then(function(cles){var ks=Object.keys(cles||{}).filter(function(k){return /^\d+$/.test(k)}).sort(function(a,b){return a-b});
+    return Promise.all(ks.map(function(k){return fetch(base+"/"+k+"/title.json").then(function(r){return r.ok?r.json():null;}).then(function(t){return t},function(){return null});}));}),12000)
+    .then(function(l){return (l||[]).filter(function(t){return typeof t==="string"&&t.trim()}).map(function(t){return t.trim()});});}
+function composerPromptCreationP4(modele,d){var t=String(modele||"");
+  var v={NIVEAU:d.niveau||"",CLASSE:d.classeNom||"",THEME:(d.theme&&d.theme.trim())||"(je te le dirai dans la discussion : demande-le-moi)",BESOINS:d.besoins,DEJA_DONNES:d.deja,NOTIONS:d.notions};
+  Object.keys(v).forEach(function(k){t=t.split("{{"+k+"}}").join(v[k]==null?"":String(v[k]));});return t;}
+function CreationDicteeP4(p){
+  var sNi=useState(""),niv=sNi[0],setNiv=sNi[1],sCl=useState(""),cla=sCl[0],setCla=sCl[1],sVo=useState(false),voir=sVo[0],setVoir=sVo[1],ouvert=true;p=Object.assign({},p,{niveau:niv,classe:cla});
+  var sD=useState(null),don=sD[0],setDon=sD[1],sTh=useState(""),theme=sTh[0],setTheme=sTh[1],sTi=useState([]),titres=sTi[0],setTitres=sTi[1];
+  var sMo=useState(PROMPT_CREATION_DICTEE_DEFAUT),modele=sMo[0],setModele=sMo[1],sEd=useState(null),brouillon=sEd[0],setBrouillon=sEd[1];
+  var sJ=useState(""),json=sJ[0],setJson=sJ[1],sV=useState(null),verif=sV[0],setVerif=sV[1],sM=useState(null),msg=sM[0],setMsg=sM[1],sEc=useState(false),ecrit=sEc[0],setEcrit=sEc[1];
+  var tour=React.useRef(0),themeTouche=React.useRef(false);
+  var classeNom=p.classe?nomDeClasse(p.classe):"";
+  function dire(t,ok){setMsg(t?{t:t,ok:!!ok}:null);}
+  /* tout ce que le prompt emporte, relu à chaque ouverture et à chaque changement de classe : rien ne reste de la classe d'avant */
+  function charger(){var moi=++tour.current;setDon(null);setVerif(null);setJson("");dire("");themeTouche.current=false;setTheme("");setTitres([]);
+    if(!p.classe||!p.niveau)return;
+    var etat={niveau:p.niveau,classe:p.classe,classeNom:classeNom,noms:null,familles:{},dictees:null,besoins:"  "+DI_BESOINS_NON_LUS,deja:"  (les dict\u00e9es d\u00e9j\u00e0 donn\u00e9es n\u2019ont pas pu \u00eatre lues : dis-moi lesquelles \u00e9viter)",notions:diPromptNotions(null),pannes:[]};
+    var pTaxo=attendreP4(chargerTaxoL151(),12000).then(function(){var x=diNotionsDeTaxo(TAXO_L151.domaines||[],p.niveau);if(Object.keys(x.noms).length){etat.noms=x.noms;etat.familles=x.familles;etat.notions=diPromptNotions(x.noms);}
+      /* pour les besoins : les familles de toute la taxonomie (prTaxonomie, lot 2) — une erreur sur une notion d'un autre niveau compte aussi — et leurs noms */
+      etat.nomsBesoins=Object.assign({},x.noms);if(typeof prTaxonomie==="function"){var T=prTaxonomie(TAXO_L151);etat.familles=T.familles;Object.keys(T.libelles).forEach(function(k){if(!etat.nomsBesoins[k]&&T.libelles[k].prof)etat.nomsBesoins[k]=T.libelles[k].prof;});}else etat.pannes.push("la liste des notions");},function(){etat.pannes.push("la liste des notions");});
+    var pDic=dicteesExistantesP4().then(function(d){etat.dictees=d;etat.deja=diPromptDeja(d,p.classe);},function(){etat.pannes.push("les dict\u00e9es d\u00e9j\u00e0 donn\u00e9es");});
+    var pPro=profilsDeClasseP4(p.classe).then(function(pr){return pr;},function(){etat.pannes.push("les profils de la classe");return null;});
+    Promise.all([pTaxo,pDic,pPro]).then(function(r){if(moi!==tour.current)return;var profils=r[2];
+      if(profils&&typeof prBesoinsClasse==="function"){try{etat.besoins=diPromptBesoins(prBesoinsClasse(profils,etat.familles),etat.nomsBesoins||etat.noms||{});}catch(e){etat.pannes.push("les besoins de la classe");}}
+      else if(profils)etat.pannes.push("les besoins de la classe (les r\u00e8gles du bilan ne sont pas dans cette page)");
+      setDon(etat);});
+    titresChapitresP4(p.niveau).then(function(l){if(moi!==tour.current)return;setTitres(l);if(l.length&&!themeTouche.current)setTheme(l[l.length-1]);},function(){});
+    cdChargerPrompt(PIECE_CREATION_P4,PROMPT_CREATION_DICTEE_DEFAUT,function(v){if(moi===tour.current)setModele(v);});}
+  useEffect(function(){if(ouvert)charger();},[ouvert,p.classe,p.niveau]);
+  var prompt=don?composerPromptCreationP4(modele,Object.assign({},don,{theme:theme})):"";
+  var manquants=REPERES_CREATION_P4.filter(function(k){return String(modele).indexOf("{{"+k+"}}")<0});
+  function verifier(){dire("");var l=diLireReponse(json);if(l.erreur){setVerif({erreur:l.erreur});return;}
+    setVerif({attente:true});
+    dicteesExistantesP4().then(function(d){setVerif({extraits:l.extraits.map(function(x){return construireDictee(x,p.classe,p.niveau,{dictees:d,notions:don&&don.noms,maintenant:Date.now()});})});},
+      function(){setVerif({erreur:"Le hub ne r\u00e9pond pas : je ne peux pas v\u00e9rifier si ce texte a d\u00e9j\u00e0 \u00e9t\u00e9 donn\u00e9. R\u00e9essaie."});});}
+  /* la création : la réponse est rejugée sur le hub du moment (une dictée née entre-temps compte), puis les trois écritures partent ensemble, tout ou rien */
+  function creer(i){if(ecrit||!verif||!verif.extraits)return;var l=diLireReponse(json);if(l.erreur||!l.extraits[i])return;setEcrit(true);dire("Cr\u00e9ation de la dict\u00e9e\u2026",true);
+    dicteesExistantesP4().then(function(d){var r=construireDictee(l.extraits[i],p.classe,p.niveau,{dictees:d,notions:don&&don.noms,maintenant:Date.now()});
+      if(r.refus.length||!r.ecritures.length||d[r.id]){var ex=verif.extraits.slice();ex[i]=r;setVerif({extraits:ex});setEcrit(false);dire("Cet extrait ne peut plus \u00eatre utilis\u00e9 : "+(r.refus[0]?r.refus[0].texte:"sa place vient d\u2019\u00eatre prise.")+" Rien n\u2019a \u00e9t\u00e9 \u00e9crit.");return;}
+      var maj={};r.ecritures.forEach(function(e){maj[e.chemin]=e.valeur;});
+      return attendreP4(db.ref().update(maj),8000).then(function(){setEcrit(false);dire("");if(p.onCree)p.onCree(r.id,r.resume.titre);},
+        function(e){setEcrit(false);dire(e&&e.message==="delai"?"Le hub ne r\u00e9pond pas : je ne sais pas si la dict\u00e9e est cr\u00e9\u00e9e. Regarde la liste de tes dict\u00e9es avant de recommencer.":"Le hub a refus\u00e9 l\u2019\u00e9criture : la dict\u00e9e n\u2019est pas cr\u00e9\u00e9e.");});},
+      function(){setEcrit(false);dire("Le hub ne r\u00e9pond pas : la dict\u00e9e n\u2019est pas cr\u00e9\u00e9e. R\u00e9essaie quand la connexion est revenue.");});}
+  function enregistrerModele(){dire("Enregistrement\u2026",true);cdEnregistrerPrompt(PIECE_CREATION_P4,brouillon,function(ok){if(ok){setModele(brouillon);setBrouillon(null);dire("Consignes enregistr\u00e9es : elles te suivent d\u2019un appareil \u00e0 l\u2019autre.",true);}else dire("L\u2019enregistrement n\u2019a pas abouti : ton texte est toujours \u00e0 l\u2019\u00e9cran. R\u00e9essaie quand la connexion est stable.");});}
+  var zone={width:"100%",font:"ui-monospace, monospace",fontSize:".78rem",padding:8,borderRadius:8,border:"1px solid var(--border)",boxSizing:"border-box"};
+  function carte(r,i){var av=r.avertissements.filter(function(x){return x.code!=="authenticite"});   /* dit une fois, au-dessus des extraits ; le lien est dans chaque carte */
+    var s=r.resume,src=s.source||{},refuse=r.refus.length>0,deja=r.refus.some(function(x){return x.code==="deja_donne"});
+    return h("div",{key:i,className:"extrait-p4","data-i":i,"data-etat":refuse?"refuse":"accepte",style:{border:"1.5px solid "+(refuse?"#b91c1c":"var(--border)"),borderRadius:12,padding:"12px 14px",marginTop:10,background:"var(--card)"}},
+      h("div",{style:{display:"flex",justifyContent:"space-between",gap:8,flexWrap:"wrap",alignItems:"baseline"}},
+        h("b",null,(i+1)+". "+(s.titre||"sans titre")),
+        h("span",{style:{fontSize:".82rem",color:"var(--text-sub)"}},[src.auteur,src.oeuvre,s.nbMots?s.nbMots+" mots":null,s.nbTrous?s.nbTrous+" mots \u00e0 compl\u00e9ter":null].filter(Boolean).join(" \u00b7 "))),
+      s.texteMontre?h("div",{className:"texte-extrait-p4",style:{fontFamily:"Georgia,serif",fontSize:".98rem",lineHeight:1.6,margin:"8px 0",whiteSpace:"pre-wrap"}},s.texteMontre):null,
+      src.lien&&/^https?:\/\//i.test(src.lien)?h("div",{style:{fontSize:".85rem",marginBottom:6}},"Le texte d\u2019origine : ",h("a",{className:"lien-extrait-p4",href:src.lien,target:"_blank",rel:"noopener noreferrer"},src.lien)):null,
+      s.coupes&&s.coupes.length?h("div",{style:{fontSize:".85rem",color:"var(--text-sub)",marginBottom:6}},s.coupes.map(function(c,k){return h("div",{key:k},"Coupe "+(k+1)+" : "+(c.retire?"\u00ab "+c.retire+" \u00bb retir\u00e9. ":"")+c.pourquoi)})):null,
+      s.travaille&&s.travaille.length?h("div",{className:"travaille-p4",style:{fontSize:".88rem",marginBottom:4}},h("b",null,"Ce qu\u2019il fait travailler : "),s.travaille.map(function(t){return t.nom+" ("+t.n+" mot"+(t.n>1?"s":"")+")"}).join(" ; ")):null,
+      s.manque&&s.manque.length?h("div",{className:"manque-p4",style:{fontSize:".88rem",marginBottom:4}},h("b",null,"Ce qui lui manque : "),s.manque.map(function(m){return (don&&don.noms&&don.noms[m])||m}).join(" ; ")):null,
+      refuse?h("div",{className:"refus-p4",role:"alert",style:{fontSize:".88rem",color:"#b91c1c",margin:"6px 0"}},h("b",null,deja?"Texte d\u00e9j\u00e0 donn\u00e9 :":"Refus\u00e9 :"),h("ul",{style:{margin:"4px 0 0 18px"}},r.refus.map(function(x,k){return h("li",{key:k},x.texte)}))):null,
+      av.length?h("div",{className:"avert-p4",style:{fontSize:".85rem",color:"#92400e",margin:"6px 0"}},h("ul",{style:{margin:"0 0 0 18px"}},av.map(function(x,k){return h("li",{key:k},x.texte)}))):null,
+      h("button",{className:"btn",disabled:refuse||ecrit,style:{width:"auto",background:refuse?"#94a3b8":"#2b6cb0",color:"#fff"},onClick:function(){creer(i)},title:refuse?"Cet extrait est refus\u00e9 : demande \u00e0 l\u2019IA de le corriger, puis colle sa nouvelle r\u00e9ponse.":"Cr\u00e9e la dict\u00e9e avec ce texte, non publi\u00e9e, avec sa version am\u00e9nag\u00e9e. Tu la retouches ensuite dans \u00ab Pr\u00e9paration \u00bb."},"Choisir ce texte"));}
+  var pret=!!(niv&&cla),choix=!!(verif&&verif.extraits),nOk=choix?verif.extraits.filter(function(r){return !r.refus.length}).length:0,etape={fontWeight:700,display:"block",margin:"16px 0 6px"};
+  return h("div",{className:"card",id:"carte-dictee-ia"},
+    h("h2",null,"\ud83e\udd16 Nouvelle dict\u00e9e avec l\u2019IA"),
+    choix?h("div",null,
+      h("div",{style:{display:"flex",justifyContent:"space-between",alignItems:"center",gap:10,flexWrap:"wrap"}},h("b",null,"4. Choisis un texte pour les "+classeNom),h("button",{className:"btn-sm btn-ghost",onClick:function(){setVerif(null)}},"\u2190 Revenir")),
+      h("p",{style:{margin:"6px 0 0",color:"#78350f"}},"Avant de choisir, ouvre le lien et compare : l\u2019app ne peut pas v\u00e9rifier que c\u2019est le vrai texte de l\u2019auteur."),
+      msg?h("div",{id:"msg-creation-p4",role:"alert",style:{fontSize:".88rem",color:msg.ok?"#166534":"#b91c1c",marginTop:6}},msg.t):null,
+      verif.extraits.map(carte)):
+    h("div",null,
+      h("div",{className:"config-field"},h("label",null,"Niveau"),h("select",{id:"niveau-ia",value:niv,onChange:function(e){setNiv(e.target.value);setCla("")}},h("option",{value:""},"\u2014 Choisir \u2014"),["6e","5e","4e","3e"].map(function(x){return h("option",{key:x,value:x},x)}))),
+      h("div",{className:"config-field"},h("label",null,"Classe"),h("select",{id:"classe-ia",value:cla,onChange:function(e){setCla(e.target.value)}},h("option",{value:""},"\u2014 Choisir \u2014"),Object.keys(p.classes).filter(function(c){return !niv||classeDuNiveau(c,niv)}).map(function(c){return h("option",{key:c,value:c},nomDeClasse(c)+" ("+extractEleves(p.classes[c],[]).length+")")}))),
+      pret?h("div",null,h("div",{className:"config-field",style:{marginBottom:8}},h("label",{htmlFor:"theme-p4"},"1. Le th\u00e8me"),
+        h("input",{id:"theme-p4",value:theme,onChange:function(e){themeTouche.current=true;setTheme(e.target.value)},placeholder:"Le th\u00e8me du chapitre en cours, ou celui que tu veux"}),
+        titres.length?h("div",{id:"themes-chapitres-p4",style:{display:"flex",gap:6,flexWrap:"wrap",marginTop:6,alignItems:"center"}},h("span",{style:{fontSize:".8rem",color:"var(--text-sub)"}},"Tes chapitres de "+p.niveau+" :"),
+          titres.map(function(t,k){return h("button",{key:k,className:"btn-sm btn-ghost",style:{padding:"3px 10px",fontSize:".8rem",border:theme===t?"1.5px solid #2b6cb0":undefined},onClick:function(){themeTouche.current=true;setTheme(t)},title:"Prendre le titre de ce chapitre comme th\u00e8me"},t)})):null),
+        don&&don.pannes.length?h("div",{id:"pannes-p4",role:"alert",style:{fontSize:".85rem",color:"#92400e",marginBottom:6}},"Je n\u2019ai pas pu lire : "+don.pannes.join(", ")+". Le prompt le dit \u00e0 l\u2019IA \u00e0 la place."):null,
+        h("label",{style:etape},"2. Copie le prompt et discute avec l\u2019IA"),
+        h("div",{style:{display:"flex",gap:8,alignItems:"center",flexWrap:"wrap"}},h("button",{className:"btn btn-primary",id:"copier-prompt-creation-p4",disabled:!don,style:{width:"auto"},onClick:function(){copyToClipboard(prompt).then(function(ok){dire(ok?"Prompt copi\u00e9.":"La copie automatique a \u00e9chou\u00e9 : s\u00e9lectionne le texte du prompt et copie-le \u00e0 la main.",ok);});},title:"Copie le prompt entier dans le presse-papiers."},"\ud83d\udccb Copier le prompt"),h("button",{className:"btn-sm btn-ghost",id:"voir-prompt-ia",onClick:function(){setVoir(!voir)}},voir?"Cacher le prompt":"Voir le prompt")),
+        msg?h("div",{id:"msg-creation-p4",role:"alert",style:{fontSize:".88rem",color:msg.ok?"#166534":"#b91c1c",marginTop:6}},msg.t):null,
+        brouillon===null&&manquants.length>0?h("div",{id:"reperes-manquants-p4",style:{fontSize:".82rem",color:"#92400e",marginTop:4}},"Tes consignes n\u2019ont plus "+(manquants.length>1?"les rep\u00e8res ":"le rep\u00e8re ")+manquants.map(function(k){return "{{"+k+"}}"}).join(", ")+" : ce qu\u2019"+(manquants.length>1?"ils portent":"il porte")+" ne partira pas dans le prompt."):null,
+        voir?h("div",{style:{marginTop:8}},brouillon===null?h("div",null,h("textarea",{id:"prompt-creation-p4",readOnly:true,rows:12,style:zone,value:prompt||"Composition du prompt\u2026"}),h("button",{className:"btn-sm btn-ghost",id:"modifier-prompt-creation-p4",onClick:function(){setBrouillon(modele);dire("");}},"\u270f\ufe0f Modifier les consignes")):h("div",{id:"edition-prompt-creation-p4"},
+        h("div",{style:{fontSize:".82rem",color:"var(--text-sub)",marginBottom:4}},"Tes consignes. L\u2019app remplit les rep\u00e8res {{NIVEAU}}, {{CLASSE}}, {{THEME}}, {{BESOINS}}, {{DEJA_DONNES}} et {{NOTIONS}} : garde-les l\u00e0 o\u00f9 tu veux les voir."),
+        h("textarea",{id:"modele-creation-p4",rows:14,style:zone,value:brouillon,onChange:function(e){setBrouillon(e.target.value)}}),
+        h("div",{style:{display:"flex",gap:8,margin:"8px 0",flexWrap:"wrap"}},
+          h("button",{className:"btn btn-primary",id:"enregistrer-prompt-creation-p4",style:{width:"auto"},onClick:enregistrerModele},"Enregistrer"),
+          h("button",{className:"btn btn-ghost",style:{width:"auto"},onClick:function(){setBrouillon(PROMPT_CREATION_DICTEE_DEFAUT)},title:"Remet le texte livr\u00e9 avec l\u2019app (il faut ensuite \u00ab Enregistrer \u00bb)."},"Texte d\u2019origine"),
+          h("button",{className:"btn btn-ghost",style:{width:"auto"},onClick:function(){setBrouillon(null);dire("")}},"Annuler")))):null,
+        h("label",{style:etape},"3. Colle la r\u00e9ponse de l\u2019IA"),
+        h("textarea",{id:"json-creation-p4",rows:3,value:json,onChange:function(e){setJson(e.target.value);setVerif(null);},placeholder:"Colle ici\u2026",style:zone}),
+        h("div",{style:{display:"flex",gap:8,marginTop:8,alignItems:"center",flexWrap:"wrap"}},h("button",{className:"btn btn-ghost",id:"verifier-creation-p4",disabled:!don||!json.trim(),style:{width:"auto"},onClick:verifier,title:"Lit le JSON et contr\u00f4le chaque extrait : sa longueur, les mots annonc\u00e9s, la description mot \u00e0 mot, les mots \u00e0 compl\u00e9ter, les coupes, et si le texte a d\u00e9j\u00e0 \u00e9t\u00e9 donn\u00e9 \u00e0 cette classe. Rien n\u2019est \u00e9crit."},"Voir les textes"),verif&&verif.attente?h("span",{style:{fontSize:".85rem",color:"var(--text-sub)"}},"V\u00e9rification\u2026"):null,
+        verif&&verif.erreur?h("span",{id:"verdict-creation-p4",role:"alert",style:{fontSize:".88rem",color:"#b91c1c"}},verif.erreur):null)):null));
+}
+/* ═══ fin [P4-A] ═══ */
+
 function AppProf(p){CDP.prof=true;   /* [P1] le profil ne s'écrit que depuis la page du professeur */
   ecouterAnalysesL151(true);chargerTaxoL151().then(function(){var n={};toArr(TAXO_L151.table||[]).forEach(function(a){if(a&&/^cat-/.test(a.terme||"")&&a.statut==="valide")toArr(a.cibles).forEach(function(c){n[c]=1})});MJPC_MANIFESTE.notions=Object.keys(n);});var sAnL=useState(0),setAnL=sAnL[1];useEffect(function(){function f(){setAnL(function(x){return x+1})}window.addEventListener("analyses-l151",f);return function(){window.removeEventListener("analyses-l151",f)}},[]);   /* [L15.1b-1] */
   ecouterProfilsL15g();var sPrL=useState(0),setPrL=sPrL[1];useEffect(function(){function f(){setPrL(function(x){return x+1})}window.addEventListener("profils-l15g",f);return function(){window.removeEventListener("profils-l15g",f)}},[]);   /* [L15g] */
@@ -4466,17 +4767,31 @@ function AppProf(p){CDP.prof=true;   /* [P1] le profil ne s'écrit que depuis la
   }
   useEffect(function(){ chargerDictees(); },[]);
 
+  /* [P4-C] NE RIEN ÉCRASER. Avant : start() écrivait config par set() sur l'identifiant tiré du titre et de la classe, sans regarder s'il existait :
+     même titre, même classe → le texte de la dictée existante était remplacé, et ses copies se retrouvaient posées sur le nouveau texte.
+     Maintenant : la place est lue d'abord (le nœud entier : une dictée sans config mais avec des copies compte aussi) ; occupée, rien n'est écrit et c'est dit ;
+     le hub muet 8 secondes, rien n'est écrit et c'est dit. La suite (l'écriture, l'écran de correction) est celle d'avant. */
+  var sMsgSt=useState(""),msgStartP4=sMsgSt[0],setMsgStartP4=sMsgSt[1];var startEnCoursP4=React.useRef(false);
   function start(){
     if(!textInput.trim()||!classeInput||!titleInput.trim()||!niveauInput)return;
+    if(startEnCoursP4.current)return;
     var tokens=tokenize(textInput.trim()),eleves=extractEleves(classeDuRegistre(classeInput), []),id=san(titleInput)+"-"+san(classeInput);
     var data={title:titleInput.trim(),text:textInput.trim(),tokens:tokens,classe:classeInput,eleves:eleves,base:baseInput};
-    // Store classe name as reference, not a copy of eleves — eleves are in /classes/{name}
-    db.ref("correction_dictee/"+id+"/config").set({title:data.title,text:data.text,classe:data.classe,base:baseInput,niveau:niveauInput,published:publishedInput});
-    setDicteeData(data);setDicteeId(id);setCorrections({});setScreen("correct");
-    db.ref("correction_dictee/"+id+"/results").once("value",function(snap){setCorrections(snap.val()||{})});
-    db.ref("correction_dictee/"+id+"/absents").once("value",function(snap){setAbsents(snap.val()||{})});
+    var cfg={title:data.title,text:data.text,classe:data.classe,base:baseInput,niveau:niveauInput,published:publishedInput};
+    startEnCoursP4.current=true;setMsgStartP4("");
+    var fini=false,garde=setTimeout(function(){if(fini)return;fini=true;startEnCoursP4.current=false;setMsgStartP4("Le hub ne répond pas : la dictée n’est pas créée. Réessaie quand la connexion est revenue.");},8000);
+    function echec(){if(fini)return;fini=true;clearTimeout(garde);startEnCoursP4.current=false;setMsgStartP4("Le hub ne répond pas : la dictée n’est pas créée. Réessaie quand la connexion est revenue.");}
+    db.ref("correction_dictee/"+id).once("value").then(function(sn){
+      if(fini)return;fini=true;clearTimeout(garde);startEnCoursP4.current=false;
+      if(sn.exists()){var ex=((sn.val()||{}).config||{}).title||data.title;
+        setMsgStartP4("Une dictée de ce titre existe déjà pour cette classe (« "+ex+" ») : rien n’a été écrit. Change le titre, ou ouvre celle qui existe dans la liste.");return;}
+      // Store classe name as reference, not a copy of eleves — eleves are in /classes/{name}
+      db.ref("correction_dictee/"+id+"/config").set(cfg,function(err){if(!err)return;setScreen("config");setNouvelleL15c(true);setMsgStartP4("Le hub a refus\u00e9 l\u2019\u00e9criture : la dict\u00e9e n\u2019est pas cr\u00e9\u00e9e. Ton texte est toujours dans le formulaire.");});   /* un refus ne passe plus pour une cr\u00e9ation */
+      setDicteeData(data);setDicteeId(id);setCorrections({});setAbsents({});setScreen("correct");
+    },echec);
   }
   var sRes=useState(null),restaurerL15b=sRes[0],setRestaurerL15b=sRes[1];var restaureFait=React.useRef(false);   /* [L15b] */
+  var sIa=useState(false),iaP4=sIa[0],setIaP4=sIa[1];
   var sNv=useState(false),nouvelleL15c=sNv[0],setNouvelleL15c=sNv[1];var sImp=useState(false),importL15e=sImp[0],setImportL15e=sImp[1];   /* [L15e] */var sMt=useState(false),modeTestL15c=sMt[0],setModeTestL15c=sMt[1];   /* [L15c] */
   useEffect(function(){if(restaureFait.current||!classesLoaded)return;restaureFait.current=true;var r=lireAdresseProfL15b();if(r)load(r.dictee,r);},[classesLoaded]);
   function load(id,restaurer){if(typeof reclasserCL15h2==="function")reclasserCL15h2(id).then(function(n){if(n)load(id,restaurer);});   /* [L15h-2] une fois par dictée ; si des copies ont changé, la dictée est relue */
@@ -4647,7 +4962,9 @@ function AppProf(p){CDP.prof=true;   /* [P1] le profil ne s'écrit que depuis la
     h(AideContextuelle,null),   /* [L12] l'aide, sur l'accueil */
     h("div",{id:"pied-accueil",style:{display:"flex",gap:8,flexWrap:"wrap",margin:"0 0 14px"}},   /* [L15c] le pied */
       h("button",{className:"btn btn-primary",id:"btn-nouvelle-dictee",style:{width:"auto"},onClick:function(){setNouvelleL15c(!nouvelleL15c)},title:"Ouvre (ou referme) le formulaire d\u2019une nouvelle dict\u00e9e."},"\uff0b Nouvelle dict\u00e9e"),
-      h("button",{className:"btn btn-ghost",id:"btn-import-pdf",style:{width:"auto"},onClick:function(){setImportL15e(!importL15e)},title:"Lire une dict\u00e9e dans un PDF (classique, adapt\u00e9e, ou les deux) : tu v\u00e9rifies avant que rien ne s\u2019enregistre."},"\ud83d\udcc4 Importer depuis un PDF")),   /* [L15e] */
+      h("button",{className:"btn btn-ghost",id:"btn-import-pdf",style:{width:"auto"},onClick:function(){setImportL15e(!importL15e)},title:"Lire une dict\u00e9e dans un PDF (classique, adapt\u00e9e, ou les deux) : tu v\u00e9rifies avant que rien ne s\u2019enregistre."},"\ud83d\udcc4 Importer depuis un PDF"),
+      h("button",{className:"btn btn-ghost",id:"btn-dictee-ia",style:{width:"auto"},onClick:function(){setIaP4(!iaP4)},title:"L\u2019IA cherche un texte litt\u00e9raire qui fait retravailler les difficult\u00e9s de la classe ; tu choisis parmi trois extraits."},"\ud83e\udd16 Nouvelle dict\u00e9e avec l\u2019IA")),   /* [L15e] */
+    iaP4&&h(CreationDicteeP4,{classes:CLASSES,onCree:function(id){setIaP4(false);rafraichirDonnees();load(id,{tab:"preparation"});}}),
     importL15e&&h(ImportPdfL15e,{onFermer:function(){setImportL15e(false)},onEnregistre:function(id){setImportL15e(false);rafraichirDonnees();load(id,{tab:"preparation"});}}),
     nouvelleL15c&&h("div",{className:"card",id:"carte-nouvelle-dictee"},
       h("h2",null,"Nouvelle dict\u00e9e"),
@@ -4689,6 +5006,7 @@ function AppProf(p){CDP.prof=true;   /* [P1] le profil ne s'écrit que depuis la
         h("label",{style:{display:"flex",alignItems:"center",gap:6,cursor:"pointer",fontSize:".9rem"}},h("input",{type:"checkbox",checked:publishedInput,onChange:function(e){setPublishedInput(e.target.checked)}}),"Publier pour les \u00e9l\u00e8ves")
       ),
       h("button",{className:"btn btn-primary",onClick:start,disabled:!textInput.trim()||!classeInput||!titleInput.trim()||!niveauInput},"Commencer"),
+      msgStartP4?h("div",{id:"msg-start-p4",role:"alert",style:{color:"#b91c1c",fontSize:".9rem",marginTop:8}},msgStartP4):null,   /* [P4-C] */
       h("div",{style:{display:"flex",gap:6,marginTop:8,flexWrap:"wrap"}},
         h("button",{className:"btn-sm btn-ghost",onClick:function(){setShowClassMgr(!showClassMgr)}},showClassMgr?"\u2715 Fermer la gestion des classes":"\u2699\ufe0f G\u00e9rer les classes"),
         h("button",{className:"btn-sm btn-ghost",onClick:function(){var i=document.createElement("input");i.type="file";i.accept=".json";i.onchange=function(){if(i.files[0])snapshotImport("correction_dictee",i.files[0],function(){rafraichirDonnees()})};i.click()}},"📥 Importer global",ifo("Réinjecte un snapshot global (toutes les dictées). Écrase les données actuelles de correction_dictee.")),
