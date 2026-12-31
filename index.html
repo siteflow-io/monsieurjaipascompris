@@ -55,6 +55,7 @@ body { font-family: 'EB Garamond', Georgia, serif; background: #141024; color: #
 #page-home { z-index: 1; }
 .home-inner { position: relative; z-index: 1; max-width: none; margin: 0 auto; padding: 0 32px 80px; }   /* E1 (§12.27-6) : l'accueil et la page du niveau à toute la largeur, les bords de 32 px gardés (avant : max-width 1100px) ; .hero garde sa mesure */
 .home-header { padding: 32px 0 0; display: flex; align-items: flex-start; justify-content: space-between; }
+.home-header { flex-wrap: wrap; gap: 10px; }   /* LOT-3112 DÉCONNEXION : « Se déconnecter » passe sous le titre quand la place manque (téléphone) */
 .admin-mode .home-header { padding-right: 0; }   /* (repris au contrôle n°59 : .home-inner réserve déjà 124 px à droite pour le badge de version — 124 + 50 laissent la place aux boutons fixes, 166 px du bord) */   /* E1 (§12.27-6 bis, trouvé par E3 au retour 43) : .home-inner à toute la largeur poussait la pastille « M. Meney (prof) · PROF » sous les boutons fixes « 🛠 Panneau prof » / « 📚 Mes applications » (right 16 px, 150 px de large) — l'en-tête leur laisse leur place */
 @media (max-width:480px){ .admin-mode .home-header { padding-right: 40px; } }
 .logo { font-weight: 800; font-size: clamp(1.67rem, 2.36vw, 2.23rem); letter-spacing: -0.03em; line-height: 1; color: #fff; text-shadow: 0 0 40px rgba(255,200,130,0.2), 0 0 80px rgba(255,180,100,0.08); }
@@ -195,6 +196,7 @@ body { font-family: 'EB Garamond', Georgia, serif; background: #141024; color: #
 .admin-mode .admin-banner { display: block; }
 #val-form { display: block; margin: 0; }
 #val-code { margin-top: 0; padding-right: 96px; }
+#val-code.val-code-masque { -webkit-text-security: disc; text-security: disc; }   /* LOT-3112 enregistrement : le code masqué sans type="password" (voir basculerAffichageCode) */
 .val-code-wrap { position: relative; }
 .val-code-toggle { position: absolute; right: 6px; top: 50%; transform: translateY(calc(-50% - 5px)); min-height: 44px; min-width: 44px; padding: 0 12px; background: transparent; border: none; color: rgba(255,255,255,0.45); font-family: 'EB Garamond', serif; font-size: 0.92rem; font-style: italic; cursor: pointer; border-radius: 8px; }
 .val-code-toggle:hover { color: #ffb86c; background: rgba(255,184,108,0.08); }
@@ -1533,13 +1535,13 @@ select.at-sel option,select.cm-input option,#link-modal select option,select.at-
     <div class="val-divider"></div>
     <div class="val-level-badge" id="val-badge">—</div>
     <div class="val-label">Identifie-toi pour accéder à tes cours</div>
-    <form id="val-form" autocomplete="on" onsubmit="doLogin();return false;">
+    <form id="val-form" autocomplete="off" onsubmit="doLogin();return false;">
     <div class="val-input-pair">
-      <input class="val-input" id="val-nom" type="text" placeholder="Nom" autocomplete="username">
-      <input class="val-input" id="val-prenom" type="text" placeholder="Prénom" autocomplete="additional-name">
+      <input class="val-input" id="val-nom" type="text" placeholder="Nom" autocomplete="off">
+      <input class="val-input" id="val-prenom" type="text" placeholder="Prénom" autocomplete="off">
     </div>
     <div class="val-code-wrap">
-      <input class="val-input" id="val-code" type="password" inputmode="numeric" maxlength="5" placeholder="Code personnel" autocomplete="current-password">
+      <input class="val-input val-code-masque" id="val-code" type="text" inputmode="numeric" maxlength="5" placeholder="Code personnel" autocomplete="off">
       <button type="button" class="val-code-toggle" id="val-code-toggle" aria-label="Afficher le code" onclick="basculerAffichageCode()">Afficher</button>
     </div>
     <div class="val-status" id="val-status"></div>
@@ -1555,6 +1557,7 @@ select.at-sel option,select.cm-input option,#link-modal select option,select.at-
         <div class="logo" onclick="handleBadgeTap()">monsieur<span>j'ai</span>pascompris</div>
         <div class="logo-sub">Cours de français — Monsieur Meney</div>
       </div>
+      <button type="button" id="eleve-deconnecter" class="mjpc-act" style="display:none" onclick="_sessionEleveSeDeconnecter()">Se déconnecter</button>
     </header>
     <section class="hero">
       <div class="hero-eyebrow"><span></span>Année scolaire 2026–2027</div>
@@ -3232,7 +3235,7 @@ function mjpcEcrireRest(url,options,cb){
    (les 3 gestes, le geste conservatoire par app, ce qui ne peut pas arriver).
    RESTAURER LA VERSION PRÉCÉDENTE : docs/MJPC6-restauration.md (convention BUG).
    ═══════════════════════════════════════════════════════════════════════════ */
-var APP_VERSION="9.14.0-112";
+var APP_VERSION="9.14.0-113";
 var APP_VERSION_DATE="2026-10-01";
 // ── 11. Coffre : dérivation, chiffrement, empreinte (v1.3.0) ──
 // (Le canon porte deux sections « 8 » — dette de numérotation connue, non corrigée
@@ -4963,14 +4966,194 @@ function showAccueilBg(){document.getElementById('bg-accueil').style.opacity='1'
 var TRACK={eleve:null,session:null,isActive:true,activeStart:0,activeTotal:0,scrollMax:0,interactions:0,score:'',openTime:0};
 var currentLevel=(new URLSearchParams(window.location.search).get('n')||'').toLowerCase();
 if(!levelLabels[currentLevel])currentLevel=null;
-window.addEventListener('DOMContentLoaded',function(){secuBoot();/* M-SÉCU-1 : restauration de la clé — jamais retapée */_chargerTextesSite();/* M8-BADGE : le badge d'accueil affiche la version — il lit APP_VERSION, il suit donc chaque promotion sans retouche */var _pb=document.getElementById('proto-badge');if(_pb)_pb.textContent='v'+APP_VERSION;var sc=document.getElementById('stars');for(var i=0;i<100;i++){var s=document.createElement('span');s.style.left=Math.random()*100+'%';s.style.top=Math.random()*75+'%';var sz=Math.random()*1.8+0.5;s.style.width=s.style.height=sz+'px';s.style.setProperty('--dur',(Math.random()*4+2)+'s');s.style.setProperty('--del',(Math.random()*4)+'s');var r=Math.random();if(r>0.8)s.style.background='#fbbf24';else if(r>0.65)s.style.background='#fcd34d';else if(r>0.55)s.style.background='#fed7aa';else s.style.background='#fff';sc.appendChild(s);}for(var j=0;j<10;j++){var p=document.createElement('div');p.className='particle';var pSize=Math.random()*3+1;p.style.width=p.style.height=pSize+'px';p.style.left=Math.random()*100+'%';p.style.setProperty('--drift',(Math.random()*40-20)+'px');p.style.setProperty('--op',(Math.random()*0.1+0.05).toFixed(2));p.style.animationDuration=(Math.random()*15+10)+'s';p.style.animationDelay=(Math.random()*10)+'s';var pColors=['#fbbf24','#fb923c','#f87171','#e879a0','rgba(255,255,255,0.3)'];p.style.background=pColors[Math.floor(Math.random()*pColors.length)];document.body.appendChild(p);}var restored=restoreSession();if(restored&&TRACK.eleve&&TRACK.eleve.is_prof&&!currentLevel){_atterrirProf();return;}if(!currentLevel){document.getElementById('val-badge').textContent='Lien invalide';document.getElementById('val-badge').style.color='rgba(255,255,255,0.3)';document.getElementById('val-badge').style.borderColor='rgba(255,255,255,0.1)';document.querySelector('.val-label').textContent='Utilise le lien fourni par M. Meney.';document.getElementById('val-nom').style.display='none';document.getElementById('val-prenom').style.display='none';document.querySelector('.val-code-wrap').style.display='none';document.getElementById('val-btn').style.display='none';}else{var t=levelThemes[currentLevel];if(t){document.documentElement.style.setProperty('--level-accent',t.accent);document.documentElement.style.setProperty('--level-glow',t.glow);}document.getElementById('val-badge').textContent=levelLabels[currentLevel];document.getElementById('val-badge').style.color=t?t.accent:'#ffb86c';if(restored&&TRACK.eleve&&(TRACK.eleve.is_prof||TRACK.eleve.niveau===currentLevel)){document.getElementById('page-validation').classList.remove('active');document.getElementById('page-home').classList.add('active');initHome();}else{document.getElementById('val-nom').focus();}}});
+window.addEventListener('DOMContentLoaded',function(){secuBoot();/* M-SÉCU-1 : restauration de la clé — jamais retapée */_chargerTextesSite();/* M8-BADGE : le badge d'accueil affiche la version — il lit APP_VERSION, il suit donc chaque promotion sans retouche */var _pb=document.getElementById('proto-badge');if(_pb)_pb.textContent='v'+APP_VERSION;var sc=document.getElementById('stars');for(var i=0;i<100;i++){var s=document.createElement('span');s.style.left=Math.random()*100+'%';s.style.top=Math.random()*75+'%';var sz=Math.random()*1.8+0.5;s.style.width=s.style.height=sz+'px';s.style.setProperty('--dur',(Math.random()*4+2)+'s');s.style.setProperty('--del',(Math.random()*4)+'s');var r=Math.random();if(r>0.8)s.style.background='#fbbf24';else if(r>0.65)s.style.background='#fcd34d';else if(r>0.55)s.style.background='#fed7aa';else s.style.background='#fff';sc.appendChild(s);}for(var j=0;j<10;j++){var p=document.createElement('div');p.className='particle';var pSize=Math.random()*3+1;p.style.width=p.style.height=pSize+'px';p.style.left=Math.random()*100+'%';p.style.setProperty('--drift',(Math.random()*40-20)+'px');p.style.setProperty('--op',(Math.random()*0.1+0.05).toFixed(2));p.style.animationDuration=(Math.random()*15+10)+'s';p.style.animationDelay=(Math.random()*10)+'s';var pColors=['#fbbf24','#fb923c','#f87171','#e879a0','rgba(255,255,255,0.3)'];p.style.background=pColors[Math.floor(Math.random()*pColors.length)];document.body.appendChild(p);}_sessionEleveMarqueAvant(function(){/* LOT-3112 DÉCONNEXION : la marque de Paul lue avant de restaurer un élève */var restored=restoreSession();if(restored&&TRACK.eleve&&TRACK.eleve.is_prof&&!currentLevel){_atterrirProf();return;}if(!currentLevel){document.getElementById('val-badge').textContent='Lien invalide';document.getElementById('val-badge').style.color='rgba(255,255,255,0.3)';document.getElementById('val-badge').style.borderColor='rgba(255,255,255,0.1)';document.querySelector('.val-label').textContent='Utilise le lien fourni par M. Meney.';document.getElementById('val-nom').style.display='none';document.getElementById('val-prenom').style.display='none';document.querySelector('.val-code-wrap').style.display='none';document.getElementById('val-btn').style.display='none';}else{var t=levelThemes[currentLevel];if(t){document.documentElement.style.setProperty('--level-accent',t.accent);document.documentElement.style.setProperty('--level-glow',t.glow);}document.getElementById('val-badge').textContent=levelLabels[currentLevel];document.getElementById('val-badge').style.color=t?t.accent:'#ffb86c';if(restored&&TRACK.eleve&&(TRACK.eleve.is_prof||TRACK.eleve.niveau===currentLevel)){document.getElementById('page-validation').classList.remove('active');document.getElementById('page-home').classList.add('active');initHome();}else{document.getElementById('val-nom').focus();}}});});
 function _normName(s){return String(s||'').toUpperCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[^A-Z0-9]/g,'');}
 function _findEleveByName(full){var t=_normName(full);if(!t)return null;var keys=Object.keys(classesData||{});for(var i=0;i<keys.length;i++){var slug=keys[i];var cl=classesData[slug];if(!cl||typeof cl!=='object'||cl.archivee)continue;var names=extractEleves(cl,[]);for(var j=0;j<names.length;j++){if(_normName(names[j])===t)return{slug:slug,nom:names[j],classe:cl,code:_eleveCode(names[j])};}}return null;}
 function _loginEleveFound(found,status){var cl=found.classe;var eleve={is_prof:false,nom:found.nom,prenom:'',classe:found.slug,niveau:(cl&&cl.niveau)||currentLevel||'3e',code:found.code||'',display:found.nom,uuid:''};ensureEleveUuid(eleve).then(function(ev){TRACK.eleve=ev;_writeSharedSession(ev);if(typeof notifyConnection==='function')notifyConnection(ev);if(typeof startHeartbeat==='function')startHeartbeat();currentLevel=ev.niveau;var t=levelThemes[currentLevel];if(t){document.documentElement.style.setProperty('--level-accent',t.accent);document.documentElement.style.setProperty('--level-glow',t.glow);}if(status){status.textContent='Bienvenue, '+ev.display+' !';status.classList.add('connected');}setTimeout(function(){document.getElementById('page-validation').classList.remove('active');document.getElementById('page-home').classList.add('active');if(typeof initHome==='function')initHome();},600);}).catch(function(){
   /* M-ÉCHECS-1 — texte \u00e9l\u00e8ve au flux impersonnel (principe cardinal) */
   if(status){status.textContent='La connexion n\u2019a pas abouti. R\u00e9essaie dans un instant.';status.classList.remove('connected');}
 });}
-function _writeSharedSession(ev){try{var o=Object.assign({},ev||{},{ts:Date.now()});var p=JSON.stringify(o);sessionStorage.setItem('mjpc_eleve',p);try{localStorage.setItem('mjpc_eleve',p);}catch(e){}}catch(e){}}
+function _writeSharedSession(ev){try{var o=Object.assign({},ev||{},{ts:Date.now()});var p=JSON.stringify(o);_sessionEleveTracesSiAutre(o);/* LOT-3112 traces */sessionStorage.setItem('mjpc_eleve',p);try{localStorage.setItem('mjpc_eleve',p);}catch(e){}_sessionEleveFinPoser(o);/* LOT-3112 classe */_sessionEleveMarquePoser(o);/* LOT-3112 déconnexion */}catch(e){}}
+/* LOT-3112 (Paul, 31/12 : « Il faut effacer la session de l'élève des tablettes oui, heure après heure. ») : LA SESSION D'UN ÉLÈVE VAUT JUSQU'À LA FIN DE SON HEURE.
+   Cause : `_writeSharedSession` pose `mjpc_eleve` dans le sessionStorage ET le localStorage, et rien ne l'effaçait : `restoreSession` relisait la copie de l'onglet
+   à chaque rechargement, les autres applis (`lireSessionMJPC`, 12 h) relisaient celle du localStorage — l'élève de l'heure suivante héritait du nom, de la classe, du code.
+   Règle : une session d'élève (ni `is_prof`, ni `is_test` — le profil test est celui du professeur) vaut jusqu'à sa fin (`_sessionEleveFinDe` : l'heure d'une autre classe ou la fin
+   de la journée, voir LOT-3112 CLASSE ci-dessous ; avant le 31/12 : la fin du créneau des sonneries). Passé cette fin, les deux copies
+   sont effacées : au chargement, avant `restoreSession` ; page ouverte, toutes les 15 s et au retour sur l'onglet. La page revient alors à l'écran de connexion (un
+   rechargement : la mémoire de l'élève part avec), sauf tant qu'un document est ouvert dans la visionneuse — l'élève y travaille : on attend qu'il la ferme.
+   Rien d'autre n'est touché : les envois en attente des applis vivent sous leurs propres clés ; une session professeur n'est jamais effacée. */
+/* LOT-3112 CLASSE (Paul, 31/12 : « si une classe a cours 2 heures dans la même journée mais non consécutives, sa session doit rester (par exemple sur l'ardoise en h1 et en h2).
+   La session doit s'effacer mais pour les autres classes. En fin de journée la session doit s'effacer pour tout le monde. »)
+   Cause : la règle d'avant effaçait à la fin du créneau de la sonnerie (`AT_EDT`), sans lire l'emploi du temps — l'élève de A perdait sa session à chaque sonnerie, même quand A gardait la salle.
+   Règle : la session d'un élève de la classe A (`o.classe`) est effacée au DÉBUT du premier créneau du jour, après sa connexion, qui appartient à une AUTRE classe dans la grille
+   (`/site/edt/grille/<année>`, cases du jour par `edtCasesDuJour` : version de la grille, semaine A/B, période — aucune règle refaite ici) ; un créneau de A ou un créneau libre la garde ;
+   au plus tard à la fin de la journée (`_sessionEleveFinDeJournee`, PROVISOIRE). Connectée après la fin de la journée : jusqu'à minuit (comme avant). Le créneau en cours au moment de la
+   connexion n'efface pas (l'élève vient de se connecter).
+   Calculée UNE FOIS à la connexion (trois lectures, aucune écriture au hub) et rangée dans la session à côté de `ts` (`finSession`) : la veille de 15 s, le retour d'onglet, le rechargement
+   et la tablette rouverte la relisent sans réseau. Repli (console.warn) : grille ou calendrier illisible, jour sans cours, semaine A/B inconnue, classe absente de la grille ce jour-là,
+   ou tant que le calcul n'est pas rangé → la fin de journée seulement (celle de la grille si elle est lisible, sinon celle d'`AT_EDT`), jamais à chaque sonnerie.
+   PAS TRANCHÉ, donc pas codé : rendre à A sa session quand A revient après l'heure de B — la session effacée à l'heure de B est perdue, l'élève se reconnecte. */
+/* PROVISOIRE — en attente de la décision de Paul : la fin de la journée est la fin du dernier créneau du jour (ceux de la grille ce jour-là ; en repli, ceux d'`AT_EDT`).
+   `finsMn` : les fins de créneaux du jour, en minutes depuis minuit. Le seul endroit qui décide de « la fin de journée ». */
+function _sessionEleveFinDeJournee(finsMn){var f=null;(finsMn||[]).forEach(function(x){if(typeof x==='number'&&isFinite(x)&&(f===null||x>f))f=x;});return f;}
+function _sessionEleveMn(hhmm){var m=/^(\d{1,2}):(\d{2})$/.exec(String(hhmm||'').trim());return m?(+m[1])*60+(+m[2]):null;}
+/* la fin de journée en ms pour la connexion `ts`, d'après les fins `finsMn` ; connectée après : minuit */
+function _sessionEleveFinJourMs(ts,finsMn){var d=new Date(ts),j=new Date(d.getFullYear(),d.getMonth(),d.getDate()).getTime(),mn=d.getHours()*60+d.getMinutes()+d.getSeconds()/60,f=_sessionEleveFinDeJournee(finsMn);
+  return (f===null||mn>=f)?j+24*3600*1000:j+f*60000;}
+function _sessionEleveFinsAtEdt(){return ((typeof AT_EDT!=='undefined'&&Array.isArray(AT_EDT))?AT_EDT:[]).map(function(k){return _sessionEleveMn(String(k).split('-')[1]);});}
+/* le repli : la fin de journée d'AT_EDT */
+function _sessionEleveFin(ts){return _sessionEleveFinJourMs(ts,_sessionEleveFinsAtEdt());}
+function _sessionEleveFinDe(o){return (typeof o.finSession==='number'&&isFinite(o.finSession)&&o.finSession>o.ts)?o.finSession:_sessionEleveFin(o.ts);}
+/* LOT-3112 DÉCONNEXION (Paul, 31/12 après-midi) : la règle « heure d'une autre classe » ci-dessus est RETIRÉE (récréation et heure libre la laissaient télescoper).
+   La session d'un élève vaut jusqu'à la fin de la journée (Paul, question 35 : « Oui, fin de journée »), ou jusqu'à ce que Paul appuie sur « Déconnecter de toutes les apps ».
+   la fin de la session de la classe `cle` ouverte à `ts` : { fin } (ms) = la fin de la journée de la grille ce jour-là, ou { fin, repli:pourquoi } quand la grille ne peut pas décider
+   (fin = fin de journée d'AT_EDT, ou celle des cases du jour quand la classe n'en a pas). */
+function _sessionEleveFinClasse(ts,cle,grille,cal,periodes){
+  var repli=function(pourquoi,fins){return {fin:_sessionEleveFinJourMs(ts,fins||_sessionEleveFinsAtEdt()),repli:pourquoi};};
+  if(!grille||typeof grille!=='object')return repli('grille illisible');
+  if(!cal||typeof cal!=='object')return repli('calendrier illisible');
+  var d=new Date(ts);
+  var iso=d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
+  var sauf={g:EDT.grille,c:EDT.calendrier,p:EDT.periodes},sans=null,cases=[],lettre=null;
+  try{ EDT.grille=grille;EDT.calendrier=cal;EDT.periodes=periodes||null; sans=edtJourSansCours(iso); if(!sans){ cases=edtCasesDuJour(iso); lettre=edtSemaineLettre(iso); } }
+  finally{ EDT.grille=sauf.g;EDT.calendrier=sauf.c;EDT.periodes=sauf.p; }   /* les objets de l'emploi du temps de la page, s'il est chargé, reviennent tels quels */
+  if(sans)return repli('jour sans cours ('+sans.motif+')');
+  cases=cases.filter(function(c){return c&&c.creneau;});
+  if(!lettre&&cases.some(function(c){return c.semaine&&String(c.semaine)!=='AB';}))return repli('semaine A ou B inconnue au calendrier');   /* sans la lettre, une case de A et une de B se mêleraient */
+  var bornes=function(c){var p=String(c.creneau).split('-');return {deb:_sessionEleveMn(p[0]),fin:_sessionEleveMn(p[1]),k:String(c.creneau)};};
+  var fins=cases.map(function(c){return bornes(c).fin;}),laMienne=edtCleClasse(cle),sienne=function(c){return edtCleClasse(c.classeMjpc||c.classe)===laMienne;};
+  if(!cases.some(sienne))return repli('la classe n’a pas de case ce jour-là',fins.length?fins:null);
+  return {fin:_sessionEleveFinJourMs(ts,fins)};   /* LOT-3112 DÉCONNEXION : la fin de la journée de la grille ; plus de « début du créneau d'une autre classe » (le bouton de Paul le remplace) */
+}
+/* à la connexion d'un élève : lit la grille, le calendrier et les périodes de l'année de `ts`, et range `finSession` dans les deux copies de CETTE session (même `ts`) */
+function _sessionEleveFinPoser(o){
+  if(!o||o.is_prof||o.is_test||!o.ts||!o.classe)return;
+  var ts=o.ts,d=new Date(ts),an=d.getMonth()>=7?d.getFullYear()+'-'+(d.getFullYear()+1):(d.getFullYear()-1)+'-'+d.getFullYear(),lu={},reste=3,panne=[];
+  var fini=function(){
+    var r; try{ r=panne.length?{fin:_sessionEleveFin(ts),repli:'lecture en panne : '+panne.join(', ')}:_sessionEleveFinClasse(ts,o.classe,lu.grille,lu.calendrier,lu.periodes); }
+    catch(e){ r={fin:_sessionEleveFin(ts),repli:'calcul en erreur : '+(e&&e.message)}; }
+    if(r.repli)console.warn('[session] emploi du temps de la classe non lu ('+r.repli+') : la session vaut jusqu’à la fin de la journée');
+    ['sessionStorage','localStorage'].forEach(function(st){try{var S=window[st],v=S.getItem('mjpc_eleve'),x=v?JSON.parse(v):null;
+      if(x&&x.ts===ts&&!x.is_prof&&!x.is_test){x.finSession=r.fin;S.setItem('mjpc_eleve',JSON.stringify(x));}}catch(e){console.warn('[session] fin de session non rangée ('+st+')',e);}});
+  };
+  ['grille','calendrier','periodes'].forEach(function(ob){ _siteGet('/site/edt/'+ob+'/'+an,function(v,err){ if(err)panne.push(ob); lu[ob]=v?edtClesDuHub(v):null; if(--reste===0)fini(); }); });
+}
+function _sessionEleveFinie(v,maint){if(!v)return false;var o;try{o=JSON.parse(v);}catch(e){console.warn('[session] mjpc_eleve illisible : gardée',e);return false;}
+  if(!o||typeof o!=='object'||o.is_prof||o.is_test)return false;return !o.ts||maint>=_sessionEleveFinDe(o)||_sessionEleveAvantMarque(o,SESSION_ELEVE_MARQUE);}
+var SESSION_ELEVE_QUITTEE=false;
+function _sessionEleveOublierSiFinie(){var maint=Date.now(),eff=false;
+  ['sessionStorage','localStorage'].forEach(function(st){try{var S=window[st];if(_sessionEleveFinie(S.getItem('mjpc_eleve'),maint)){S.removeItem('mjpc_eleve');_sessionEleveTracesRetirer(st);/* LOT-3112 traces */if(st==='sessionStorage')eff=true;}}catch(e){console.warn('[session] '+st,e);}});
+  if(eff)SESSION_ELEVE_QUITTEE=true;return eff;}   /* seule la copie de CET onglet dit que l'élève en mémoire a fini son heure */
+/* LOT-3112 TRACES (Paul, 31/12 : « qu'un élève d'une autre classe ne tombe pas sur ce que faisait l'élève précédent ou pire, sur sa session. La mémoire du navigateur
+   ne doit jamais télescoper. »)
+   Cause : l'index n'effaçait que `mjpc_eleve`, alors que le débat (`ts_*`, localStorage) et l'analyse logique (`al_session_m11`, sessionStorage de l'onglet, partagé avec la
+   visionneuse) gardent leur propre identité de l'élève : l'élève suivant y entrait sous l'identité d'avant (relevé RELEVE-TRACES-TABLETTE, §4 et §10).
+   LA SEULE LISTE des traces d'identité SANS TRAVAIL que l'index retire avec la session d'un élève, clé par clé (jamais `clear()`). Toutes sont posées par d'autres applis
+   du même site (même stockage) ; leur effacement ne perd rien qui ne soit au hub. N'y entrent JAMAIS : `ardoise-v1`, `ardoise-archives`, `qcm-envoi|…`, `qcm-nf|…`,
+   `wt_resume` (seuls exemplaires d'un travail), ni aucune clé du professeur (`wt_prof_poste`, `am_auth`, coffre…). */
+function _sessionEleveTraces(){return [
+  ['localStorage','ts_role'],        /* pilotage_debat_s3 (safeStorage, préfixe « ts_ ») : le rôle « student » */
+  ['localStorage','ts_sessionId'],   /* pilotage_debat_s3 : la séance de débat rejointe */
+  ['localStorage','ts_binomeId'],    /* pilotage_debat_s3 : le binôme de l'élève (rejoinStudent le reprend au chargement) */
+  ['localStorage','ts_epoch'],       /* pilotage_debat_s3 : l'époque de déconnexion vue à l'entrée */
+  ['localStorage','ts_debatId'],     /* pilotage_debat_s3 : le débat rejoint */
+  ['sessionStorage','al_session_m11']/* analyse_logique (CLE_SESSION_ONGLET) : {nom, cle, classe, via, accesProf} de l'onglet */
+];}
+/* retire les traces de la liste rangées dans le stockage `st` ('localStorage' ou 'sessionStorage') ; `st` absent : les deux */
+function _sessionEleveTracesRetirer(st){_sessionEleveTraces().forEach(function(t){if(st&&t[0]!==st)return;
+  try{window[t[0]].removeItem(t[1]);}catch(e){console.warn('[session] trace '+t[1]+' non retirée ('+t[0]+')',e);}});}
+/* à la connexion d'un élève (ni professeur ni profil test) : si la session restée sur la tablette (onglet ou tablette) est celle d'un AUTRE élève — autre nom ou autre classe —,
+   ses traces partent avant que la nouvelle session soit posée. Même élève, même classe : rien n'est retiré. Une session illisible compte comme celle d'un autre. */
+function _sessionEleveTracesSiAutre(o){if(!o||o.is_prof||o.is_test)return;
+  var cle=function(s){return String(s==null?'':s).trim().toLowerCase();},autre=false;
+  ['sessionStorage','localStorage'].forEach(function(st){try{var v=window[st].getItem('mjpc_eleve');if(!v)return;var x=null;
+    try{x=JSON.parse(v);}catch(e){console.warn('[session] mjpc_eleve illisible ('+st+') : ses traces sont retirées',e);autre=true;return;}
+    if(!x||typeof x!=='object'||cle(x.nom)!==cle(o.nom)||cle(x.classe)!==cle(o.classe))autre=true;}catch(e){console.warn('[session] '+st,e);}});
+  if(autre)_sessionEleveTracesRetirer();}
+function _sessionEleveVeillerFin(){try{_sessionEleveOublierSiFinie();
+  var el=(typeof TRACK==='object'&&TRACK)?TRACK.eleve:null;if(!SESSION_ELEVE_QUITTEE||!el||el.is_prof||el.is_test)return;
+  _sessionEleveDocEnvoyerFermer(function(){location.reload();});   /* LOT-3112 VISIONNEUSE (Paul, question 37 : « Envoyer, puis fermer ») : avant, la page attendait que l'élève ferme le document */
+  }catch(e){console.warn('[session] veille de fin d’heure',e);}}
+/* LOT-3112 VISIONNEUSE (Paul, 31/12, question 37 : « Envoyer, puis fermer ») — quand la session d'un élève finit (marque de Paul, fin de journée, « Se déconnecter ») pendant qu'un
+   document est ouvert dans la visionneuse, la page n'attend plus que l'élève le ferme (il restait connecté dans l'appli ouverte) :
+   1. ENVOYER : l'appli du cadre reçoit `pagehide`, l'événement par lequel chaque appli envoie déjà tout de suite ce qui attend quand sa page se ferme (son propre chemin :
+      QCM `sauver`, ardoise `sauverMaintenant`, plan de travail `freezeOpen`…) — l'index n'écrit rien à sa place.
+   2. ATTENDRE LA RÉPONSE, au plus 4 s : si l'appli parle au hub par le SDK Firebase, une lecture au hub par SA connexion (`get`) revient après ses écritures déjà parties
+      (les messages d'une connexion sont traités dans l'ordre) ; sans SDK, 1,5 s. Panne ou délai : on n'attend pas plus — ce qui n'est pas parti reste dans la file de l'appli,
+      comme quand l'élève ferme lui-même le document.
+   3. FERMER (`closeViewer`, inchangé : cadre vidé, fin du suivi du document), puis `suite` (la déconnexion). Une seule fois à la fois. Sans document ouvert : `suite` tout de suite. */
+var SESSION_ELEVE_DOC_ENVOI=false;
+function _sessionEleveDocEnvoyerFermer(suite){
+  var v=document.getElementById('doc-viewer');if(!v||!v.classList.contains('visible')){suite();return;}
+  if(SESSION_ELEVE_DOC_ENVOI)return;SESSION_ELEVE_DOC_ENVOI=true;
+  var fini=false,t=null,fin=function(comment){if(fini)return;fini=true;if(t)clearTimeout(t);if(comment!=='parti')console.warn('[session] document fermé sans réponse de l’appli ('+comment+') : ce qui n’est pas parti reste dans sa file');
+    try{closeViewer();}catch(e){console.warn('[session] fermeture du document',e);}SESSION_ELEVE_DOC_ENVOI=false;suite();};
+  t=setTimeout(function(){fin('plus de 4 s');},4000);
+  var fw=null;try{var f=document.getElementById('doc-viewer-frame');fw=f?f.contentWindow:null;if(fw)void fw.document;}catch(e){console.warn('[session] document d’un autre site : pas d’envoi possible',e);fw=null;}
+  if(!fw){fin('appli injoignable');return;}
+  try{var ev;try{ev=new fw.PageTransitionEvent('pagehide',{persisted:false});}catch(e){ev=new fw.Event('pagehide');}fw.dispatchEvent(ev);}catch(e){console.warn('[session] envoi de l’appli',e);}
+  var db=null;try{if(fw.firebase&&fw.firebase.apps&&fw.firebase.apps.length&&typeof fw.firebase.database==='function')db=fw.firebase.database();}catch(e){console.warn('[session] connexion de l’appli',e);db=null;}
+  if(db){try{db.ref(SESSION_ELEVE_MARQUE_CHEMIN.slice(1)).get().then(function(){fin('parti');},function(){fin('hub en panne');});}catch(e){console.warn('[session] lecture de l’appli',e);fin('lecture impossible');}}
+  else setTimeout(function(){fin('appli sans SDK Firebase : 1,5 s attendues');},1500);
+}
+/* LOT-3112 DÉCONNEXION (Paul, 31/12 après-midi : « qu'un élève ne puisse jamais être connecté à la place d'un autre, et qu'un élève qui n'a pas fini ce qu'il faisait puisse
+   retrouver ce qu'il faisait à l'endroit même où il était » ; un bouton « déconnecter de toutes les apps » dans la liste des élèves, qui ferme la session de tous les élèves ;
+   « le premier se déconnecte et le second se connecte »).
+   LA MARQUE : `SESSION_ELEVE_MARQUE_CHEMIN` = un nombre (ms, `Date.now()` de la page de Paul au clic), écrit par le seul bouton de Paul (`_deconnecterTousEleves`).
+   Une page où un élève est connecté (ni `is_prof`, ni `is_test`) la lit : au chargement AVANT `restoreSession` (`_sessionEleveMarqueAvant`), puis à chaque veille (15 s, retour
+   d'onglet). La session d'un élève est oubliée (mêmes retraits que la fin de journée : `mjpc_eleve` des deux stockages + `_sessionEleveTracesRetirer`) quand la marque du hub
+   n'est pas celle qu'il a trouvée en se connectant (`marque`, rangée dans sa session par `_sessionEleveMarquePoser`) ; sans `marque` rangée (lecture en panne à la connexion),
+   quand sa connexion (`ts`) est antérieure à la marque. Comparer à la marque vue à la connexion, et non à l'heure de la tablette, garde un élève connecté APRÈS le clic même si
+   l'horloge de sa tablette retarde sur celle de l'ordinateur de Paul.
+   Hub illisible (panne, refus, plus de 4 s) : console.warn, rien n'est effacé, la fin de journée vaut seule. Professeur et profil test : jamais lus, jamais touchés.
+   Rien du travail des applis n'est touché (leurs clés propres restent : ardoise, envois du QCM, reprise du plan de travail…). */
+var SESSION_ELEVE_MARQUE_CHEMIN='/site/config/deconnexionEleves';
+var SESSION_ELEVE_MARQUE=null;          /* la dernière marque lue au hub (ms ; 0 = jamais posée) ; null = pas encore lue */
+var SESSION_ELEVE_MARQUE_LECTURE=false; /* une lecture à la fois */
+/* une session d'élève lisible dans `st` ('sessionStorage', 'localStorage' ; absent : l'un des deux) */
+function _sessionEleveEnStock(st){var r=false;(st?[st]:['sessionStorage','localStorage']).forEach(function(k){try{var v=window[k].getItem('mjpc_eleve');if(!v)return;var o=JSON.parse(v);
+  if(o&&typeof o==='object'&&!o.is_prof&&!o.is_test)r=true;}catch(e){console.warn('[session] mjpc_eleve illisible ('+k+')',e);}});return r;}
+/* la session `o` est-elle d'avant la marque `m` ? */
+function _sessionEleveAvantMarque(o,m){if(typeof m!=='number'||!isFinite(m)||m<=0)return false;
+  if(typeof o.marque==='number'&&isFinite(o.marque))return o.marque!==m;return !o.ts||o.ts<m;}
+/* lit la marque au hub : cb(m, panne) ; m = 0 si jamais posée. Limite de 4 s. */
+function _sessionEleveMarqueLire(cb){var fini=false;
+  var t=setTimeout(function(){if(fini)return;fini=true;console.warn('[session] marque de déconnexion non lue (plus de 4 s) : seule la fin de journée vaut');cb(null,true);},4000);
+  _siteGet(SESSION_ELEVE_MARQUE_CHEMIN,function(v,err){if(fini)return;fini=true;clearTimeout(t);
+    if(err){console.warn('[session] marque de déconnexion non lue (hub en panne) : seule la fin de journée vaut');cb(null,true);return;}
+    if(v!==null&&v!==undefined&&(typeof v!=='number'||!isFinite(v))){console.warn('[session] marque de déconnexion illisible : seule la fin de journée vaut',v);cb(null,true);return;}
+    SESSION_ELEVE_MARQUE=(typeof v==='number')?v:0;cb(SESSION_ELEVE_MARQUE,false);});}
+/* à la connexion d'un élève : la marque du hub à ce moment est rangée dans les deux copies de CETTE session (même `ts`) */
+function _sessionEleveMarquePoser(o){if(!o||o.is_prof||o.is_test||!o.ts)return;var ts=o.ts;
+  _sessionEleveMarqueLire(function(m,panne){if(panne)return;
+    ['sessionStorage','localStorage'].forEach(function(st){try{var S=window[st],v=S.getItem('mjpc_eleve'),x=v?JSON.parse(v):null;
+      if(x&&x.ts===ts&&!x.is_prof&&!x.is_test){x.marque=m;S.setItem('mjpc_eleve',JSON.stringify(x));}}catch(e){console.warn('[session] marque non rangée ('+st+')',e);}});});}
+/* la veille : la fin de journée (sans réseau), puis la marque du hub quand un élève est sur la tablette */
+function _sessionEleveVeiller(){_sessionEleveVeillerFin();
+  try{if(SESSION_ELEVE_MARQUE_LECTURE||!_sessionEleveEnStock())return;SESSION_ELEVE_MARQUE_LECTURE=true;
+    _sessionEleveMarqueLire(function(m,panne){SESSION_ELEVE_MARQUE_LECTURE=false;if(!panne)_sessionEleveVeillerFin();});}
+  catch(e){SESSION_ELEVE_MARQUE_LECTURE=false;console.warn('[session] veille de la marque',e);}}
+/* au chargement : un élève dans l'onglet → la marque est lue AVANT de le restaurer ; sinon `suite` tout de suite (et la copie de la tablette est vérifiée ensuite) */
+function _sessionEleveMarqueAvant(suite){var attendre=false;try{attendre=_sessionEleveEnStock('sessionStorage');}catch(e){console.warn('[session] marque au chargement',e);}
+  if(!attendre){suite();if(_sessionEleveEnStock('localStorage'))_sessionEleveVeiller();return;}
+  _sessionEleveMarqueLire(function(){suite();});}
+/* le bouton de Paul : une seule marque horodatée au hub ; « Fait » seulement après la réponse du hub ; un échec reste au bandeau des enregistrements (avec « Réessayer ») */
+function _deconnecterTousEleves(){
+  _modaleConfirme('D\u00e9connecter de toutes les apps','Tous les \u00e9l\u00e8ves, de toutes les classes, seront d\u00e9connect\u00e9s. Chacun se reconnecte avec son nom et son code pour continuer.',function(){
+    var m=Date.now(),et=document.getElementById('deco-tous-etat');if(et)et.textContent='';
+    mjpcPutJson(FIREBASE_BASE+SESSION_ELEVE_MARQUE_CHEMIN+'.json',m,'D\u00e9connexion de tous les \u00e9l\u00e8ves',function(){var e2=document.getElementById('deco-tous-etat');if(e2)e2.textContent='Fait \u00e0 '+mjpcHeure(m)+'.';});});}
+/* le bouton de l'élève : il oublie l'élève de cette tablette (mêmes retraits que la fin de journée) et revient à l'écran de connexion. Le travail des applis n'est pas touché. */
+function _sessionEleveSeDeconnecter(){_sessionEleveDocEnvoyerFermer(_sessionEleveSeDeconnecterSuite);}   /* LOT-3112 VISIONNEUSE : un document ouvert est envoyé et fermé d'abord */
+function _sessionEleveSeDeconnecterSuite(){
+  ['sessionStorage','localStorage'].forEach(function(st){try{var S=window[st],v=S.getItem('mjpc_eleve');if(!v)return;var x=null;try{x=JSON.parse(v);}catch(e){console.warn('[session] mjpc_eleve illisible ('+st+') : retirée',e);}
+    if(x&&typeof x==='object'&&(x.is_prof||x.is_test))return;S.removeItem('mjpc_eleve');_sessionEleveTracesRetirer(st);}catch(e){console.warn('[session] '+st,e);}});
+  try{if(typeof TRACK==='object'&&TRACK&&TRACK.session)trackClose();}catch(e){console.warn('[session] fin du suivi du document',e);}
+  location.reload();}
+function _sessionEleveBoutonMaj(){var b=document.getElementById('eleve-deconnecter');if(!b)return;var el=(typeof TRACK==='object'&&TRACK)?TRACK.eleve:null;
+  b.style.display=(el&&!el.is_prof&&!el.is_test)?'':'none';}
+setInterval(_sessionEleveVeiller,15000);
+document.addEventListener('visibilitychange',function(){if(!document.hidden)_sessionEleveVeiller();});
+window.addEventListener('pageshow',function(ev){if(ev.persisted)_sessionEleveVeiller();});
 function doLogin(){
   /* M8-IDENTITÉ (I3) : entrée unique code + nom + prénom, comme dans les apps.
      PORTE PROF (M-SÉCU-3) : la clé de chiffrement ou l'empreinte ouvre la session prof
@@ -5185,6 +5368,7 @@ function updatePresence(){
 var PRESENCE_CONTEXT={chapter:'',seance:'',item:''};
 function initHome(){
   showAccueilBg();
+  _sessionEleveBoutonMaj();   /* LOT-3112 DÉCONNEXION : « Se déconnecter », pour un élève seulement */
   var isAllAccess=TRACK.eleve&&(TRACK.eleve.classe==='TEST'||TRACK.eleve.is_prof);
   var accessible=isAllAccess?['3e','4e','5e','6e']:(levelAccess[currentLevel]||[currentLevel]);
   ['3e','4e','5e','6e'].forEach(function(lvl){
@@ -5531,7 +5715,7 @@ function openDoc(chapitre,docName,typeDoc,url){trackOpen(chapitre,docName,typeDo
 function generateSessionId(){return 'ses-'+Date.now().toString(36)+'-'+Math.random().toString(36).substr(2,6);}
 function sendToBackend(data){if(data.action==='close'&&navigator.sendBeacon){var blob=new Blob([JSON.stringify(data)],{type:'application/json'});navigator.sendBeacon(APPS_SCRIPT_URL,blob);return Promise.resolve({status:'beacon_sent'});}return fetch(APPS_SCRIPT_URL,{method:'POST',mode:'no-cors',headers:{'Content-Type':'text/plain'},body:JSON.stringify(data)}).then(function(){return{status:'sent'};}).catch(function(err){console.warn('[Tracking]',err);return{status:'error'};});}
 function trackLogin(nom,prenom,niveau){return fetch(APPS_SCRIPT_URL,{method:'POST',headers:{'Content-Type':'text/plain'},body:JSON.stringify({action:'login',nom:nom,prenom:prenom,niveau:niveau})}).then(function(r){return r.json();}).then(function(data){if(data.error)return{success:false,error:data.error};TRACK.eleve=data.eleve;_writeSharedSession(data.eleve);return{success:true,eleve:data.eleve};}).catch(function(err){console.warn('[Login]',err);return{success:false,error:'Erreur réseau. Réessaie.'};});}
-function restoreSession(){chargerBrevetDates(function(){});var stored=sessionStorage.getItem('mjpc_eleve');if(stored){try{TRACK.eleve=JSON.parse(stored);if(TRACK.eleve&&TRACK.eleve.is_prof){ADMIN_MODE=_lireVueEnvers();document.body.classList.toggle('admin-mode',ADMIN_MODE);majPastilleVue();var badge=document.getElementById('proto-badge');if(badge){badge.textContent='v'+APP_VERSION;badge.style.background='';badge.style.color='';} /* M8-BADGE-2 : plus de temoin ADMIN — le badge reste la pastille de version ; ce chemin restaure aussi apres le mode test */}startHeartbeat();return true;}catch(e){}}return false;}
+function restoreSession(){_sessionEleveOublierSiFinie();/* LOT-3112 : une session d’élève dont l’heure est finie ne se restaure pas */chargerBrevetDates(function(){});var stored=sessionStorage.getItem('mjpc_eleve');if(stored){try{TRACK.eleve=JSON.parse(stored);if(TRACK.eleve&&TRACK.eleve.is_prof){ADMIN_MODE=_lireVueEnvers();document.body.classList.toggle('admin-mode',ADMIN_MODE);majPastilleVue();var badge=document.getElementById('proto-badge');if(badge){badge.textContent='v'+APP_VERSION;badge.style.background='';badge.style.color='';} /* M8-BADGE-2 : plus de temoin ADMIN — le badge reste la pastille de version ; ce chemin restaure aussi apres le mode test */}startHeartbeat();return true;}catch(e){}}return false;}
 function trackOpen(chapitre,doc,type_doc){if(!TRACK.eleve)return;if(TRACK.session)trackClose();var sid=generateSessionId();TRACK.session=sid;TRACK.openTime=Date.now();TRACK.activeStart=Date.now();TRACK.activeTotal=0;TRACK.isActive=true;TRACK.scrollMax=0;TRACK.interactions=0;TRACK.score='';startTracking_();sendToBackend({action:'open',session_id:sid,eleve:TRACK.eleve.display,classe:TRACK.eleve.classe,niveau:TRACK.eleve.niveau,chapitre:chapitre,document:doc,type_doc:type_doc});}
 function trackClose(){if(!TRACK.session)return;if(TRACK.isActive)TRACK.activeTotal+=Date.now()-TRACK.activeStart;sendToBackend({action:'close',session_id:TRACK.session,duree_totale:Math.round((Date.now()-TRACK.openTime)/1000),duree_active:Math.round(TRACK.activeTotal/1000),scroll_max:TRACK.scrollMax,interactions:TRACK.interactions,score:TRACK.score});stopTracking_();TRACK.session=null;}
 function trackScore(s){TRACK.score=String(s);}
@@ -5551,11 +5735,15 @@ var badgeTapCount=0,badgeTapTimer=null;
    activateAdmin et DEV_MODE ont disparu (I4). La bascule ne touche NI l'identité NI le mode test (§VII). */
 function basculerAffichageCode(){
   /* M8-IDENTITÉ 8.4.1 — demande de Paul : un élève doit pouvoir relire son code.
-     Le champ reste type="password" AU CHARGEMENT (c'est lui qui déclenche
-     l'enregistrement navigateur) ; la bascule n'a lieu qu'au clic. */
+     LOT-3112 ENREGISTREMENT (Paul, 31/12 : « Oui ne plus enregistrer ») : le navigateur d'une tablette de la salle n'enregistre plus le nom et le code d'un élève,
+     et ne préremplit rien (avant : formulaire autocomplete="on", nom en "username", code en type="password" + "current-password", qui déclenchaient
+     l'enregistrement — le gestionnaire de Chrome proposait alors le nom et le code de l'élève d'avant, voire la clé du professeur tapée dans ce champ).
+     Chrome ne respecte pas autocomplete="off" sur un champ type="password" (il propose quand même d'enregistrer) : le champ n'est donc JAMAIS type="password" ;
+     il est masqué par la classe `val-code-masque` (-webkit-text-security), et le formulaire comme ses trois champs sont en autocomplete="off".
+     La bascule ne fait qu'ôter ou remettre ce masque, au clic ; la saisie de la clé du professeur par ce champ ne change pas. */
   var c=document.getElementById('val-code');var b=document.getElementById('val-code-toggle');if(!c||!b)return;
-  var visible=(c.type==='text');
-  c.type=visible?'password':'text';
+  var visible=!c.classList.contains('val-code-masque');
+  c.classList.toggle('val-code-masque',visible);
   b.textContent=visible?'Afficher':'Masquer';
   b.setAttribute('aria-label',visible?'Afficher le code':'Masquer le code');
 }
@@ -5821,7 +6009,8 @@ function _profSectionEleves(){
   if(sansCode>0)html+='<button class="mjpc-act"'+profHeureAttr(slug)+' onclick="_genererCodesClasse(\''+slug+'\')">G\u00e9n\u00e9rer '+sansCode+' code'+(sansCode>1?'s':'')+' manquant'+(sansCode>1?'s':'')+'</button>';
   html+='<button class="mjpc-act" onclick="_printCodesClasse(\''+slug+'\')">\ud83d\udda8 Imprimer</button>';
   html+='<button class="mjpc-act" id="pfb-bilans-classe" title="Un bilan de dict\u00e9e par \u00e9l\u00e8ve, une page chacun, sans note ni points. Les \u00e9l\u00e8ves sans dict\u00e9e corrig\u00e9e te sont nomm\u00e9s avant l\u2019impression." onclick="pfbBilansClasse(\''+slug+'\')">\ud83d\udda8 Bilans de la classe en PDF</button>';   /* [PROFIL lot 2] */
-  html+='<button class="mjpc-act danger"'+profHeureAttr(slug)+' onclick="_resetAllCodesClasse(\''+slug+'\')">Tout r\u00e9g\u00e9n\u00e9rer</button></div>';   /* PAN : les codes de la classe, grisés pendant son heure (la raison est sous « + Importer / compléter ») */
+  html+='<button class="mjpc-act danger"'+profHeureAttr(slug)+' onclick="_resetAllCodesClasse(\''+slug+'\')">Tout r\u00e9g\u00e9n\u00e9rer</button>';
+  html+='<button class="mjpc-act" id="deco-tous" onclick="_deconnecterTousEleves()">D\u00e9connecter de toutes les apps</button><span id="deco-tous-etat" class="tprof-section-sub" style="display:inline"></span></div>';   /* LOT-3112 DÉCONNEXION : tous les élèves, toutes classes (pas seulement la classe choisie) */   /* PAN : les codes de la classe, grisés pendant son heure (la raison est sous « + Importer / compléter ») */
   html+='<div class="el-list">';
   names.forEach(function(nom,i){var code=_eleveAUnCode(nom);var aff=secuCodeAffiche(nom);
     var codeHtml=code?(aff===null?'<span class="secu-masque">\u273b\u273b\u273b\u273b</span>':escapeHtml(aff)):'<span class="el-nocode">\u2014</span>';
@@ -24649,7 +24838,20 @@ function volet(){ if (S.atelier) return; if (window.DR_TC) return; if (typeof DR
      celles qui restent, en dessous sous « Pas dans cette heure », comme avant. Chaque vignette garde son dessin, son grisé, sa marque, sa bulle et son clic (p85hAllerPage). */
   const horsVig = i => { const n = (p85hPages(i).pages || [0]).length; let x = ''; if (n > 1) { for (let p = 0; p < n; p++) x += vig(i, '·', true, p, n); } else x += vig(i, '·', true); return x; };   /* C16 mandat AO (dette 9) : une diapo grisée a, elle aussi, une vignette par page — sa page 1 est toujours à un clic */
   const faite = i => !!vuMax[K(i)] || J.some(x => x && x.type === 'diapo' && x.di === i); const avant = RS ? [] : autres.filter(faite), apres = autres.filter(i => avant.indexOf(i) < 0);
-  if (avant.length) h = avant.map(horsVig).join('') + h;
+  /* C21 LOT-3112-b (dette 120, Paul 31/12 : « Heure 1 du coup pour les diapos déjà faites ? Ou simplement les heures qu'elles ont remplies ? ») : au-dessus de l'en-tête de l'heure,
+     chaque diapo faite se range sous l'en-tête de l'heure où la classe l'a jouée (« Heure 1 · n diapos », la forme de l'en-tête de l'heure), dans l'ordre où la classe les a jouées.
+     L'heure se lit dans la copie de la classe, jamais dans la trame : le journal de la classe (J, chaque entrée porte son heure `h`), par la règle de la Relecture (`dr_relJouees`) ;
+     une diapo seulement traversée, par sa première entrée « diapo » du journal. Une diapo faite dont aucune heure d'avant ne se lit (montrée à cette heure, ou vuMax sans journal)
+     reste en haut, sans en-tête, comme avant. */
+  if (avant.length) { const dJ = (x, i) => x && x.type === 'diapo' && x.di === i && (x.si == null || x.si === S.si) && x.h != null && +x.h < S.heure && dr_dansLH(x, x.h);
+    const hs = [...new Set(J.filter(x => x && x.type === 'diapo' && x.h != null && +x.h < S.heure).map(x => +x.h))].sort((a, b) => a - b);
+    const rel = {}; hs.forEach(hh => { rel[hh] = typeof dr_relJouees === 'function' ? dr_relJouees(hh) : null; });
+    const quand = i => { const hh = hs.find(k => rel[k] && rel[k].has(i)); const t1 = k => { const x = J.find(y => dJ(y, i) && +y.h === k); return x ? x.t : null; };
+      if (hh != null && t1(hh) != null) return { h: hh, t: t1(hh) }; const x = J.find(y => dJ(y, i)); return x ? { h: +x.h, t: t1(+x.h) } : null; };
+    const Q = avant.map(i => ({ i, q: quand(i) })); const sans = Q.filter(x => !x.q).map(x => x.i); let haut = sans.map(horsVig).join('');
+    hs.forEach(hh => { const g = Q.filter(x => x.q && x.q.h === hh).sort((a, b) => a.q.t - b.q.t || a.i - b.i); if (!g.length) return;
+      haut += `<h5${haut ? ' style="margin-top:10px"' : ''}><span>Heure ${hh} · ${g.length} diapo${g.length > 1 ? 's' : ''}</span></h5>` + g.map(x => horsVig(x.i)).join(''); });
+    h = haut + h; }
   o.forEach((i, r) => { if (RS && !RS.has(i)) return; if (seance().ecrans[i].role === 'fin') { h += vig(i, r + 1, false, 0, 2) + vig(i, r + 1, false, 1, 2); return; }   /* C17 BH : le cahier de textes, ses deux pages ① et ② */ const n = (p85hPages(i).pages || [0]).length; if (n > 1) { for (let p = 0; p < n; p++) h += vig(i, r + 1, false, p, n); } else h += vig(i, r + 1, false); });   /* (p8-5h, 1-4) une vignette par page, sous le même numéro ; une diapo d'une page garde sa seule vignette, sans mention */
   if (apres.length) { h += `<h5 style="margin-top:10px"><span>Pas dans cette heure</span></h5>`; apres.forEach(i => { h += horsVig(i); }); }
   poserHtml(v, h); miniatures(v); const c = v.querySelector('.vig.cour'); const libre = typeof DR_VOLET === 'undefined' || ((Date.now() - DR_VOLET.t > 1500 || !DR_VOLET.vig) && Date.now() - DR_VOLET.scrollT > 4000); /* E1 (§12.54) : jamais pendant un appui, ni juste après un défilement de Paul */ if (c && libre) { const r = c.offsetTop; if (r < v.scrollTop || r + c.offsetHeight > v.scrollTop + v.clientHeight) { if (typeof DR_VOLET !== 'undefined') DR_VOLET.auto = true; v.scrollTop = r - v.clientHeight / 2; } } }
