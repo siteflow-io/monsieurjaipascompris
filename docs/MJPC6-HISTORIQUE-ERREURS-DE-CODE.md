@@ -94,7 +94,7 @@ La première version de ce document reposait sur le seul registre des dettes, su
 
 ## 7. Ajouts du 01/01/2027 : les défauts levés par les mesures et cadrages du 01/01 (C21-déroulé)
 
-Demande de Paul, le 01/01/2027 : « abonde le fichier erreurs de codage, vu que tu en as levées d'autres ». Ces défauts sont **encore en ligne dans la 9.14.0-113** : ils ont été prouvés par une mesure (geste rejoué au faux hub, Chrome sans écran) et par la lecture du code, pas encore corrigés. Ils ne s'ajoutent donc pas encore aux 645 du point 1 : ils y entreront une fois corrigés, avec la preuve du code d'avant et d'après. Les notes sont au sas, `MANDATS/POUR-C21/MESURES-0101/` ; les lignes sont celles de l'`index.html` de la 113.
+Demande de Paul, le 01/01/2027 : « abonde le fichier erreurs de codage, vu que tu en as levées d'autres ». Ces défauts sont **encore en ligne dans la 9.14.0-113** : ils ont été prouvés par une mesure (C1 à C6, M1 à M9) (geste rejoué au faux hub, Chrome sans écran) et par la lecture du code, pas encore corrigés. Ils ne s'ajoutent donc pas encore aux 645 du point 1 : ils y entreront une fois corrigés, avec la preuve du code d'avant et d'après. Les notes sont au sas, `MANDATS/POUR-C21/MESURES-0101/` ; les lignes sont celles de l'`index.html` de la 113.
 
 ### 7.1 Défauts du code
 
@@ -113,6 +113,18 @@ Demande de Paul, le 01/01/2027 : « abonde le fichier erreurs de codage, vu que 
 | Après un rechargement, la pile de ↶ passe de 13 gestes à 7 ; ↶ saute des gestes | la pile n'est gardée que pour une partie des gestes (l. 25271-25278) | F6 | mesure M1 |
 | L'infobulle de la poignée sous la diapo dit qu'elle donne la place à la préparation du cahier ; depuis octobre la préparation est ailleurs, la poignée ne fait que rétrécir la diapo (709 × 399 → 212 × 119) | l'infobulle (l. 20944) n'a pas été reprise quand la préparation a changé de place | F8 | question de Paul, mesure C4 |
 | La tuile d'une classe qui joue deux chapitres n'en montre qu'un, et coupe le titre à 30 lettres | la tuile lit un seul chapitre en cours | F6 | mesure C5 |
+| « Remplacer » sur un chapitre A, puis un chapitre B ouvert pendant l'attente : B est vidé et reçoit la réponse de A, sans copie de B | l'écriture se fait sur le chapitre ouvert au moment de la réponse, pas sur celui qui a demandé (l. 9947-9968) | F4 | mesure M9 (revue du 04/12, B 38) |
+| Le mode test s'ouvre pendant une vraie heure, puis « Quitter » est refusé | l'entrée du mode test ne vérifie pas l'heure en cours ; la sortie n'a pas de chemin depuis le pilotage | F6 | mesure M9 (B 47) |
+| « Changer l'emploi du temps à partir de cette date » vers une case hors MJPC : la classe disparaît de l'emploi du temps | les périodes n'ont pas de dates au hub, et `edtCasesDuJour` (l. 37310-37336) ne garde qu'une case par créneau et semaine, la première | F11 | mesure M8 |
+| Une page neuve dont la première lecture échoue reste sur « aucune séance prête » jusqu'à rouvrir l'emploi du temps | l'emploi du temps n'est pas redessiné quand les classes sont relues | F4 | mesure M8 |
+| ↶ après un rechargement ne défait plus les passages ▶ | ils ne sont gardés qu'en mémoire (`DR_UNDO.passages`) | F6 | mesure M8 |
+| Aperçu « Avant le lancement » d'une heure close : flèches mortes et « La classe te suivrait » | l'aperçu garde l'état lancée/close de l'heure précédente | F3 | mesure M8 |
+| Une réponse attendue entière manque à la Relecture et à la page des absents quand sa question a été montrée l'heure d'avant | le récit compare un rang à un nombre de dévoilements de l'heure (l. 30636) | F11 | mesure M7 |
+| Page des absents : après une diapo « en écrivant », les passages à recopier suivants deviennent des loupes | la mise en clair ne vaut que pour les passages d'avant | F6 | mesure M7 |
+| Une diapo « Les compétences du chapitre » renvoyée à la maison écrit au cahier « Faire « Les compétences du chapitre » : », à vide | ce rôle n'est pas traité comme une diapo de tête et son bloc n'a pas de texte | F11 | mesure M7 |
+| « ✎ Préparer » : accueil sans signe d'attente, puis mur vide et « Chargement des feuilles… » plein écran ; la diapo à 3 s ici, environ 43 s à 80 Ko/s | aucun indicateur pendant la lecture (l. 38217-38242), et l'arrivée des feuilles redessine l'Atelier déjà monté (l. 12764) | F4 | mesure M6 (dette 56) |
+| Import : une 2e fiche de même titre perd son texte ; une légende de 267 signes, 5 images de 44 à 116 px et une image introuvable passent sans alerte ; le validateur voit 8 motifs sur 12 sans le dire | le validateur range les fiches par titre (l. 11315) et ne vérifie ni taille ni présence des images (l. 10317, 10501) | F3 | mesure M6 (dette 20) |
+| « Mettre les fiches à jour » : le compte rendu s'affiche 19 ms puis s'efface | le tableau de bord se redessine juste après (l. 11927) | F3 | mesure M6 |
 
 ### 7.2 Défauts fabriqués par l'IA (contenu), passés au validateur
 
