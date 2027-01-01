@@ -91,3 +91,48 @@ Sans preuve dans le code, la correction est notée « non vérifié » et ne com
 ## 6. Le relevé précédent (fait à partir du registre, 18/11 07:30)
 
 La première version de ce document reposait sur le seul registre des dettes, sur parole. Elle est remplacée par ce relevé vérifié dans le code. Ses huit familles sont conservées : ce sont F1 à F8.
+
+## 7. Ajouts du 01/01/2027 : les défauts levés par les mesures et cadrages du 01/01 (C21-déroulé)
+
+Demande de Paul, le 01/01/2027 : « abonde le fichier erreurs de codage, vu que tu en as levées d'autres ». Ces défauts sont **encore en ligne dans la 9.14.0-113** : ils ont été prouvés par une mesure (geste rejoué au faux hub, Chrome sans écran) et par la lecture du code, pas encore corrigés. Ils ne s'ajoutent donc pas encore aux 645 du point 1 : ils y entreront une fois corrigés, avec la preuve du code d'avant et d'après. Les notes sont au sas, `MANDATS/POUR-C21/MESURES-0101/` ; les lignes sont celles de l'`index.html` de la 113.
+
+### 7.1 Défauts du code
+
+| Défaut (mesuré sur la 113) | Cause lue | Famille | Trouvé par |
+|---|---|---|---|
+| « Retirer du tableau » cache l'élément au tableau, mais il reste dans le récit, le papier, les vignettes de la Relecture et la page des absents | le retrait (`__ret`, l. 24526) n'est lu que par le pilote et le tableau (l. 24810, 25031) ; les autres sorties ne le lisent pas | F6 | question de Paul, mesure C3 |
+| La grande vue et les vignettes de la Relecture montrent vides la diapo des groupes et l'ardoise, sans surlignages | l'état passé à `rendre()` (l. 31302) n'a ni les groupes ni l'ardoise ; la page des absents, elle, les a : deux dessins d'une même diapo | F3 | mesure C3 |
+| Le récit de l'ardoise est lisible sur la page des absents (réglé le 23/12), mais l'onglet « Le récit » de la Relecture garde l'ancienne liste de chaque trait | la correction n'a été faite que dans une des deux fonctions qui racontent l'ardoise | F3 | capture C3, rappel de Paul |
+| « (bilan de la séance non attesté) », remarque pour Paul, est collée dans la dernière phrase du récit (6 heures closes sur 13) | une remarque de l'interface écrite dans le texte du récit | F10 | mesure C3 |
+| Notes du présentateur : à l'arrivée sur une diapo, seul le dernier paragraphe s'éclaire, les autres passent en demi-teinte ; deux paragraphes sur un même élément : seul le second s'éclaire | `p8RendreNotes` (l. 24599) éclaire le dernier paragraphe de rang ≤ dévoilés | F11 | mesure C4 |
+| Un chapitre exporté puis réimporté par « Remplacer » perd toutes les notes écrites dans l'Atelier (62 diapos avec notes → 0) | `atP2DerouleNormalise` (l. 34511) refait chaque écran avec un `eid` neuf et ne lit jamais `deroule.notes` | F8 | mesure C4 |
+| Supprimer une diapo laisse ses notes au hub, invisibles (2 notes de Paul orphelines) | `supprimerDiapo` (l. 23845) ne retire pas `deroule.notes[eid]` | F6 | mesure C4 |
+| Pendant une heure lancée, « renuméroter » dans l'Atelier fait passer le pilote de « Activité 6 » à « Activité 12 » ; le tableau distant garde « Activité 6 » | le pilote relit la trame renumérotée, le tableau garde son état : un numéro rangé à deux endroits | F3 | mesure C1 |
+| Dans l'Atelier, supprimer une question laisse un trou (5 7 8 9), dupliquer fait un doublon (7 7), « + activité » crée un second A13 ; « renuméroter » propose « continu » sur un chapitre numéroté par séance | aucun geste ne tient la suite ; le lien était une réparation à la main (8.75.0-①, 23/10) et devine la forme du chapitre | F6 | mesure C1 |
+| Ctrl+Z juste après une réponse validée efface le texte de la réponse, lettre par lettre, sans message | le site ne prend pas la touche (l. 23461, « pas dans un champ ») et laisse Chrome annuler la frappe | F11 | mesure M1 |
+| Après un rechargement, la pile de ↶ passe de 13 gestes à 7 ; ↶ saute des gestes | la pile n'est gardée que pour une partie des gestes (l. 25271-25278) | F6 | mesure M1 |
+| L'infobulle de la poignée sous la diapo dit qu'elle donne la place à la préparation du cahier ; depuis octobre la préparation est ailleurs, la poignée ne fait que rétrécir la diapo (709 × 399 → 212 × 119) | l'infobulle (l. 20944) n'a pas été reprise quand la préparation a changé de place | F8 | question de Paul, mesure C4 |
+| La tuile d'une classe qui joue deux chapitres n'en montre qu'un, et coupe le titre à 30 lettres | la tuile lit un seul chapitre en cours | F6 | mesure C5 |
+
+### 7.2 Défauts fabriqués par l'IA (contenu), passés au validateur
+
+| Défaut | Cause | Famille | Trouvé par |
+|---|---|---|---|
+| 3e, chapitre 3 : les questions de classe vont de 1 à 21, la feuille d'étude à la maison continue de 22 à 31, une question orale de la dictée de Flaubert porte 32 | l'IA d'injection (import du 07/12) a compté d'un trait ; le prompt d'alors ne disait rien de la numérotation, et la règle d'aujourd'hui (« se suivent sur le chapitre ») referait l'erreur ; l'import ne vérifie aucune suite | F16 | Paul (« c'est absurde »), analyse C1 |
+| Les 247 paragraphes de notes importés sont tous « à l'arrivée » ; aucun « élève bloqué » ; 15 « erreurs fréquentes » sur 55 sont creuses | le prompt demandait quatre rubriques fixes, sans exiger qu'erreur et blocage soient réels | F16 | mesure C4 |
+
+### 7.3 Erreurs de la conscience (C21), pas du code
+
+| Erreur | Ce qui s'est passé | Famille |
+|---|---|---|
+| Dette 121 notée « rien de tel dans le code » | une recherche de mot sans résultat ; le bouton 💬 « Consigne au tableau » existe depuis la 76 (l. 27058) | F1 |
+| Q88 : la « note tapée dix fois » à la 4 TURING classée comme invention de l'IA | c'était la « lecture spontanée » de Paul (171 lectures notées ainsi) ; conclu sans avoir lu le hub | F1 |
+| « La poignée reste pour préparer le cahier » dit à Paul | cru d'après une infobulle, sans la vérifier dans le code ; Paul a demandé de répondre précisément avant d'enregistrer son choix | F1 |
+| Le récit de l'ardoise annoncé comme « dette nouvelle » | réglé le 23/12 sur la page des absents ; le registre n'a pas été relu avant de l'annoncer | F18 |
+| Des cartes posées sans être des questions, ou en jargon (« volet », « une carte pas précise ») | Paul a dû faire reposer Q125, Q144, Q147, Q157, Q159, Q171, Q172, Q184 | F18 |
+
+### 7.4 Ce qu'on en tire de plus
+
+1. **Une règle de Paul se vérifie à chaque sortie, pas seulement à l'écran où elle est née.** « Retirer du tableau » et le récit de l'ardoise ont été codés pour une sortie (le tableau, la page des absents), et les autres l'ignorent. Le banc doit lister, pour chaque règle, toutes les sorties qui lisent la donnée : pilote, tableau, récit, papier, Relecture, page des absents, cahier de textes, télécommande.
+2. **Ce que fabrique l'IA d'injection est contrôlé par l'import.** Numérotation, notes et corrigés ont maintenant des règles de refus (décisions du 01/01, Q122 à Q208) : le validateur les vérifie toutes, au lieu de les espérer du prompt.
+3. **Une infobulle est une promesse.** Chaque infobulle qui décrit un geste devient une vérification du banc (geste 16 du skill), et elle se reprend quand le geste change de place.
