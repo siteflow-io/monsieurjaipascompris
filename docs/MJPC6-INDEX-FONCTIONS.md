@@ -3337,3 +3337,7 @@ QCM 8.2.7 (`evaluation-qcm.html`, sources au sas `code-qcm-827`) : `motsCoursNF`
 
 - `etude-de-texte.js` — le mode : `etMode`, `etModeTexte`, `etModeBoutons`, `etModeRendre`, `etModeChoisir` ; la note : `totalScore` (dans `ETD`) calcule les deux notes (brevet strict et contrôle continu) et rend celle du mode, avec `malusNonRedigees`, `etNrPhrase`, `etNoteCopie`, `etNoteTexte` (« note maintenant »), `etNoteDnbTexte` ; la valorisation : `etValo`, `etValoDonnee`, `etValoADecider`, `etValoADecidTexte`, `etValoTotal`, `etValoNote`, `etValoCadre`, `etValoBrancher`, `etValoDecider` ; l'aller-retour avec l'IA : `vaPrompt`, `vaAEnvoyer`, `vaCopieIA`, `vaNomEnvoi`, `vaNorm`, `vaControler`, `vaImporter`, `vaImportOuvrir`, `vaBoutons`.
 - `parcours-moteur.js` — l'entrée : `coches`, `coche`, `toutCoche`, `apparaitre` (une coche toutes les 5 s, en fondu) ; la fin : `tesPoints`, `points`, `ptsDit`, `nrDit`, `plafondDit`, `valorisationDonnee`, `signe`, `enLettres`.
+
+## Ajout du 01/01/2027 — 1.6.1-RU (C20-étude)
+
+- `redaction.html` — l'interrupteur du filigrane : `rcFilMasqueLire`, `rcFilVoirPoser`, `rcFilVoirBrancher` ; `RC_FIL_CLE` (`mjpc_fil_masque`), `RC.filMasque`, `RC.filNonGarde` ; `rcAgrandir` ne dessine plus le filigrane quand il est masqué, `rcFilPrise` ne prend plus de poignée.

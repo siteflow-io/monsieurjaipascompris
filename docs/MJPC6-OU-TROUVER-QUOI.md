@@ -1189,3 +1189,4 @@
 | La valorisation d'une étude (1.6.0-RU) | `etude-de-texte.js` : `etValo*` (le cadre « ✦ Valorisation » de la bande), `va*` (prompt et import de l'IA, fenêtre « Fichiers École Directe ») ; au site : `scan.etude.valorisation[Qid] = {ia, pts}` |
 | L'entrée du fichier de l'élève : huit coches une à une (1.6.0-RU) | `parcours-moteur.js` : `coches`, `apparaitre` ; `parcours.css` |
 | La fin du fichier : note ligne par ligne, deux colonnes en contrôle continu (1.6.0-RU) | `parcours-moteur.js` : `fin`, `tesPoints`, `nrDit`, `plafondDit` |
+| L'interrupteur « Filigrane : visible / masqué » de « ✍ Recopier » (1.6.1-RU) | `redaction.html` : `#rcFilVoir`, `rcFilVoirPoser`, `rcFilVoirBrancher` ; la clé du navigateur `mjpc_fil_masque` |

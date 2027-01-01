@@ -1903,3 +1903,6 @@ Les codes SITE-COURS-2a/2b/2c/2e ont servi une PREMIÈRE fois sous la conscience
 
 ### POINT DE RETOUR — l'étude de texte AVANT 1.6.0-RU (31/12/2026 17:58, C20-étude)
 - Avant : 1.5.2-RU, `etude-de-texte.js` `d2d2b9a9de9c0f798fbaf599e7072439`, `redaction.html` `1592bf4648d1deb3d9c9656e15fd7aa7`, `parcours-moteur.js` `5a00a40e…`, `parcours.css` `b418ba5d…`, commit `e7dd65f`. Après : 1.6.0-RU, `cc0fa77a…`, `77eebbbc…`, `7efe14d9…`, `920e01de…`, commit `8692e9e`. Revenir : `git show e7dd65f:<fichier>` pour les quatre fichiers. Les données écrites par la 1.6.0 (`SUJET.etude.mode`, `scan.etude.valorisation`) sont ignorées par la 1.5.2 : revenir rend aux copies la règle de la 1.5.2 (une seule réponse non rédigée sans malus, plafond seulement montré) et retire la valorisation de la note.
+
+### POINT DE RETOUR — « ✍ Recopier » AVANT 1.6.1-RU (01/01/2027 15:15, C20-étude)
+- Avant : 1.6.0-RU, `redaction.html` `77eebbbc7e15395d96ae9626c0c05fbe`, `etude-de-texte.js` `cc0fa77ae76abb44b2ba23429d7364c3`, commit `b1875de`. Après : 1.6.1-RU, `380a3690…`, `3e58bb4e…`, commit `ca57cfe`. Revenir : `git show b1875de:redaction.html` et `git show b1875de:etude-de-texte.js`. La clé `mjpc_fil_masque` du navigateur est ignorée par la 1.6.0.
